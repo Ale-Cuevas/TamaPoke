@@ -259,8 +259,8 @@ public:
   uint8_t eggCracksOf(const PetLife &l) const { return yardEggOf(l) ? eggCracksFor(eggMinutesLeftOf(l), l.eggCap) : l.eggTaps; }
   uint8_t eggCracks() const { return eggCracksOf(*this); }
   // el huevo del patio (v2.0, Y3; eggtimer.h). La UI pone timedEggs antes de begin(): cada huevo
-  // que llega a casa se pone en el patio y eclosiona solo a las 2 h reales (las sacudidas lo adelantan,
-  // hasta 2 h). El inicial y uno a medias del sistema de antes (sin "yegg") siguen con los 3 toques.
+  // que llega a casa se pone en el patio y eclosiona solo a las 2 h reales (el de una captura, a los 30 min;
+  // las sacudidas lo adelantan, hasta la mitad de su tiempo). El inicial y uno a medias del sistema de antes (sin "yegg") siguen con los 3 toques.
   bool timedEggs = false;
   bool yardEggOf(const PetLife &l) const { return timedEggs && l.isEgg() && !l.vacant && !starterPick && l.eggPlaced; }
   bool yardEgg() const { return yardEggOf(*this); }

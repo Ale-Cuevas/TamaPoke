@@ -525,7 +525,7 @@ void setup() {
   // de arranque, pero solo cuenta al encender: despues es una entrada normal
   pinMode(BOARD_BTN_BOOT, INPUT);
 
-  pet.timedEggs = true;  // Y3: los huevos se ponen en el patio y eclosionan a las 2 h (EGG_HATCH_MIN)
+  pet.timedEggs = true;  // Y3: los huevos se ponen en el patio y eclosionan a las 2 h (EGG_HATCH_MIN; los de captura, a los 30 min: CAPTURE_EGG_MIN)
   pet.begin();
   sdBegin();
   thumbs.load();
@@ -9883,7 +9883,7 @@ void yardDrawEggBubble(uint8_t s, uint32_t now) {
   eggLeftText(left, sizeof(left), pet.eggMinutesLeftOf(l));
   const char *opts[3] = { left, nullptr, nullptr };
   int n = 1;
-  if (l.eggSavedMinutes() < EGG_SHAKE_CAP) opts[n++] = T(S_EGG_SHAKE);
+  if (l.eggSavedMinutes() < eggShakeCapFor(l.eggIsCaptured())) opts[n++] = T(S_EGG_SHAKE);
   if (l.eggIsCaptured()) opts[n++] = T(S_EGG_CAPTURED);  // v2.2: el de una captura (ya se sabe que es)
   else if (l.eggRarity() >= R_RARO) opts[n++] = T(l.eggRarity() == R_LEGENDARIO ? S_EGG_LEGEND : S_EGG_RARE);
   uint32_t since = 2600 - timeLeft(yardEggInfoUntil[s]);

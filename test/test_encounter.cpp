@@ -721,6 +721,14 @@ TEST(encounter, el_huevo_de_captura_eclosiona_antes_en_el_patio) {
   CHECK(p.yardEgg());
   CHECK(p.eggIsCaptured());
   CHECK_EQ(p.eggMinutesLeft(), (uint16_t)CAPTURE_EGG_MIN);
+  // sacudirla mucho le quita como mucho la mitad (eggShakeCapFor)
+  for (int k = 0; k < 40; k++) {
+    mockAdvanceMillis(EGG_SHAKE_COOLDOWN_MS);
+    p.shaken();
+  }
+  CHECK_EQ(p.eggSavedMinutes(), eggShakeCapFor(true));
+  CHECK_EQ(p.eggMinutesLeft(), (uint16_t)(CAPTURE_EGG_MIN - eggShakeCapFor(true)));
+  p.dbgEggSaved(0);  // sin sacudidas para el resto
   eMinutes(p, CAPTURE_EGG_MIN / 2);
   p.flushSave();
   // un reinicio a mitad: sigue siendo el de captura, con su tiempo

@@ -602,8 +602,9 @@ stateDiagram-v2
   `CAPTURE_EGG_MIN` 30 instead (`eggHatchMinFor`, `eggMinutesLeft(..., cap)`): the hatch check, the offline
   replay, the cracks and the yard bubble all go through `Pet::eggMinutesLeftOf`, which passes the flag. The flag is
   cleared on hatch and when the home is vacated (an egg held in the incubator keeps it).
-  Each shake (`Pet::shaken` `pet.cpp:1639`) takes 5 min off, at most once per 30 s and 60 min in total (a capture egg
-  just reaches 0 sooner). Crack stages come from `eggCracksFor(left, cap)` (a capture egg: one at 15 min left, two
+  Each shake (`Pet::shaken` `pet.cpp:1639`) takes 5 min off, at most once per 30 s and 60 min in total, and never
+  more than half the egg's own timer (`eggShakeCapFor`: a capture egg saves at most 15 min, so it hatches no sooner
+  than 15 min; the yard bubble's "shake it" hint uses the same cap). Crack stages come from `eggCracksFor(left, cap)` (a capture egg: one at 15 min left, two
   at 7).
 - **Rarity** (`pickEggSpecies`):
   - After a death, only Common.

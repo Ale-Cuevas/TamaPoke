@@ -75,8 +75,24 @@ TEST(eggtimer, el_de_captura_tarda_menos) {
   CHECK_EQ(eggMinutesLeft(T0, T0 + (C - 1) * 60, 0, true), (uint16_t)1);
   CHECK_EQ(eggMinutesLeft(T0, T0 + C * 60, 0, true), (uint16_t)0);
   CHECK_EQ(eggMinutesLeft(EGG_NO_CLOCK, T0, 0, true), C);  // sin hora no avanza
-  CHECK_EQ(eggMinutesLeft(T0, T0, CAP, true), (uint16_t)(CAP >= C ? 0 : C - CAP));  // nunca por debajo de 0
-  CHECK_EQ(eggMinutesLeft(T0, T0, EGG_SHAKE_MIN, true), (uint16_t)(C > EGG_SHAKE_MIN ? C - EGG_SHAKE_MIN : 0));
+  // promesa de diseno (a proposito): lo mas rapido es la mitad de su tiempo, tambien para el de captura
+  CHECK_EQ(eggShakeCapFor(false), (uint8_t)(CAP < H / 2 ? CAP : H / 2));
+  CHECK_EQ(eggShakeCapFor(true), (uint8_t)(CAP < C / 2 ? CAP : C / 2));
+  CHECK_EQ(eggMinutesLeft(T0, T0, CAP, true), (uint16_t)(C - eggShakeCapFor(true)));  // todas las sacudidas
+  CHECK_EQ(eggMinutesLeft(T0, T0, 255, true), (uint16_t)(C - eggShakeCapFor(true)));
+  CHECK(eggMinutesLeft(T0, T0 + (C / 2 - 1) * 60, CAP, true) > 0);  // antes de la mitad no se abre
+  CHECK_EQ(eggMinutesLeft(T0, T0 + (C - C / 2) * 60, CAP, true), (uint16_t)0);
+  CHECK_EQ(eggMinutesLeft(T0, T0, EGG_SHAKE_MIN, true), (uint16_t)(C - EGG_SHAKE_MIN));
+  // eggShake no pasa del tope del huevo
+  {
+    uint8_t saved = 0;
+    uint32_t last = 0;
+    bool have = false;
+    uint32_t ms = 1000;
+    for (int k = 0; k < 40; k++, ms += EGG_SHAKE_COOLDOWN_MS) eggShake(&saved, &last, &have, ms, eggShakeCapFor(true));
+    CHECK_EQ(saved, eggShakeCapFor(true));
+    CHECK(!eggShake(&saved, &last, &have, ms + EGG_SHAKE_COOLDOWN_MS, eggShakeCapFor(true)));
+  }
   // grietas: una a mitad, dos en el ultimo cuarto (del suyo, no del de 2 h)
   CHECK_EQ(eggCracksFor(C, true), (uint8_t)0);
   CHECK_EQ(eggCracksFor(C / 2 + 1, true), (uint8_t)0);

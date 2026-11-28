@@ -166,9 +166,9 @@ static_assert(ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY
 // Huevos: eclosion, rareza, shiny, genes
 // --------------------------------------------------------------------------------------------
 #define EGG_HATCH_MIN 120              // el huevo del patio eclosiona a las 2 h de tiempo real
-#define CAPTURE_EGG_MIN 30             // el de una captura, a los 30 min (las sacudidas tambien lo adelantan)
+#define CAPTURE_EGG_MIN 30             // el de una captura, a los 30 min (las sacudidas, hasta la mitad: 15 min)
 #define EGG_SHAKE_MIN 5                // cada sacudida le quita 5 min...
-#define EGG_SHAKE_CAP 60               // ...hasta 1 h en total (lo mas rapido, 1 h)
+#define EGG_SHAKE_CAP 60               // ...hasta 1 h en total (lo mas rapido, 1 h); nunca mas de la mitad del suyo
 #define EGG_SHAKE_COOLDOWN_MS 30000    // entre dos sacudidas que cuentan
 #define STARTER_EGG_TAPS 3             // el huevo del inicial se abre con 3 toques...
 #define STARTER_EGG_MIN 3              // ...o solo a los 3 min (tambien un huevo de antes de v2.0)
