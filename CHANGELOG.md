@@ -6,6 +6,32 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.25] - 2026-11-28
+
+### Changed
+
+### Changed
+
+- **Pet interactions wait for you.** Scenes between your two pets that come due while the screen is off (or dimmed,
+  or on the saver) are saved in a queue of up to 3 and play when you turn the screen on, one at a time, 30 s
+  apart. Scenes older than 3 h are dropped. Serial: `PAL` prints the queue, `PALQ <scene>` adds one.
+- **Release has its own page.** Long-touching a pet no longer opens the release dialog. Open the pet's Status card
+  and swipe to the new last page: hold the red "Hold to release" button until it fills up (2 s), then confirm in
+  the "are you sure?" dialog. Serial: `RELHOLD` fills it for the focused pet.
+
+## [3.24] - 2026-11-28
+
+### Changed
+
+### Changed
+
+- **Trips pay more, and the long trip is 6 h.** A 1 h trip now brings 100 coins, 3 h brings 250 and the long trip,
+  cut from 8 h to 6 h, brings 500. A pet already away on an 8 h trip comes back once 6 h have passed.
+- **Captured Pokémon hatch in 30 min.** The egg you get from a wild capture now hatches in 30 minutes instead of
+  2 hours (other eggs keep 2 h). Shaking still helps, but at most halves the time (15 min).
+- **Smaller yard egg.** The egg in the yard is drawn a third smaller (2x instead of 3x), with a matching tap area
+  and shadow.
+
 ## [3.23] - 2026-11-25
 
 ### Changed

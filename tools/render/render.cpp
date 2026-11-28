@@ -198,6 +198,7 @@ static void resetUi() {
   galleryDetail = 0;
   galleryPage = 0;
   cardPage = 0;
+  relHold = ReleaseHold{};  // el boton de soltar de la ficha, sin dedo
   // fases (v1.65): menus cerrados, sin insignias, sin premios cobrados y sin equipo anterior
   stagesOpen = teamOpen = false;
   teamPickN = 0;
@@ -1130,6 +1131,9 @@ static const std::vector<Scene> &scenes() {
     { "yard-egg-tap-hint", [] { yardEggScene(160, 0); render(); onTap(yardEggX[0], yardEggY[0] - YARD_EGG_MID); }, 12 },
     { "yard-egg-tap-es", [] { yardEggScene(160, 0); lang(LANG_ES); render(); onTap(yardEggX[0], yardEggY[0] - YARD_EGG_MID); }, 3 },
     { "yard-egg-tap-hint-es", [] { yardEggScene(160, 0); lang(LANG_ES); render(); onTap(yardEggX[0], yardEggY[0] - YARD_EGG_MID); }, 12 },
+    // a captured wild pet's egg: CAPTURE_EGG_MIN in all, so the bubble shows the rest of its own time (and its cracks)
+    { "yard-egg-captured-tap", [] { yardEggScene(10, 0); pet.eggCap = true; render(); onTap(yardEggX[0], yardEggY[0] - YARD_EGG_MID); }, 3 },
+    { "yard-egg-captured-tap-es", [] { yardEggScene(25, 0); pet.eggCap = true; lang(LANG_ES); render(); onTap(yardEggX[0], yardEggY[0] - YARD_EGG_MID); }, 3 },
     { "yard-egg-hatch-shake", [] { yardEggScene(239, 0); render(); pet.hatchNow(); ensureMon(); fxo.push(FXO_HATCH, 0, 0, millis()); }, 6 },
     { "yard-egg-hatch-flash", [] { yardEggScene(239, 0); render(); pet.hatchNow(); ensureMon(); fxo.push(FXO_HATCH, 0, 0, millis()); }, 9 },
     { "yard-egg-hatch-reveal", [] { yardEggScene(239, 0); render(); pet.hatchNow(); ensureMon(); fxo.push(FXO_HATCH, 0, 0, millis()); }, 12 },
@@ -1364,6 +1368,27 @@ static const std::vector<Scene> &scenes() {
     { "card-profile-blocked", [] { pokemon(4, 13); pet.setLevel(20); pet.fullness = 20; cardOpen = true; cardPage = 0; } },
     { "card-stats", [] { pokemon(25, 13); cardOpen = true; cardPage = 1; } },
     { "card-stats-es", [] { pokemon(25, 13); es(); cardOpen = true; cardPage = 1; } },
+    // the card's last page: release by holding the red button (card_release.h); idle, half-filled, and greyed
+    // out while the pet is saying goodbye
+    { "card-release", [] { pokemon(25, 13); cardOpen = true; cardPage = CARD_PAGE_RELEASE; } },
+    { "card-release-es", [] { pokemon(25, 13); es(); cardOpen = true; cardPage = CARD_PAGE_RELEASE; } },
+    { "card-release-half", [] {
+       pokemon(6, 36);
+       pet.rename("SPARKY");
+       cardOpen = true;
+       cardPage = CARD_PAGE_RELEASE;
+       relHoldDown(relHold, Y_CX, REL_BTN_Y + REL_BTN_H / 2, millis() - RELEASE_HOLD_MS / 2, true);
+     } },
+    { "card-release-half-es", [] {
+       pokemon(6, 36);
+       pet.rename("SPARKY");
+       es();
+       cardOpen = true;
+       cardPage = CARD_PAGE_RELEASE;
+       relHoldDown(relHold, Y_CX, REL_BTN_Y + REL_BTN_H / 2, millis() - RELEASE_HOLD_MS / 2, true);
+     } },
+    { "card-release-locked", [] { pokemon(25, 13); pet.nick[0] = 0; pet.ceremony = CER_FAREWELL; cardOpen = true; cardPage = CARD_PAGE_RELEASE; } },
+    { "card-release-locked-es", [] { pokemon(25, 13); pet.nick[0] = 0; pet.ceremony = CER_FAREWELL; es(); cardOpen = true; cardPage = CARD_PAGE_RELEASE; } },
     // v3.4: the USER page (swipe up): medals, walk, badges, collection
     { "user-medals", [] { pokemon(25, 13); userMedals(false); } },
     { "user-medals-es", [] { pokemon(25, 13); userMedals(true); } },
@@ -1629,7 +1654,7 @@ static const std::vector<Scene> &scenes() {
     { "travel-setup-map7-es", [] { travelSetup(3, { 2, 7, 9 }); es(); trvSelDest = 7; } },
     { "travel-setup-map9-es", [] { travelSetup(3, { 2, 7, 9 }); es(); trvSelDest = 9; } },
     { "travel-setup-map8", [] { travelSetup(3, { 8 }); trvSelDest = 8; } },
-    { "travel-trip-map6-late-es", [] { travelSetup(3, { 6 }); pet.startTravel(1, 6, 2); pet.dbgTravelElapsed(470); es(); } },
+    { "travel-trip-map6-late-es", [] { travelSetup(3, { 6 }); pet.startTravel(1, 6, 2); pet.dbgTravelElapsed(350); es(); } },
     { "travel-back-new-map9-es", [] { travelBack(9, 0, false); es(); render(); tapTraveller(false); }, 3 },
     { "travel-back-new-map7", [] { travelBack(7, 0, false); render(); tapTraveller(false); }, 3 },
     { "travel-setup-nopets", [] { travelSetup(0, { 2 }); } },
@@ -1638,9 +1663,9 @@ static const std::vector<Scene> &scenes() {
     { "travel-trip-early", [] { travelRunning(2, 1, 6); } },
     { "travel-trip-early-es", [] { travelRunning(4, 2, 12); es(); } },
     { "travel-trip-mid", [] { travelRunning(2, 1, 150); } },
-    { "travel-trip-late", [] { travelRunning(4, 2, 470); } },
-    { "travel-trip-late-es", [] { travelRunning(4, 2, 470); es(); } },
-    { "travel-trip-last-es", [] { travelRunning(3, 2, 475); es(); } },
+    { "travel-trip-late", [] { travelRunning(4, 2, 350); } },
+    { "travel-trip-late-es", [] { travelRunning(4, 2, 350); es(); } },
+    { "travel-trip-last-es", [] { travelRunning(3, 2, 355); es(); } },
     { "travel-trip-hour", [] { travelRunning(1, 0, 20); } },
     { "travel-back-yard", [] { travelBack(2, 0, false); }, 3 },
     { "travel-back-tapbubble", [] { travelBack(2, 0, false); render(); tapTraveller(true); }, 3 },

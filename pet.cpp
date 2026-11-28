@@ -1654,7 +1654,7 @@ bool Pet::shaken() {
       startEmote(EMOTE_WOBBLE);
       // el del patio (Y3): la sacudida le quita minutos (una cada EGG_SHAKE_COOLDOWN_MS, hasta el tope).
       // Solo se marca el guardado: lo vuelca el loop con la pantalla atenuada
-      if (yardEgg() && eggShake(&eggSaved, &eggShakeMs, &eggShakeHave, millis())) {
+      if (yardEgg() && eggShake(&eggSaved, &eggShakeMs, &eggShakeHave, millis(), eggShakeCapFor(eggCap))) {
         pendingSave = true;
         counted = true;
       }

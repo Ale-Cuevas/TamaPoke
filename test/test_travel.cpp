@@ -51,12 +51,14 @@ TEST(travel, tablas_coherentes) {
   for (int i = 0; i < TRV_POOL_N; i++) sum += TRV_POOL_W[i];
   CHECK_EQ(sum, 100);
   for (int t = 0; t < TRV_TIERS; t++) CHECK_EQ(TRV_RARITY_W[t][0] + TRV_RARITY_W[t][1] + TRV_RARITY_W[t][2], 100);
-  // promesa de diseno (v3.11, a proposito): un viaje paga unas 50 monedas por hora de viaje
+  // promesa de diseno (a proposito): un viaje paga entre 80 y 100 monedas por hora de viaje (el de 1 h,
+  // la que mas), y el crecimiento es la mitad del tiempo del viaje
   for (int t = 0; t < TRV_TIERS; t++) {
     int perHour = TRV_COINS[t] * 60 / TRV_MIN[t];
-    CHECK(perHour >= 45 && perHour <= 55);
+    CHECK(perHour >= 80 && perHour <= 100);
+    CHECK_EQ(TRV_GROW[t], (uint16_t)(TRV_MIN[t] / 2));
   }
-  CHECK_EQ(TRV_GROW[2], (uint16_t)240);
+  CHECK_EQ(TRV_MIN[2], (uint16_t)360);  // promesa de diseno: el viaje largo dura 6 h
   for (uint8_t id = 0; id < SOUV_COUNT; id++) {
     CHECK_EQ(souvenirDest(id), (uint8_t)(id / 5 + 1));
     CHECK_EQ(souvenirRarity(id), id % 5 <= 1 ? (uint8_t)SOUV_COMMON : id % 5 <= 3 ? (uint8_t)SOUV_UNCOMMON : (uint8_t)SOUV_RARE);
@@ -103,7 +105,7 @@ TEST(travel, sin_raros_en_1h_y_el_resto_de_reglas) {
     }
   CHECK_EQ(rare[0], 0);  // 1 h: ni un raro
   CHECK(rare[1] > 0);
-  CHECK(rare[2] > rare[1]);  // 8 h: mas raros que 3 h
+  CHECK(rare[2] > rare[1]);  // 6 h: mas raros que 3 h
   // las probabilidades, con margen
   CHECK_RANGE(item[0] * 100.0 / N, 23.0, 27.0);
   CHECK_RANGE(item[1] * 100.0 / N, 48.0, 52.0);
@@ -112,7 +114,7 @@ TEST(travel, sin_raros_en_1h_y_el_resto_de_reglas) {
   CHECK_RANGE(souv[1] * 100.0 / N, 73.0, 77.0);
   CHECK_EQ(souv[2], N);
   CHECK_RANGE(rare[1] * 100.0 / souv[1], 6.0, 10.0);   // 8 % de los recuerdos de 3 h
-  CHECK_RANGE(rare[2] * 100.0 / souv[2], 22.0, 28.0);  // 25 % de los de 8 h
+  CHECK_RANGE(rare[2] * 100.0 / souv[2], 22.0, 28.0);  // 25 % de los de 6 h
   // el reparto de objetos de 3 h: el peso de cada uno sale de TRV_POOL_W (tuning.h; la baya de color, repartida en 6)
   for (int i = 0; i < TRV_POOL_N; i++)
     if (TRV_POOL_ID[i] != TRV_POOL_BERRY)
@@ -135,7 +137,7 @@ TEST(travel, la_baya_de_color_sale_de_la_semilla) {
   bool seen[TRV_BERRY_COLORS] = { false };
   for (uint32_t i = 0; i < 20000; i++) {
     uint32_t seed = i * 2654435761u + 5;
-    TravelResult r = travelRoll(seed, 1 + i % TRV_DESTS, 2, 0);  // 8 h: siempre trae objeto
+    TravelResult r = travelRoll(seed, 1 + i % TRV_DESTS, 2, 0);  // 6 h: siempre trae objeto
     CHECK(r.item != TRV_NONE);
     CHECK(r.item < IT_COUNT);
     if (r.item >= IT_BERRY_R && r.item <= IT_BERRY_O) seen[r.item - IT_BERRY_R] = true;
@@ -168,7 +170,7 @@ TEST(travel, prefiere_los_que_no_tiene_y_el_repetido_da_monedas) {
   uint32_t all = 0x1Fu;  // los 5 del prado
   for (int i = 0; i < 500; i++) {
     TravelResult r = travelRoll((uint32_t)i * 977u, 1, 2, all);
-    CHECK(r.souvenir != TRV_NONE);  // 8 h: siempre trae
+    CHECK(r.souvenir != TRV_NONE);  // 6 h: siempre trae
     CHECK(r.dup);
     CHECK_EQ(r.coins, (uint16_t)(TRV_COINS[2] + TRV_DUP_COINS));
   }
@@ -184,7 +186,7 @@ TEST(travel, el_tiempo_que_falta) {
   CHECK_EQ(travelTimeLeft(S, 0, S + 3600), (uint32_t)0);
   CHECK_EQ(travelTimeLeft(S, 1, S + 3600), (uint32_t)(10800 - 3600));
   CHECK_EQ(travelTimeLeft(S, 2, S + 86400), (uint32_t)0);
-  CHECK_EQ(travelTimeLeft(S, 2, S - 100), (uint32_t)28800);  // el reloj fue hacia atras: no termina de golpe
+  CHECK_EQ(travelTimeLeft(S, 2, S - 100), (uint32_t)TRV_MIN[2] * 60);  // el reloj fue hacia atras: no termina de golpe
   CHECK_EQ(travelTimeLeft(S, 0, 0), (uint32_t)3600);         // sin hora ahora
   CHECK_EQ(travelTimeLeft(0, 0, S), (uint32_t)3600);         // sin hora al salir
   CHECK_EQ(travelElapsedMin(S, 1, S + 90 * 60), (uint16_t)90);
@@ -329,7 +331,7 @@ TEST(travel, vuelve_con_la_placa_apagada) {
   Pet p;
   tBorn(p);
   p.setCoins(100);
-  CHECK(p.startTravel(0, 1, 2));  // 8 h
+  CHECK(p.startTravel(0, 1, 2));  // 6 h
   uint32_t seed = p.travelSeed();
   uint16_t grow0 = p.boxRecord(0).growMin;
   uint32_t uid0 = p.boxRecord(0).uid;
@@ -340,17 +342,17 @@ TEST(travel, vuelve_con_la_placa_apagada) {
   CHECK(q.canWake(0));
   // el crecimiento esta en el registro del hueco, sellado, y sigue siendo el mismo bicho
   CHECK_EQ(q.boxState(0), (uint8_t)BOX_OK);
-  CHECK_EQ(q.boxRecord(0).growMin, (uint32_t)(grow0 + 240));
+  CHECK_EQ(q.boxRecord(0).growMin, (uint32_t)(grow0 + TRV_GROW[2]));
   CHECK_EQ(q.boxRecord(0).uid, uid0);
   CHECK_EQ(q.boxRecord(0).speciesId, (int16_t)25);
   CHECK(recordValid(q.boxRecord(0)));
   Pet r;  // y esta en la NVS, no solo en la RAM
   r.begin();
-  CHECK_EQ(r.boxRecord(0).growMin, (uint32_t)(grow0 + 240));
+  CHECK_EQ(r.boxRecord(0).growMin, (uint32_t)(grow0 + TRV_GROW[2]));
   // las monedas fuera del tope diario
   CHECK_EQ(q.coins, (uint16_t)(100 + want.coins));
   CHECK_EQ(q.coinsEarnedToday(), (uint16_t)0);
-  // el recuerdo (8 h: siempre) con su fecha, y el objeto (8 h: siempre)
+  // el recuerdo (6 h: siempre) con su fecha, y el objeto (6 h: siempre)
   CHECK(want.souvenir != TRV_NONE && want.item != TRV_NONE);
   CHECK(q.hasSouvenir(want.souvenir));
   CHECK_EQ(q.souvenirCount(), (uint8_t)1);
@@ -363,12 +365,12 @@ TEST(travel, vuelve_con_la_placa_apagada) {
   CHECK_EQ(res.dest, (uint8_t)1);
   CHECK_EQ(res.tier, (uint8_t)2);
   CHECK_EQ(res.coins, want.coins);
-  CHECK_EQ(res.growMin, (uint16_t)240);
+  CHECK_EQ(res.growMin, TRV_GROW[2]);
   CHECK_EQ(res.item, want.item);
   CHECK_EQ(res.souvenir, want.souvenir);
   CHECK_EQ(res.speciesId, (int16_t)25);
   CHECK_EQ(res.lvBefore, levelFor(grow0));
-  CHECK_EQ(res.lvAfter, levelFor(grow0 + 240));
+  CHECK_EQ(res.lvAfter, levelFor(grow0 + TRV_GROW[2]));
   CHECK(res.lvAfter > res.lvBefore);
   CHECK(!q.takeTravelResult(&res));
 }
@@ -598,7 +600,7 @@ TEST(travel, los_mapas_nuevos_traen_sus_recuerdos_25_a_44) {
   bool seen[SOUV_COUNT] = { false };
   for (uint8_t d = 6; d <= TRV_DESTS; d++)
     for (int i = 0; i < 4000; i++) {
-      TravelResult r = travelRoll((uint32_t)i * 2654435761u + d, d, 2, 0);  // 8 h: siempre trae recuerdo
+      TravelResult r = travelRoll((uint32_t)i * 2654435761u + d, d, 2, 0);  // 6 h: siempre trae recuerdo
       CHECK_EQ(r.dest, d);
       CHECK(r.souvenir != TRV_NONE);
       CHECK(r.souvenir >= 25 && r.souvenir < SOUV_COUNT);

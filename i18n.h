@@ -154,6 +154,8 @@ enum StrId : uint16_t {
   S_HOME, S_UPG_BED, S_UPG_GYM, S_UPG_TOY,
   S_UPG_BED1, S_UPG_BED2, S_UPG_BED3, S_UPG_GYM1, S_UPG_GYM2, S_UPG_GYM3, S_UPG_TOY1, S_UPG_TOY2, S_UPG_TOY3,
   S_UPG_BED_FX, S_UPG_GYM_FX, S_UPG_TOY_FX, S_MAX, S_BUY_UPG_FMT,
+  // la ultima pagina de la ficha: soltar con el boton mantenido (card_release.h): titulo, el boton y la nota en gris
+  S_RELEASE_PAGE, S_RELEASE_HOLD, S_RELEASE_LOCKED,
   // usar los muebles a mano (furn_use.h): el selector (quien juega / entrena), las horas de la sesion y su coste,
   // por que no (debajo del nombre en el aviso del patio), el resumen, la sesion empezada y la fila de parar del menu
   S_PICK_TOY, S_PICK_GYM, S_GYM_HOURS, S_GYM_H_FMT, S_GYM_ENE_FMT, S_FU_ASLEEP, S_FU_TRAINING, S_FU_WAIT, S_FU_CAP,

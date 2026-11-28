@@ -124,6 +124,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Casa", "Camas", "Gimnasio", "Juguete",
     "Cama de paja", "Cama de cojin", "Cama real", "Pesas de tronco", "Mancuernas", "Gimnasio entero", "Pelota de goma", "Cuerda", "Columpio",
     "Duerme: ENE +%u/min", "Entrena hasta %u", "Juega: Alegria +%u", "MAX", "Comprar %s por %u?",
+    "Soltar", "Mant\202n para soltar", "Ahora no se puede soltar",
     // usar los muebles a mano (furn_use.h)
     "\250Qui\202n juega?", "\250Qui\202n entrena?", "\250Cu\240nto rato?", "%u h", "ENE -%u", "est\240 dormido", "est\240 entrenando", "acaba de jugar", "no puede entrenar m\240s aqu\241", "est\240 muy cansado", "Ahora no", "%s entren\242!", "entrena %u h", "Parar", "%u min",
   },
@@ -244,6 +245,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Home", "Beds", "Gym set", "Toy",
     "Straw bed", "Cushion bed", "Royal bed", "Log weights", "Dumbbells", "Full gym", "Rubber ball", "Tug rope", "Swing set",
     "Energy +%u/min asleep", "Trains up to %u", "Plays: JOY +%u", "MAX", "Buy %s for %u?",
+    "Release", "Hold to release", "Can't release right now",
     // usar los muebles a mano (furn_use.h)
     "Who plays?", "Who trains?", "How long?", "%u h", "ENE -%u", "is asleep", "is training", "just played", "can't train more here", "is too tired", "Not now", "%s trained!", "trains for %u h", "Stop", "%u min",
   },
@@ -364,6 +366,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Maison", "Lits", "Gym", "Jouet",
     "Lit de paille", "Lit coussin", "Lit royal", "Buches", "Halteres", "Salle complete", "Balle", "Corde", "Balancoire",
     "Energie +%u/min", "Entraine jusqu'a %u", "Jeu: JOIE +%u", "MAX", "Acheter %s pour %u?",
+    "Rel\203cher", "Maintenir pour rel\203cher", "Impossible pour l'instant",
     // usar los muebles a mano (furn_use.h)
     "Qui joue?", "Qui s'entraine?", "Combien de temps?", "%u h", "ENE -%u", "dort", "s'entraine", "vient de jouer", "ne progresse plus ici", "est trop fatigue", "Pas maintenant", "%s s'est entraine!", "s'entraine %u h", "Stop", "%u min",
   },
@@ -489,6 +492,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Haus", "Betten", "Sportgeraet", "Spielzeug",
     "Strohbett", "Kissenbett", "Koenigsbett", "Holzgewichte", "Hanteln", "Ganzes Gym", "Gummiball", "Zugseil", "Schaukel",
     "Energie +%u/Min Schlaf", "Trainiert bis %u", "Spielt: FREUDE +%u", "MAX", "%s fuer %u kaufen?",
+    "Freilassen", "Halten zum Freilassen", "Gerade nicht m\224glich",
     // usar los muebles a mano (furn_use.h)
     "Wer spielt?", "Wer trainiert?", "Wie lange?", "%u h", "ENE -%u", "schlaeft", "trainiert", "hat gerade gespielt", "kann hier nicht mehr", "ist zu muede", "Nicht jetzt", "%s hat trainiert!", "trainiert %u h", "Stopp", "%u Min",
   },
@@ -609,6 +613,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Casa", "Letti", "Palestra", "Giocattolo",
     "Letto di paglia", "Letto cuscino", "Letto reale", "Pesi di legno", "Manubri", "Palestra intera", "Palla di gomma", "Corda", "Altalena",
     "Energia +%u/min", "Allena fino a %u", "Gioca: GIOIA +%u", "MAX", "Comprare %s per %u?",
+    "Liberare", "Tieni premuto per liberare", "Ora non si puo",
     // usar los muebles a mano (furn_use.h)
     "Chi gioca?", "Chi si allena?", "Quanto tempo?", "%u h", "ENE -%u", "dorme", "si sta allenando", "ha appena giocato", "qui non migliora piu", "e troppo stanco", "Non ora", "%s si e allenato!", "si allena %u h", "Stop", "%u min",
   },
@@ -729,6 +734,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Casa", "Camas", "Ginasio", "Brinquedo",
     "Cama de palha", "Cama de almofada", "Cama real", "Pesos de tronco", "Halteres", "Ginasio inteiro", "Bola de borracha", "Corda", "Balanco",
     "Energia +%u/min", "Treina ate %u", "Brinca: Alegria +%u", "MAX", "Comprar %s por %u?",
+    "Soltar", "Segure para soltar", "Agora nao da",
     // usar los muebles a mano (furn_use.h)
     "Quem brinca?", "Quem treina?", "Quanto tempo?", "%u h", "ENE -%u", "esta dormindo", "esta treinando", "acabou de brincar", "nao melhora mais aqui", "esta muito cansado", "Agora nao", "%s treinou!", "treina %u h", "Parar", "%u min",
   },
@@ -871,6 +877,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ホーム", "ベッド", "ジム", "おもちゃ",
     "わらのベッド", "クッションベッド", "ごうかベッド", "まるたのおもり", "ダンベル", "フルジム", "ゴムボール", "ひっぱりなわ", "ブランコ",
     "ねるとエネルギー +%u/ふん", "きたえる じょうげん %u", "あそぶ: うれしさ +%u", "MAX", "%s を %u で かう？",
+    "にがす", "おしつづけて にがす", "いまは にがせない",
     // usar los muebles a mano (furn_use.h)
     "だれが あそぶ？", "だれが きたえる？", "どのくらい？", "%u じかん", "エネルギー -%u", "ねている", "トレーニングちゅう", "あそんだばかり", "ここでは もう のびない", "つかれすぎ", "いまは だめ", "%s が きたえた！", "%u じかん きたえる", "やめる", "%u ふん",
   },
@@ -996,6 +1003,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "집", "침대", "운동기구", "장난감",
     "짚 침대", "쿠션 침대", "왕실 침대", "통나무 역기", "덤벨", "풀 헬스장", "고무공", "줄다리기 밧줄", "그네",
     "수면 에너지 +%u/분", "최대 %u까지 훈련", "놀이: 기쁨 +%u", "MAX", "%s을(를) %u에 살까요?",
+    "놓아주기", "길게 눌러 놓아주기", "지금은 놓아줄 수 없어요",
     // usar los muebles a mano (furn_use.h)
     "누가 놀까요?", "누가 훈련할까요?", "얼마나?", "%u시간", "에너지 -%u", "자는 중", "훈련 중", "방금 놀았어요", "여기선 더 못 늘어요", "너무 피곤해요", "지금은 안 돼요", "%s 훈련 완료!", "%u시간 훈련", "멈추기", "%u분",
   },

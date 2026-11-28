@@ -55,6 +55,7 @@
 #include "yard.h"     // el patio (v2.0, Y2): los bichos que pasean por el mapa (logica pura)
 #include "yard_spots.h"  // v3.20: donde va cada mueble de casa en cada mapa (logica pura)
 #include "pals.h"     // v3.22: los dos bichos juntos, el director de escenas del patio (logica pura)
+#include "card_release.h"  // soltar desde la ultima pagina de la ficha, manteniendo el boton (logica pura)
 #include "shop.h"     // la tienda de la mochila y el selector de fondos (v2.0, Y4b): logica pura
 #include "travel_ui.h"      // los viajes y la coleccion (v2.0, Y5b): geometria y logica pura de las pantallas
 #include "souvenir_icons.h"  // los 45 recuerdos y la maleta (generado por tools/souvenirs.py)
@@ -62,7 +63,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.23"
+#define FW_VERSION "3.25"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -111,8 +112,10 @@ int16_t yardEggX[HOME_SLOTS] = { -1, -1 }, yardEggY[HOME_SLOTS] = { 0, 0 };  // 
 uint32_t yardEggTapAt[HOME_SLOTS] = { 0, 0 };      // tocado: se tambalea y dice lo que falta
 uint32_t yardEggInfoUntil[HOME_SLOTS] = { 0, 0 };  // el globo del huevo (tras un toque o una sacudida que conto)
 uint8_t yardHeartSlot = 0;                         // el que se comio la comida (su corazon)
-#define YARD_EGG_S 3                  // el huevo del patio, a escala 3 (~51x69 px de tinta)
+#define YARD_EGG_S 2                  // el huevo del patio, a escala 2 (~34x46 px de tinta; era 3, un tercio mas grande)
 #define YARD_EGG_MID (13 * YARD_EGG_S)  // de sus pies al centro del sprite
+#define YARD_EGG_HIT_R 32             // radio del toque sobre el huevo (centro del sprite; era 46 a escala 3)
+#define YARD_EGG_SHADOW_W (18 * YARD_EGG_S)  // ancho de su sombra
 int yardFeedFront(uint8_t s, uint8_t kind);  // (en la seccion del patio) 1 come, 0 ya tiene una, -1 sin patio
 const uint8_t *yardWalkNow();         // la mascara de paso con el huevo (seccion del patio)
 const uint8_t *yardWalkObj();         // v3.20: la del mapa con los muebles de casa (seccion del patio)
@@ -209,8 +212,10 @@ bool cardOpen = false;        // ficha del bicho (deslizar vertical)
 bool kbOpen = false;          // teclado para renombrar al bicho
 char nameBuf[12] = "";
 uint8_t nameLen = 0;
-uint8_t cardPage = 0;         // v3.4: 0 perfil (con descuidos y evolucion), 1 estadisticas (la de combate)
-#define CARD_PAGES 2
+uint8_t cardPage = 0;         // v3.4: 0 perfil (con descuidos y evolucion), 1 estadisticas (la de combate), 2 soltar
+#define CARD_PAGES 3
+#define CARD_PAGE_RELEASE 2   // la ultima: el boton que hay que mantener para soltar (card_release.h)
+ReleaseHold relHold;          //   el dedo sobre ese boton
 // la pagina del jugador (v3.4, deslizar arriba en el patio): medallas, paseo, insignias y coleccion
 bool userOpen = false;
 uint8_t userPage = 0;         // USERP_*
@@ -539,7 +544,7 @@ void setup() {
   // de arranque, pero solo cuenta al encender: despues es una entrada normal
   pinMode(BOARD_BTN_BOOT, INPUT);
 
-  pet.timedEggs = true;  // Y3: los huevos se ponen en el patio y eclosionan a las 2 h (EGG_HATCH_MIN)
+  pet.timedEggs = true;  // Y3: los huevos se ponen en el patio y eclosionan a las 2 h (EGG_HATCH_MIN; los de captura, a los 30 min: CAPTURE_EGG_MIN)
   pet.begin();
   sdBegin();
   thumbs.load();
@@ -670,6 +675,7 @@ void loop() {
     sfxPlay(SFX_WILD);
   }
   fxCollect(now);  // subidas de nivel, medallas, metas... (fx.h)
+  palsOffTick(now);  // las escenas de los dos con la pantalla apagada, a la cola (pals.h)
   // v3.11: alarma de necesidad critica, dos pitidos cada NEED_ALARM_EVERY_MS (fx.h). Tambien con la pantalla
   // apagada; en pausa con un juego, combate, encuentro o evolucion abiertos
   {
@@ -1131,6 +1137,29 @@ void handleSerial() {
     wakeUI();
     yardHomeEvt(e, millis());
     Serial.println("DONE");
+  } else if (line == "RELHOLD") {  // RELHOLD: el boton de soltar de la ficha, mantenido hasta llenarse (el del foco)
+    wakeUI();
+    if (!releaseCanHold()) {
+      Serial.printf("RELHOLD refused: %s\n", pet.isVacant() ? "vacant" : pet.isEgg() ? "egg" : pet.evolving() ? "evolving" : "ending");
+    } else {
+      releaseHoldFire();
+      Serial.printf("RELHOLD dialog slot=%u (tap YES at 168,278)\n", pet.focusSlot);
+    }
+    Serial.println("DONE");
+  } else if (line.startsWith("PALQ ")) {  // PALQ <escena>: a la cola de la pantalla apagada, como si tocara
+    String n = line.substring(5);
+    n.trim();
+    int sc = palsSceneByName(n.c_str());
+    if (sc < 0 || !palsQueuePush(pals, (uint8_t)sc)) {
+      Serial.printf("PALQ needs a queueable scene, not '%s':", n.c_str());
+      for (int k = 1; k < PS_COUNT; k++)
+        if (palsQueueable((uint8_t)k)) Serial.printf(" %s", PALS_NAME[k]);
+      Serial.println();
+    } else {
+      Serial.printf("PALQ %s (n=%u)\n", PALS_NAME[sc], pals.qn);
+    }
+    palsReport();
+    Serial.println("DONE");
   } else if (line == "PAL" || line.startsWith("PAL ")) {  // PAL (v3.22): el director de escenas; PAL <escena>: la fuerza
     wakeUI();
     if (line.length() > 4) {
@@ -1560,7 +1589,7 @@ void handleSerial() {
         Serial.printf("travel start %d %d %d -> %s\n", sl, de, ti, ok ? "ok" : "no");
         wakeUI();
       } else {
-        Serial.println("travel: TRAVEL <hueco 0-5> <mapa 1-9> <duracion 0-2 (1 h, 3 h, 8 h)>");
+        Serial.println("travel: TRAVEL <hueco 0-5> <mapa 1-9> <duracion 0-2 (1 h, 3 h, 6 h)>");
       }
     }
     travelReport();
@@ -1775,12 +1804,16 @@ void handleSerial() {
 
 // ---------- entrada tactil ----------
 
-// pulsacion larga: sobre el bicho de casa y no sobre una caca (el patio: el que pasea, fuera del dock)
-// v3.0: el hueco de casa del bicho bajo el dedo, o -1
-int holdOnPet(int16_t x, int16_t y) {
-  if (yardPoopAt(x, y) >= 0 || yDockHit(x, y) >= 0) return -1;
-  int i = yardPetAt(x, y);
-  return (i >= 0 && i < HOME_SLOTS) ? i : -1;
+// soltar (la ultima pagina de la ficha, card_release.h): se puede con el bicho del foco nacido, sin evolucionar y sin
+// despedirse (ni con el hueco vacio)
+bool releaseCanHold() { return !pet.isVacant() && !pet.isEgg() && !pet.busyEnding() && !pet.evolving(); }
+
+// el boton se lleno (o RELHOLD por la serie): se cierra la ficha y sale el dialogo "soltar?" de siempre
+void releaseHoldFire() {
+  relHoldUp(relHold);
+  cardOpen = false;
+  confirmUntil = millis() + 10000;
+  sfxPlay(SFX_TAP);
 }
 
 // el toque se resuelve al LEVANTAR el dedo para distinguir tap de deslizar
@@ -1880,20 +1913,22 @@ void handleTouch() {
     swallowGesture = (dimStage > 0) || screenOff;  // si estaba a oscuras, solo despierta
     screenOff = false;
     wakeUI();
+    // el boton de soltar de la ficha empieza a llenarse si el dedo cae en el (card_release.h)
+    if (cardOpen && cardPage == CARD_PAGE_RELEASE && !swallowGesture) relHoldDown(relHold, x, y, millis(), releaseCanHold());
+    else relHoldUp(relHold);
   } else if (pressed) {  // sigue apoyado
     tXl = x;
     tYl = y;
-    // pulsacion larga sin moverse sobre un bicho de casa -> dialogo de soltar (v3.0: el que esta bajo el
-    // dedo, que pasa a tener el foco)
-    int hs = -1;
-    if (!holdFired && !swallowGesture && !yardDemoOpen && !galleryOpen && !boxOpen && !stagesOpen && !teamOpen && !cardOpen && !userOpen && !bagOpen && !kbOpen && !clockOpen && !panelKind && !petMenuOpen && !petPick && !encOpen() && millis() - tStart > 3000 &&
-        abs(tXl - tX0) < 30 && abs(tYl - tY0) < 30 && (hs = holdOnPet(tX0, tY0)) >= 0 &&
-        !pet.home((uint8_t)hs).isEgg() && !confirmUntil && !pet.home((uint8_t)hs).busyEnding() && uiFocus((uint8_t)hs)) {
-      confirmUntil = millis() + 10000;
+    // soltar: el boton de la ultima pagina de la ficha, mantenido RELEASE_HOLD_MS (era la pulsacion larga de 3 s
+    // sobre el bicho del patio). Lleno: se cierra la ficha y sale el dialogo "soltar?" (SI suelta)
+    if (relHold.active && !(cardOpen && cardPage == CARD_PAGE_RELEASE)) relHoldUp(relHold);
+    if (relHoldMove(relHold, tXl, tYl, millis())) {
       holdFired = true;
+      releaseHoldFire();
     }
   } else if (wasPressed) {  // levanta el dedo: resolver gesto
     wakeUI();
+    relHoldUp(relHold);
     int dx = tXl - tX0, dy = tYl - tY0;
     uint32_t dt = millis() - tStart;
     if (!holdFired && !swallowGesture) {
@@ -2178,6 +2213,7 @@ void onTap(int16_t x, int16_t y) {
   }
   if (cardOpen) {
     if (cardPage == 0 && y < CARD_NAME_TAP_Y) openKeyboard();  // tocar el nombre = renombrar
+    else if (cardPage == CARD_PAGE_RELEASE && relBtnHit(x, y)) return;  // el boton de soltar se mantiene: tocarlo no cierra
     else cardOpen = false;
     return;
   }
@@ -2794,7 +2830,8 @@ static bool staticScreen() {
   if (boxOpen) return !boxMove && !timeLeft(boxShakeUntil);  // la caja, quieta salvo la luz o un hueco que tiembla
   if (yardDemoOpen || kbOpen || clockOpen || bagOpen) return true;
   if (userOpen) return true;  // v3.4: la pagina del jugador (sin animaciones)
-  return cardOpen && cardPage != 0;  // la pagina 0 tiene el retrato animado
+  // la pagina 0 tiene el retrato animado; la de soltar se llena mientras el dedo la mantiene
+  return cardOpen && cardPage != 0 && !(cardPage == CARD_PAGE_RELEASE && relHold.active);
 }
 uint32_t walkStepsToday();
 static uint32_t mixKey(uint32_t h, uint32_t v) { return (h ^ v) * 16777619u; }
@@ -2802,6 +2839,7 @@ static uint32_t screenKey() {
   uint32_t h = 2166136261u;
   h = mixKey(h, pet.awaitingStarter() ? 1 : petPick ? 24 : teamOpen ? 23 : stagesOpen ? 22 : boxOpen ? 20 : kbOpen ? 2 : clockOpen ? 3 : bagOpen ? 21 : userOpen ? 30 + userPage : 4 + cardPage);
   h = mixKey(h, sdEpoch);
+  h = mixKey(h, relHold.active);               // el boton de soltar, al soltarlo, vuelve a vacio
   h = mixKey(h, gBright);                      // el aviso de brillo va encima de todo
   h = mixKey(h, timeLeft(briToastUntil) > 0);  // y al irse tiene que repintarse
   h = mixKey(h, gOrbitStep);                   // la orbita la mueve: hay que volver a mandarla
@@ -3064,7 +3102,7 @@ bool render() {
   retWas = retNow;
   returnBannerShown = retNow;
 
-  // dialogo "soltar?" (pulsacion larga sobre el bicho)
+  // dialogo "soltar?" (el boton mantenido de la ultima pagina de la ficha, o RELHOLD)
   if (confirmUntil) {
     if (!timeLeft(confirmUntil)) {
       confirmUntil = 0;
@@ -6099,6 +6137,37 @@ void bagTap(int16_t x, int16_t y) {
   closeBag();
 }
 
+// la ultima pagina (soltar, card_release.h): el nombre y un boton rojo que hay que mantener RELEASE_HOLD_MS; el
+// relleno ambar crece mientras el dedo sigue dentro. Con un huevo o despidiendose, en gris con su nota
+void renderCardRelease() {
+  yTitle(T(S_RELEASE_PAGE), nullptr);
+  const char *nm = pet.nick[0] ? pet.nick : dexName(pet.speciesId);
+  gfx->setTextColor(Y_TEXT);
+  int ts = textW(nm, 3) <= 300 ? 3 : 2;
+  setSize(ts);
+  setCur(centerX(nm, ts), 128);
+  printT(nm);
+  if (pet.nick[0]) {  // con mote, la especie debajo en gris
+    gfx->setTextColor(Y_TEXT_DIM);
+    setSize(2);
+    setCur(centerX(dexName(pet.speciesId), 2), 160);
+    printT(dexName(pet.speciesId));
+  }
+  bool ok = releaseCanHold();
+  gfx->fillRoundRect(REL_BTN_X, REL_BTN_Y, REL_BTN_W, REL_BTN_H, REL_BTN_R, ok ? Y_ACCENT_BAD : Y_CARD_HI);
+  int fw = ok ? relHoldFillW(relHoldFrac(relHold, millis())) : 0;
+  if (fw > 0) {
+    int r = fw / 2 < REL_BTN_R ? fw / 2 : REL_BTN_R;
+    gfx->fillRoundRect(REL_BTN_X, REL_BTN_Y, fw, REL_BTN_H, r, Y_DOCK_PLAY);
+  }
+  gfx->setTextColor(ok ? Y_TEXT : Y_TEXT_DIM);
+  printTight(T(S_RELEASE_HOLD), CX, REL_BTN_Y + (REL_BTN_H - 16) / 2, REL_BTN_W - 24);
+  if (!ok) {
+    gfx->setTextColor(Y_TEXT_DIM);
+    printTight(T(S_RELEASE_LOCKED), CX, REL_NOTE_Y, 300);
+  }
+}
+
 // puntos de pagina de la ficha en colores claros (sobre el panel oscuro)
 static void cardPageDots(int y) {
   for (int i = 0; i < CARD_PAGES; i++) {
@@ -6111,6 +6180,7 @@ static void cardPageDots(int y) {
 void renderCard() {
   yPanelBg();
   if (cardPage == 0) renderCardProfile();
+  else if (cardPage == CARD_PAGE_RELEASE) renderCardRelease();
   else renderCardStats();
 
   // indicador de paginas + boton de volver (tocar en cualquier otro sitio tambien cierra)
@@ -9885,6 +9955,7 @@ PalsCtx palsCtxNow(const uint8_t *hold, int8_t tilt, uint32_t now) {
     c.toyY = (float)y;
   }
   c.hour = (uint8_t)sceneHour();
+  c.unseen = !fxScreenAwake();  // sin nadie mirando, los relojes los lleva palsOffTick
   static const uint8_t HOP[] = { PMD_HOP, PMD_POSE, PMD_NOD };
   static const uint8_t BUMP[] = { PMD_ATTACK, PMD_NOD, PMD_HOP };
   static const uint8_t SIT[] = { PMD_SIT, PMD_BREATH };
@@ -9925,6 +9996,9 @@ void palsApply(const PalsOut &o, uint32_t now) {
   if (o.refused) Serial.printf("PAL refused %s: %s\n", PALS_NAME[o.refused], o.why ? o.why : "?");
   if (o.started) Serial.printf("PAL start %s a=%u b=%u\n", PALS_NAME[o.started], pals.a, pals.b);
   if (o.ended) Serial.printf("PAL end %s\n", PALS_NAME[o.ended]);
+  if (o.queued) Serial.printf("PAL queue start %s (left %u)\n", PALS_NAME[o.queued], pals.qn);
+  if (o.qRefused) Serial.printf("PAL queue refused %s: %s (tries %u)\n", PALS_NAME[o.qRefused], o.why ? o.why : "?", pals.qTries);
+  if (o.dropped) Serial.printf("PAL queue drop %s (left %u)\n", PALS_NAME[o.dropped], pals.qn);
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {
     if (!o.play[s]) continue;
     uint8_t j = pet.palPlayPerk(s);
@@ -9955,6 +10029,9 @@ void palsReport() {
   Serial.print("PAL started");
   for (int k = 1; k < PS_COUNT; k++) Serial.printf(" %s=%u", PALS_NAME[k], pals.count[k]);
   Serial.println();
+  Serial.printf("PAL queue n=%u next=%lus tries=%u:", pals.qn, (unsigned long)palsLeftS(pals.qAt), pals.qTries);
+  for (uint8_t k = 0; k < pals.qn; k++) Serial.printf(" %s", PALS_NAME[pals.q[k] < PS_COUNT ? pals.q[k] : 0]);
+  Serial.println(pals.qn ? "" : " (empty)");
   const char *blk = palsBlocked(c);
   Serial.printf("PAL blocked=%s big=%d beds=%u toy=%u hour=%u\n", blk ? blk : "no", palsBigOf(c), c.beds, c.toy, c.hour);
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {
@@ -9965,6 +10042,30 @@ void palsReport() {
                   s, p.pet, p.egg, p.asleep, p.nap, p.busy, p.hold, p.food, p.joy, p.level, p.stage, y.task, y.mode,
                   (int)y.x, (int)y.y);
   }
+}
+
+// (FR-PALS.1): el director sin nadie mirando, en cada vuelta del loop. Con la pantalla apagada, atenuada o
+// el salvapantallas, los relojes de la escena de la hora y de la rina siguen en tiempo real y lo que tocaba va a la
+// cola (pals.h palsOffStep); se ve al volver al patio. Los paseantes no andan: el "hay bicho" sale de Pet
+void palsOffTick(uint32_t now) {
+  static uint32_t last = 0;
+  if (fxScreenAwake()) {
+    last = 0;
+    return;
+  }
+  if (!last) {  // se acaba de apagar: desde aqui
+    last = now;
+    return;
+  }
+  uint32_t dt = now - last;
+  if (dt < PAL_OFF_TICK_MS) return;  // una vez por segundo, con todo lo que paso desde la anterior
+  last = now;
+  uint8_t hold[YARD_PETS_MAX] = { YH_NONE, YH_NONE, YH_NONE };
+  for (uint8_t s = 0; s < HOME_SLOTS; s++) hold[s] = yardHoldOf(s, now);
+  PalsCtx c = palsCtxNow(hold, 0, now);
+  for (uint8_t s = 0; s < HOME_SLOTS; s++) c.s[s].pet = pet.home(s).hatched() && !pet.home(s).isVacant();
+  uint8_t q = palsOffStep(pals, yardW.rng, dt, c);
+  if (q) Serial.printf("PAL queued %s (n=%u)\n", PALS_NAME[q], pals.qn);
 }
 
 // un paso del planificador: lo que pide el juego (dormir, comer, triste, el menu del bicho...) y la inclinacion
@@ -10203,11 +10304,13 @@ void yardDrawEgg(uint8_t s, uint32_t now) {
   if (l.emote() == EMOTE_WOBBLE) dx = (int)(10.0f * (1.0f - l.emoteT()) * sinf(now * 0.035f));
   uint32_t te = now - yardEggTapAt[s];
   if (yardEggTapAt[s] && te < 600) dx += (int)(6.0f * (1.0f - te / 600.0f) * sinf(te * 0.05f));
-  yardShadow(yardEggX[s], yardEggY[s], 54);
+  yardShadow(yardEggX[s], yardEggY[s], YARD_EGG_SHADOW_W);
   drawEggAt(yardEggX[s] + dx, yardEggY[s] - YARD_EGG_MID, YARD_EGG_S, pet.eggCracksOf(l), l.eggSpecies());
   if (l.eggRarity() >= R_RARO && (now / 400) % 3 != 0) {  // raro o legendario: brilla
     int k = (int)((now / 1200) % 2);
-    drawMap(SPR_STAR, 16, yardEggX[s] + 22 + dx - k * 50, yardEggY[s] - 80 + k * 26, 1, false);
+    // (los saltos de la estrella se pensaron a escala 3: siguen al tamano del huevo)
+    drawMap(SPR_STAR, 16, yardEggX[s] + dx + (22 - k * 50) * YARD_EGG_S / 3, yardEggY[s] - (80 - k * 26) * YARD_EGG_S / 3, 1,
+            false);
   }
 }
 
@@ -10226,7 +10329,7 @@ void yardDrawEggBubble(uint8_t s, uint32_t now) {
   eggLeftText(left, sizeof(left), pet.eggMinutesLeftOf(l));
   const char *opts[3] = { left, nullptr, nullptr };
   int n = 1;
-  if (l.eggSavedMinutes() < EGG_SHAKE_CAP) opts[n++] = T(S_EGG_SHAKE);
+  if (l.eggSavedMinutes() < eggShakeCapFor(l.eggIsCaptured())) opts[n++] = T(S_EGG_SHAKE);
   if (l.eggIsCaptured()) opts[n++] = T(S_EGG_CAPTURED);  // v2.2: el de una captura (ya se sabe que es)
   else if (l.eggRarity() >= R_RARO) opts[n++] = T(l.eggRarity() == R_LEGENDARIO ? S_EGG_LEGEND : S_EGG_RARE);
   uint32_t since = 2600 - timeLeft(yardEggInfoUntil[s]);
@@ -10578,7 +10681,7 @@ int yardEggAt(int16_t x, int16_t y) {
     const PetLife &l = pet.home(s);
     if (!l.isEgg() || l.isVacant() || yardEggX[s] < 0) continue;
     int dx = x - yardEggX[s], dy = y - (yardEggY[s] - YARD_EGG_MID);
-    if (dx * dx + dy * dy <= 46 * 46) return s;
+    if (dx * dx + dy * dy <= YARD_EGG_HIT_R * YARD_EGG_HIT_R) return s;
   }
   return -1;
 }
