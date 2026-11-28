@@ -494,6 +494,14 @@ static const uint8_t TOY_DAY_MAX[UPG_TIERS + 1] = { 0, 3, 5, 7 };      // veces 
 // peso de cada escena de juego al sortearla: persecucion, saltos, carantonas, juguete (con juguete), paseo
 // (grande y pequeno)
 static const uint8_t PAL_PLAY_W[5] = { 3, 2, 3, 3, 3 };
+// escenas guardadas con la pantalla apagada (palsOffStep, FR-PALS.1): los relojes de juego y de rina siguen en
+// tiempo real y lo que tocaba se ve al volver al patio, de una en una (solo RAM)
+#define PAL_BUFFER_MAX 3          // como mucho estas en la cola (llena: se tira la mas vieja)
+#define PAL_BUFFER_GAP_S 30       // s de patio a la vista entre el final de una escena y la siguiente de la cola
+#define PAL_BUFFER_TRIES 3        // una de la cola que no puede empezar estas veces (cada PAL_RETRY_S) se tira
+
+// soltar desde la ultima pagina de la ficha (card_release.h): ms que hay que mantener el boton
+#define RELEASE_HOLD_MS 2000
 
 // --------------------------------------------------------------------------------------------
 // Viajes (travel.h): 1, 3 u 8 h de tiempo real

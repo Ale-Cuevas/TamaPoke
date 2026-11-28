@@ -167,7 +167,8 @@ flowchart TB
 | `travel.h` / `travel_ui.h` | 248 / 198 | Trips and souvenirs; travel screen geometry, Collection pages, Bag tabs |
 | `yard.h` / `yardbg.h` / `yard_ui.h` / `yard_panels.h` | 950 / 131 / 133 / 71 | Yard walk planner, food in front, menu step-aside, sleep in bed and furniture visits (v3.20); TPY1 maps; HUD and dock kit; Play panel, pet menu, food list and pet picker geometry |
 | `yard_spots.h` | 70 | Home furniture spots per yard map (v3.20), the cells they block |
-| `pals.h` | 1142 | The two home pets together (v3.22): scene director, timers, blockers, scenes, perks out |
+| `pals.h` | 1308 | The two home pets together (v3.22): scene director, timers, blockers, scenes, perks out; the off-screen queue (`palsOffStep`) |
+| `card_release.h` | 77 | The card's Release page: hold-to-fill button geometry and finger state (tests `test_card_release.cpp`) |
 | `fx.h` | 348 | Celebration queue, "+N" overlays, change watchers |
 | `power.h` / `burnin.h` | 133 / 69 | Dim, saver, frame pacing, light sleep; AMOLED orbit and saver path |
 | `steps.h` / `motion.h` / `imu.h` / `imu.cpp` | 101 / 292 / 42 / 250 | Software step counter; shake, face-down, tilt; IMU reader |
@@ -325,7 +326,7 @@ press), and an idle ladder: dim at 90 s, saver at 120 s.
 | Starter choice | `pet.awaitingStarter()` | `renderStarterSelect` `:2234` | `onTap` `:1695` → `pet.chooseStarter` |
 | Gallery | `galleryOpen`, `galleryPage`, `galleryDetail` | `renderGallery` `:5535` | `galleryTap` `:5605` |
 | Box | `boxOpen`, `boxAsk`, `boxMove` (one page since v3.4) | `renderBox` `:6443` | `boxTap` `:6056`, `boxTick` `:6115` |
-| Stat card (Status in the pet menu) | `cardOpen`, `cardPage` | `renderCard` `:5629` → Profile `renderCardProfile` `:4813` (needs, streak, bond, berry, age, evolution line, slip-ups), Stats `renderCardStats` `:4911` | swipes (`onSwipe` `:1535`); tap the name to rename |
+| Stat card (Status in the pet menu) | `cardOpen`, `cardPage` (`CARD_PAGES` 3) | `renderCard` `:5629` → Profile `renderCardProfile` `:4813` (needs, streak, bond, berry, age, evolution line, slip-ups), Stats `renderCardStats` `:4911`, Release `renderCardRelease` (last page, `CARD_PAGE_RELEASE`) | swipes (`onSwipe` `:1535`); tap the name to rename; hold the Release button (`card_release.h`) |
 | USER page (v3.4, swipe up) | `userOpen`, `userPage`, `userMedalPage`, `userMedalTip` | `renderUser` `:5784` → Medals `renderUserMedals` `:5732`, Walk `renderUserWalk` `:4950`, Badges `renderUserBadges` `:7148`, Collection | `openUser` `:5654`, `userTap` `:5821` |
 | Rename keyboard | `kbOpen` | `renderKeyboard` `:5414` | `keyboardTap` `:5439` |
 | Clock / settings | `clockOpen` | `renderClock` `:3860` | `clockTap` `:3919` (time, brightness, language, volume) |
@@ -337,7 +338,7 @@ press), and an idle ladder: dim at 90 s, saver at 120 s.
 | Battle | `bt.phase` (`BT_INTRO/FIGHT/SWAP/END`, `:9360`) | `renderBattle` `:10106` | `battleTap` `:9631`; `closeBattle` `:9481` |
 | Encounter | `encUi` (`ENCU_INTRO/BALL/THROW/DONE`, `:149`) | – | `openEncounter` `:10332`, `encTap` `:10368` |
 | Minigames | `gameOpen`, `sackOpen`, `zenOpen`, `dashOpen` | `renderGame` etc. | §8 |
-| Release dialog | `confirmUntil` | inline in `render()` `:2632` | long press 3 s on pet (`:1482`) |
+| Release dialog | `confirmUntil` | inline in `render()` `:2632` | the card's Release page: hold the red button `RELEASE_HOLD_MS` (`releaseHoldFire`), or serial `RELHOLD` |
 | Evolve / farewell dialog | `choiceKind` 1 / 2 | `drawChoiceDialog` `:8765` | the Evolve / Farewell row of the pet menu (v3.3); a '!' floats over a ready pet |
 | Dying / Revive | `pet.isDying()` | `drawDyingScreen` `:8873` | `dyingTap` `:8925` |
 | Screensaver | `saverOn()` `:1890` | `renderScreensaver` `:9857` | any touch, key or shake wakes |
@@ -352,7 +353,11 @@ press), and an idle ladder: dim at 90 s, saver at 120 s.
     - a horizontal swipe (|dx| > 80, < 800 ms) → `onSwipe` `:1884`;
     - a vertical swipe → `onSwipeV` `:1862`;
     - a tap (< 1500 ms, < 40 px) → `onTap` `:2059`;
-    - a 3 s still hold on the pet → the release dialog.
+    - on the card's last page, a finger held on the red button (`relHoldDown` / `relHoldMove` / `relHoldUp`,
+      `card_release.h`) fills it over `RELEASE_HOLD_MS` 2 s; leaving the button, moving more than `REL_SLOP_PX`
+      (a swipe) or lifting resets it; when full the card closes and the release dialog opens (`holdFired`, so the
+      lift does nothing). A tap on the button never closes the card. Greyed (no fill) for an egg or `busyEnding()`.
+      (Until v3.23 a 3 s still hold on the pet in the yard opened the dialog; that trigger is gone.)
   - A touch on a dim or dark screen only wakes it (`swallowGesture`).
 - **USER key** = back. `onBack` (`:1977`) peels the topmost layer. Quitting a game or battle with USER pays nothing.
 - **BOOT key** = brightness. `onBootKey` (`:1967`) → `cycleBright` (4 levels, NVS `"bri"`).
@@ -581,7 +586,7 @@ stateDiagram-v2
   Pet --> Boxed: store
   Boxed --> Pet: wake
   Pet --> Farewell: final form and 3 days, user taps
-  Pet --> Release: long press and YES
+  Pet --> Release: hold the card's Release button, then YES
   Pet --> Dying: all needs 0, bond faded, 30 more min
   Dying --> Pet: Revive within 60 min
   Dying --> Death: NO, or window expired
@@ -654,7 +659,7 @@ A vacant slot is filled with "Hatch an egg (N)" (`hatchFromBag` `pet.cpp:311`) o
 | Ending | Trigger | Code |
 |---|---|---|
 | Farewell (good) | Final form and `ageMinutes >= FAREWELL_AGE_MIN` (3 days); button, then a dialog; "Stay together" postpones 1 day | `canFarewellNow` `:626`, `startFarewell` `:631` |
-| Release (neutral) | Long press 3 s, then YES | `release` `:701` |
+| Release (neutral) | Hold the red button on the card's last page 2 s (`RELEASE_HOLD_MS`), then YES | `release` `:701` |
 | Death by neglect (bad) | All needs 0 (awake, board on): bond fades over ~30 min, then 30 more min | `startDying` `:644` rolls `deathEgg` (Lv ≥ 50, 60 %) |
 | Revive | Dialog with a 60-minute real-time window (`REVIVE_LIMIT_MIN`); YES spends a Revive, needs → 50, bond stays 0, counts a slip-up | `revive` `:661`; `letGo` `:678` |
 
@@ -726,8 +731,8 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   (`pmd` = the focused one), both loaded by `ensureMon`.
 - **Per slot.** Each slot has its own yard egg, poops (a tap cleans the owner's through `onSlot`), bubble (the two
   take turns when the pets are close), fx overlays and level-up banners. Food is tied to the pet's uid and dropped
-  if it changes. Tapping a pet focuses it (`uiFocus`) and opens its menu (v3.3); long press releases the pet under
-  the finger. The dock is enabled if either pet can use it; games and Backpack items ask which pet when both can.
+  if it changes. Tapping a pet focuses it (`uiFocus`) and opens its menu (v3.3); releasing is on the card's last page
+  (a long press on a pet does nothing since the Release page). The dock is enabled if either pet can use it; games and Backpack items ask which pet when both can.
 - **Movement.** `yardStep` (`yard.h:622`) decides between idle, walk and gesture. Targets are random free cells
   reached by a BFS path over the walk mask, at 30 px/s, keeping 64 px between pets. Tilting the board makes the
   pet walk or slide downhill.
@@ -773,8 +778,21 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   hatched/egg, asleep, day nap vs night, busy = evolving/hatch/ceremony/dying, this frame's hold, sad pose, food phase,
   JOY, level, evolution stage via `palsStageOf`, gestures the sprite has, beds, toy foot, hour, and the blockers: a
   modal/banner/found/traveller notice/dark screen, the open pet menu, the tilt) and calls `palsStep` (`pals.h:977`)
-  right before `yardStep`; it only runs with the yard on screen, so nothing happens in the pocket or offline, and
-  `bedSnap` (yard just reopened) drops any scene. A scene takes its walkers with the task `YT_SCENE` (`yard.h:40`):
+  right before `yardStep`; scenes only play with the yard on screen, and `bedSnap` (yard just reopened) drops any
+  scene. **Off-screen buffer (FR-PALS.1):** with the screen off, dimmed or under the saver (`PalsCtx.unseen` =
+  `!fxScreenAwake()`), `palsOffTick` (called in `loop()` right after `fxCollect`) runs `palsOffStep`: it advances
+  `watch` in real time (and `palsStep` then doesn't, so dimmed-but-drawn frames aren't counted twice) and, when the
+  play slot or the squabble clock is due and both pets are eligible from `PalsCtx` alone (`palsQueueOk` strict:
+  awake, not busy/held/eating, plus each scene's own rule; the walkers don't move off screen, so "pet" is
+  `hatched()`), pushes the scene id into `PalsState.q` (`PAL_BUFFER_MAX` 3, full drops the oldest) instead of
+  starting it, and reschedules the clock as a start would; nothing eligible retries after `PAL_RETRY_S`. Only the
+  slot scenes queue (`palsQueueable`: play, cheer, egg-sit, sit, bump, tug); sleep-together, food scenes and the
+  greeting don't. Back on the yard, `bedSnap` sets `restAt = qAt = watch`, and from the next frame `palsStep` pops one
+  at a time when `qAt` is reached and nothing blocks: a scene no longer valid (`palsQueueOk` non-strict: a pet gone,
+  an egg, asleep, not sad any more, the hour...) is dropped; otherwise it goes through `palsStart` (all blockers); a
+  refusal retries after `PAL_RETRY_S` and is dropped after `PAL_BUFFER_TRIES` 3. `palsEnd` sets `qAt = watch +
+  PAL_BUFFER_GAP_S` (30 s), so queued scenes come at least 30 s apart. While the queue is non-empty the play slot and
+  the squabble clock don't add a fresh scene. Perks are paid at the scene's end as usual, once per scene played. A scene takes its walkers with the task `YT_SCENE` (`yard.h:40`):
   `yardDecide` skips them, `yardAdvance` lets them come within their `sceneDist` (`PAL_NEAR_PX` 30) of the other
   home pet (never the traveller `p[2]`) instead of `YARD_MIN_DIST` 64, `scenePct` sets their speed, and a game gesture (`yardGesture`) clears the task, which aborts
   the scene. `yardPetFree` needs `YT_NONE`, so scenes block gym/toy visits, and a scene never starts during a visit
@@ -783,7 +801,8 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   `palsToyCells`) before taking any walker, so a refused start leaves both pets as they were. "Beside" cells
   (`palsBesideCell`) are never right of `avoidX` (the open menu column). The small feel timings and distances of each
   scene (`PAL_HOLD_MS`, `PAL_FOLLOW_MS`, `PAL_CHASE_FOLLOW_PX`, `PAL_TOY_REACH_PX`...) are in `tuning.h`'s PAL block.
-  - Timers count yard-on-screen ms (`PalsState.watch`). A play slot comes every `PAL_SCENE_GAP_MIN_S`-`MAX_S`
+  - Timers count yard-on-screen ms plus screen-off time (`PalsState.watch`; the gap while another screen is open
+    doesn't count). A play slot comes every `PAL_SCENE_GAP_MIN_S`-`MAX_S`
     (12-28 min, ~3/h); at it the director tries, in order, cheer-up, a weighted play scene (`PAL_PLAY_W`: chase, hop,
     nuzzle, toy pass with a toy, escort with big & small), egg-sitting, then sitting by a sleeper; if none can start,
     the slot is tried again `PAL_RETRY_S` (60 s) later, not every frame. Squabbles (bump, tug) wait
@@ -1358,7 +1377,8 @@ to test on the board: `~/.platformio/penv/bin/python tools/board.py cmd STATS ..
 | Encounters | `ENC?`, `ENC [dex]`, `ENCEND`, `BALLS n`, `LURE` (use one and open the encounter), `LURE n` (set the count) |
 | Home upgrades (v3.20) | `UPG` (the 3 tiers and each slot's counters: uid, day, gym, toy, slept, gymMin), `UPG <line> <tier>` (0 bed, 1 gym, 2 toy; sets the tier, saved with the next flush) |
 | Pals perks (v3.22) | `PALC` (each slot's uid, day, plays and cheers paid out of the daily caps, and the Playmates count), `PALC seen` (calls `palSceneSeen()`, +1 Playmates) |
-| Pals scenes (v3.22) | `PAL` (director state: scene, phase, roles, watched time, seconds to the next play slot / squabble / greeting / rest, forced and armed scenes, the last refusal, scenes started, blocker, big & small, each slot's view), `PAL <scene>` (greet chase hop nuzzle toypass escort cheer eggsit sit sleep wait berry bump tug: forced on the next yard frame, ignoring the gaps but not the blockers; prints `PAL start …` or `PAL refused <scene>: <why>`; `berry`/`wait` without food are armed for the next feeding). Logs `PAL start/end/abort`, `PAL perk play\|cheer slot= joy=` |
+| Pals scenes (v3.22) | `PAL` (director state: scene, phase, roles, watched time, seconds to the next play slot / squabble / greeting / rest, forced and armed scenes, the last refusal, scenes started, blocker, big & small, each slot's view), `PAL <scene>` (greet chase hop nuzzle toypass escort cheer eggsit sit sleep wait berry bump tug: forced on the next yard frame, ignoring the gaps but not the blockers; prints `PAL start …` or `PAL refused <scene>: <why>`; `berry`/`wait` without food are armed for the next feeding). `PAL` also prints the off-screen queue (`PAL queue n= next= tries=: …`); `PALQ <scene>` pushes a queueable scene (chase hop nuzzle toypass escort cheer eggsit sit bump tug) as if it had come due with the screen off. Logs `PAL start/end/abort`, `PAL perk play\|cheer slot= joy=`, `PAL queued <scene>` (off screen), `PAL queue start/refused/drop` |
+| Release (card's last page) | `RELHOLD`: as if the red button had been held full for the focused pet: closes the card and opens the release dialog (then `TAP 168 278` = YES); `RELHOLD refused: egg\|ending` otherwise |
 | Economy and travel | `COINS [n]`, `SHOP`, `BUY id`, `BUYMAP n`, `GIFTS`, `GIFT item`, `TRAVEL [slot map tier]`, `TRAVELT m`, `TRAVELEND`, `SOUV [mask]` (64-bit mask, `0x..` or decimal; printed as `%llX`) |
 | Steps and IMU | `STEPS n`, `IMU`, `IMULOG s`, `SHAKE`, `FACEDOWN [0]` |
 | Pet menu (v3.3) | `MENU s` (open the menu for slot s; `MENU` prints the rows with their tap points), `PICK s` (choose in the pet picker); actions print `MENU s food\|care\|…`, `FOOD front …`, `PLAY <game> slot=s`, `ITEM <id> slot=s` |

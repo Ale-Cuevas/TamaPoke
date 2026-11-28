@@ -198,6 +198,7 @@ static void resetUi() {
   galleryDetail = 0;
   galleryPage = 0;
   cardPage = 0;
+  relHold = ReleaseHold{};  // el boton de soltar de la ficha, sin dedo
   // fases (v1.65): menus cerrados, sin insignias, sin premios cobrados y sin equipo anterior
   stagesOpen = teamOpen = false;
   teamPickN = 0;
@@ -1308,6 +1309,27 @@ static const std::vector<Scene> &scenes() {
     { "card-profile-blocked", [] { pokemon(4, 13); pet.setLevel(20); pet.fullness = 20; cardOpen = true; cardPage = 0; } },
     { "card-stats", [] { pokemon(25, 13); cardOpen = true; cardPage = 1; } },
     { "card-stats-es", [] { pokemon(25, 13); es(); cardOpen = true; cardPage = 1; } },
+    // the card's last page: release by holding the red button (card_release.h); idle, half-filled, and greyed
+    // out while the pet is saying goodbye
+    { "card-release", [] { pokemon(25, 13); cardOpen = true; cardPage = CARD_PAGE_RELEASE; } },
+    { "card-release-es", [] { pokemon(25, 13); es(); cardOpen = true; cardPage = CARD_PAGE_RELEASE; } },
+    { "card-release-half", [] {
+       pokemon(6, 36);
+       pet.rename("SPARKY");
+       cardOpen = true;
+       cardPage = CARD_PAGE_RELEASE;
+       relHoldDown(relHold, Y_CX, REL_BTN_Y + REL_BTN_H / 2, millis() - RELEASE_HOLD_MS / 2, true);
+     } },
+    { "card-release-half-es", [] {
+       pokemon(6, 36);
+       pet.rename("SPARKY");
+       es();
+       cardOpen = true;
+       cardPage = CARD_PAGE_RELEASE;
+       relHoldDown(relHold, Y_CX, REL_BTN_Y + REL_BTN_H / 2, millis() - RELEASE_HOLD_MS / 2, true);
+     } },
+    { "card-release-locked", [] { pokemon(25, 13); pet.nick[0] = 0; pet.ceremony = CER_FAREWELL; cardOpen = true; cardPage = CARD_PAGE_RELEASE; } },
+    { "card-release-locked-es", [] { pokemon(25, 13); pet.nick[0] = 0; pet.ceremony = CER_FAREWELL; es(); cardOpen = true; cardPage = CARD_PAGE_RELEASE; } },
     // v3.4: the USER page (swipe up): medals, walk, badges, collection
     { "user-medals", [] { pokemon(25, 13); userMedals(false); } },
     { "user-medals-es", [] { pokemon(25, 13); userMedals(true); } },

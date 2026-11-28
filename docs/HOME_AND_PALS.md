@@ -165,9 +165,21 @@ always ends in a make-up heart within seconds. Perks are small and never a must-
 
 ### FR-PALS.1 Where it runs
 
-- **Only while the yard is on screen.** The user's choice: scenes and their perks happen only when someone is
-  watching (no screensaver, no other screen open). Nothing happens in the pocket or offline. (HOME's effects
-  are the opposite on purpose: they run in the tick.)
+- **Scenes play only while the yard is on screen.** The user's choice: scenes and their perks happen only when
+  someone is watching (no screensaver, no other screen open). Nothing happens offline. (HOME's effects are the
+  opposite on purpose: they run in the tick.)
+- **Buffered while the screen is off** (after board use showed the scenes were rarely seen: most slots came due in
+  the pocket). With the screen off, dimmed or under the saver, the play-slot and squabble clocks keep running in real
+  time (`palsOffStep`). When a slot comes due and both pets could take part (same eligibility as on screen, minus
+  "nobody is watching"), the scene id goes into a RAM queue (`PAL_BUFFER_MAX` **3**, full drops the oldest) instead
+  of starting. Only slot scenes queue (play scenes, cheer-up, egg-sitting, sitting by a sleeper, bump, toy tug);
+  sleeping together, food scenes and greetings are moments and are never buffered.
+- Back on the yard, the queue plays **one scene at a time** through the normal start (all the blockers below
+  apply; a refusal retries after `PAL_RETRY_S`, and after `PAL_BUFFER_TRIES` **3** refusals it is dropped), the next
+  no sooner than `PAL_BUFFER_GAP_S` **30 s** after the previous scene ended. A queued scene that no longer makes
+  sense (a pet left, is an egg, fell asleep, is not sad any more, it is no longer evening...) is dropped. While
+  the queue has scenes, the play slot doesn't add a fresh one on top. Perks are paid as usual, at the end of each
+  scene actually played. The time spent on other screens still doesn't count.
 - Logic in a pure header, `pals.h` (like `yard.h`): a scene director that, given both walkers, the two pets' state
   and a seed, decides when a scene starts and drives it step by step. Deterministic and host-testable.
 - Perks are applied through `Pet` methods with daily caps (FR-PALS.5), never directly from the yard.
@@ -254,7 +266,8 @@ logic wake-up.** Each one ends with a make-up heart within about `PAL_MAKEUP_S` 
 
 - Serial: `PAL` prints the director state, cooldowns and today's counters; `PAL <scene>` forces a scene now
   (greet, chase, hop, nuzzle, toypass, escort, cheer, eggsit, berry, bump, tug), ignoring the gap but not the
-  blocking rules.
+  blocking rules. `PAL` also lists the off-screen queue (FR-PALS.1); `PALQ <scene>` pushes a queueable scene onto it as if it
+  had come due with the screen off.
 - Host tests (`test/test_pals.cpp`): director timing (gap, cooldown, per-hour rates on simulated yard time),
   every blocking rule, big & small detection, cheer-up priority, toy scenes only with a toy, squabbles never
   change any `Pet` field (snapshot before/after), daily perk caps, uid change resets counters, the new medal's
