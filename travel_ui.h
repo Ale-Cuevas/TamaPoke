@@ -41,7 +41,7 @@ inline void trvDateStr(char *out, int n, uint32_t epoch) {
   uint32_t m = mp < 10 ? mp + 3 : mp - 9;
   snprintf(out, n, "%02u/%02u", (unsigned)d, (unsigned)m);
 }
-// horas de una duracion (1, 3, 8)
+// horas de una duracion (1, 3, 6)
 inline uint8_t trvTierHours(uint8_t tier) { return (uint8_t)(TRV_MIN[tier < TRV_TIERS ? tier : TRV_TIERS - 1] / 60); }
 
 // ---------- el registro del viaje ----------

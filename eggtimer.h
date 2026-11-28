@@ -9,7 +9,7 @@
 // puesto pero aun sin hora: no avanza hasta que se sepa la hora (eggStamp).
 #include <stdint.h>
 #include <stdio.h>
-#include "tuning.h"  // EGG_HATCH_MIN, EGG_SHAKE_MIN, EGG_SHAKE_CAP, EGG_SHAKE_COOLDOWN_MS: se afinan alli
+#include "tuning.h"  // EGG_HATCH_MIN, CAPTURE_EGG_MIN, EGG_SHAKE_MIN, EGG_SHAKE_CAP, EGG_SHAKE_COOLDOWN_MS: se afinan alli
 
 #define EGG_EPOCH_MIN 1000000000UL  // 2001: menos que esto no es una hora de verdad
 #define EGG_NO_CLOCK 1UL            // puesto sin hora (se fecha al saberla)
@@ -22,10 +22,15 @@ inline uint32_t eggElapsedMin(uint32_t placed, uint32_t nowEpoch) {
   return (nowEpoch - placed) / 60;
 }
 
-// minutos que faltan para que eclosione (0 = ya)
-inline uint16_t eggMinutesLeft(uint32_t placed, uint32_t nowEpoch, uint8_t saved) {
+// lo que tarda un huevo del patio sin sacudidas: el de una captura (cap) CAPTURE_EGG_MIN, el
+// resto EGG_HATCH_MIN
+inline uint16_t eggHatchMinFor(bool cap) { return cap ? CAPTURE_EGG_MIN : EGG_HATCH_MIN; }
+
+// minutos que faltan para que eclosione (0 = ya). cap: es el huevo de una captura (eggHatchMinFor)
+inline uint16_t eggMinutesLeft(uint32_t placed, uint32_t nowEpoch, uint8_t saved, bool cap = false) {
+  uint32_t total = eggHatchMinFor(cap);
   uint32_t done = eggElapsedMin(placed, nowEpoch) + (saved > EGG_SHAKE_CAP ? EGG_SHAKE_CAP : saved);
-  return done >= EGG_HATCH_MIN ? 0 : (uint16_t)(EGG_HATCH_MIN - done);
+  return done >= total ? 0 : (uint16_t)(total - done);
 }
 
 // una sacudida: true si cuenta (pasaron EGG_SHAKE_COOLDOWN_MS desde la ultima que conto y aun queda
@@ -49,6 +54,11 @@ inline uint32_t eggPlacedFor(uint32_t nowEpoch, uint32_t elapsedMin) {
 
 // grietas que se ven (0-2) segun lo que falta: una a mitad, dos en la ultima media hora
 inline uint8_t eggCracksFor(uint16_t left) { return left <= 30 ? 2 : (left <= EGG_HATCH_MIN / 2 ? 1 : 0); }
+// lo mismo para el de una captura: una a mitad, dos en el ultimo cuarto de CAPTURE_EGG_MIN
+inline uint8_t eggCracksFor(uint16_t left, bool cap) {
+  if (!cap) return eggCracksFor(left);
+  return left <= CAPTURE_EGG_MIN / 4 ? 2 : (left <= CAPTURE_EGG_MIN / 2 ? 1 : 0);
+}
 
 // "3h 05m", "45m" (el globo del huevo; sin palabras, igual en todos los idiomas)
 inline void eggLeftText(char *out, size_t n, uint16_t left) {

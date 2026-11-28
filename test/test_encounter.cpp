@@ -465,8 +465,8 @@ TEST(encounter, viajar_tira_al_volver) {
   uint32_t d = EDAY;
   while (encBaseMinute(d) < 16 * 60) d++;  // un dia con la tirada base tarde: a las 15:00 aun no toca
   p.lastSeenEpoch = at(d, 7);
-  CHECK(p.startTravel(0, 1, 2));  // 8 h
-  forceEncHit(encTravelPermil(8));
+  CHECK(p.startTravel(0, 1, 2));  // 6 h
+  forceEncHit(encTravelPermil(TRV_MIN[2] / 60));
   p.lastSeenEpoch = at(d, 15, 1);
   p.travelCheck();
   CHECK(p.encActive());
@@ -694,6 +694,54 @@ TEST(encounter, el_huevo_de_captura_sale_primero_y_nace_a_nivel_1_con_su_shiny) 
   CHECK_EQ(p.speciesId, (int16_t)140);
   CHECK_EQ(p.level(), (uint16_t)1);
   CHECK(!p.eggIsCaptured());
+}
+
+// el huevo de una captura en el patio eclosiona a los CAPTURE_EGG_MIN (los demas, EGG_HATCH_MIN: test_eggtimer),
+// y la marca ("ecap") sobrevive a un reinicio y se borra al nacer
+static void eMinutes(Pet &p, uint32_t n) {
+  for (uint32_t i = 0; i < n; i++) {
+    mockAdvanceMillis(PET_TICK_MS);
+    p.lastSeenEpoch += 60;
+    p.update(millis());
+  }
+}
+
+TEST(encounter, el_huevo_de_captura_eclosiona_antes_en_el_patio) {
+  Pet p;
+  p.timedEggs = true;
+  eBorn(p);
+  eSpawn(p, 19);  // Rattata
+  CHECK(p.encounterDone(true, p.uid).won);
+  CHECK(p.captureWild());
+  p.release();
+  mockAdvanceMillis(CEREMONY_MS + 1);
+  p.update(millis());
+  CHECK(p.isVacant());
+  CHECK(p.hatchFromBag());
+  CHECK(p.yardEgg());
+  CHECK(p.eggIsCaptured());
+  CHECK_EQ(p.eggMinutesLeft(), (uint16_t)CAPTURE_EGG_MIN);
+  eMinutes(p, CAPTURE_EGG_MIN / 2);
+  p.flushSave();
+  // un reinicio a mitad: sigue siendo el de captura, con su tiempo
+  Pet q;
+  q.timedEggs = true;
+  q.begin();
+  q.syncClock(p.lastSeenEpoch);  // el reloj, como al arrancar
+  CHECK(q.yardEgg());
+  CHECK(q.eggIsCaptured());
+  CHECK_EQ(q.eggMinutesLeft(), (uint16_t)(CAPTURE_EGG_MIN - CAPTURE_EGG_MIN / 2));
+  eMinutes(q, CAPTURE_EGG_MIN - CAPTURE_EGG_MIN / 2 - 1);
+  CHECK(q.isEgg());
+  eMinutes(q, 1);
+  CHECK(!q.isEgg());  // a su hora, mucho antes que uno normal
+  CHECK(!q.eggIsCaptured());
+  q.flushSave();
+  Pet r;
+  r.timedEggs = true;
+  r.begin();
+  CHECK(!r.isEgg());
+  CHECK(!r.eggIsCaptured());
 }
 
 TEST(encounter, el_huevo_de_captura_de_la_incubadora_vuelve_a_la_cola) {
