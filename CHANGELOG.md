@@ -6,6 +6,19 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.25] - 2026-11-28
+
+### Changed
+
+### Changed
+
+- **Pet interactions wait for you.** Scenes between your two pets that come due while the screen is off (or dimmed,
+  or on the saver) are saved in a queue of up to 3 and play when you turn the screen on, one at a time, 30 s
+  apart. Scenes older than 3 h are dropped. Serial: `PAL` prints the queue, `PALQ <scene>` adds one.
+- **Release has its own page.** Long-touching a pet no longer opens the release dialog. Open the pet's Status card
+  and swipe to the new last page: hold the red "Hold to release" button until it fills up (2 s), then confirm in
+  the "are you sure?" dialog. Serial: `RELHOLD` fills it for the focused pet.
+
 ## [3.24] - 2026-11-28
 
 ### Changed
