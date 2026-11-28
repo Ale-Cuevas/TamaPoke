@@ -256,17 +256,17 @@ public:
   uint8_t openGift(bool *full = nullptr);
   bool addGift(uint8_t it);  // un regalo nuevo (serie GIFT y pruebas); false = cola llena
   bool hatchFromBag();  // hueco vacio: el boton "Abrir un huevo" (uno de la mochila al hueco del foco)
-  uint8_t eggCracksOf(const PetLife &l) const { return yardEggOf(l) ? eggCracksFor(eggMinutesLeftOf(l)) : l.eggTaps; }
+  uint8_t eggCracksOf(const PetLife &l) const { return yardEggOf(l) ? eggCracksFor(eggMinutesLeftOf(l), l.eggCap) : l.eggTaps; }
   uint8_t eggCracks() const { return eggCracksOf(*this); }
   // el huevo del patio (v2.0, Y3; eggtimer.h). La UI pone timedEggs antes de begin(): cada huevo
-  // que llega a casa se pone en el patio y eclosiona solo a las 2 h reales (las sacudidas lo adelantan,
-  // hasta 2 h). El inicial y uno a medias del sistema de antes (sin "yegg") siguen con los 3 toques.
+  // que llega a casa se pone en el patio y eclosiona solo a las 2 h reales (el de una captura, a los 30 min;
+  // las sacudidas lo adelantan, hasta la mitad de su tiempo). El inicial y uno a medias del sistema de antes (sin "yegg") siguen con los 3 toques.
   bool timedEggs = false;
   bool yardEggOf(const PetLife &l) const { return timedEggs && l.isEgg() && !l.vacant && !starterPick && l.eggPlaced; }
   bool yardEgg() const { return yardEggOf(*this); }
-  uint16_t eggMinutesLeftOf(const PetLife &l) const { return ::eggMinutesLeft(l.eggPlaced, lastSeenEpoch, l.eggSaved); }
+  uint16_t eggMinutesLeftOf(const PetLife &l) const { return ::eggMinutesLeft(l.eggPlaced, lastSeenEpoch, l.eggSaved, l.eggCap); }
   uint16_t eggMinutesLeft() const { return eggMinutesLeft(lastSeenEpoch); }
-  uint16_t eggMinutesLeft(uint32_t epoch) const { return ::eggMinutesLeft(eggPlaced, epoch, eggSaved); }
+  uint16_t eggMinutesLeft(uint32_t epoch) const { return ::eggMinutesLeft(eggPlaced, epoch, eggSaved, eggCap); }
   void dbgEggElapsed(uint32_t min);  // serie EGGT <min>: como si se hubiera puesto hace min minutos
   void hatchNow();                   // serie HATCH: el huevo de casa eclosiona ya (tambien el del patio)
   // serie EGGD <dex> y renderizador (v2.4): el huevo de casa lleva a dex (para ver su color); no guarda

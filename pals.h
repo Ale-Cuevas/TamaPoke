@@ -135,6 +135,7 @@ struct PalsState {
   // la cola de lo que toco con la pantalla apagada (palsOffStep): q[0] la mas vieja. qAt = no sacar otra antes
   // (watch), qTries = veces que la primera no pudo empezar
   uint8_t q[PAL_BUFFER_MAX] = {};
+  uint32_t qT[PAL_BUFFER_MAX] = {};  // cuando entro cada una (watch): mas de PAL_BUFFER_MAX_AGE_S, se tira
   uint8_t qn = 0, qTries = 0;
   uint32_t qAt = 0;
 };
@@ -1049,10 +1050,14 @@ inline bool palsQueueOk(const PalsCtx &c, uint8_t sc, bool strict) {
 inline bool palsQueuePush(PalsState &st, uint8_t sc) {
   if (!palsQueueable(sc)) return false;
   if (st.qn >= PAL_BUFFER_MAX) {
-    for (int k = 1; k < PAL_BUFFER_MAX; k++) st.q[k - 1] = st.q[k];
+    for (int k = 1; k < PAL_BUFFER_MAX; k++) {
+      st.q[k - 1] = st.q[k];
+      st.qT[k - 1] = st.qT[k];
+    }
     st.qn = PAL_BUFFER_MAX - 1;
     st.qTries = 0;  // (la primera ya es otra)
   }
+  st.qT[st.qn] = st.watch;
   st.q[st.qn++] = sc;
   return true;
 }
@@ -1060,9 +1065,23 @@ inline bool palsQueuePush(PalsState &st, uint8_t sc) {
 // saca la primera
 inline void palsQueuePop(PalsState &st) {
   if (!st.qn) return;
-  for (int k = 1; k < st.qn; k++) st.q[k - 1] = st.q[k];
+  for (int k = 1; k < st.qn; k++) {
+    st.q[k - 1] = st.q[k];
+    st.qT[k - 1] = st.qT[k];
+  }
   st.qn--;
   st.qTries = 0;
+}
+
+// tira las que llevan en la cola mas de PAL_BUFFER_MAX_AGE_S de reloj (lo que toco hace horas ya no es "lo de
+// antes"). Las mas viejas van delante. Devuelve cuantas tiro
+inline int palsQueueExpire(PalsState &st) {
+  int n = 0;
+  while (st.qn && st.watch - st.qT[0] > PAL_BUFFER_MAX_AGE_S * 1000u) {
+    palsQueuePop(st);
+    n++;
+  }
+  return n;
 }
 
 // el director sin nadie mirando (pantalla apagada, atenuada o salvapantallas; el .ino lo llama en cada vuelta del
@@ -1073,6 +1092,7 @@ inline void palsQueuePop(PalsState &st) {
 inline uint8_t palsOffStep(PalsState &st, YardRng &rng, uint32_t dt, const PalsCtx &c) {
   palsInit(st, rng);
   st.watch += dt;
+  palsQueueExpire(st);
   if (c.s[0].busy || c.s[1].busy) return PS_NONE;  // (evoluciona, eclosiona, se despide...: nada)
   if (palsReached(st.watch, st.playAt)) {
     uint8_t sc = PS_NONE;
@@ -1212,6 +1232,7 @@ inline void palsStep(PalsState &st, YardWorld &w, const uint8_t *walk, uint32_t 
     st.rollAt = st.watch + PAL_ROLL_EVERY_S * 1000u;
   }
   // lo que toco con la pantalla apagada (FR-PALS.1): de una en una, antes que una nueva de la hora o una rina
+  palsQueueExpire(st);  // (las que esperaron demasiado, fuera)
   bool queued = st.qn > 0;
   if (queued && !c.unseen && palsReached(st.watch, st.qAt) && !palsBlocked(c)) {
     uint8_t sc = st.q[0];

@@ -861,3 +861,26 @@ TEST(pals, a_oscuras_solo_a_la_cola_lo_que_pueden_los_dos) {
   b.off(2u * 3600u * 1000u);
   CHECK_EQ(queueCount(b), 0);
 }
+
+TEST(pals, la_cola_tira_lo_que_espero_demasiado) {
+  Sim s;
+  s.step();
+  s.c.s[0].asleep = s.c.s[1].asleep = true;  // a oscuras y dormidos: nada nuevo entra en la cola
+  s.c.hour = 2;
+  palsQueuePush(s.st, PS_HOP);
+  s.off(PAL_BUFFER_MAX_AGE_S * 1000u - 2000u);
+  CHECK_EQ((int)s.st.qn, 1);  // aun dentro de su edad
+  palsQueuePush(s.st, PS_NUZZLE);  // una mas nueva
+  s.off(3000);
+  CHECK_EQ((int)s.st.qn, 1);  // la vieja, fuera; la nueva sigue
+  CHECK_EQ((int)s.st.q[0], (int)PS_NUZZLE);
+  // y tambien al sacarla con el patio a la vista
+  s.c.s[0].asleep = s.c.s[1].asleep = false;
+  s.c.hour = 12;
+  s.st.watch += PAL_BUFFER_MAX_AGE_S * 1000u;
+  s.st.playAt = s.st.squabbleAt = s.st.greetAt = s.st.watch + 3600000u;  // (que no salga una nueva de la hora)
+  s.step();
+  s.step();
+  CHECK_EQ((int)s.st.qn, 0);
+  CHECK_EQ(s.started[PS_NUZZLE], 0);
+}

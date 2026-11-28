@@ -191,7 +191,7 @@ TEST(lure, el_del_jefe_llega_envuelto_y_se_abre_a_la_mochila) {
 }
 
 TEST(lure, sale_de_los_viajes) {
-  // con su peso de TRV_POOL_W (tuning.h): los viajes de 8 h siempre traen objeto
+  // con su peso de TRV_POOL_W (tuning.h): los viajes de 6 h siempre traen objeto
   int lure = 0, w = -1;
   for (int i = 0; i < TRV_POOL_N; i++)
     if (TRV_POOL_ID[i] == IT_LURE) w = TRV_POOL_W[i];

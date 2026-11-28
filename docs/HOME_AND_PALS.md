@@ -175,7 +175,7 @@ always ends in a make-up heart within seconds. Perks are small and never a must-
   of starting. Only slot scenes queue (play scenes, cheer-up, egg-sitting, sitting by a sleeper, bump, toy tug);
   sleeping together, food scenes and greetings are moments and are never buffered.
 - Back on the yard, the queue plays **one scene at a time** through the normal start (all the blockers below
-  apply; a refusal retries after `PAL_RETRY_S`, and after `PAL_BUFFER_TRIES` **3** refusals it is dropped), the next
+  apply; a refusal retries after `PAL_RETRY_S`, and after `PAL_BUFFER_TRIES` **3** refusals it is dropped; anything waiting more than `PAL_BUFFER_MAX_AGE_S` **3 h** is dropped too), the next
   no sooner than `PAL_BUFFER_GAP_S` **30 s** after the previous scene ended. A queued scene that no longer makes
   sense (a pet left, is an egg, fell asleep, is not sad any more, it is no longer evening...) is dropped. While
   the queue has scenes, the play slot doesn't add a fresh one on top. Perks are paid as usual, at the end of each

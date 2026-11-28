@@ -166,8 +166,9 @@ static_assert(ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY
 // Huevos: eclosion, rareza, shiny, genes
 // --------------------------------------------------------------------------------------------
 #define EGG_HATCH_MIN 120              // el huevo del patio eclosiona a las 2 h de tiempo real
+#define CAPTURE_EGG_MIN 30             // el de una captura, a los 30 min (las sacudidas, hasta la mitad: 15 min)
 #define EGG_SHAKE_MIN 5                // cada sacudida le quita 5 min...
-#define EGG_SHAKE_CAP 60               // ...hasta 1 h en total (lo mas rapido, 1 h)
+#define EGG_SHAKE_CAP 60               // ...hasta 1 h en total (lo mas rapido, 1 h); nunca mas de la mitad del suyo
 #define EGG_SHAKE_COOLDOWN_MS 30000    // entre dos sacudidas que cuentan
 #define STARTER_EGG_TAPS 3             // el huevo del inicial se abre con 3 toques...
 #define STARTER_EGG_MIN 3              // ...o solo a los 3 min (tambien un huevo de antes de v2.0)
@@ -499,17 +500,21 @@ static const uint8_t PAL_PLAY_W[5] = { 3, 2, 3, 3, 3 };
 #define PAL_BUFFER_MAX 3          // como mucho estas en la cola (llena: se tira la mas vieja)
 #define PAL_BUFFER_GAP_S 30       // s de patio a la vista entre el final de una escena y la siguiente de la cola
 #define PAL_BUFFER_TRIES 3        // una de la cola que no puede empezar estas veces (cada PAL_RETRY_S) se tira
+#define PAL_BUFFER_MAX_AGE_S 10800  // s de reloj (watch) que espera una en la cola; mas vieja, se tira (3 h)
+#define PAL_OFF_TICK_MS 1000      // palsOffTick corre una vez por esto (lleva el dt acumulado)
+// la de la cola sale tras el respiro de restAt (PAL_REST_S): un hueco mas corto no se veria
+static_assert(PAL_BUFFER_GAP_S >= PAL_REST_S, "PAL_BUFFER_GAP_S must be >= PAL_REST_S (the pop waits behind restAt)");
 
 // soltar desde la ultima pagina de la ficha (card_release.h): ms que hay que mantener el boton
 #define RELEASE_HOLD_MS 2000
 
 // --------------------------------------------------------------------------------------------
-// Viajes (travel.h): 1, 3 u 8 h de tiempo real
+// Viajes (travel.h): 1, 3 u 6 h de tiempo real
 // --------------------------------------------------------------------------------------------
 #define TRV_TIERS 3               // (estructura)
-static const uint16_t TRV_MIN[TRV_TIERS] = { 60, 180, 480 };         // duracion (minutos reales)
-static const uint16_t TRV_COINS[TRV_TIERS] = { 50, 150, 400 };       // monedas (fuera del tope diario): ~50 por hora de viaje
-static const uint16_t TRV_GROW[TRV_TIERS] = { 30, 90, 240 };         // minutos de crecimiento
+static const uint16_t TRV_MIN[TRV_TIERS] = { 60, 180, 360 };         // duracion (minutos reales)
+static const uint16_t TRV_COINS[TRV_TIERS] = { 100, 250, 500 };      // monedas (fuera del tope diario): 83-100 por hora de viaje
+static const uint16_t TRV_GROW[TRV_TIERS] = { 30, 90, 180 };         // minutos de crecimiento
 static const uint8_t TRV_ITEM_PCT[TRV_TIERS] = { 25, 50, 100 };      // probabilidad de un objeto
 static const uint8_t TRV_SOUV_PCT[TRV_TIERS] = { 40, 75, 100 };      // probabilidad de un recuerdo
 #define TRV_DUP_COINS 10          // un recuerdo repetido se cambia por monedas
@@ -518,7 +523,7 @@ static const uint8_t TRV_SOUV_PCT[TRV_TIERS] = { 40, 75, 100 };      // probabil
 // semilla) y (v3.14) el Cebo
 #define TRV_POOL_N 10             // (estructura)
 static const uint8_t TRV_POOL_W[TRV_POOL_N] = { 20, 10, 9, 9, 9, 9, 5, 9, 10, 10 };
-// peso (%) de recuerdo comun / poco comun / raro por duracion: 1 h sin raros; 3 h pocos; 8 h muchos
+// peso (%) de recuerdo comun / poco comun / raro por duracion: 1 h sin raros; 3 h pocos; 6 h muchos
 static const uint8_t TRV_RARITY_W[TRV_TIERS][3] = { { 70, 30, 0 }, { 60, 32, 8 }, { 40, 35, 25 } };
 
 // --------------------------------------------------------------------------------------------

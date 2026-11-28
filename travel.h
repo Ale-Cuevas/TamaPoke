@@ -1,6 +1,6 @@
 #pragma once
 // Los viajes y la coleccion del patio (v2.0, fase Y5 parte A): un bicho de la caja sale de viaje a un mapa
-// del jugador 1, 3 u 8 h de tiempo real (la hora del RTC, como el huevo del patio: corre con la placa
+// del jugador 1, 3 u 6 h de tiempo real (la hora del RTC, como el huevo del patio: corre con la placa
 // apagada) y vuelve con monedas, crecimiento, quiza un objeto y quiza un recuerdo. Logica pura, sin
 // Arduino (test/test_travel.cpp): las tablas, el sorteo de lo que trae, los sucesos del camino y el
 // tiempo que falta. Todo el azar sale de UNA semilla guardada al salir, asi que el resultado es el
@@ -61,7 +61,7 @@ inline uint32_t trvNext(uint32_t *s) {
 struct __attribute__((packed)) TravelResult {
   uint8_t valid;       // 1 = hay un resultado sin ver
   uint8_t dest;        // mapa 1..TRV_DESTS
-  uint8_t tier;        // 0..2 (1 / 3 / 8 h)
+  uint8_t tier;        // 0..2 (1 / 3 / 6 h)
   uint8_t item;        // id de objeto (pet.h IT_*) o TRV_NONE
   uint8_t itemLost;    // 1 = la mochila estaba llena: se perdio
   uint8_t souvenir;    // id 0..SOUV_COUNT-1 o TRV_NONE
