@@ -124,6 +124,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Casa", "Camas", "Gimnasio", "Juguete",
     "Cama de paja", "Cama de cojin", "Cama real", "Pesas de tronco", "Mancuernas", "Gimnasio entero", "Pelota de goma", "Cuerda", "Columpio",
     "Duerme: ENE +%u/min", "Entrena hasta %u", "Juega: Alegria +%u", "MAX", "Comprar %s por %u?",
+    "Soltar", "Mant\202n para soltar", "Ahora no se puede soltar",
   },
   // ---------------- EN ----------------
   {
@@ -242,6 +243,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Home", "Beds", "Gym set", "Toy",
     "Straw bed", "Cushion bed", "Royal bed", "Log weights", "Dumbbells", "Full gym", "Rubber ball", "Tug rope", "Swing set",
     "Energy +%u/min asleep", "Trains up to %u", "Plays: JOY +%u", "MAX", "Buy %s for %u?",
+    "Release", "Hold to release", "Can't release right now",
   },
   // ---------------- FR ----------------
   {
@@ -360,6 +362,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Maison", "Lits", "Gym", "Jouet",
     "Lit de paille", "Lit coussin", "Lit royal", "Buches", "Halteres", "Salle complete", "Balle", "Corde", "Balancoire",
     "Energie +%u/min", "Entraine jusqu'a %u", "Jeu: JOIE +%u", "MAX", "Acheter %s pour %u?",
+    "Rel\203cher", "Maintenir pour rel\203cher", "Impossible pour l'instant",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -483,6 +486,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Haus", "Betten", "Sportgeraet", "Spielzeug",
     "Strohbett", "Kissenbett", "Koenigsbett", "Holzgewichte", "Hanteln", "Ganzes Gym", "Gummiball", "Zugseil", "Schaukel",
     "Energie +%u/Min Schlaf", "Trainiert bis %u", "Spielt: FREUDE +%u", "MAX", "%s fuer %u kaufen?",
+    "Freilassen", "Halten zum Freilassen", "Gerade nicht m\224glich",
   },
   // ---------------- IT ----------------
   {
@@ -601,6 +605,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Casa", "Letti", "Palestra", "Giocattolo",
     "Letto di paglia", "Letto cuscino", "Letto reale", "Pesi di legno", "Manubri", "Palestra intera", "Palla di gomma", "Corda", "Altalena",
     "Energia +%u/min", "Allena fino a %u", "Gioca: GIOIA +%u", "MAX", "Comprare %s per %u?",
+    "Liberare", "Tieni premuto per liberare", "Ora non si puo",
   },
   // ---------------- PT ----------------
   {
@@ -719,6 +724,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Casa", "Camas", "Ginasio", "Brinquedo",
     "Cama de palha", "Cama de almofada", "Cama real", "Pesos de tronco", "Halteres", "Ginasio inteiro", "Bola de borracha", "Corda", "Balanco",
     "Energia +%u/min", "Treina ate %u", "Brinca: Alegria +%u", "MAX", "Comprar %s por %u?",
+    "Soltar", "Segure para soltar", "Agora nao da",
   },
   // ---------------- JA ----------------
   {
@@ -859,6 +865,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ホーム", "ベッド", "ジム", "おもちゃ",
     "わらのベッド", "クッションベッド", "ごうかベッド", "まるたのおもり", "ダンベル", "フルジム", "ゴムボール", "ひっぱりなわ", "ブランコ",
     "ねるとエネルギー +%u/ふん", "きたえる じょうげん %u", "あそぶ: うれしさ +%u", "MAX", "%s を %u で かう？",
+    "にがす", "おしつづけて にがす", "いまは にがせない",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -982,6 +989,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "집", "침대", "운동기구", "장난감",
     "짚 침대", "쿠션 침대", "왕실 침대", "통나무 역기", "덤벨", "풀 헬스장", "고무공", "줄다리기 밧줄", "그네",
     "수면 에너지 +%u/분", "최대 %u까지 훈련", "놀이: 기쁨 +%u", "MAX", "%s을(를) %u에 살까요?",
+    "놓아주기", "길게 눌러 놓아주기", "지금은 놓아줄 수 없어요",
   },
 };
 

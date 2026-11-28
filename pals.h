@@ -1,8 +1,10 @@
 #pragma once
 // Los dos bichos juntos (v3.22, docs/HOME_AND_PALS.md tarea PALS, FR-PALS.1-7): el director de escenas del patio.
 //
-// Solo corre con el patio en pantalla (yardTick lo llama justo antes de yardStep), asi que todo lo que pasa aqui
-// se ve: nada en el bolsillo ni sin conexion. Mira a los dos bichos de casa (PalsCtx, que rellena el .ino cada
+// Las escenas solo pasan con el patio en pantalla (yardTick llama a palsStep justo antes de yardStep), asi que todo
+// lo que pasa aqui se ve. Con la pantalla apagada (o atenuada, o el salvapantallas) los relojes siguen en tiempo
+// real (palsOffStep, en cada vuelta del loop) y lo que tocaba va a una cola que se ve al volver al patio, de una en
+// una (FR-PALS.1). Nada sin conexion. Mira a los dos bichos de casa (PalsCtx, que rellena el .ino cada
 // frame desde Pet) y decide cuando empieza una escena: el saludo al cruzarse, una escena de juego cada 12-28 min
 // de patio a la vista, animar al triste, sentarse junto al huevo o junto al que duerme por la tarde, dormir juntos
 // sin camas, esperar junto a la comida del pequeno y, rara vez, una rina sin consecuencias. Lleva a los bichos con
@@ -83,6 +85,7 @@ struct PalsCtx {
   bool toy = false;      // juguete de casa: sus pies
   float toyX = 0, toyY = 0;
   uint8_t hour = 12;
+  bool unseen = false;   // pantalla apagada, atenuada o salvapantallas: los relojes los lleva palsOffStep (no palsStep)
 };
 
 // un icono sobre un bicho (solo del patio)
@@ -101,6 +104,9 @@ struct PalsOut {
   uint8_t started = PS_NONE, ended = PS_NONE, aborted = PS_NONE;  // para la serie
   uint8_t refused = PS_NONE;        // la forzada (PAL <escena>) no pudo empezar...
   const char *why = nullptr;        //   ...por esto
+  uint8_t queued = PS_NONE;         // la de la cola que empezo (started tambien la dice)...
+  uint8_t dropped = PS_NONE;        //   ...o la que se tiro (ya no vale, o no pudo PAL_BUFFER_TRIES veces)
+  uint8_t qRefused = PS_NONE;       //   ...o la que no pudo ahora (why): se vuelve a probar en PAL_RETRY_S
 };
 
 struct PalsState {
@@ -126,6 +132,12 @@ struct PalsState {
   uint8_t lastRefused = PS_NONE;
   const char *lastWhy = nullptr;
   uint16_t count[PS_COUNT] = {};   // escenas empezadas desde el arranque (serie PAL)
+  // la cola de lo que toco con la pantalla apagada (palsOffStep): q[0] la mas vieja. qAt = no sacar otra antes
+  // (watch), qTries = veces que la primera no pudo empezar
+  uint8_t q[PAL_BUFFER_MAX] = {};
+  uint32_t qT[PAL_BUFFER_MAX] = {};  // cuando entro cada una (watch): mas de PAL_BUFFER_MAX_AGE_S, se tira
+  uint8_t qn = 0, qTries = 0;
+  uint32_t qAt = 0;
 };
 
 // ---------- ayudas ----------
@@ -372,6 +384,7 @@ inline void palsEnd(PalsState &st, YardWorld &w, uint32_t now, PalsOut &out, boo
   st.scene = PS_NONE;
   st.phase = 0;
   st.restAt = st.watch + PAL_REST_S * 1000u;
+  st.qAt = st.watch + PAL_BUFFER_GAP_S * 1000u;  // la siguiente de la cola, no antes
   if (sc != PS_EGGSIT && sc != PS_SLEEP) {  // juntos un rato: el saludo puede esperar
     uint32_t g = st.watch + PAL_GREET_COOLDOWN_S * 1000u;
     if ((int32_t)(g - st.greetAt) > 0) st.greetAt = g;
@@ -972,19 +985,168 @@ inline void palsCancel(PalsState &st, YardWorld &w, uint32_t now, PalsOut *out =
 // pide una escena para el proximo paso (serie PAL <escena>): sin esperar los huecos, pero con todas las reglas
 inline void palsForce(PalsState &st, uint8_t scene) { st.force = scene; }
 
+// los relojes del director, la primera vez (palsStep o palsOffStep, el que llegue antes)
+inline void palsInit(PalsState &st, YardRng &rng) {
+  if (st.init) return;
+  st.init = true;
+  st.watch = 0;
+  st.playAt = palsGap(rng, PAL_SCENE_GAP_MIN_S, PAL_SCENE_GAP_MAX_S);
+  st.squabbleAt = palsGap(rng, PAL_SQUABBLE_GAP_S, PAL_SQUABBLE_GAP_S * 3 / 2);
+  st.greetAt = st.restAt = st.squabbleTry = 0;
+  st.rollAt = PAL_ROLL_EVERY_S * 1000u;
+}
+
+// ---------- la cola de la pantalla apagada (FR-PALS.1) ----------
+// las que pueden esperar en la cola: las de la hora (juego, animar, el huevo, sentarse) y las rinas del reloj (el
+// despertar de la siesta, el juguete). Las que llegan con algo que pasa (dormir juntos, la comida) y el saludo, no
+inline bool palsQueueable(uint8_t sc) {
+  return palsIsPlay(sc) || sc == PS_CHEER || sc == PS_EGGSIT || sc == PS_SIT || sc == PS_BUMP || sc == PS_TUG;
+}
+
+// despierto y (strict) sin nada que lo tenga: lo de palsFreeSlot que se sabe sin el patio (sus paseantes no andan
+// con la pantalla apagada)
+inline bool palsAwakeFree(const PalsSlot &s, bool strict) {
+  return s.pet && !s.asleep && (!strict || (!s.busy && s.hold == YH_NONE && s.food == YF_NONE));
+}
+
+// la escena sc tiene con quien hacerse, solo con lo que dice PalsCtx. strict (al meterla en la cola): ademas los
+// dos libres, como palsFreeSlot. Sin strict (al sacarla): solo que siga teniendo sentido (los bichos, quien
+// duerme, la hora, el triste, el juguete); lo demas lo mira palsStart
+inline bool palsQueueOk(const PalsCtx &c, uint8_t sc, bool strict) {
+  if (!palsQueueable(sc)) return false;
+  const PalsSlot &x = c.s[0], &y = c.s[1];
+  if (palsIsPlay(sc) || sc == PS_TUG) {
+    if (!palsAwakeFree(x, strict) || !palsAwakeFree(y, strict)) return false;
+    if ((sc == PS_TOYPASS || sc == PS_TUG) && !c.toy) return false;
+    if (sc == PS_ESCORT && palsBigOf(c) < 0) return false;
+    return true;
+  }
+  for (int i = 0; i < 2; i++) {
+    const PalsSlot &a = c.s[i], &b = c.s[i ^ 1];
+    if (!palsAwakeFree(a, strict)) continue;
+    switch (sc) {
+      case PS_CHEER:
+        if (b.pet && !b.asleep && (!strict || (!b.busy && b.food == YF_NONE)) && b.joy < PAL_CHEER_BELOW &&
+            a.joy >= PAL_CHEER_FROM)
+          return true;
+        break;
+      case PS_EGGSIT:
+        if (b.egg) return true;
+        break;
+      case PS_SIT:
+        if (b.pet && b.asleep && c.hour >= EVENING_HOUR) return true;
+        break;
+      case PS_BUMP:
+        if (b.pet && b.asleep && b.nap && c.hour >= WAKE_HOUR && c.hour < EVENING_HOUR) return true;
+        break;
+      default:
+        break;
+    }
+  }
+  return false;
+}
+
+// a la cola (llena: se tira la mas vieja). false si no es de las que esperan
+inline bool palsQueuePush(PalsState &st, uint8_t sc) {
+  if (!palsQueueable(sc)) return false;
+  if (st.qn >= PAL_BUFFER_MAX) {
+    for (int k = 1; k < PAL_BUFFER_MAX; k++) {
+      st.q[k - 1] = st.q[k];
+      st.qT[k - 1] = st.qT[k];
+    }
+    st.qn = PAL_BUFFER_MAX - 1;
+    st.qTries = 0;  // (la primera ya es otra)
+  }
+  st.qT[st.qn] = st.watch;
+  st.q[st.qn++] = sc;
+  return true;
+}
+
+// saca la primera
+inline void palsQueuePop(PalsState &st) {
+  if (!st.qn) return;
+  for (int k = 1; k < st.qn; k++) {
+    st.q[k - 1] = st.q[k];
+    st.qT[k - 1] = st.qT[k];
+  }
+  st.qn--;
+  st.qTries = 0;
+}
+
+// tira las que llevan en la cola mas de PAL_BUFFER_MAX_AGE_S de reloj (lo que toco hace horas ya no es "lo de
+// antes"). Las mas viejas van delante. Devuelve cuantas tiro
+inline int palsQueueExpire(PalsState &st) {
+  int n = 0;
+  while (st.qn && st.watch - st.qT[0] > PAL_BUFFER_MAX_AGE_S * 1000u) {
+    palsQueuePop(st);
+    n++;
+  }
+  return n;
+}
+
+// el director sin nadie mirando (pantalla apagada, atenuada o salvapantallas; el .ino lo llama en cada vuelta del
+// loop, con c.unseen): los relojes de la escena de la hora y de la rina siguen en tiempo real, y lo que tocaria
+// empezar, si los dos pueden, va a la cola en vez de empezar. Mismo orden que palsStep: animar, una de juego (con
+// sus pesos), el huevo, sentarse junto al que duerme; la rina, la de la siesta o la del juguete. Ni mueve a nadie
+// ni paga nada. Devuelve la escena que metio en la cola (PS_NONE si ninguna)
+inline uint8_t palsOffStep(PalsState &st, YardRng &rng, uint32_t dt, const PalsCtx &c) {
+  palsInit(st, rng);
+  st.watch += dt;
+  palsQueueExpire(st);
+  if (c.s[0].busy || c.s[1].busy) return PS_NONE;  // (evoluciona, eclosiona, se despide...: nada)
+  if (palsReached(st.watch, st.playAt)) {
+    uint8_t sc = PS_NONE;
+    if (palsQueueOk(c, PS_CHEER, true)) {
+      sc = PS_CHEER;
+    } else if (palsAwakeFree(c.s[0], true) && palsAwakeFree(c.s[1], true)) {
+      static const uint8_t PLAY[5] = { PS_CHASE, PS_HOP, PS_NUZZLE, PS_TOYPASS, PS_ESCORT };
+      uint8_t cand[5], wt[5];
+      int n = 0, sum = 0;
+      for (int k = 0; k < 5; k++) {
+        if (!palsQueueOk(c, PLAY[k], true)) continue;
+        cand[n] = PLAY[k];
+        wt[n] = PAL_PLAY_W[k];
+        sum += wt[n++];
+      }
+      if (n) {
+        int r = rng.below(sum);
+        for (int k = 0; k < n; k++) {
+          if (r < wt[k]) {
+            sc = cand[k];
+            break;
+          }
+          r -= wt[k];
+        }
+      }
+    }
+    if (sc == PS_NONE && palsQueueOk(c, PS_EGGSIT, true)) sc = PS_EGGSIT;
+    if (sc == PS_NONE && palsQueueOk(c, PS_SIT, true)) sc = PS_SIT;
+    if (sc != PS_NONE) {
+      palsQueuePush(st, sc);
+      st.playAt = st.watch + palsGap(rng, PAL_SCENE_GAP_MIN_S, PAL_SCENE_GAP_MAX_S);
+      return sc;
+    }
+    st.playAt = st.watch + PAL_RETRY_S * 1000u;
+  }
+  if (palsReached(st.watch, st.squabbleAt) && palsReached(st.watch, st.squabbleTry)) {
+    uint8_t first = rng.below(2) ? PS_BUMP : PS_TUG, second = first == PS_BUMP ? PS_TUG : PS_BUMP;
+    uint8_t sc = palsQueueOk(c, first, true) ? first : palsQueueOk(c, second, true) ? second : PS_NONE;
+    if (sc != PS_NONE) {
+      palsQueuePush(st, sc);
+      st.squabbleAt = st.watch + palsGap(rng, PAL_SQUABBLE_GAP_S, PAL_SQUABBLE_GAP_S * 3 / 2);
+      return sc;
+    }
+    st.squabbleTry = st.watch + PAL_RETRY_S * 1000u;
+  }
+  return PS_NONE;
+}
+
 // ---------- el paso del director (yardTick, antes de yardStep) ----------
 // dt: lo que avanzo el patio (ya acotado). Con w.bedSnap (el patio se acaba de abrir) no queda ninguna escena
 inline void palsStep(PalsState &st, YardWorld &w, const uint8_t *walk, uint32_t now, uint32_t dt, const PalsCtx &c,
                      PalsOut &out) {
   out = PalsOut{};
-  if (!st.init) {
-    st.init = true;
-    st.watch = 0;
-    st.playAt = palsGap(w.rng, PAL_SCENE_GAP_MIN_S, PAL_SCENE_GAP_MAX_S);
-    st.squabbleAt = palsGap(w.rng, PAL_SQUABBLE_GAP_S, PAL_SQUABBLE_GAP_S * 3 / 2);
-    st.greetAt = st.restAt = st.squabbleTry = 0;
-    st.rollAt = PAL_ROLL_EVERY_S * 1000u;
-  }
+  palsInit(st, w.rng);
   if (w.bedSnap) {  // el patio se acaba de abrir (o vuelve de otra pantalla): nada a medias
     palsCancel(st, w, now, &out);
     st.emo[0] = st.emo[1] = PalsEmote{};
@@ -993,9 +1155,10 @@ inline void palsStep(PalsState &st, YardWorld &w, const uint8_t *walk, uint32_t 
       st.wasAsleep[i] = c.s[i].asleep;
       st.wasFood[i] = c.s[i].food;
     }
+    if (st.qn) st.restAt = st.qAt = st.watch;  // lo de la cola, en el paso siguiente (sin el respiro del corte)
     return;
   }
-  st.watch += dt;
+  if (!c.unseen) st.watch += dt;  // (sin nadie mirando, el reloj lo lleva palsOffStep)
   for (PalsEmote &e : st.emo)
     if (e.kind != PE_NONE && now - e.t0 >= e.ms) e = PalsEmote{};
   if (st.roll >= 0 && now - st.rollT0 >= PAL_ROLL_MS) st.roll = -1;
@@ -1068,8 +1231,32 @@ inline void palsStep(PalsState &st, YardWorld &w, const uint8_t *walk, uint32_t 
   } else {
     st.rollAt = st.watch + PAL_ROLL_EVERY_S * 1000u;
   }
+  // lo que toco con la pantalla apagada (FR-PALS.1): de una en una, antes que una nueva de la hora o una rina
+  palsQueueExpire(st);  // (las que esperaron demasiado, fuera)
+  bool queued = st.qn > 0;
+  if (queued && !c.unseen && palsReached(st.watch, st.qAt) && !palsBlocked(c)) {
+    uint8_t sc = st.q[0];
+    if (!palsQueueOk(c, sc, false)) {  // ya no vale (se fue, es un huevo, se durmio...): fuera, la siguiente despues
+      palsQueuePop(st);
+      out.dropped = sc;
+      return;
+    }
+    const char *why = palsStart(st, w, walk, now, c, sc, out);
+    if (!why) {
+      palsQueuePop(st);
+      out.queued = sc;
+      return;
+    }
+    out.qRefused = sc;
+    out.why = why;
+    if (++st.qTries >= PAL_BUFFER_TRIES) {
+      palsQueuePop(st);
+      out.dropped = sc;
+    }
+    st.qAt = st.watch + PAL_RETRY_S * 1000u;
+  }
   // la escena de la hora: animar (antes que nada), una de juego, el huevo o sentarse junto al que duerme
-  if (palsReached(st.watch, st.playAt) && !palsBlocked(c)) {
+  if (!queued && palsReached(st.watch, st.playAt) && !palsBlocked(c)) {
     bool ok = !palsStart(st, w, walk, now, c, PS_CHEER, out);
     if (!ok && palsCanStart(c, w, 0) && palsCanStart(c, w, 1)) {
       uint8_t cand[5];
@@ -1102,7 +1289,7 @@ inline void palsStep(PalsState &st, YardWorld &w, const uint8_t *walk, uint32_t 
   }
   // una rina (la de la siesta o la del juguete). Si ninguna puede, se vuelve a probar dentro de PAL_RETRY_S
   // (squabbleTry: squabbleAt sigue cumplido, asi la de la baya aun puede salir con la proxima comida)
-  if (palsReached(st.watch, st.squabbleAt) && palsReached(st.watch, st.squabbleTry) && !palsBlocked(c)) {
+  if (!queued && palsReached(st.watch, st.squabbleAt) && palsReached(st.watch, st.squabbleTry) && !palsBlocked(c)) {
     uint8_t first = w.rng.below(2) ? PS_BUMP : PS_TUG, second = first == PS_BUMP ? PS_TUG : PS_BUMP;
     if (!palsStart(st, w, walk, now, c, first, out) || !palsStart(st, w, walk, now, c, second, out)) {
       st.squabbleAt = st.watch + palsGap(w.rng, PAL_SQUABBLE_GAP_S, PAL_SQUABBLE_GAP_S * 3 / 2);

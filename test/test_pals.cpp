@@ -61,9 +61,24 @@ struct Sim {
     if (last.started) started[last.started]++;
     if (last.ended) ended[last.ended]++;
     if (last.aborted) aborted[last.aborted]++;
+    if (last.dropped) dropped[last.dropped]++;
     for (int i = 0; i < 2; i++) play[i] += last.play[i];
     if (last.cheer >= 0) cheer[last.cheer]++;
     seen += last.seen;
+  }
+  // la pantalla apagada (palsOffTick): sin pasos del patio, el director en tiempo real; lo que metio en la cola
+  int queued[PS_COUNT] = {};
+  int dropped[PS_COUNT] = {};
+  void off(uint32_t ms, uint32_t dt = 1000) {
+    bool u = c.unseen;
+    c.unseen = true;
+    for (uint32_t t = 0; t < ms; t += dt) {
+      now += dt;
+      uint8_t q = palsOffStep(st, w.rng, dt, c);
+      if (q) queued[q]++;
+    }
+    c.unseen = u;
+    w.bedSnap = true;  // el patio se vuelve a abrir
   }
   void run(uint32_t ms, uint32_t dt = 85) {
     for (uint32_t t = 0; t < ms; t += dt) step(dt);
@@ -258,14 +273,24 @@ TEST(pals, al_reabrir_el_patio_no_queda_nada) {
   CHECK_EQ(s.play[0] + s.seen, 0);
 }
 
-TEST(pals, el_reloj_solo_cuenta_patio_a_la_vista) {
+// el salto del patio que se reabre no cuenta en palsStep (ni se cuenta dos veces): con la pantalla apagada el reloj
+// lo lleva palsOffStep, en tiempo real; y atenuado (c.unseen, el patio aun se dibuja) palsStep no lo avanza
+TEST(pals, el_reloj_lo_lleva_palsOffStep_sin_nadie_mirando) {
   Sim s;
   s.step();
   uint32_t w0 = s.st.watch;
-  s.w.bedSnap = true;  // vuelve de otra pantalla tras mucho rato: ese rato no cuenta
+  s.w.bedSnap = true;  // vuelve de otra pantalla tras mucho rato: ese salto no cuenta aqui
   s.now += 3600u * 1000u;
   s.step();
   CHECK_EQ(s.st.watch, w0);
+  s.off(60000);  // un minuto a oscuras: si cuenta
+  CHECK_EQ(s.st.watch, w0 + 60000);
+  s.c.unseen = true;  // atenuada, con el patio dibujandose: solo palsOffStep
+  s.step();
+  CHECK_EQ(s.st.watch, w0 + 60000);
+  s.c.unseen = false;
+  s.step();
+  CHECK_EQ(s.st.watch, w0 + 60000 + 85);
 }
 
 // ---------- grande y pequeno ----------
@@ -675,4 +700,187 @@ TEST(pals, solo_en_escena_se_acercan_mas) {
     if (scene == 1) CHECK(d < YARD_MIN_DIST);
     else CHECK(d >= YARD_MIN_DIST - 1);
   }
+}
+
+// ---------- la cola de la pantalla apagada (FR-PALS.1) ----------
+
+static int queueCount(const Sim &s) {
+  int n = 0;
+  for (int k = 0; k < PS_COUNT; k++) n += s.queued[k];
+  return n;
+}
+
+TEST(pals, con_la_pantalla_apagada_se_llena_la_cola) {
+  Sim s(321);
+  s.step();
+  s.off(2u * 3600u * 1000u);  // dos horas a oscuras: unas 6 escenas de la hora, mas alguna rina
+  CHECK(queueCount(s) >= 2);
+  CHECK_EQ((int)s.st.qn, PAL_BUFFER_MAX);  // llena (las mas viejas, fuera)
+  CHECK_EQ(s.playStarted(), 0);  // ni una empezo a oscuras
+  CHECK_EQ((int)s.st.scene, (int)PS_NONE);
+  for (int k = 0; k < s.st.qn; k++) CHECK(palsQueueable(s.st.q[k]));
+  CHECK(s.released());
+}
+
+TEST(pals, la_cola_se_ve_de_una_en_una_con_su_respiro) {
+  Sim s(321);
+  s.step();
+  palsQueuePush(s.st, PS_HOP);
+  palsQueuePush(s.st, PS_NUZZLE);
+  palsQueuePush(s.st, PS_CHASE);
+  s.off(1000);
+  s.step();  // el patio se abre: nada a medias
+  CHECK_EQ((int)s.st.scene, (int)PS_NONE);
+  CHECK_EQ((int)s.st.qn, 3);
+  s.step();  // y en el paso siguiente, la primera
+  CHECK_EQ((int)s.last.started, (int)PS_HOP);
+  CHECK_EQ((int)s.last.queued, (int)PS_HOP);
+  CHECK_EQ((int)s.st.qn, 2);
+  uint32_t endW = 0;
+  uint8_t order[3] = { PS_HOP, PS_NUZZLE, PS_CHASE };
+  for (int k = 1; k < 3; k++) {
+    CHECK(s.runScene());
+    endW = s.st.watch;
+    while (s.last.started == PS_NONE && s.st.watch < endW + 10u * 60u * 1000u) s.step();
+    CHECK_EQ((int)s.last.started, (int)order[k]);
+    CHECK(s.st.watch - endW >= PAL_BUFFER_GAP_S * 1000u);  // no antes del respiro desde la anterior
+    CHECK(s.st.watch - endW <= PAL_BUFFER_GAP_S * 1000u + 200);
+  }
+  CHECK(s.runScene());
+  CHECK_EQ((int)s.st.qn, 0);
+  CHECK_EQ(s.ended[PS_HOP] + s.ended[PS_NUZZLE] + s.ended[PS_CHASE], 3);
+  // los premios: una vez por escena vista, a los dos
+  CHECK_EQ(s.play[0], 3);
+  CHECK_EQ(s.play[1], 3);
+  CHECK_EQ(s.seen, 3);
+  CHECK(s.released());
+}
+
+TEST(pals, la_cola_llena_tira_la_mas_vieja) {
+  PalsState st;
+  CHECK(palsQueuePush(st, PS_HOP));
+  CHECK(palsQueuePush(st, PS_NUZZLE));
+  CHECK(palsQueuePush(st, PS_CHASE));
+  CHECK(palsQueuePush(st, PS_CHEER));
+  CHECK_EQ((int)st.qn, PAL_BUFFER_MAX);
+  CHECK_EQ((int)st.q[0], PAL_BUFFER_MAX == 3 ? (int)PS_NUZZLE : (int)PS_HOP);
+  CHECK_EQ((int)st.q[st.qn - 1], (int)PS_CHEER);
+  // las de un momento (el saludo, dormir juntos, la comida) no esperan
+  CHECK(!palsQueuePush(st, PS_GREET));
+  CHECK(!palsQueuePush(st, PS_SLEEP));
+  CHECK(!palsQueuePush(st, PS_WAIT));
+  CHECK(!palsQueuePush(st, PS_BERRY));
+  CHECK_EQ((int)st.q[st.qn - 1], (int)PS_CHEER);
+}
+
+TEST(pals, la_de_la_cola_que_ya_no_vale_se_tira) {
+  Sim s;
+  s.step();
+  palsQueuePush(s.st, PS_NUZZLE);
+  palsQueuePush(s.st, PS_HOP);
+  s.off(1000);
+  s.c.s[1].asleep = true;  // se durmio a oscuras: ni juntos ni saltos
+  s.step();
+  s.step();
+  CHECK_EQ(s.dropped[PS_NUZZLE], 1);
+  CHECK_EQ(s.playStarted(), 0);
+  s.step();
+  CHECK_EQ(s.dropped[PS_HOP], 1);
+  CHECK_EQ((int)s.st.qn, 0);
+  CHECK(s.released());
+  // y el otro hueco vacio (o un huevo): fuera tambien
+  palsQueuePush(s.st, PS_CHASE);
+  s.c.s[1].asleep = false;
+  s.c.s[1].pet = false;
+  s.w.p[1].on = false;
+  s.step();
+  CHECK_EQ(s.dropped[PS_CHASE], 1);
+  CHECK_EQ(s.playStarted(), 0);
+}
+
+TEST(pals, la_de_la_cola_que_no_puede_espera_y_luego_se_tira) {
+  Sim s;
+  s.step();
+  palsQueuePush(s.st, PS_NUZZLE);
+  s.off(1000);
+  s.step();
+  s.c.s[1].hold = YH_STAY;  // retenido (un gesto del juego): no puede ahora, pero sigue valiendo
+  s.step();
+  CHECK_EQ((int)s.last.qRefused, (int)PS_NUZZLE);
+  CHECK_EQ((int)s.st.qn, 1);
+  CHECK(s.st.qAt >= s.st.watch + PAL_RETRY_S * 1000u - 100);
+  for (int k = 1; k < PAL_BUFFER_TRIES; k++) {
+    while (!palsReached(s.st.watch, s.st.qAt)) s.step(500);
+    s.step();
+  }
+  CHECK_EQ(s.dropped[PS_NUZZLE], 1);
+  CHECK_EQ((int)s.st.qn, 0);
+  CHECK_EQ(s.playStarted(), 0);
+  CHECK(s.released());
+}
+
+TEST(pals, con_cola_no_entra_una_nueva_de_la_hora) {
+  Sim s;
+  s.step();
+  palsQueuePush(s.st, PS_NUZZLE);
+  s.off(1000);
+  s.step();
+  s.c.s[1].hold = YH_STAY;  // la de la cola no puede...
+  s.st.playAt = s.st.squabbleAt = s.st.watch;  // ...y toca la de la hora: no entra encima
+  s.step();
+  CHECK_EQ(s.playStarted(), 0);
+  s.c.s[1].hold = YH_NONE;
+  uint8_t first = PS_NONE;
+  for (int k = 0; k < 2000 && first == PS_NONE; k++) {
+    s.step(200);
+    if (s.last.started != PS_NONE && s.last.started != PS_GREET) first = s.last.started;  // (el saludo si puede)
+  }
+  CHECK_EQ((int)first, (int)PS_NUZZLE);  // primero la de la cola
+  CHECK_EQ((int)s.last.queued, (int)PS_NUZZLE);
+}
+
+TEST(pals, a_oscuras_solo_a_la_cola_lo_que_pueden_los_dos) {
+  Sim s(55);
+  s.step();
+  s.c.s[0].asleep = s.c.s[1].asleep = true;  // los dos dormidos (de noche): nada
+  s.c.hour = 2;
+  s.off(3u * 3600u * 1000u);
+  CHECK_EQ(queueCount(s), 0);
+  // uno despierto y el otro en un huevo: junto al huevo
+  Sim e(55);
+  e.step();
+  e.c.s[1].pet = false;
+  e.c.s[1].egg = true;
+  e.off(2u * 3600u * 1000u);
+  CHECK(e.queued[PS_EGGSIT] >= 1);
+  CHECK_EQ(queueCount(e), e.queued[PS_EGGSIT]);
+  // un bicho evolucionando: nada
+  Sim b(55);
+  b.step();
+  b.c.s[0].busy = true;
+  b.off(2u * 3600u * 1000u);
+  CHECK_EQ(queueCount(b), 0);
+}
+
+TEST(pals, la_cola_tira_lo_que_espero_demasiado) {
+  Sim s;
+  s.step();
+  s.c.s[0].asleep = s.c.s[1].asleep = true;  // a oscuras y dormidos: nada nuevo entra en la cola
+  s.c.hour = 2;
+  palsQueuePush(s.st, PS_HOP);
+  s.off(PAL_BUFFER_MAX_AGE_S * 1000u - 2000u);
+  CHECK_EQ((int)s.st.qn, 1);  // aun dentro de su edad
+  palsQueuePush(s.st, PS_NUZZLE);  // una mas nueva
+  s.off(3000);
+  CHECK_EQ((int)s.st.qn, 1);  // la vieja, fuera; la nueva sigue
+  CHECK_EQ((int)s.st.q[0], (int)PS_NUZZLE);
+  // y tambien al sacarla con el patio a la vista
+  s.c.s[0].asleep = s.c.s[1].asleep = false;
+  s.c.hour = 12;
+  s.st.watch += PAL_BUFFER_MAX_AGE_S * 1000u;
+  s.st.playAt = s.st.squabbleAt = s.st.greetAt = s.st.watch + 3600000u;  // (que no salga una nueva de la hora)
+  s.step();
+  s.step();
+  CHECK_EQ((int)s.st.qn, 0);
+  CHECK_EQ(s.started[PS_NUZZLE], 0);
 }
