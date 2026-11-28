@@ -264,6 +264,11 @@ static void resetUi() {
   // v3.20: sin muebles de casa ni visitas
   for (uint8_t &t : pet.upgTiers) t = 0;
   for (int s = 0; s < HOME_SLOTS; s++) yardVisitKind[s] = yardVisitWait[s] = YV_NONE;
+  // muebles a mano: ni sesiones de gimnasio, ni espera del juguete, ni aviso del patio
+  memset(pet.gymSess, 0, sizeof(pet.gymSess));
+  memset(pet.toyTapHave, 0, sizeof(pet.toyTapHave));
+  for (int s = 0; s < HOME_SLOTS; s++) yardGymLoop[s] = false;
+  furnToastUntil = 0;
   pals = PalsState{};  // v3.22: ninguna escena de los dos a medias
   if (gLang != LANG_EN) { setLang(LANG_EN); applyLangFont(); }
 }
@@ -874,6 +879,34 @@ static void palsTwo(int hour = 13) {
   secondPet(7, 14);
 }
 
+// muebles a mano: n frames del patio (como el bucle de la escena) y la tarjeta s del selector (o de las horas)
+static void furnHome(uint8_t map, uint8_t tier, int hour = 12) {
+  furniture(map, tier, hour);
+  if (!pet.uid) pet.uid = 0x7E57u;  // pokemon() sets the species by hand: no hatch, no uid (the session is tied to it)
+}
+static void furnFrames(int n) {
+  for (int i = 0; i < n; i++) {
+    gHostMillis += 85;
+    screenKeyValid = false;
+    render();
+  }
+}
+static void furnPick(uint8_t s) {
+  int x, y, w, h;
+  if (petPick == PICK_GYMH) gymHourCard(s, x, y, w, h);
+  else petPickCard(s, x, y, w, h);
+  onTap(x + w / 2, y + h / 2);
+}
+// una sesion de 2 h de Pikachu que acaba de cumplirse: +6 ATK, +4 DEF, +2 SPD (el resumen sale en el patio)
+static void furnSummary() {
+  GymSess &g = pet.gymSess[0];
+  gymsBegin(g, pet.uid, pet.lastSeenEpoch - 7200, 2);
+  g.gained[0] = 6;
+  g.gained[1] = 4;
+  g.gained[2] = 2;
+  gymsEnd(g, GSE_TIME);
+}
+
 struct Scene {
   const char *name;
   std::function<void()> setup;
@@ -953,6 +986,34 @@ static const std::vector<Scene> &scenes() {
     // toy play (slot 1): "+4" JOY, the ball bounces
     { "yard-toy-play", [] { furniture(1, 1); render(); homeEvt(HE_TOY, 1, 4); }, 60 },
     { "yard-toy-swing-m8", [] { furniture(8, 3); render(); homeEvt(HE_TOY, 0, 5); }, 60 },
+    // muebles a mano (furn_use.h): tocar el juguete o el gimnasio. Los dos pueden: quien; el gimnasio: cuantas horas;
+    // la sesion (el aviso verde y luego entrenando en el gimnasio), el menu con Parar, el resumen y los "no"
+    { "furn-pick-toy", [] { furnHome(1, 2); render(); furnTap(YOBJ_TOY); } },
+    { "furn-pick-gym-es", [] { furnHome(1, 2); es(); render(); furnTap(YOBJ_GYM); } },
+    { "furn-gym-hours", [] { furnHome(1, 2); render(); furnTap(YOBJ_GYM); furnPick(0); } },
+    { "furn-gym-hours-es", [] { furnHome(1, 2); es(); render(); furnTap(YOBJ_GYM); furnPick(0); } },
+    { "furn-gym-start", [] { furnHome(1, 2); render(); furnGymStart(0, 1); }, 12 },
+    { "furn-gym-start-es", [] { furnHome(1, 2); es(); render(); furnGymStart(0, 1); }, 12 },
+    { "furn-gym-training", [] { furnHome(1, 2); render(); furnGymStart(0, 1); }, 90 },
+    { "furn-gym-menu", [] { furnHome(1, 2); render(); furnGymStart(0, 1); furnFrames(60); openPetMenu(0); }, 2 },
+    { "furn-gym-menu-es", [] { furnHome(1, 2); es(); render(); furnGymStart(0, 1); furnFrames(60); openPetMenu(0); }, 2 },
+    { "furn-gym-summary", [] { furnHome(1, 2); render(); furnSummary(); }, 3 },
+    { "furn-gym-summary-es", [] { furnHome(1, 2); es(); render(); furnSummary(); }, 3 },
+    { "furn-gym-cap", [] { furnHome(1, 1); pet.slotRef(1).sleeping = true; pet.trAtk = pet.trDef = pet.trSpe = GYM_CAP[1];
+                           render(); furnTap(YOBJ_GYM); }, 3 },
+    { "furn-gym-cap-es", [] { furnHome(1, 1); es(); pet.slotRef(1).sleeping = true; pet.trAtk = pet.trDef = pet.trSpe = GYM_CAP[1];
+                              render(); furnTap(YOBJ_GYM); }, 3 },
+    { "furn-gym-tired-es", [] { furnHome(1, 1); es(); pet.slotRef(1).sleeping = true; pet.energy = GYM_SESSION_ENE - 1;
+                                render(); furnTap(YOBJ_GYM); }, 3 },
+    { "furn-toy-play", [] { furnHome(1, 2); pet.slotRef(1).sleeping = true; pet.joy = 50; render(); furnTap(YOBJ_TOY); }, 40 },
+    { "furn-toy-wait-es", [] { furnHome(1, 2); es(); pet.slotRef(1).sleeping = true; render(); furnTap(YOBJ_TOY);
+                               furnFrames(40); furnTap(YOBJ_TOY); }, 3 },
+    { "furn-gym-hours-late", [] { furnHome(1, 2, 21); pet.lastSeenEpoch += 30 * 60; render(); furnTap(YOBJ_GYM); furnPick(0); } },
+    { "furn-gym-hours-late-es", [] { furnHome(1, 2, 21); es(); pet.lastSeenEpoch += 30 * 60; render(); furnTap(YOBJ_GYM); furnPick(0); } },
+    { "furn-gym-two", [] { furnHome(1, 2); pet.slotRef(1).uid = 0x5EC0D007u; render(); furnGymStart(0, 1); furnFrames(20);
+                           furnGymStart(1, 1); }, 110 },
+    { "furn-gym-summary-menu-es", [] { furnHome(1, 2); es(); render(); furnSummary(); openPetMenu(1); }, 3 },
+    { "furn-nobody", [] { furnHome(1, 2); pet.sleeping = true; pet.slotRef(1).sleeping = true; render(); furnTap(YOBJ_TOY); }, 3 },
     // v3.22 (PALS): the two pets together. A frame mid-scene of each (EN: no text in them)
     { "pals-greet", [] { palsTwo(); palsScene(PS_GREET, 6, 7, 8, 7); }, 8 },
     { "pals-nuzzle", [] { palsTwo(); palsScene(PS_NUZZLE); }, 52 },

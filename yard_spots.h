@@ -93,3 +93,14 @@ inline void yardBlockAboveObjects(uint8_t *walk, uint8_t map, bool bed, bool gym
   if (gym) yardBlockCell(walk, s.gymX, s.gymY - 1);
   if (toy) yardBlockCell(walk, s.toyX, s.toyY - 1);
 }
+
+// usar los muebles a mano (furn_use.h): el gimnasio o el juguete (k = YOBJ_GYM / YOBJ_TOY) bajo el dedo. La caja
+// es la del sprite (32x32 a 2x, centrado en los pies y con su base 6 px por debajo, como yardDrawFurniture) con
+// YARD_FURN_HIT_PAD px de margen alrededor
+#define YARD_FURN_HIT_PAD 4
+inline bool yardFurnHit(uint8_t map, uint8_t k, int px, int py) {
+  int x, y;
+  yardObjFoot(map, k, &x, &y);
+  return px >= x - 32 - YARD_FURN_HIT_PAD && px < x + 32 + YARD_FURN_HIT_PAD && py >= y - 58 - YARD_FURN_HIT_PAD &&
+         py < y + 6 + YARD_FURN_HIT_PAD;
+}

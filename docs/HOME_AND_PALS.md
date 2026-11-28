@@ -278,6 +278,45 @@ logic wake-up.** Each one ends with a make-up heart within about `PAL_MAKEUP_S` 
 
 ---
 
+## Task FURN: use the toy and the gym by tap
+
+Added after PALS (branch `feature/furniture-use`): the pets seldom used the toy and the gym on their own, so the
+player can make them. Code: `furn_use.h` (pure), `Pet::toyTap` / `gymSess*` in `pet.cpp`, `furnTap` /
+`yardFurnTick` in `TamaPoke.ino`; tests `test/test_furn_use.cpp`; details in `docs/GAME_LOGIC.md` §4 and §7.
+
+- **FR-FURN.1 Tap.** Tapping the owned toy or gym (its sprite box) in the yard; a pet standing in front wins the
+  tap. Both pets able → the pet picker; one → that one; none → a red toast with the reason. Able = hatched, awake,
+  not in an ending or evolution, not already in a gym session.
+- **FR-FURN.2 Toy.** +`TOY_TAP_JOY` 10 / 15 / 20 JOY by toy tier, the "+N" over the pet and the toy visit; then a
+  per-pet wait of `TOY_TAP_WAIT_MIN` 10 min (RAM) with a "<name> just played" toast and no JOY. No daily cap.
+- **FR-FURN.3 Gym session.** After the pet, a chooser of 1 / 2 / 3 h (`GYM_SESSION_HOURS`). Refused (toast, no
+  session) when ATK, DEF and SPD are all at or above `GYM_CAP[gym tier]` ("can't train more here") or ENE is below
+  `GYM_SESSION_ENE` 8 ("too tired"), or with less than `GYM_SESSION_EVERY_MIN` left before the auto-sleep hour
+  `BED_HOUR` ("too late to train"). Durations that would run past `BED_HOUR` are greyed out in the chooser with a
+  "Bedtime at 23:00" note (1 h is always allowed). Setting the clock backwards rebases a running session (it
+  continues from the new time with what it had left). Every `GYM_SESSION_EVERY_MIN` 10 min +1 to the lowest stat under the cap
+  (`gymPick`), ENE `GYM_SESSION_ENE` 8 per hour split exactly over the ticks; ends early at the cap or when ENE
+  can't pay the next tick (floor `GYM_SESSION_ENE_FLOOR` = `GAME_FLOOR`); no `GYM_DAY_MAX`; the autonomous gym is
+  paused for that pet. Cancelled by sleep (night or nap), an ending, a Box move or another pet in the slot; an
+  evolution does not stop it. Real time (RTC), replayed offline minute by minute.
+- **FR-FURN.4 Yard.** The training pet stays at the gym looping its workout (with both training, the second takes
+  the other side of the gym); autonomous visits leave it alone, and **pals scenes pause while either pet trains**
+  (the training pet is busy for the director, and every scene needs both). A training pet can't play minigames or
+  join a battle team / stage / wild fight ("<name> is training"). Tapping it opens its menu, whose first row becomes "Stop" with the minutes left (in place of Sleep). An
+  ended session with points shows "<name> trained!" and "+N STR +N DEF +N SPD" the next time the yard is on screen.
+- **FR-FURN.5 Save.** NVS `"gyms"` (41 B, version + CRC; missing or bad = no session). `upg`, `hm1` and `PetRecord`
+  are untouched.
+- **FR-FURN.6 Serial.** `GYMS`, `GYMS <slot> <h>`, `GYMS stop <slot>`, `TOYP <slot>`; `UPG` also prints the sessions.
+
+### Choices made while building FURN (revisit on the board)
+
+- The Stop row replaces Sleep while training (the menu holds 5 rows at most; sleeping would end the session anyway).
+- The gym-session energy floor is `GAME_FLOOR` (5), like the autonomous gym's `dropTo`.
+- Refusals (cap, tired, toy wait) come after choosing the pet, so a pet that can't train is still offered in the
+  picker; the hour chooser only opens when it can start.
+- The autonomous toy still runs for a training pet (only the autonomous gym is paused), without its yard visit.
+- A summary shows only when the session gained points; a cancel by sleep also shows what it gained.
+
 ## Decided in the interview
 
 | Topic | Choice |

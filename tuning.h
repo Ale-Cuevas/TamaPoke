@@ -421,6 +421,22 @@ static const uint8_t TOY_DAY_MAX[UPG_TIERS + 1] = { 0, 3, 5, 7 };      // veces 
 #define HOME_VISIT_WAIT_MS 8000   // si el gimnasio o el juguete estan ocupados por el otro, espera hasta esto
 
 // --------------------------------------------------------------------------------------------
+// Usar los muebles a mano (furn_use.h): tocar el juguete o el gimnasio en el patio, elegir al bicho y lo usa.
+// --------------------------------------------------------------------------------------------
+// juguete tocado: JOY por nivel de juguete (0 = sin juguete) y luego una espera por bicho (sin tope diario)
+static const uint8_t TOY_TAP_JOY[UPG_TIERS + 1] = { 0, 10, 15, 20 };
+#define TOY_TAP_WAIT_MIN 10       // min entre dos juegos tocados del mismo bicho (solo RAM)
+// sesion de gimnasio: 1, 2 o 3 h de tiempo real; cada GYM_SESSION_EVERY_MIN, +1 al entrenamiento mas bajo bajo
+// GYM_CAP[nivel] (gymPick). Cuesta GYM_SESSION_ENE por hora, repartido exacto entre los toques de cada hora. Sin
+// el tope diario GYM_DAY_MAX; mientras dura, el gimnasio solo de ese bicho no cuenta
+static const uint8_t GYM_SESSION_HOURS[3] = { 1, 2, 3 };
+#define GYM_SESSION_EVERY_MIN 10  // min entre dos puntos (divide a 60)
+#define GYM_SESSION_ENE 8         // ENE por hora de sesion; para empezar hay que tener al menos esto
+#define GYM_SESSION_ENE_FLOOR GAME_FLOOR  // un toque que dejaria la ENE por debajo de esto acaba la sesion
+#define GYM_SESSION_LOOP_MS 60000 // el ejercicio en bucle junto al gimnasio, de una vez (se repite mientras dure)
+#define FURN_TOAST_MS 2600        // el aviso del patio (no puede, ya jugo, lo que entreno)
+
+// --------------------------------------------------------------------------------------------
 // Los dos bichos juntos (v3.22, docs/HOME_AND_PALS.md, tarea PALS): escenas solas en el patio, solo con el patio
 // en pantalla. Las riñas nunca cambian nada del bicho.
 // --------------------------------------------------------------------------------------------

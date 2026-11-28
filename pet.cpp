@@ -71,6 +71,10 @@ void Pet::begin() {
   memset(gymMin, 0, sizeof(gymMin));
   homeEvts.clear();
   upgHave = false;
+  // los muebles a mano: ninguna sesion de gimnasio ni espera del juguete (load() lee "gyms" si la hay)
+  memset(gymSess, 0, sizeof(gymSess));
+  memset(toyTapHave, 0, sizeof(toyTapHave));
+  gymsHave = false;
   prefs.begin("tamapoke", false);
   if (!prefs.getBool("init", false)) {
     other = vacantPetLife();  // v3.0: el segundo hueco de una partida nueva empieza vacio
@@ -359,12 +363,14 @@ static uint8_t dropTo(uint8_t v, uint8_t d, uint8_t fl) {
 }
 
 void Pet::setClock(uint32_t nowEpoch) {
+  gymSessRebase(lastSeenEpoch, nowEpoch);  // muebles a mano: hacia atras, la sesion sigue desde la hora nueva
   lastSeenEpoch = nowEpoch;
   if (nowEpoch) save();  // persiste ya: un corte de luz no pierde la referencia
 }
 
 void Pet::syncClock(uint32_t nowEpoch) {
   uint32_t seen = prefs.getUInt("seen", 0);
+  gymSessRebase(seen, nowEpoch);  // muebles a mano: el RTC fue hacia atras (p. ej. sin pila): la sesion sigue
   lastSeenEpoch = nowEpoch;
   if (nowEpoch == 0) return;
   travelCheck();  // Y5: un viaje que acabo con la placa apagada vuelve ahora
@@ -376,6 +382,7 @@ void Pet::syncClock(uint32_t nowEpoch) {
     if (!g.ok) continue;  // (reentrada: nunca sobre el bicho equivocado)
     syncHome(seen, mins);
   }
+  gymSessSweep();  // los muebles a mano: una sesion que ya no puede seguir (dormido, otro bicho...) se corta
   save();  // tambien la primera vez o sin tiempo que aplicar
 }
 
@@ -404,6 +411,7 @@ void Pet::syncHome(uint32_t seen, uint32_t mins) {
     // (sin sonido: no hay nadie mirando). La hora de este minuto sale de la ultima vista
     int h = hourAt(seen + (i + 1) * 60);
     nightMinute(h, false);
+    gymSessMinute(seen + (i + 1) * 60);  // los muebles a mano: la sesion de gimnasio, con la hora de este minuto
     if (sleeping) {  // descanso: baja lento y con suelo, igual que en vivo
       sleepMinute(full, h);
       continue;
@@ -454,6 +462,7 @@ void Pet::tick() {
     if (!g.ok) continue;
     counts |= tickHome();
   }
+  gymSessSweep();  // los muebles a mano: una sesion que ya no puede seguir (dormido, un final, otro bicho) se corta
   // v3.4: las medallas del jugador (un nivel cruzado, el vinculo a 100...): se pagan en RAM y marcan el
   // guardado, sin escribir
   medalsUpdate();
@@ -494,6 +503,7 @@ bool Pet::tickHome() {
   growMin++;  // el nivel sale de aqui (growth.h), despierto o dormido
   int h = localHour();
   nightMinute(h, true);  // la noche (v1.63): se duerme o se despierta solo
+  gymSessMinute(lastSeenEpoch);  // los muebles a mano: la sesion de gimnasio (si se acaba de dormir, se corta)
 
   // el sueño es descanso: la energia se recupera y las necesidades bajan MUCHO
   // mas lento que despierto y con suelo (amanece pidiendo algo de mimo, no a
@@ -1739,7 +1749,7 @@ int8_t Pet::teamSlotOf(uint32_t id) const {
 
 bool Pet::teamCanFight(uint32_t id) const {
   int8_t k = teamSlotOf(id);
-  if (teamIsHome(k)) return home(teamHomeSlot(k)).canBattle();
+  if (teamIsHome(k)) return homeCanFight(teamHomeSlot(k));  // (muebles a mano: entrenando, no)
   return k >= 0 && !slotTravelling((uint8_t)k);  // de viaje (Y5): no
 }
 
@@ -1906,7 +1916,7 @@ void Pet::homeMinute(int h, uint32_t day, bool live) {
   }
   uint8_t s = focusSlot & 1;
   // gimnasio: cuenta los minutos con todo >= GYM_NEED_MIN; cada GYM_EVERY_MIN, +1 al mas bajo bajo el techo
-  if (g && u->gymGains < GYM_DAY_MAX[g] && lowestStat() >= GYM_NEED_MIN) {
+  if (g && u->gymGains < GYM_DAY_MAX[g] && lowestStat() >= GYM_NEED_MIN && !gymsRunning(gymSess[s], uid)) {  // (en pausa con sesion)
     int8_t st = gymPick(trAtk, trDef, trSpe, GYM_CAP[g]);
     if (st >= 0 && ++gymMin[s] >= GYM_EVERY_MIN[g]) {
       gymMin[s] = 0;
@@ -1940,6 +1950,145 @@ bool Pet::saveUpg() {
   if (prefs.putBytes("upg", &u, sizeof(u)) != sizeof(u)) return false;
   upgSaved = u;
   upgHave = true;
+  return true;
+}
+
+// ---------- usar los muebles a mano (furn_use.h) ----------
+// el bicho del hueco s puede usar un mueble: nacido, despierto, sin final ni evolucion y sin otra sesion
+uint8_t Pet::furnPetWhy(uint8_t s) const {
+  const PetLife &l = home(s);
+  if (l.isVacant() || !l.hatched()) return FU_NOPET;
+  if (l.busyEnding() || l.evolving()) return FU_BUSY;
+  if (l.sleeping) return FU_ASLEEP;
+  if (gymSessOn(s)) return FU_TRAINING;
+  return FU_OK;
+}
+
+// el juguete tocado: +TOY_TAP_JOY[nivel] y la espera de TOY_TAP_WAIT_MIN (de ese bicho, solo RAM). No es cuidado
+uint8_t Pet::toyTap(uint8_t s, uint32_t ms, uint8_t *joyOut) {
+  s &= 1;
+  if (joyOut) *joyOut = 0;
+  uint8_t t = upgTier(UPG_TOY);
+  if (!t) return FU_NONE;
+  uint8_t w = furnPetWhy(s);
+  if (w != FU_OK) return w;
+  PetLife &l = slotRef(s);
+  if (toyTapUid[s] == l.uid && toyTapWaiting(toyTapHave[s], toyTapMs[s], ms)) return FU_WAIT;
+  uint8_t before = l.joy;
+  l.joy = clamp100(l.joy + toyTapJoy(t));
+  toyTapHave[s] = true;
+  toyTapUid[s] = l.uid;
+  toyTapMs[s] = ms;
+  pendingSave = true;
+  if (joyOut) *joyOut = (uint8_t)(l.joy - before);
+  return FU_OK;
+}
+
+uint8_t Pet::gymSessCan(uint8_t s) const {
+  uint8_t t = upgTier(UPG_GYM);
+  if (!t) return FU_NONE;
+  uint8_t w = furnPetWhy(s);
+  if (w != FU_OK) return w;
+  if (!lastSeenEpoch) return FU_NOCLOCK;
+  const PetLife &l = home(s);
+  uint8_t c = gymsCheck(t, l.trAtk, l.trDef, l.trSpe, l.energy);
+  if (c != FU_OK) return c;
+  return gymsTooLate(gymsMinToBed(lastSeenEpoch)) ? (uint8_t)FU_LATE : (uint8_t)FU_OK;  // casi a la hora de dormir
+}
+
+void Pet::gymSessRebase(uint32_t oldNow, uint32_t now) {
+  for (uint8_t s = 0; s < HOME_SLOTS; s++) {
+    GymSess &g = gymSess[s];
+    uint32_t t = g.lastTick, e = g.endEpoch;
+    gymsRebase(g, oldNow, now);
+    if (g.lastTick != t || g.endEpoch != e) pendingSave = true;
+  }
+}
+
+uint8_t Pet::gymSessStart(uint8_t s, uint8_t hours) {
+  s &= 1;
+  if (!gymsHoursOk(hours)) return FU_BAD;
+  uint8_t w = gymSessCan(s);
+  if (w != FU_OK) return w;
+  if (!gymHourFits(hours)) return FU_LATE;  // pasaria de la hora de dormirse
+  gymsBegin(gymSess[s], home(s).uid, lastSeenEpoch, hours);
+  pendingSave = true;
+  return FU_OK;
+}
+
+// la sesion del hueco s hasta epoch, sobre su bicho (sin mover el foco). Se corta si ya no puede seguir
+void Pet::gymSessStepOf(uint8_t s, uint32_t epoch) {
+  GymSess &g = gymSess[s & 1];
+  if (g.state != GS_RUN || !epoch) return;
+  PetLife &l = slotRef(s);
+  uint8_t t = upgTier(UPG_GYM);
+  if (!t || l.isVacant() || !l.hatched() || l.uid != g.uid || l.sleeping || l.busyEnding()) {
+    gymsEnd(g, GSE_CANCEL);
+    pendingSave = true;
+    return;
+  }
+  uint8_t *tr[3] = { &l.trAtk, &l.trDef, &l.trSpe };
+  uint8_t pts = gymsAdvance(g, epoch, GYM_CAP[t], tr, l.energy);
+  if (pts || g.state != GS_RUN) pendingSave = true;
+}
+
+void Pet::gymSessMinute(uint32_t epoch) { gymSessStepOf(focusSlot, epoch); }
+
+bool Pet::gymSessStop(uint8_t s) {
+  s &= 1;
+  if (!gymSessOn(s)) return false;
+  gymSessStepOf(s, lastSeenEpoch);  // lo que ya tocaba cuenta
+  gymsEnd(gymSess[s], GSE_STOP);
+  pendingSave = true;
+  return true;
+}
+
+bool Pet::gymSessOn(uint8_t s) const {
+  const PetLife &l = home(s);
+  return gymsRunning(gymSess[s & 1], l.uid) && l.hatched() && !l.sleeping && !l.busyEnding() && upgTier(UPG_GYM);
+}
+
+uint16_t Pet::gymSessMinLeft(uint8_t s) const {
+  return gymSessOn(s) && lastSeenEpoch ? gymsMinLeft(gymSess[s & 1], lastSeenEpoch) : 0;
+}
+
+bool Pet::takeGymSummary(uint8_t s, GymSess *out) {
+  GymSess &g = gymSess[s & 1];
+  if (g.state != GS_DONE) return false;
+  g.state = GS_NONE;
+  pendingSave = true;
+  if (home(s).uid != g.uid) return false;  // (ya no es su bicho: se olvida)
+  if (out) *out = g;
+  return true;
+}
+
+void Pet::gymSessSweep() {
+  for (uint8_t s = 0; s < HOME_SLOTS; s++) {
+    GymSess &g = gymSess[s];
+    const PetLife &l = home(s);
+    if (g.state == GS_RUN && (!upgTier(UPG_GYM) || l.isVacant() || !l.hatched() || l.uid != g.uid || l.sleeping ||
+                              l.busyEnding())) {
+      gymsEnd(g, GSE_CANCEL);
+      pendingSave = true;
+    }
+    if (g.state == GS_DONE && l.uid != g.uid) {  // el resumen de un bicho que ya no esta
+      g.state = GS_NONE;
+      pendingSave = true;
+    }
+  }
+}
+
+// "gyms" si cambio. Sin nada escrito y sin sesiones, ni se crea
+bool Pet::saveGyms() {
+  GymsSave u;
+  memset(&u, 0, sizeof(u));
+  memcpy(u.s, gymSess, sizeof(u.s));
+  gymsSeal(u);
+  if (gymsHave && memcmp(&u, &gymsSaved, sizeof(u)) == 0) return true;
+  if (!gymsHave && gymSess[0].state == GS_NONE && gymSess[1].state == GS_NONE) return true;
+  if (prefs.putBytes("gyms", &u, sizeof(u)) != sizeof(u)) return false;
+  gymsSaved = u;
+  gymsHave = true;
   return true;
 }
 
@@ -2291,7 +2440,7 @@ uint8_t Pet::lureBlock() const {
   if (!items[IT_LURE]) return LURE_NONE;
   if (starterPick || home(0).busyEnding() || home(1).busyEnding()) return LURE_BUSY;
   if (!eggClockKnown(lastSeenEpoch)) return LURE_NO_CLOCK;
-  bool fighter = home(0).canBattle() || home(1).canBattle();
+  bool fighter = homeCanFight(0) || homeCanFight(1);  // (muebles a mano: el que entrena no pelea)
   for (uint8_t k = 0; k < BOX_SLOTS && !fighter; k++) fighter = boxSt[k] == BOX_OK && !slotTravelling(k);
   if (!encCanRoll() || !fighter) return LURE_NO_FIGHTER;
   if (encShown()) return LURE_ENC;  // uno a la vez (tambien el vencido con la Poke Ball pendiente)
@@ -2428,6 +2577,12 @@ void Pet::save() {
   medalsUpdate();  // v3.4: cuenta y paga en RAM lo nuevo; "pm" va mas abajo, antes que "cn"
   ticksSinceSave = 0;
   pendingSave = false;
+  // muebles a mano: las sesiones de gimnasio ANTES que los entrenamientos y la ENE de los bichos (aqui y en "hm1"):
+  // un corte entre las dos pierde los puntos del ultimo toque, nunca los paga dos veces. Si no llega, se reintenta
+  if (!saveGyms()) {
+    Serial.println("save: gyms no se pudo escribir");
+    pendingSave = true;
+  }
   const PetLife &h = home(0);
   prefs.putUChar("full", h.fullness);
   prefs.putUChar("joy", h.joy);
@@ -2823,6 +2978,20 @@ void Pet::load() {
       palHave = true;
     } else {
       Serial.println("pal: danado, nada cobrado hoy");
+    }
+  }
+  // los muebles a mano: las sesiones de gimnasio. Sin "gyms", de otra version o danado: ninguna sesion
+  memset(gymSess, 0, sizeof(gymSess));
+  gymsHave = false;
+  if (prefs.isKey("gyms")) {
+    GymsSave u;
+    memset(&u, 0, sizeof(u));
+    if (prefs.getBytes("gyms", &u, sizeof(u)) == sizeof(u) && gymsValid(u)) {
+      memcpy(gymSess, u.s, sizeof(gymSess));
+      gymsSaved = u;
+      gymsHave = true;
+    } else {
+      Serial.println("gyms: danado, sin sesiones de gimnasio");
     }
   }
   // la coleccion. v3.15 (migracion): sin "souv2" se lee la vieja "souv" (u32, los 25 primeros) en los bits bajos;
@@ -3224,6 +3393,8 @@ bool Pet::store(uint8_t k, uint8_t s) {
     clearSlot(k);
     return false;
   }
+  gymsEnd(gymSess[s & 1], GSE_CANCEL);  // los muebles a mano: a la caja, la sesion de gimnasio se acaba
+  pendingSave = true;
   return true;
 }
 

@@ -54,7 +54,9 @@ inline int panelHit(uint8_t kind, int px, int py) {
 // del HUD y su cabecera (arriba) y las zonas de toque del dock (abajo): con 5 filas (v3.9) la columna baja
 // hasta PM_TOP y el hueco entre filas se encoge (la interfaz usa 5 como mucho: el menu con Evolucionar, o la
 // comida con su fila de volver).
-enum : uint8_t { PM_SLEEP = 0, PM_FOOD, PM_CARE, PM_STATUS, PM_EVOLVE, PM_FAREWELL, PM_KINDS };
+// PM_GYMSTOP (muebles a mano, furn_use.h): con una sesion de gimnasio, la primera fila (en lugar de Dormir) la para y
+// dice los minutos que faltan
+enum : uint8_t { PM_SLEEP = 0, PM_FOOD, PM_CARE, PM_STATUS, PM_EVOLVE, PM_FAREWELL, PM_GYMSTOP, PM_KINDS };
 #define PM_ROW_H Y_HIT_MIN  // 48
 #define PM_GAP 6
 #define PM_W 150
@@ -214,6 +216,32 @@ inline int petPickHit(int px, int py) {
   for (uint8_t i = 0; i < 2; i++) {
     int x, y, w, h;
     petPickCard(i, x, y, w, h);
+    if (yInRect(px, py, x, y, w, h)) return i;
+  }
+  return -1;
+}
+
+// ---- cuanto entrena (muebles a mano, furn_use.h) ----
+// Tras elegir quien entrena en el gimnasio, una tarjeta por cada duracion de GYM_SESSION_HOURS (1 / 2 / 3 h), en
+// fila, con las horas grandes y lo que cuesta de energia debajo.
+#define GH_N 3
+#define GH_W 110
+#define GH_H 120
+#define GH_GAP 12
+#define GH_Y 140
+
+inline void gymHourCard(uint8_t i, int &x, int &y, int &w, int &h) {
+  w = GH_W;
+  h = GH_H;
+  x = Y_CX - (GH_N * GH_W + (GH_N - 1) * GH_GAP) / 2 + (i % GH_N) * (GH_W + GH_GAP);
+  y = GH_Y;
+}
+
+// tarjeta tocada (0..GH_N-1) o -1
+inline int gymHourHit(int px, int py) {
+  for (uint8_t i = 0; i < GH_N; i++) {
+    int x, y, w, h;
+    gymHourCard(i, x, y, w, h);
     if (yInRect(px, py, x, y, w, h)) return i;
   }
   return -1;

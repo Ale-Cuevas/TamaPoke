@@ -6,6 +6,24 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.26] - 2026-11-28
+
+### Changed
+
+### Added
+
+- **Tap the toy or the gym to use them.** In the yard, tap your toy or gym set, then choose the pet (the chooser is
+  skipped when only one pet can go).
+  - **Toy:** the pet walks over and plays, +10 / 15 / 20 JOY by toy tier. Then it waits 10 min before it can play
+    again ("just played").
+  - **Gym:** choose 1 h, 2 h or 3 h. The pet stays at the gym and gets +1 to its lowest training stat every
+    10 min (6 points an hour), costing 8 ENE an hour. If all its stats are already above what this gym can train
+    (25 / 40 / 60 by tier), or it's too tired, a message says so and it doesn't train. The session ends early at the
+    cap or when ENE runs out, stops at bedtime (hours past 23:00 are greyed out), and keeps running with the screen
+    off. While training the pet can't play minigames or battle, and its menu shows Stop with the minutes left. A
+    summary of the points shows when it's done.
+  - Serial: `GYMS <slot> <h>`, `GYMS`, `GYMS stop <slot>`, `TOYP <slot>`; `UPG` also prints sessions.
+
 ## [3.25] - 2026-11-28
 
 ### Changed
