@@ -133,12 +133,15 @@ char furnToastL1[48] = "", furnToastL2[48] = "";
 bool furnToastBad = false;
 uint32_t furnToastUntil = 0;
 #define FURN_TOAST_Y 284  // el borde de arriba del aviso (encima del dock)
+#define GYM_SIDE_DX 46    // con los dos entrenando, el segundo apunta a esto del gimnasio, al otro lado del primero
 void furnToast(const char *l1, const char *l2, bool bad);
 void furnUse(uint8_t s, bool gym);
 void furnGymStart(uint8_t s, uint8_t hi);
 void furnToyPlay(uint8_t s);
 void furnDeny(int8_t s, uint8_t why);
 void gymsReport();
+void furnToastDraw(uint32_t now);
+void furnTrainingToast(int8_t s);
 // v3.22 (PALS, pals.h): las escenas de los dos bichos (solo RAM; el patio a la vista las mueve, yardTick)
 PalsState pals;
 // como se dibuja cada bicho del patio (aqui arriba: el conversor .ino pone los prototipos antes que
@@ -3063,6 +3066,7 @@ bool render() {
     uint32_t ov = micros() - fxT0;
     fxUs += ov;
     if (petMenuOpen) drawPetMenu(millis());  // v3.3: el menu del bicho, encima del patio a la derecha
+    furnToastDraw(millis());  // muebles a mano: el aviso (no puede, ya jugo, lo que entreno), encima de todo
     gYardPetsUs = micros() - yT0 - ov;
     if (gYardPetsUs > gYardPetsMaxUs) gYardPetsMaxUs = gYardPetsUs;
   } else {  // la casa vacia (la despedida y el Revivir ya salieron arriba)
@@ -7408,7 +7412,7 @@ static void teamPrune() {
 }
 
 // hay alguien que pueda pelear: uno de casa despierto o cualquiera de la caja
-bool stagesCanOpen() { return pet.home(0).canBattle() || pet.home(1).canBattle() || pet.boxHasPets(); }
+bool stagesCanOpen() { return pet.homeCanFight(0) || pet.homeCanFight(1) || pet.boxHasPets(); }  // (entrenando, no)
 
 void closeStages() {
   stagesOpen = false;
@@ -7433,7 +7437,7 @@ void openTeam(uint8_t stage) {
   const uint32_t *last = pet.teamUids();
   for (uint8_t i = 0; i < TEAM_MAX; i++)
     if (last[i] && pet.teamCanFight(last[i]) && !teamIsPicked(last[i])) teamPick[teamPickN++] = last[i];
-  if (!teamPickN && pet.canBattle() && !pet.isEgg()) teamPick[teamPickN++] = pet.uid;
+  if (!teamPickN && pet.homeCanFight(pet.focusSlot) && !pet.isEgg()) teamPick[teamPickN++] = pet.uid;
   teamOpen = true;
   stShakeUntil = 0;
   stShakeIdx = -1;
@@ -7451,9 +7455,9 @@ void closeTeam() {
 void openTeamWild() {
   teamWild = true;
   teamPickN = 0;
-  if (pet.canBattle() && !pet.isEgg()) {
+  if (pet.homeCanFight(pet.focusSlot) && !pet.isEgg()) {  // (muebles a mano: el que entrena, no)
     teamPick[teamPickN++] = pet.uid;
-  } else if (pet.other.canBattle()) {  // v3.0: el otro de casa
+  } else if (pet.homeCanFight(pet.focusSlot ^ 1)) {  // v3.0: el otro de casa
     teamPick[teamPickN++] = pet.other.uid;
   } else {
     const uint32_t *last = pet.teamUids();
@@ -7474,8 +7478,9 @@ void mixStageKey(uint32_t &h) {
   h = mixKey(h, teamWild);
   h = mixKey(h, teamPickN);
   for (uint8_t i = 0; i < teamPickN; i++) h = mixKey(h, teamPick[i]);
-  h = mixKey(h, pet.home(0).canBattle());
-  h = mixKey(h, pet.home(1).canBattle());
+  h = mixKey(h, pet.homeCanFight(0));
+  h = mixKey(h, pet.homeCanFight(1));
+  h = mixKey(h, timeLeft(furnToastUntil) > 0);  // muebles a mano: el aviso de "entrenando"
   if (teamOpen) {
     teamBuildCands();
     for (uint8_t i = 0; i < teamCandN; i++) {
@@ -7658,6 +7663,7 @@ void renderTeam() {
   setCur(TEAM_BTN_X + (TEAM_BTN_W - textW(T(S_START), 3)) / 2, TEAM_BTN_Y + (TEAM_BTN_H - 21) / 2);
   printT(T(S_START));
   yBackBtn();
+  furnToastDraw(millis());  // muebles a mano: "<nombre> esta entrenando"
   gfx->flush();
 }
 
@@ -7699,6 +7705,7 @@ void teamTap(int16_t x, int16_t y) {
       sfxPlay(SFX_TAP);
     } else if (!pet.teamCanFight(uid) || (!teamWild && teamPickN >= TEAM_MAX)) {
       stDeny(i);
+      if (pet.slotOfUid(uid) >= 0) furnTrainingToast(pet.slotOfUid(uid));  // muebles a mano: si entrena, lo dice
     } else {
       if (teamWild) teamPickN = 0;  // v2.2: uno solo; tocar otro lo cambia
       teamPick[teamPickN++] = uid;
@@ -7939,7 +7946,7 @@ void yHpBar(int x, int y, int w, int cur, int max, uint16_t col) {
 // v3.3: el bicho del hueco s puede jugar a un minijuego: nacido, despierto y sin una despedida en marcha
 static bool homeCanPlay(uint8_t s) {
   const PetLife &l = pet.home(s);
-  return l.hatched() && !l.sleeping && !l.busyEnding();
+  return l.hatched() && !l.sleeping && !l.busyEnding() && !pet.gymSessOn(s);  // (muebles a mano: entrenando, no)
 }
 // los huecos (bit s) que pueden jugar al juego i del panel (la carrera, ademas, necesita el IMU)
 static uint8_t playSlotsMask(uint8_t i) {
@@ -7994,6 +8001,7 @@ static void panelDeny(int8_t idx) {
 // la clave de repintado: todo lo que dibuja el panel
 void mixPanelKey(uint32_t &h) {
   h = mixKey(h, 30u + panelKind);
+  h = mixKey(h, timeLeft(furnToastUntil) > 0);  // muebles a mano: el aviso, al salir y al irse
   if (panelKind == PANEL_TRAVEL) mixTravelKey(h);
   h = mixKey(h, (uint32_t)(panelPressed() + 1));
   for (uint8_t i = 0; i < panelCount(panelKind); i++) h = mixKey(h, panelItemOn(panelKind, i));
@@ -8043,6 +8051,7 @@ void renderPanel() {
     renderPlayPanel();
   }
   yBackBtn();
+  furnToastDraw(millis());  // muebles a mano: "<nombre> esta entrenando"
   gfx->flush();
 }
 
@@ -8050,6 +8059,11 @@ void renderPanel() {
 static void startPlayFor(uint8_t s, uint8_t i) {
   panelKind = PANEL_NONE;  // el juego se abre en su lugar; al salir, a casa
   petPick = PICK_NONE;
+  if (pet.gymSessOn(s)) {  // muebles a mano: entrenando (no deberia llegar: playSlotsMask ya lo deja fuera)
+    sfxPlay(SFX_DENY);
+    furnTrainingToast((int8_t)s);
+    return;
+  }
   if (!uiFocus(s)) {
     sfxPlay(SFX_DENY);
     return;
@@ -8064,6 +8078,7 @@ static void startPlayFor(uint8_t s, uint8_t i) {
 static void playPanelTap(int i) {
   if (!panelItemOn(PANEL_PLAY, i)) {
     panelDeny(i);
+    furnTrainingToast(-1);  // muebles a mano: si es porque entrena, lo dice
     return;
   }
   sfxPlay(SFX_TAP);
@@ -8122,23 +8137,36 @@ void renderGymHours() {
   uint8_t s = petPickArg & 1;
   yTitle(T(S_GYM_HOURS), furnName(s));
   char b[48];
+  bool cut = false;
   for (uint8_t i = 0; i < GH_N; i++) {
     int x, y, w, h;
     gymHourCard(i, x, y, w, h);
-    yCard(x, y, w, h, false);
+    bool on = pet.gymHourFits(GYM_SESSION_HOURS[i]);  // pasaria de la hora de dormirse: apagada
+    cut |= !on;
+    if (on) {
+      yCard(x, y, w, h, false);
+    } else {
+      gfx->drawRoundRect(x, y, w, h, Y_CARD_RAD, STG_OFF_EDGE);
+      gfx->drawRoundRect(x + 1, y + 1, w - 2, h - 2, Y_CARD_RAD - 1, STG_OFF_EDGE);
+    }
     snprintf(b, sizeof(b), T(S_GYM_H_FMT), (unsigned)GYM_SESSION_HOURS[i]);
-    gfx->setTextColor(Y_TEXT);
+    gfx->setTextColor(on ? Y_TEXT : STG_LOCK_INK);
     setSize(3);
     setCur(x + (w - (int)textW(b, 3)) / 2, y + 30);
     printT(b);
     snprintf(b, sizeof(b), T(S_GYM_ENE_FMT), (unsigned)(GYM_SESSION_HOURS[i] * GYM_SESSION_ENE));
-    gfx->setTextColor(Y_TEXT_DIM);
+    gfx->setTextColor(on ? Y_TEXT_DIM : STG_LOCK_INK);
     printTight(b, x + w / 2, y + 80, w - 10);
   }
-  drawMap(furnSprite(UPG_GYM), 32, CX - 32, GH_Y + GH_H + 16, 2, false);
+  if (cut) {  // por que estan apagadas: a esa hora se duerme solo
+    snprintf(b, sizeof(b), T(S_GYM_BED_FMT), (unsigned)BED_HOUR);
+    gfx->setTextColor(Y_TEXT_DIM);
+    printTight(b, CX, GH_Y + GH_H + 10, 300);
+  }
+  drawMap(furnSprite(UPG_GYM), 32, CX - 32, GH_Y + GH_H + 30, 2, false);
   snprintf(b, sizeof(b), T(S_UPG_GYM_FX), (unsigned)GYM_CAP[pet.upgTier(UPG_GYM)]);
   gfx->setTextColor(Y_TEXT_DIM);
-  printTight(b, CX, GH_Y + GH_H + 88, 300);
+  printTight(b, CX, GH_Y + GH_H + 102, 300);
   yBackBtn();
   gfx->flush();
 }
@@ -8146,6 +8174,11 @@ void renderGymHours() {
 void gymHoursTap(int16_t x, int16_t y) {
   int i = gymHourHit(x, y);
   if (i < 0) return;  // fuera de las tarjetas: nada
+  if (!pet.gymHourFits(GYM_SESSION_HOURS[i])) {  // apagada: pasaria de la hora de dormirse
+    sfxPlay(SFX_DENY);
+    Serial.printf("PICK hours %u late\n", GYM_SESSION_HOURS[i]);
+    return;
+  }
   uint8_t s = petPickArg & 1;
   petPick = PICK_NONE;
   Serial.printf("PICK hours %u\n", GYM_SESSION_HOURS[i]);
@@ -9738,8 +9771,8 @@ void yardVisitTick(uint32_t now) {
 
 // ---- usar los muebles a mano (furn_use.h): tocar el juguete o el gimnasio, elegir al bicho y lo usa ----
 static const char *const FU_NAMES[] = { "ok", "none", "nopet", "asleep", "busy", "training", "wait", "cap", "tired",
-                                        "noclock", "bad" };
-static const char *fuName(uint8_t w) { return w <= FU_BAD ? FU_NAMES[w] : "?"; }
+                                        "noclock", "bad", "late" };
+static const char *fuName(uint8_t w) { return w <= FU_LATE ? FU_NAMES[w] : "?"; }
 
 // el aviso del patio: l1 arriba (el nombre), l2 debajo (o nada); rojo si no se pudo
 void furnToast(const char *l1, const char *l2, bool bad) {
@@ -9767,10 +9800,24 @@ void furnToastDraw(uint32_t now) {
 void furnDeny(int8_t s, uint8_t why) {
   sfxPlay(SFX_DENY);
   StrId r = why == FU_ASLEEP ? S_FU_ASLEEP : why == FU_TRAINING ? S_FU_TRAINING : why == FU_WAIT ? S_FU_WAIT
-          : why == FU_CAP ? S_FU_CAP : why == FU_TIRED ? S_FU_TIRED : S_FU_NOBODY;
+          : why == FU_CAP ? S_FU_CAP : why == FU_TIRED ? S_FU_TIRED : why == FU_LATE ? S_FU_LATE : S_FU_NOBODY;
   if (s >= 0 && r != S_FU_NOBODY) furnToast(furnName((uint8_t)s), T(r), true);
   else furnToast(T(r), nullptr, true);
   Serial.printf("FURN deny slot=%d %s\n", s, fuName(why));
+}
+
+// algo se nego porque el bicho del hueco s (o, con -1, alguno de casa) esta entrenando: lo dice (sin sonido, el
+// que llama ya hizo el suyo); si no entrena, nada
+void furnTrainingToast(int8_t s) {
+  for (uint8_t i = 0; i < HOME_SLOTS; i++) {
+    uint8_t k = s >= 0 ? (uint8_t)(s & 1) : i;
+    if (pet.gymSessOn(k)) {
+      furnToast(furnName(k), T(S_FU_TRAINING), true);
+      Serial.printf("FURN deny slot=%u training\n", k);
+      return;
+    }
+    if (s >= 0) return;
+  }
 }
 
 // los huecos (bit s) que pueden usar un mueble ahora (Pet::furnPetWhy)
@@ -9863,7 +9910,14 @@ void yardStartGymLoop(uint8_t s, uint32_t now) {
   if (act >= PMD_NACTS) return;  // sin gestos (un sprite viejo): nada que ensenar
   int ox, oy;
   yardObjFoot(yardMapNow(), YOBJ_GYM, &ox, &oy);
-  yardVisit(yardW, yardWalkNow(), s, (float)ox, (float)oy, act, GYM_SESSION_LOOP_MS, true, now);
+  // los dos entrenan: el segundo va al otro lado del gimnasio (la celda mas cercana a ese punto), mirandolo
+  uint8_t o = s ^ 1;
+  float tx = (float)ox;
+  if (yardGymLoop[o] && yardW.p[o].on) tx += yardW.p[o].x < (float)ox ? GYM_SIDE_DX : -GYM_SIDE_DX;
+  yardVisit(yardW, yardWalkNow(), s, tx, (float)oy, act, GYM_SESSION_LOOP_MS, true, now);
+  YardPet &p = yardW.p[s];
+  p.lookX = (int16_t)ox;
+  if (p.mode == YM_GESTURE) p.face = ox > p.x ? 1 : -1;
   yardVisitKind[s] = YV_GYM;
   yardVisitWait[s] = YV_NONE;
   yardGymLoop[s] = true;
@@ -10906,7 +10960,6 @@ void renderYardHome(uint32_t now) {
   yardDrawBubble(now);
   yardDrawPalEmotes(now);   // v3.22: los iconos de las escenas de los dos (encima de todo, son un momento)
   yardDrawFoodFx(now);     // Y3: el corazon al acabarse la comida
-  furnToastDraw(now);      // muebles a mano: el aviso (no puede, ya jugo, lo que entreno)
   yardDrawHud();
 }
 

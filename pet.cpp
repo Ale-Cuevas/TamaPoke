@@ -363,12 +363,14 @@ static uint8_t dropTo(uint8_t v, uint8_t d, uint8_t fl) {
 }
 
 void Pet::setClock(uint32_t nowEpoch) {
+  gymSessRebase(lastSeenEpoch, nowEpoch);  // muebles a mano: hacia atras, la sesion sigue desde la hora nueva
   lastSeenEpoch = nowEpoch;
   if (nowEpoch) save();  // persiste ya: un corte de luz no pierde la referencia
 }
 
 void Pet::syncClock(uint32_t nowEpoch) {
   uint32_t seen = prefs.getUInt("seen", 0);
+  gymSessRebase(seen, nowEpoch);  // muebles a mano: el RTC fue hacia atras (p. ej. sin pila): la sesion sigue
   lastSeenEpoch = nowEpoch;
   if (nowEpoch == 0) return;
   travelCheck();  // Y5: un viaje que acabo con la placa apagada vuelve ahora
@@ -1747,7 +1749,7 @@ int8_t Pet::teamSlotOf(uint32_t id) const {
 
 bool Pet::teamCanFight(uint32_t id) const {
   int8_t k = teamSlotOf(id);
-  if (teamIsHome(k)) return home(teamHomeSlot(k)).canBattle();
+  if (teamIsHome(k)) return homeCanFight(teamHomeSlot(k));  // (muebles a mano: entrenando, no)
   return k >= 0 && !slotTravelling((uint8_t)k);  // de viaje (Y5): no
 }
 
@@ -1989,7 +1991,18 @@ uint8_t Pet::gymSessCan(uint8_t s) const {
   if (w != FU_OK) return w;
   if (!lastSeenEpoch) return FU_NOCLOCK;
   const PetLife &l = home(s);
-  return gymsCheck(t, l.trAtk, l.trDef, l.trSpe, l.energy);
+  uint8_t c = gymsCheck(t, l.trAtk, l.trDef, l.trSpe, l.energy);
+  if (c != FU_OK) return c;
+  return gymsTooLate(gymsMinToBed(lastSeenEpoch)) ? (uint8_t)FU_LATE : (uint8_t)FU_OK;  // casi a la hora de dormir
+}
+
+void Pet::gymSessRebase(uint32_t oldNow, uint32_t now) {
+  for (uint8_t s = 0; s < HOME_SLOTS; s++) {
+    GymSess &g = gymSess[s];
+    uint32_t t = g.lastTick, e = g.endEpoch;
+    gymsRebase(g, oldNow, now);
+    if (g.lastTick != t || g.endEpoch != e) pendingSave = true;
+  }
 }
 
 uint8_t Pet::gymSessStart(uint8_t s, uint8_t hours) {
@@ -1997,6 +2010,7 @@ uint8_t Pet::gymSessStart(uint8_t s, uint8_t hours) {
   if (!gymsHoursOk(hours)) return FU_BAD;
   uint8_t w = gymSessCan(s);
   if (w != FU_OK) return w;
+  if (!gymHourFits(hours)) return FU_LATE;  // pasaria de la hora de dormirse
   gymsBegin(gymSess[s], home(s).uid, lastSeenEpoch, hours);
   pendingSave = true;
   return FU_OK;
@@ -2426,7 +2440,7 @@ uint8_t Pet::lureBlock() const {
   if (!items[IT_LURE]) return LURE_NONE;
   if (starterPick || home(0).busyEnding() || home(1).busyEnding()) return LURE_BUSY;
   if (!eggClockKnown(lastSeenEpoch)) return LURE_NO_CLOCK;
-  bool fighter = home(0).canBattle() || home(1).canBattle();
+  bool fighter = homeCanFight(0) || homeCanFight(1);  // (muebles a mano: el que entrena no pelea)
   for (uint8_t k = 0; k < BOX_SLOTS && !fighter; k++) fighter = boxSt[k] == BOX_OK && !slotTravelling(k);
   if (!encCanRoll() || !fighter) return LURE_NO_FIGHTER;
   if (encShown()) return LURE_ENC;  // uno a la vez (tambien el vencido con la Poke Ball pendiente)
@@ -2563,6 +2577,12 @@ void Pet::save() {
   medalsUpdate();  // v3.4: cuenta y paga en RAM lo nuevo; "pm" va mas abajo, antes que "cn"
   ticksSinceSave = 0;
   pendingSave = false;
+  // muebles a mano: las sesiones de gimnasio ANTES que los entrenamientos y la ENE de los bichos (aqui y en "hm1"):
+  // un corte entre las dos pierde los puntos del ultimo toque, nunca los paga dos veces. Si no llega, se reintenta
+  if (!saveGyms()) {
+    Serial.println("save: gyms no se pudo escribir");
+    pendingSave = true;
+  }
   const PetLife &h = home(0);
   prefs.putUChar("full", h.fullness);
   prefs.putUChar("joy", h.joy);
@@ -2710,11 +2730,6 @@ void Pet::save() {
   // v3.22: los contadores diarios de los premios de la pareja, como "upg": si no llega, se reintenta
   if (!savePal()) {
     Serial.println("save: pal no se pudo escribir");
-    pendingSave = true;
-  }
-  // los muebles a mano: las sesiones de gimnasio, como "pal": si no llega, se reintenta
-  if (!saveGyms()) {
-    Serial.println("save: gyms no se pudo escribir");
     pendingSave = true;
   }
   {  // regalos (v1.55), despues de la mochila: [cuantos, objetos...]

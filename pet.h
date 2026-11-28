@@ -398,6 +398,9 @@ public:
   void gymSessStepOf(uint8_t s, uint32_t epoch);  // la del hueco s, sobre su bicho (sin mover el foco)
   void gymSessSweep();                 // corta las sesiones de un bicho que ya no puede (dormido, final, otro uid)
   bool saveGyms();                     // "gyms" (si cambio); false si no se pudo escribir
+  void gymSessRebase(uint32_t oldNow, uint32_t now);  // el reloj fue hacia atras: las sesiones siguen desde now
+  bool homeCanFight(uint8_t s) const { return home(s).canBattle() && !gymSessOn(s); }  // (entrenando, no pelea)
+  bool gymHourFits(uint8_t hours) const { return gymsHourFits(hours, gymsMinToBed(lastSeenEpoch)); }
   void chooseMap(uint8_t n);      // 0 = el inicial; un mapa que no es suyo se ignora; guarda
   // el mapa que toca de verdad: el elegido si es suyo, si no el del bioma
   uint8_t yardMapWanted() const { return yardChosen && ownsMap(yardChosen) ? yardChosen : YARD_MAP_START; }

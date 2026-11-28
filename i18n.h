@@ -160,6 +160,7 @@ enum StrId : uint16_t {
   // por que no (debajo del nombre en el aviso del patio), el resumen, la sesion empezada y la fila de parar del menu
   S_PICK_TOY, S_PICK_GYM, S_GYM_HOURS, S_GYM_H_FMT, S_GYM_ENE_FMT, S_FU_ASLEEP, S_FU_TRAINING, S_FU_WAIT, S_FU_CAP,
   S_FU_TIRED, S_FU_NOBODY, S_GYM_DONE_FMT, S_GYM_GO_FMT, S_GYM_STOP, S_GYM_LEFT_FMT,
+  S_FU_LATE, S_GYM_BED_FMT,  // demasiado tarde para entrenar; la nota de las horas apagadas (a que hora se duerme)
   STR_COUNT
 };
 

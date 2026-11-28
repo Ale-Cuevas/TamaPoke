@@ -880,8 +880,8 @@ static void palsTwo(int hour = 13) {
 }
 
 // muebles a mano: n frames del patio (como el bucle de la escena) y la tarjeta s del selector (o de las horas)
-static void furnHome(uint8_t map, uint8_t tier) {
-  furniture(map, tier);
+static void furnHome(uint8_t map, uint8_t tier, int hour = 12) {
+  furniture(map, tier, hour);
   if (!pet.uid) pet.uid = 0x7E57u;  // pokemon() sets the species by hand: no hatch, no uid (the session is tied to it)
 }
 static void furnFrames(int n) {
@@ -1008,6 +1008,11 @@ static const std::vector<Scene> &scenes() {
     { "furn-toy-play", [] { furnHome(1, 2); pet.slotRef(1).sleeping = true; pet.joy = 50; render(); furnTap(YOBJ_TOY); }, 40 },
     { "furn-toy-wait-es", [] { furnHome(1, 2); es(); pet.slotRef(1).sleeping = true; render(); furnTap(YOBJ_TOY);
                                furnFrames(40); furnTap(YOBJ_TOY); }, 3 },
+    { "furn-gym-hours-late", [] { furnHome(1, 2, 21); pet.lastSeenEpoch += 30 * 60; render(); furnTap(YOBJ_GYM); furnPick(0); } },
+    { "furn-gym-hours-late-es", [] { furnHome(1, 2, 21); es(); pet.lastSeenEpoch += 30 * 60; render(); furnTap(YOBJ_GYM); furnPick(0); } },
+    { "furn-gym-two", [] { furnHome(1, 2); pet.slotRef(1).uid = 0x5EC0D007u; render(); furnGymStart(0, 1); furnFrames(20);
+                           furnGymStart(1, 1); }, 110 },
+    { "furn-gym-summary-menu-es", [] { furnHome(1, 2); es(); render(); furnSummary(); openPetMenu(1); }, 3 },
     { "furn-nobody", [] { furnHome(1, 2); pet.sleeping = true; pet.slotRef(1).sleeping = true; render(); furnTap(YOBJ_TOY); }, 3 },
     // v3.22 (PALS): the two pets together. A frame mid-scene of each (EN: no text in them)
     { "pals-greet", [] { palsTwo(); palsScene(PS_GREET, 6, 7, 8, 7); }, 8 },

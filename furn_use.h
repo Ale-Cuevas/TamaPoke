@@ -33,7 +33,8 @@ enum : uint8_t {
   FU_CAP,       // gimnasio: ATK, DEF y SPD ya llegan al techo de este nivel
   FU_TIRED,     // gimnasio: menos de GYM_SESSION_ENE de energia
   FU_NOCLOCK,   // gimnasio: sin hora no hay sesion
-  FU_BAD        // horas que no estan en GYM_SESSION_HOURS
+  FU_BAD,       // horas que no estan en GYM_SESSION_HOURS
+  FU_LATE       // gimnasio: quedan menos de GYM_SESSION_EVERY_MIN hasta BED_HOUR (o es de noche)
 };
 
 // ---------- juguete ----------
@@ -148,6 +149,30 @@ inline uint8_t gymsAdvance(GymSess &g, uint32_t now, uint8_t cap, uint8_t *tr[3]
   else if (gymPick(*tr[0], *tr[1], *tr[2], cap) < 0) gymsEnd(g, GSE_CAP);  // ya no hay nada que subir: fuera ya
   else if (!gymsCanPay(g, ene)) gymsEnd(g, GSE_TIRED);
   return pts;
+}
+
+// minutos que quedan hasta la hora de dormirse solo (BED_HOUR) a la hora local de epoch; 0 sin reloj, desde BED_HOUR
+// o antes de WAKE_HOUR (de noche)
+inline uint16_t gymsMinToBed(uint32_t epoch) {
+  if (!epoch) return 0;
+  uint32_t sec = epoch % 86400u;
+  if (sec >= (uint32_t)BED_HOUR * 3600u || sec < (uint32_t)WAKE_HOUR * 3600u) return 0;
+  return (uint16_t)(((uint32_t)BED_HOUR * 3600u - sec) / 60u);
+}
+// una sesion de h horas cabe antes de dormirse: la de 1 h siempre (si queda al menos un toque, gymsCheck aparte)
+inline bool gymsHourFits(uint8_t h, uint16_t minToBed) { return h <= 1 || (uint32_t)h * 60u <= minToBed; }
+inline bool gymsTooLate(uint16_t minToBed) { return minToBed < GYM_SESSION_EVERY_MIN; }
+
+// el reloj se ha puesto hacia atras (de oldNow a now; o now ya es anterior al ultimo toque): la sesion sigue desde
+// now con el tiempo que le quedaba (sin esto se quedaria parada hasta volver a lastTick)
+inline void gymsRebase(GymSess &g, uint32_t oldNow, uint32_t now) {
+  if (g.state != GS_RUN || !now) return;
+  bool back = (oldNow && now < oldNow) || now < g.lastTick;
+  if (!back) return;
+  uint32_t ref = oldNow > g.lastTick ? oldNow : g.lastTick;
+  uint32_t rem = g.endEpoch > ref ? g.endEpoch - ref : 0;
+  g.lastTick = now;
+  g.endEpoch = now + rem;
 }
 
 // minutos que faltan (redondeando hacia arriba), 0 si no corre

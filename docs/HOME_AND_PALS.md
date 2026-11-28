@@ -291,13 +291,18 @@ player can make them. Code: `furn_use.h` (pure), `Pet::toyTap` / `gymSess*` in `
   per-pet wait of `TOY_TAP_WAIT_MIN` 10 min (RAM) with a "<name> just played" toast and no JOY. No daily cap.
 - **FR-FURN.3 Gym session.** After the pet, a chooser of 1 / 2 / 3 h (`GYM_SESSION_HOURS`). Refused (toast, no
   session) when ATK, DEF and SPD are all at or above `GYM_CAP[gym tier]` ("can't train more here") or ENE is below
-  `GYM_SESSION_ENE` 8 ("too tired"). Every `GYM_SESSION_EVERY_MIN` 10 min +1 to the lowest stat under the cap
+  `GYM_SESSION_ENE` 8 ("too tired"), or with less than `GYM_SESSION_EVERY_MIN` left before the auto-sleep hour
+  `BED_HOUR` ("too late to train"). Durations that would run past `BED_HOUR` are greyed out in the chooser with a
+  "Bedtime at 23:00" note (1 h is always allowed). Setting the clock backwards rebases a running session (it
+  continues from the new time with what it had left). Every `GYM_SESSION_EVERY_MIN` 10 min +1 to the lowest stat under the cap
   (`gymPick`), ENE `GYM_SESSION_ENE` 8 per hour split exactly over the ticks; ends early at the cap or when ENE
   can't pay the next tick (floor `GYM_SESSION_ENE_FLOOR` = `GAME_FLOOR`); no `GYM_DAY_MAX`; the autonomous gym is
   paused for that pet. Cancelled by sleep (night or nap), an ending, a Box move or another pet in the slot; an
   evolution does not stop it. Real time (RTC), replayed offline minute by minute.
-- **FR-FURN.4 Yard.** The training pet stays at the gym looping its workout; pals scenes and autonomous visits leave
-  it alone. Tapping it opens its menu, whose first row becomes "Stop" with the minutes left (in place of Sleep). An
+- **FR-FURN.4 Yard.** The training pet stays at the gym looping its workout (with both training, the second takes
+  the other side of the gym); autonomous visits leave it alone, and **pals scenes pause while either pet trains**
+  (the training pet is busy for the director, and every scene needs both). A training pet can't play minigames or
+  join a battle team / stage / wild fight ("<name> is training"). Tapping it opens its menu, whose first row becomes "Stop" with the minutes left (in place of Sleep). An
   ended session with points shows "<name> trained!" and "+N STR +N DEF +N SPD" the next time the yard is on screen.
 - **FR-FURN.5 Save.** NVS `"gyms"` (41 B, version + CRC; missing or bad = no session). `upg`, `hm1` and `PetRecord`
   are untouched.

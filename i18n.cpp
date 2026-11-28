@@ -126,7 +126,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Duerme: ENE +%u/min", "Entrena hasta %u", "Juega: Alegria +%u", "MAX", "Comprar %s por %u?",
     "Soltar", "Mant\202n para soltar", "Ahora no se puede soltar",
     // usar los muebles a mano (furn_use.h)
-    "\250Qui\202n juega?", "\250Qui\202n entrena?", "\250Cu\240nto rato?", "%u h", "ENE -%u", "est\240 dormido", "est\240 entrenando", "acaba de jugar", "no puede entrenar m\240s aqu\241", "est\240 muy cansado", "Ahora no", "%s entren\242!", "entrena %u h", "Parar", "%u min",
+    "\250Qui\202n juega?", "\250Qui\202n entrena?", "\250Cu\240nto rato?", "%u h", "ENE -%u", "est\240 dormido", "est\240 entrenando", "acaba de jugar", "no puede entrenar m\240s aqu\241", "est\240 muy cansado", "Ahora no", "\255%s entren\242!", "entrena %u h", "Parar", "%u min", "es tarde para entrenar", "A dormir a las %u:00",
   },
   // ---------------- EN ----------------
   {
@@ -247,7 +247,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Energy +%u/min asleep", "Trains up to %u", "Plays: JOY +%u", "MAX", "Buy %s for %u?",
     "Release", "Hold to release", "Can't release right now",
     // usar los muebles a mano (furn_use.h)
-    "Who plays?", "Who trains?", "How long?", "%u h", "ENE -%u", "is asleep", "is training", "just played", "can't train more here", "is too tired", "Not now", "%s trained!", "trains for %u h", "Stop", "%u min",
+    "Who plays?", "Who trains?", "How long?", "%u h", "ENE -%u", "is asleep", "is training", "just played", "can't train more here", "is too tired", "Not now", "%s trained!", "trains for %u h", "Stop", "%u min", "too late to train", "Bedtime at %u:00",
   },
   // ---------------- FR ----------------
   {
@@ -368,7 +368,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Energie +%u/min", "Entraine jusqu'a %u", "Jeu: JOIE +%u", "MAX", "Acheter %s pour %u?",
     "Rel\203cher", "Maintenir pour rel\203cher", "Impossible pour l'instant",
     // usar los muebles a mano (furn_use.h)
-    "Qui joue?", "Qui s'entraine?", "Combien de temps?", "%u h", "ENE -%u", "dort", "s'entraine", "vient de jouer", "ne progresse plus ici", "est trop fatigue", "Pas maintenant", "%s s'est entraine!", "s'entraine %u h", "Stop", "%u min",
+    "Qui joue?", "Qui s'entraine?", "Combien de temps?", "%u h", "ENE -%u", "dort", "s'entraine", "vient de jouer", "ne progresse plus ici", "est trop fatigue", "Pas maintenant", "%s s'est entraine!", "s'entraine %u h", "Stop", "%u min", "trop tard pour s'entrainer", "Dodo a %u:00",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -494,7 +494,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Energie +%u/Min Schlaf", "Trainiert bis %u", "Spielt: FREUDE +%u", "MAX", "%s fuer %u kaufen?",
     "Freilassen", "Halten zum Freilassen", "Gerade nicht m\224glich",
     // usar los muebles a mano (furn_use.h)
-    "Wer spielt?", "Wer trainiert?", "Wie lange?", "%u h", "ENE -%u", "schlaeft", "trainiert", "hat gerade gespielt", "kann hier nicht mehr", "ist zu muede", "Nicht jetzt", "%s hat trainiert!", "trainiert %u h", "Stopp", "%u Min",
+    "Wer spielt?", "Wer trainiert?", "Wie lange?", "%u h", "ENE -%u", "schlaeft", "trainiert", "hat gerade gespielt", "kann hier nicht mehr", "ist zu muede", "Nicht jetzt", "%s hat trainiert!", "trainiert %u h", "Stopp", "%u Min", "zu spaet zum Trainieren", "Schlafenszeit %u:00",
   },
   // ---------------- IT ----------------
   {
@@ -615,7 +615,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Energia +%u/min", "Allena fino a %u", "Gioca: GIOIA +%u", "MAX", "Comprare %s per %u?",
     "Liberare", "Tieni premuto per liberare", "Ora non si puo",
     // usar los muebles a mano (furn_use.h)
-    "Chi gioca?", "Chi si allena?", "Quanto tempo?", "%u h", "ENE -%u", "dorme", "si sta allenando", "ha appena giocato", "qui non migliora piu", "e troppo stanco", "Non ora", "%s si e allenato!", "si allena %u h", "Stop", "%u min",
+    "Chi gioca?", "Chi si allena?", "Quanto tempo?", "%u h", "ENE -%u", "dorme", "si sta allenando", "ha appena giocato", "qui non migliora piu", "e troppo stanco", "Non ora", "%s si e allenato!", "si allena %u h", "Stop", "%u min", "troppo tardi per allenarsi", "A nanna alle %u:00",
   },
   // ---------------- PT ----------------
   {
@@ -736,7 +736,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Energia +%u/min", "Treina ate %u", "Brinca: Alegria +%u", "MAX", "Comprar %s por %u?",
     "Soltar", "Segure para soltar", "Agora nao da",
     // usar los muebles a mano (furn_use.h)
-    "Quem brinca?", "Quem treina?", "Quanto tempo?", "%u h", "ENE -%u", "esta dormindo", "esta treinando", "acabou de brincar", "nao melhora mais aqui", "esta muito cansado", "Agora nao", "%s treinou!", "treina %u h", "Parar", "%u min",
+    "Quem brinca?", "Quem treina?", "Quanto tempo?", "%u h", "ENE -%u", "esta dormindo", "esta treinando", "acabou de brincar", "nao melhora mais aqui", "esta muito cansado", "Agora nao", "%s treinou!", "treina %u h", "Parar", "%u min", "tarde demais para treinar", "Dormir as %u:00",
   },
   // ---------------- JA ----------------
   {
@@ -879,7 +879,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ねるとエネルギー +%u/ふん", "きたえる じょうげん %u", "あそぶ: うれしさ +%u", "MAX", "%s を %u で かう？",
     "にがす", "おしつづけて にがす", "いまは にがせない",
     // usar los muebles a mano (furn_use.h)
-    "だれが あそぶ？", "だれが きたえる？", "どのくらい？", "%u じかん", "エネルギー -%u", "ねている", "トレーニングちゅう", "あそんだばかり", "ここでは もう のびない", "つかれすぎ", "いまは だめ", "%s が きたえた！", "%u じかん きたえる", "やめる", "%u ふん",
+    "だれが あそぶ？", "だれが きたえる？", "どのくらい？", "%u じかん", "エネルギー -%u", "ねている", "トレーニングちゅう", "あそんだばかり", "ここでは もう のびない", "つかれすぎ", "いまは だめ", "%s が きたえた！", "%u じかん きたえる", "やめる", "%u ふん", "もう おそい", "%u:00 に ねる",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1005,7 +1005,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "수면 에너지 +%u/분", "최대 %u까지 훈련", "놀이: 기쁨 +%u", "MAX", "%s을(를) %u에 살까요?",
     "놓아주기", "길게 눌러 놓아주기", "지금은 놓아줄 수 없어요",
     // usar los muebles a mano (furn_use.h)
-    "누가 놀까요?", "누가 훈련할까요?", "얼마나?", "%u시간", "에너지 -%u", "자는 중", "훈련 중", "방금 놀았어요", "여기선 더 못 늘어요", "너무 피곤해요", "지금은 안 돼요", "%s 훈련 완료!", "%u시간 훈련", "멈추기", "%u분",
+    "누가 놀까요?", "누가 훈련할까요?", "얼마나?", "%u시간", "에너지 -%u", "자는 중", "훈련 중", "방금 놀았어요", "여기선 더 못 늘어요", "너무 피곤해요", "지금은 안 돼요", "%s 훈련 완료!", "%u시간 훈련", "멈추기", "%u분", "훈련하기엔 늦었어요", "%u:00에 자요",
   },
 };
 

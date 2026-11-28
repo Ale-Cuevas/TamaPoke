@@ -286,20 +286,183 @@ TEST(furn_use, apagada_tres_horas_cuentan_como_en_vivo) {
 }
 
 TEST(furn_use, apagada_de_noche_se_corta_al_dormirse) {
+  // una hora empezada a las BED_HOUR-1:30 (la de 1 h siempre vale si queda un toque): cuentan las :40 y las :50; el
+  // toque de las BED_HOUR:00 ya es dormido (ese minuto se duerme antes de contar)
   Pet p;
-  fBorn(p, 21);
+  fBorn(p, 10);
+  p.setClock(fat(FDAY, BED_HOUR - 1, 30));
   p.dbgSetUpgTier(UPG_GYM, 1);
   p.energy = 100;
-  CHECK_EQ(p.gymSessStart(0, 3), (uint8_t)FU_OK);
+  CHECK_EQ(p.gymSessStart(0, 1), (uint8_t)FU_OK);
   fSave(p);
   Pet q;
   q.begin();
   q.syncClock(fat(FDAY + 1, 1));
   CHECK(q.sleeping);
   CHECK_EQ(q.gymSessOf(0).why, (uint8_t)GSE_CANCEL);
-  // de las 21:00 a la hora de dormir (BED_HOUR) cuentan sus toques, ni uno mas (el de las BED_HOUR:00 ya es
-  // dormido: ese minuto se duerme antes de contar)
-  CHECK_EQ(fSum(q), (BED_HOUR - 21) * GYMS_TICKS_H - 1);
+  CHECK_EQ(fSum(q), 30 / GYM_SESSION_EVERY_MIN - 1);
+}
+
+// ------------------------------------------------------------------ la hora de dormir
+TEST(furn_use, las_horas_que_pasan_de_la_hora_de_dormir_no_valen) {
+  CHECK_EQ(gymsMinToBed(fat(FDAY, BED_HOUR - 2, 15)), (uint16_t)105);
+  CHECK_EQ(gymsMinToBed(fat(FDAY, BED_HOUR, 5)), (uint16_t)0);
+  CHECK_EQ(gymsMinToBed(fat(FDAY, WAKE_HOUR - 1)), (uint16_t)0);  // de madrugada: de noche
+  CHECK_EQ(gymsMinToBed(0), (uint16_t)0);
+  Pet p;
+  fBorn(p, 10);
+  p.dbgSetUpgTier(UPG_GYM, 1);
+  p.setClock(fat(FDAY, BED_HOUR - 2, 15));  // 105 min: 1 h si, 2 h no
+  CHECK(p.gymHourFits(1));
+  CHECK(!p.gymHourFits(2));
+  CHECK_EQ(p.gymSessStart(0, 2), (uint8_t)FU_LATE);
+  CHECK_EQ(p.gymSessStart(0, 3), (uint8_t)FU_LATE);
+  CHECK_EQ(p.gymSessOf(0).state, (uint8_t)GS_NONE);
+  p.setClock(fat(FDAY, BED_HOUR - 1, 55));  // 5 min: ni la de 1 h
+  CHECK_EQ(p.gymSessCan(0), (uint8_t)FU_LATE);
+  CHECK_EQ(p.gymSessStart(0, 1), (uint8_t)FU_LATE);
+  p.setClock(fat(FDAY, BED_HOUR, 0) - GYM_SESSION_EVERY_MIN * 60);  // justo un toque: la de 1 h
+  CHECK_EQ(p.gymSessStart(0, 1), (uint8_t)FU_OK);
+}
+
+// ------------------------------------------------------------------ el reloj hacia atras
+TEST(furn_use, el_reloj_hacia_atras_no_para_la_sesion) {
+  Pet p;
+  fBorn(p, 14);
+  p.dbgSetUpgTier(UPG_GYM, 1);
+  p.energy = 100;
+  CHECK_EQ(p.gymSessStart(0, 2), (uint8_t)FU_OK);
+  fLive(p, 35);  // 3 toques, quedan 85 min
+  CHECK_EQ(fSum(p), 3);
+  p.setClock(fat(FDAY, 11));  // tres horas antes
+  const GymSess &g = p.gymSessOf(0);
+  CHECK_EQ(g.lastTick, fat(FDAY, 11));
+  CHECK_EQ(g.endEpoch, fat(FDAY, 11) + 85 * 60);
+  CHECK_EQ(p.gymSessMinLeft(0), (uint16_t)85);
+  fLive(p, 85);
+  CHECK_EQ(fSum(p), 3 + 85 / GYM_SESSION_EVERY_MIN);
+  CHECK_EQ(p.gymSessOf(0).why, (uint8_t)GSE_TIME);
+  CHECK(!p.gymSessOn(0));
+}
+
+TEST(furn_use, rtc_hacia_atras_al_arrancar_tambien) {
+  Pet p;
+  fBorn(p, 14);
+  p.dbgSetUpgTier(UPG_GYM, 1);
+  p.energy = 100;
+  CHECK_EQ(p.gymSessStart(0, 1), (uint8_t)FU_OK);
+  fLive(p, 20);
+  fSave(p);
+  Pet q;
+  q.begin();
+  q.syncClock(fat(FDAY, 9, 30));  // la pila del RTC se fue: hora vieja
+  CHECK(q.gymSessOn(0));
+  CHECK_EQ(q.gymSessOf(0).lastTick, fat(FDAY, 9, 30));
+  CHECK_EQ(q.gymSessMinLeft(0), (uint16_t)40);
+}
+
+// ------------------------------------------------------------------ el hueco 1
+// dos de casa nacidos: el primero a la caja, un huevo de la mochila en el 0, y el de la caja despierta en el 1
+static void fTwoPets(Pet &p) {
+  fBorn(p, 10);
+  p.items[IT_EGG] = ITEM_MAX;
+  CHECK(p.store(0, 0));
+  p.eggTap();
+  p.eggTap();
+  p.eggTap();
+  CHECK(p.wake(0, 1));
+  CHECK(p.home(0).hatched());
+  CHECK(p.home(1).hatched());
+  p.setClock(fat(FDAY, 10));
+  mockForceRandom(99);
+}
+static int fSumOf(const PetLife &l) { return l.trAtk + l.trDef + l.trSpe; }
+
+TEST(furn_use, sesion_en_el_hueco_1_en_vivo) {
+  Pet p;
+  fTwoPets(p);
+  p.dbgSetUpgTier(UPG_GYM, 1);
+  p.slotRef(1).energy = 100;
+  int s0 = fSumOf(p.home(0)), s1 = fSumOf(p.home(1));
+  CHECK_EQ(p.gymSessStart(1, 1), (uint8_t)FU_OK);
+  CHECK(p.gymSessOn(1));
+  CHECK(!p.gymSessOn(0));
+  CHECK_EQ(p.furnPetWhy(1), (uint8_t)FU_TRAINING);
+  CHECK(!p.homeCanFight(1));
+  CHECK(p.homeCanFight(0));
+  for (int m = 0; m < 60; m++) {
+    p.slotRef(0).fullness = 30;  // (el gimnasio solo, fuera del 0)
+    fLive(p, 1);
+  }
+  CHECK_EQ(fSumOf(p.home(1)) - s1, GYMS_TICKS_H);
+  CHECK_EQ(fSumOf(p.home(0)), s0);
+  CHECK_EQ(p.gymSessOf(1).why, (uint8_t)GSE_TIME);
+  CHECK_EQ(p.focusErrors, 0u);
+}
+
+TEST(furn_use, sesion_en_el_hueco_1_apagada_y_guardada) {
+  for (int focus1 = 0; focus1 < 2; focus1++) {
+    Pet p;
+    fTwoPets(p);
+    p.dbgSetUpgTier(UPG_GYM, 1);
+    p.slotRef(1).energy = 100;
+    CHECK_EQ(p.gymSessStart(1, 3), (uint8_t)FU_OK);
+    fLive(p, 25);
+    int s1 = fSumOf(p.home(1));
+    CHECK_EQ(p.gymSessOf(1).gained[0] + p.gymSessOf(1).gained[1] + p.gymSessOf(1).gained[2], 2);
+    fSave(p);
+    Pet q;
+    q.begin();
+    // "hm1" y "gyms" de vuelta: la sesion y los puntos del hueco 1
+    CHECK(memcmp(&q.gymSessOf(1), &p.gymSessOf(1), sizeof(GymSess)) == 0);
+    CHECK_EQ(fSumOf(q.home(1)), s1);
+    CHECK_EQ(q.home(1).uid, p.home(1).uid);
+    if (focus1) q.focus(1);
+    q.syncClock(fat(FDAY, 13, 30));  // de 10:25 a 13:30: hasta el final (13:00)
+    CHECK_EQ(fSumOf(q.home(1)), s1 + 3 * GYMS_TICKS_H - 2);
+    CHECK_EQ(q.gymSessOf(1).why, (uint8_t)GSE_TIME);
+    CHECK_EQ(q.gymSessOf(0).state, (uint8_t)GS_NONE);
+    CHECK_EQ(q.focusErrors, 0u);
+  }
+}
+
+TEST(furn_use, otro_uid_al_cargar_no_sigue_la_sesion) {
+  Pet p;
+  fTwoPets(p);
+  p.dbgSetUpgTier(UPG_GYM, 1);
+  p.slotRef(1).energy = 100;
+  CHECK_EQ(p.gymSessStart(1, 1), (uint8_t)FU_OK);
+  fSave(p);
+  Preferences pr;
+  pr.begin("tamapoke", false);
+  GymsSave u;
+  CHECK_EQ(pr.getBytes("gyms", &u, sizeof(u)), sizeof(u));
+  u.s[1].uid ^= 0x55;
+  u.crc = gymsCrc(u);
+  pr.putBytes("gyms", &u, sizeof(u));
+  Pet q;
+  q.begin();
+  q.setClock(fat(FDAY, 10));
+  CHECK(!q.gymSessOn(1));
+  int s1 = fSumOf(q.home(1));
+  fLive(q, 30);
+  CHECK(q.gymSessOf(1).state != GS_RUN);
+  CHECK_EQ(fSumOf(q.home(1)), s1);
+}
+
+TEST(furn_use, en_vivo_y_luego_syncClock_paga_una_vez) {
+  Pet p;
+  fBorn(p, 10);
+  p.dbgSetUpgTier(UPG_GYM, 1);
+  p.energy = 100;
+  CHECK_EQ(p.gymSessStart(0, 1), (uint8_t)FU_OK);
+  fSave(p);  // "seen" = 10:00
+  fLive(p, 30);  // 3 toques en vivo, sin guardar
+  CHECK_EQ(fSum(p), 3);
+  p.syncClock(fat(FDAY, 10, 30));  // el repaso de 10:00 a 10:30 no los vuelve a pagar
+  CHECK_EQ(fSum(p), 3);
+  fLive(p, 30);
+  CHECK_EQ(fSum(p), GYMS_TICKS_H);
 }
 
 // ------------------------------------------------------------------ "gyms"
