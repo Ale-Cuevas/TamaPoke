@@ -77,6 +77,7 @@ To tune the game, change it there (see §17, "Tuning").
 | Yard maps / backgrounds | `yardbg.h` (TPY1), `yardEnsureMap` `TamaPoke.ino:9108`, `tools/pack_yard.py` |
 | Pals scenes (the two pets together) | `pals.h` (`palsStep`, `palsStart`, `palsSceneStep`), hooked in `yardTick`; `palsCtxNow` / `palsApply` / `yardDrawPalEmote` `TamaPoke.ino` (§7) |
 | Yard furniture (beds, gym, toy) | `yard_spots.h` (spots per map), `yardDrawFurniture` / `yardHomeEvt` `TamaPoke.ino`, sleep in bed and visits in `yard.h` (§7) |
+| **Using the toy or the gym by tap** (toy JOY + wait, gym sessions) | `furn_use.h` (pure: `gymsCheck` `:92`, `gymsAdvance` `:123`, the `"gyms"` blob); `Pet::toyTap` `pet.cpp:1966`, `gymSessStart` `:1995`, `gymSessStepOf` `:2006`; `furnTap` / `yardFurnTick` `TamaPoke.ino:9731` / `:9814` (§4, §7) |
 | A screen's drawing or taps | §3 table; everything UI is in `TamaPoke.ino` |
 | A string / translation | `i18n.h` (`StrId`), `i18n.cpp` (8 rows), `tools/test_i18n_formats.py` |
 | Species data | `tools/dex_data.py` + `tools/gen_dex.py` → `dex.h` (generated) |
@@ -166,7 +167,8 @@ flowchart TB
 | `economy.h` / `shop.h` | 57 / 52 | Coin formulas and price lookups (values in `tuning.h`); shop checks, map picker |
 | `travel.h` / `travel_ui.h` | 248 / 198 | Trips and souvenirs; travel screen geometry, Collection pages, Bag tabs |
 | `yard.h` / `yardbg.h` / `yard_ui.h` / `yard_panels.h` | 950 / 131 / 133 / 71 | Yard walk planner, food in front, menu step-aside, sleep in bed and furniture visits (v3.20); TPY1 maps; HUD and dock kit; Play panel, pet menu, food list and pet picker geometry |
-| `yard_spots.h` | 70 | Home furniture spots per yard map (v3.20), the cells they block |
+| `yard_spots.h` | 106 | Home furniture spots per yard map (v3.20), the cells they block, the tap box of the gym and toy (`yardFurnHit`) |
+| `furn_use.h` | 157 | Furniture by tap: toy JOY and wait, gym session maths (ticks, ENE remainder, early ends), the `"gyms"` blob |
 | `pals.h` | 1142 | The two home pets together (v3.22): scene director, timers, blockers, scenes, perks out |
 | `fx.h` | 348 | Celebration queue, "+N" overlays, change watchers |
 | `power.h` / `burnin.h` | 133 / 69 | Dim, saver, frame pacing, light sleep; AMOLED orbit and saver path |
@@ -489,6 +491,36 @@ It is not care: no streak, bond or coins.
 - **Events** go to a RAM ring of `HOME_EVT_Q` 8 (`HomeEvtRing`, oldest dropped); the UI drains it with
   `takeHomeEvt` (`pet.cpp:1819`).
 
+### Furniture by tap: the toy and gym sessions (`furn_use.h`)
+
+Tapping the owned toy or gym in the yard lets the player pick a pet that uses it (UI in §7). The pure maths is in
+`furn_use.h` (host tests `test/test_furn_use.cpp`); `Pet` holds the state. A pet can use furniture
+(`Pet::furnPetWhy` `pet.cpp:1956`, reasons `FU_*`) when it is hatched, awake, not in an ending, dying or evolving,
+and not already in a gym session. It is not care: no streak, bond, coins or medals.
+
+- **Toy** (`Pet::toyTap` `:1966`): +`TOY_TAP_JOY[tier]` 10 / 15 / 20 JOY, then that pet waits `TOY_TAP_WAIT_MIN` 10
+  minutes (RAM only, `toyTapUid/toyTapMs`, `millis`; a reboot clears it). During the wait a tap gives `FU_WAIT` and
+  no JOY. No daily cap.
+- **Gym session** (`gymSessStart` `:1995`): 1, 2 or 3 h of real time (`GYM_SESSION_HOURS`), needs a clock. Refused
+  with no session when ATK, DEF and SPD are all at or above `GYM_CAP[tier]` (`FU_CAP`, checked first) or ENE is
+  below `GYM_SESSION_ENE` 8 (`FU_TIRED`). The session is epoch-based like the cake: every `GYM_SESSION_EVERY_MIN`
+  10 minutes since the start, `gymsAdvance` (`furn_use.h:123`) gives +1 to the lowest stat still under the cap
+  (`gymPick`, same ties as the autonomous gym) and charges ENE: `GYM_SESSION_ENE` per hour split over the 6 ticks,
+  the remainder kept in `eneAcc`, so each whole hour costs exactly 8 (1, 1, 2, 1, 1, 2). It is not limited by
+  `GYM_DAY_MAX`. It ends early as soon as nothing is under the cap (`GSE_CAP`) or ENE can't pay the next tick
+  without going under `GYM_SESSION_ENE_FLOOR` (= `GAME_FLOOR` 5; `GSE_TIRED`), and at the end time (`GSE_TIME`). The
+  player can stop it from the pet menu (`gymSessStop`, ticks already due count, `GSE_STOP`).
+- **Where it runs:** `gymSessMinute(epoch)` (`gymSessStepOf` `:2006`) right after `nightMinute` in `tickHome` (with
+  `lastSeenEpoch`) and in `syncHome`'s offline replay (with that minute's epoch), so a 3 h gap replays the same 18
+  points, and a pet that falls asleep in the replay stops at its bedtime. `gymSessSweep` (`:2051`, end of `tick()`
+  and `syncClock`) cancels a running session whose slot is asleep, ending, dying, vacant, an egg, another uid or
+  without a gym (`GSE_CANCEL`); `Pet::store` cancels it too (a Box move). An evolution does not stop it. While a
+  session runs, the autonomous gym (`homeMinute`) is paused for that pet (no `gymMin`, no `HE_GYM`); its toy keeps
+  playing on its own.
+- **Summary:** an ended session with points keeps `GS_DONE` and its `gained[3]` until the yard shows it
+  (`takeGymSummary`, once); with no points it just ends (`GS_NONE`).
+- **Save:** NVS `"gyms"` (§13).
+
 ### Care actions
 
 | Action | Code | Effect |
@@ -768,6 +800,25 @@ bubble, food fx → `yardDrawHud` (`:8589`)
     (Pose, else Breath/Nod, at least `HOME_MORNING_MIN_MS`) with a sun once it is out of bed (`yardAfterBed`). If the
     other pet is using the same object, the visit waits up to `HOME_VISIT_WAIT_MS` (`yardVisitTick`); anything else
     drops it. Serial (UI side, for testing): `HEVT <kind> <slot> <a>` feeds an event; `UPG <line> <tier>` sets a tier.
+  - **By tap (§4 "Furniture by tap").** `yardTap` checks `yardFurnAt` (`:9846`; the owned gym or toy, box =
+    the 64×64 sprite + `YARD_FURN_HIT_PAD`, `yardFurnHit` in `yard_spots.h`) after the pet hit, so a pet in front
+    wins. `furnTap` (`:9731`) cuts a pals scene, then: both pets can (`furnMask`) → the pet picker (`PICK_TOY` /
+    `PICK_GYM`, subtitle = the furniture's tier name); one → that one; none → a red toast with the reason of the
+    focus pet (else the other). Toy: `furnToyPlay` (`:9754`) applies `Pet::toyTap`, shows the JOY "+N" and starts the
+    usual toy visit. Gym: `Pet::gymSessCan` first (cap / tired = red toast), then `PICK_GYMH`, a chooser with one
+    card per `GYM_SESSION_HOURS` and its ENE cost, the gym sprite and "Trains up to N" (`renderGymHours` `:8050`,
+    geometry `gymHourCard` in `yard_panels.h`); a card calls `furnGymStart` (`:9773`, green toast "<name> trains
+    for N h").
+  - **The yard toast** (`furnToast` / `furnToastDraw` `:9682`): two lines (name, then what happened) above the dock
+    for `FURN_TOAST_MS`, green or red; drawn in `renderYardHome` under the HUD.
+  - **Training pet:** `yardFurnTick` (`:9814`, from `yardTick`) walks a pet with a running session to the gym and
+    loops the workout gesture (`yardStartGymLoop`, `GYM_SESSION_LOOP_MS` at a time, restarted while the session
+    runs and the pet is free: no menu open, food, hold, sad, bed task, scene or tilt). When the session stops it
+    lets go of the gesture. `yardPetFree` is false for it (no autonomous visits) and `palsCtxNow` marks it busy (no
+    scenes). Once a session ended with points and the yard is on screen with no toast up, it shows "<name>
+    trained!" / "+N STR +N DEF +N SPD". Tapping the pet still opens its menu: the first row becomes `PM_GYMSTOP`
+    ("Stop" over the minutes left, gym sprite; `pmGymStopRow` `:8422`) in place of Sleep; it stops the session and
+    closes the menu.
 - **Pals scenes (v3.22, `docs/HOME_AND_PALS.md` FR-PALS.1-7).** `pals.h` is a pure scene director for the two home
   pets (host tests `test/test_pals.cpp`). `yardTick` (`:9625`) builds a `PalsCtx` from Pet (`palsCtxNow` `:9528`:
   hatched/egg, asleep, day nap vs night, busy = evolving/hatch/ceremony/dying, this frame's hold, sad pose, food phase,
@@ -1194,6 +1245,11 @@ stateDiagram-v2
     `{uid u32, day u32, playsPaid u8, cheersPaid u8}`, CRC-16), written right after `upg`, only when it changed
     (`savePal`, copy in `palSaved`; an all-zero state with nothing written yet is not written either). A failed write
     sets `pendingSave` and the save carries on. Missing, another version or bad CRC = nothing paid today (no migration).
+  - Furniture by tap (gym sessions): `gyms`, one `GymsSave` blob (`furn_use.h`, 41 B: `ver`, per home slot
+    `{uid u32, endEpoch u32, lastTick u32, state u8, hours u8, gained[3] u8, eneAcc u8, why u8}`, CRC-16), written
+    right after `pal`, only when it changed (`saveGyms` `pet.cpp:2068`, copy in `gymsSaved`; not created while there
+    has never been a session). A failed write sets `pendingSave`. Missing, another version, bad CRC or a bad state =
+    no session (nothing to migrate: `upg`, `hm1` and `PetRecord` are untouched). The toy wait is RAM-only.
   - Home upgrades (v3.20): `upg`, one `UpgSave` blob (`upgrade.h`, 30 B: `ver`, 3 tiers, per home slot
     `{uid u32, day u32, gymGains u8, toyPlays u8, sleptMin u16}`, CRC-16). Written after `cn`, the backpack and `ybgO`/`ybg` (so a purchase is never free), only when
     it changed (`saveUpg`, copy in `upgSaved`); a failed write sets `pendingSave` and the save carries on (the next one retries).
@@ -1230,6 +1286,8 @@ stateDiagram-v2
   - Home upgrades (v3.20): the bed's ENE and morning bonus come through `sleepMinute`/`nightMinute`; the gym and
     toy run in the awake branch through `homeMinute(h, day of that minute, false)`. Offline minutes push no
     events.
+  - Gym sessions: `gymSessMinute(that minute's epoch)` after `nightMinute`, so the ticks land at their real time and
+    a pet put to bed by the replay stops training then.
   - **Not applied offline:** evolution (left ready for the user), slip-ups, neglect, death, weight burn and the
     12 h DEF bonus.
 
@@ -1356,7 +1414,8 @@ to test on the board: `~/.platformio/penv/bin/python tools/board.py cmd STATS ..
 | Games | `BALL [n]`, `DASH? / DASH [s] / STEER deg\|OFF`, `ZEN? / ZEN [s] / HOLD 1\|0\|OFF` (`DASH`/`ZEN`/`BALL` here pay nothing) |
 | Battles | `BATTLE`, `STAGE n`, `STAGEDAY` (re-arm today's boss rewards), `BADGES mask` |
 | Encounters | `ENC?`, `ENC [dex]`, `ENCEND`, `BALLS n`, `LURE` (use one and open the encounter), `LURE n` (set the count) |
-| Home upgrades (v3.20) | `UPG` (the 3 tiers and each slot's counters: uid, day, gym, toy, slept, gymMin), `UPG <line> <tier>` (0 bed, 1 gym, 2 toy; sets the tier, saved with the next flush) |
+| Home upgrades (v3.20) | `UPG` (the 3 tiers and each slot's counters: uid, day, gym, toy, slept, gymMin; also the gym sessions), `UPG <line> <tier>` (0 bed, 1 gym, 2 toy; sets the tier, saved with the next flush) |
+| Furniture by tap | `GYMS` (each slot's session: state, on, uid, hours, minutes left, points per stat, ENE remainder, end reason, and whether one could start now), `GYMS <slot> <h>` (start a session with the same checks; prints `GYMS start ... -> ok\|cap\|tired\|asleep…`), `GYMS stop <slot>`, `TOYP <slot>` (play with the toy: `TOY tap slot=s -> ok\|wait… joy=N`); in the hour chooser `PICK 0-2` picks a card; taps print `FURN tap gym\|toy`, `FURN deny slot=s <reason>`, `GYMS summary …` |
 | Pals perks (v3.22) | `PALC` (each slot's uid, day, plays and cheers paid out of the daily caps, and the Playmates count), `PALC seen` (calls `palSceneSeen()`, +1 Playmates) |
 | Pals scenes (v3.22) | `PAL` (director state: scene, phase, roles, watched time, seconds to the next play slot / squabble / greeting / rest, forced and armed scenes, the last refusal, scenes started, blocker, big & small, each slot's view), `PAL <scene>` (greet chase hop nuzzle toypass escort cheer eggsit sit sleep wait berry bump tug: forced on the next yard frame, ignoring the gaps but not the blockers; prints `PAL start …` or `PAL refused <scene>: <why>`; `berry`/`wait` without food are armed for the next feeding). Logs `PAL start/end/abort`, `PAL perk play\|cheer slot= joy=` |
 | Economy and travel | `COINS [n]`, `SHOP`, `BUY id`, `BUYMAP n`, `GIFTS`, `GIFT item`, `TRAVEL [slot map tier]`, `TRAVELT m`, `TRAVELEND`, `SOUV [mask]` (64-bit mask, `0x..` or decimal; printed as `%llX`) |

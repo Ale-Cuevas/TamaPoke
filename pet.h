@@ -12,6 +12,7 @@
 #include "medals.h"  // v3.4: las medallas del jugador ("pm")
 #include "upgrade.h" // v3.20: las mejoras de casa (camas, gimnasio, juguete)
 #include "pal_perks.h" // v3.22: los premios de los dos bichos juntos (contadores diarios, "pal")
+#include "furn_use.h"  // usar los muebles a mano: el juguete tocado y la sesion de gimnasio ("gyms")
 
 // Los niveles ya no son las horas de edad (v1.35): ver growth.h. Con la curva nueva
 // CHARMANDER llega al nivel 16 a las ~8 h de juego con cuidado perfecto.
@@ -103,6 +104,7 @@ static_assert(STAGE_COUNT <= 8, "las medallas de estadio caben en un byte");
 static_assert(TEAM_HOME0 >= BOX_SLOTS, "TEAM_HOME0 no es un hueco de la caja");
 static_assert(PAL_SLOTS == HOME_SLOTS, "\"pal\" guarda un hueco por cada uno de casa");
 static_assert(UPG_SLOTS == HOME_SLOTS, "\"upg\" guarda un hueco por cada uno de casa");
+static_assert(GYMS_SLOTS == HOME_SLOTS, "\"gyms\" guarda una sesion por cada hueco de casa");
 static_assert(BED_MORNING_MIN_SLEEP <= 0xFFFF, "UpgSlot::sleptMin es de 16 bits");
 
 // lo que dio el final de un estadio (stageDone)
@@ -376,6 +378,26 @@ public:
   void upgSleepReset();              // empieza (o se corta) un sueno: la cuenta de la noche, a 0
   void homeMinute(int h, uint32_t day, bool live);  // gimnasio y juguete: un minuto despierto del foco
   bool saveUpg();                    // "upg" (si cambio); false si no se pudo escribir
+  // --- usar los muebles a mano (furn_use.h): el patio toca el juguete o el gimnasio y elige al bicho del hueco s
+  uint8_t furnPetWhy(uint8_t s) const;          // FU_OK si puede usar un mueble (nacido, despierto, sin final ni sesion)
+  uint8_t toyTap(uint8_t s, uint32_t nowMs, uint8_t *joyOut);  // juega con el juguete: FU_*; joyOut = JOY dado
+  uint8_t gymSessCan(uint8_t s) const;          // FU_OK si puede empezar una sesion (FU_CAP, FU_TIRED...)
+  uint8_t gymSessStart(uint8_t s, uint8_t hours);  // empieza una sesion de hours h (GYM_SESSION_HOURS): FU_*
+  bool gymSessStop(uint8_t s);                  // la para (con lo ganado); false si no corria
+  bool gymSessOn(uint8_t s) const;              // corre una sesion para el bicho del hueco s (despierto)
+  uint16_t gymSessMinLeft(uint8_t s) const;     // minutos que le faltan (0 sin sesion)
+  bool takeGymSummary(uint8_t s, GymSess *out); // una sesion acabada con su resumen sin ver: lo da y lo olvida
+  const GymSess &gymSessOf(uint8_t s) const { return gymSess[s & 1]; }  // serie GYMS y pruebas
+  GymSess gymSess[HOME_SLOTS] = {};
+  GymsSave gymsSaved = {};  // lo ultimo escrito en "gyms" (save() no lo repite)
+  bool gymsHave = false;
+  bool toyTapHave[HOME_SLOTS] = {};       // solo RAM: el ultimo juego tocado de cada hueco (uid y millis)
+  uint32_t toyTapUid[HOME_SLOTS] = {};
+  uint32_t toyTapMs[HOME_SLOTS] = {};
+  void gymSessMinute(uint32_t epoch);  // la sesion del foco hasta epoch (tick y repaso apagado)
+  void gymSessStepOf(uint8_t s, uint32_t epoch);  // la del hueco s, sobre su bicho (sin mover el foco)
+  void gymSessSweep();                 // corta las sesiones de un bicho que ya no puede (dormido, final, otro uid)
+  bool saveGyms();                     // "gyms" (si cambio); false si no se pudo escribir
   void chooseMap(uint8_t n);      // 0 = el inicial; un mapa que no es suyo se ignora; guarda
   // el mapa que toca de verdad: el elegido si es suyo, si no el del bioma
   uint8_t yardMapWanted() const { return yardChosen && ownsMap(yardChosen) ? yardChosen : YARD_MAP_START; }
