@@ -37,7 +37,7 @@ TEST(travel_ui, hora_y_fecha_del_epoch) {
   CHECK_EQ(s(trvTimeStr, 86399), std::string("23:59"));
   CHECK_EQ(trvTierHours(0), (uint8_t)1);
   CHECK_EQ(trvTierHours(1), (uint8_t)3);
-  CHECK_EQ(trvTierHours(2), (uint8_t)8);
+  CHECK_EQ(trvTierHours(2), (uint8_t)(TRV_MIN[2] / 60));
 }
 
 TEST(travel_ui, sucesos_visibles_segun_los_minutos) {

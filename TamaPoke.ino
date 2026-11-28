@@ -62,7 +62,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.23"
+#define FW_VERSION "3.24"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -111,8 +111,10 @@ int16_t yardEggX[HOME_SLOTS] = { -1, -1 }, yardEggY[HOME_SLOTS] = { 0, 0 };  // 
 uint32_t yardEggTapAt[HOME_SLOTS] = { 0, 0 };      // tocado: se tambalea y dice lo que falta
 uint32_t yardEggInfoUntil[HOME_SLOTS] = { 0, 0 };  // el globo del huevo (tras un toque o una sacudida que conto)
 uint8_t yardHeartSlot = 0;                         // el que se comio la comida (su corazon)
-#define YARD_EGG_S 3                  // el huevo del patio, a escala 3 (~51x69 px de tinta)
+#define YARD_EGG_S 2                  // el huevo del patio, a escala 2 (~34x46 px de tinta; era 3, un tercio mas grande)
 #define YARD_EGG_MID (13 * YARD_EGG_S)  // de sus pies al centro del sprite
+#define YARD_EGG_HIT_R 32             // radio del toque sobre el huevo (centro del sprite; era 46 a escala 3)
+#define YARD_EGG_SHADOW_W (18 * YARD_EGG_S)  // ancho de su sombra
 int yardFeedFront(uint8_t s, uint8_t kind);  // (en la seccion del patio) 1 come, 0 ya tiene una, -1 sin patio
 const uint8_t *yardWalkNow();         // la mascara de paso con el huevo (seccion del patio)
 const uint8_t *yardWalkObj();         // v3.20: la del mapa con los muebles de casa (seccion del patio)
@@ -523,7 +525,7 @@ void setup() {
   // de arranque, pero solo cuenta al encender: despues es una entrada normal
   pinMode(BOARD_BTN_BOOT, INPUT);
 
-  pet.timedEggs = true;  // Y3: los huevos se ponen en el patio y eclosionan a las 2 h (EGG_HATCH_MIN)
+  pet.timedEggs = true;  // Y3: los huevos se ponen en el patio y eclosionan a las 2 h (EGG_HATCH_MIN; los de captura, a los 30 min: CAPTURE_EGG_MIN)
   pet.begin();
   sdBegin();
   thumbs.load();
@@ -1518,7 +1520,7 @@ void handleSerial() {
         Serial.printf("travel start %d %d %d -> %s\n", sl, de, ti, ok ? "ok" : "no");
         wakeUI();
       } else {
-        Serial.println("travel: TRAVEL <hueco 0-5> <mapa 1-9> <duracion 0-2 (1 h, 3 h, 8 h)>");
+        Serial.println("travel: TRAVEL <hueco 0-5> <mapa 1-9> <duracion 0-2 (1 h, 3 h, 6 h)>");
       }
     }
     travelReport();
@@ -9856,11 +9858,13 @@ void yardDrawEgg(uint8_t s, uint32_t now) {
   if (l.emote() == EMOTE_WOBBLE) dx = (int)(10.0f * (1.0f - l.emoteT()) * sinf(now * 0.035f));
   uint32_t te = now - yardEggTapAt[s];
   if (yardEggTapAt[s] && te < 600) dx += (int)(6.0f * (1.0f - te / 600.0f) * sinf(te * 0.05f));
-  yardShadow(yardEggX[s], yardEggY[s], 54);
+  yardShadow(yardEggX[s], yardEggY[s], YARD_EGG_SHADOW_W);
   drawEggAt(yardEggX[s] + dx, yardEggY[s] - YARD_EGG_MID, YARD_EGG_S, pet.eggCracksOf(l), l.eggSpecies());
   if (l.eggRarity() >= R_RARO && (now / 400) % 3 != 0) {  // raro o legendario: brilla
     int k = (int)((now / 1200) % 2);
-    drawMap(SPR_STAR, 16, yardEggX[s] + 22 + dx - k * 50, yardEggY[s] - 80 + k * 26, 1, false);
+    // (los saltos de la estrella se pensaron a escala 3: siguen al tamano del huevo)
+    drawMap(SPR_STAR, 16, yardEggX[s] + dx + (22 - k * 50) * YARD_EGG_S / 3, yardEggY[s] - (80 - k * 26) * YARD_EGG_S / 3, 1,
+            false);
   }
 }
 
@@ -9879,7 +9883,7 @@ void yardDrawEggBubble(uint8_t s, uint32_t now) {
   eggLeftText(left, sizeof(left), pet.eggMinutesLeftOf(l));
   const char *opts[3] = { left, nullptr, nullptr };
   int n = 1;
-  if (l.eggSavedMinutes() < EGG_SHAKE_CAP) opts[n++] = T(S_EGG_SHAKE);
+  if (l.eggSavedMinutes() < eggShakeCapFor(l.eggIsCaptured())) opts[n++] = T(S_EGG_SHAKE);
   if (l.eggIsCaptured()) opts[n++] = T(S_EGG_CAPTURED);  // v2.2: el de una captura (ya se sabe que es)
   else if (l.eggRarity() >= R_RARO) opts[n++] = T(l.eggRarity() == R_LEGENDARIO ? S_EGG_LEGEND : S_EGG_RARE);
   uint32_t since = 2600 - timeLeft(yardEggInfoUntil[s]);
@@ -10231,7 +10235,7 @@ int yardEggAt(int16_t x, int16_t y) {
     const PetLife &l = pet.home(s);
     if (!l.isEgg() || l.isVacant() || yardEggX[s] < 0) continue;
     int dx = x - yardEggX[s], dy = y - (yardEggY[s] - YARD_EGG_MID);
-    if (dx * dx + dy * dy <= 46 * 46) return s;
+    if (dx * dx + dy * dy <= YARD_EGG_HIT_R * YARD_EGG_HIT_R) return s;
   }
   return -1;
 }

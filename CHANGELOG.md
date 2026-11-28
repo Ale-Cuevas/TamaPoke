@@ -6,6 +6,19 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.24] - 2026-11-28
+
+### Changed
+
+### Changed
+
+- **Trips pay more, and the long trip is 6 h.** A 1 h trip now brings 100 coins, 3 h brings 250 and the long trip,
+  cut from 8 h to 6 h, brings 500. A pet already away on an 8 h trip comes back once 6 h have passed.
+- **Captured Pokémon hatch in 30 min.** The egg you get from a wild capture now hatches in 30 minutes instead of
+  2 hours (other eggs keep 2 h). Shaking still helps, but at most halves the time (15 min).
+- **Smaller yard egg.** The egg in the yard is drawn a third smaller (2x instead of 3x), with a matching tap area
+  and shadow.
+
 ## [3.23] - 2026-11-25
 
 ### Changed

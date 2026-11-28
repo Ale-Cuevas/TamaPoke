@@ -62,6 +62,46 @@ TEST(eggtimer, la_primera_sacudida_cuenta_aunque_millis_sea_pequeno) {
   CHECK(eggShake(&saved, &last, &have, 5));
 }
 
+// el huevo de una captura: CAPTURE_EGG_MIN en vez de EGG_HATCH_MIN; las sacudidas le quitan igual, sin
+// bajar de 0
+TEST(eggtimer, el_de_captura_tarda_menos) {
+  const uint16_t C = CAPTURE_EGG_MIN;
+  static_assert(CAPTURE_EGG_MIN < EGG_HATCH_MIN, "el de captura es el rapido");
+  CHECK_EQ(eggHatchMinFor(true), C);
+  CHECK_EQ(eggHatchMinFor(false), H);
+  CHECK_EQ(eggMinutesLeft(T0, T0, 0, true), C);
+  CHECK_EQ(eggMinutesLeft(T0, T0, 0, false), H);
+  CHECK_EQ(eggMinutesLeft(T0, T0, 0), H);  // sin decirlo: uno normal
+  CHECK_EQ(eggMinutesLeft(T0, T0 + (C - 1) * 60, 0, true), (uint16_t)1);
+  CHECK_EQ(eggMinutesLeft(T0, T0 + C * 60, 0, true), (uint16_t)0);
+  CHECK_EQ(eggMinutesLeft(EGG_NO_CLOCK, T0, 0, true), C);  // sin hora no avanza
+  // promesa de diseno (a proposito): lo mas rapido es la mitad de su tiempo, tambien para el de captura
+  CHECK_EQ(eggShakeCapFor(false), (uint8_t)(CAP < H / 2 ? CAP : H / 2));
+  CHECK_EQ(eggShakeCapFor(true), (uint8_t)(CAP < C / 2 ? CAP : C / 2));
+  CHECK_EQ(eggMinutesLeft(T0, T0, CAP, true), (uint16_t)(C - eggShakeCapFor(true)));  // todas las sacudidas
+  CHECK_EQ(eggMinutesLeft(T0, T0, 255, true), (uint16_t)(C - eggShakeCapFor(true)));
+  CHECK(eggMinutesLeft(T0, T0 + (C / 2 - 1) * 60, CAP, true) > 0);  // antes de la mitad no se abre
+  CHECK_EQ(eggMinutesLeft(T0, T0 + (C - C / 2) * 60, CAP, true), (uint16_t)0);
+  CHECK_EQ(eggMinutesLeft(T0, T0, EGG_SHAKE_MIN, true), (uint16_t)(C - EGG_SHAKE_MIN));
+  // eggShake no pasa del tope del huevo
+  {
+    uint8_t saved = 0;
+    uint32_t last = 0;
+    bool have = false;
+    uint32_t ms = 1000;
+    for (int k = 0; k < 40; k++, ms += EGG_SHAKE_COOLDOWN_MS) eggShake(&saved, &last, &have, ms, eggShakeCapFor(true));
+    CHECK_EQ(saved, eggShakeCapFor(true));
+    CHECK(!eggShake(&saved, &last, &have, ms + EGG_SHAKE_COOLDOWN_MS, eggShakeCapFor(true)));
+  }
+  // grietas: una a mitad, dos en el ultimo cuarto (del suyo, no del de 2 h)
+  CHECK_EQ(eggCracksFor(C, true), (uint8_t)0);
+  CHECK_EQ(eggCracksFor(C / 2 + 1, true), (uint8_t)0);
+  CHECK_EQ(eggCracksFor(C / 2, true), (uint8_t)1);
+  CHECK_EQ(eggCracksFor(C / 4, true), (uint8_t)2);
+  CHECK_EQ(eggCracksFor(H, false), eggCracksFor(H));
+  CHECK_EQ(eggCracksFor(30, false), eggCracksFor(30));
+}
+
 TEST(eggtimer, grietas_y_texto) {
   // una grieta a mitad de camino y dos en la ultima media hora
   CHECK_EQ(eggCracksFor(H), (uint8_t)0);

@@ -40,15 +40,15 @@ the yard. Going back to v2.x loses the pet in the second place.
 **v2.0: the yard.** The home is now a top-down pixel-art yard where the pet (and the first pet of the Box)
 wanders, eats food dropped on the grass, leaves poops and finds gifts where it stands, and says how it feels
 in speech bubbles. A thin HUD floats on top: the battery, your **coins** and a 3-button dock
-(**Care**, **Play**, **Bag**). Eggs sit in the yard and hatch in 2 h (shake the board to speed them up).
+(**Care**, **Play**, **Bag**). Eggs sit in the yard and hatch in 2 h, a caught wild pet's egg in 30 min (shake the board to speed them up).
 Games, stages and walks earn coins to spend in the **Shop** (a tab of the Bag): items, and new
 **backgrounds** for the yard. Menus are dark panels. The maps come from the Sunnyside World tile pack and are
 packed on your PC (see [Yard backgrounds](#yard-backgrounds)). Design: [docs/yard-prototype/DESIGN_YARD_UI.md](docs/yard-prototype/DESIGN_YARD_UI.md).
 
-**v2.1: travel and the Collection.** From the Play panel, send a Box pet on a 1 h, 3 h or 8 h trip to one of
+**v2.1: travel and the Collection.** From the Play panel, send a Box pet on a 1 h, 3 h or 6 h trip to one of
 your backgrounds (real time, also with the board off; needs the clock set). The trip view shows a countdown
 and a log of what happened. Back home, the pet waits in the yard with its suitcase and a "!": tap it to see
-what it brought (coins: 50 / 150 / 400 for 1 h / 3 h / 8 h since v3.11, growth, sometimes an item, often a souvenir). The 25 souvenirs, 5 per background,
+what it brought (coins: 100 / 250 / 500 for 1 h / 3 h / 6 h, growth, sometimes an item, often a souvenir). The 25 souvenirs, 5 per background,
 fill the **Collection**, the third tab of the Bag (v3.15: 45 souvenirs over 9 backgrounds, on two Collection pages). Serial `TRAVEL`, `TRAVEL <slot> <map> <0-2>`,
 `TRAVELT <min>`, `TRAVELEND`, `SOUV [mask]`.
 
@@ -469,7 +469,7 @@ Battles between two boards over the air are next (see the roadmap).
 - **When (v3.11):** one in the yard at a time, up to **four a day**. A **60 %** roll at a random time between
   9:00 and 20:00 (the same time all day, a restart doesn't change it). Walking **3,000, 6,000 and 10,000 steps**
   each adds a **50 %** roll that can bring another one even after the day's first (if one is still in the yard,
-  the roll waits until it's gone). Every trip that comes back adds a roll of **3 % per hour** (1 h 3 %, 3 h 9 %, 8 h 24 %). Rolls need
+  the roll waits until it's gone). Every trip that comes back adds a roll of **3 % per hour** (1 h 3 %, 3 h 9 %, 6 h 18 %). Rolls need
   the clock set and someone to fight (the home pet or a Box pet); missed ones happen when the board turns on.
 - **In the yard:** a bush (Meadow, Forest), a rock (Quarry, Ruins, Volcano, Power Plant, Sky Tower, Toxic District) or a lump of sand (Beach) that shakes every
   2.4 s with two red curved marks on each side, for **6 hours**. It plays an excited jingle when it appears
@@ -496,7 +496,7 @@ Battles between two boards over the air are next (see the roadmap).
 
 - **Poké Ball:** then "Throw a Poké Ball?" (Throw / NO). A throw **always catches**: the ball shakes three
   times and clicks, and an **egg** goes into the Backpack. It hatches the **first form** of the caught pet's
-  line (a Dragonite gives a Dratini) at **Lv 1**, shiny if it was. Captured eggs come out of the Backpack
+  line (a Dragonite gives a Dratini) at **Lv 1**, shiny if it was, and hatches in the yard in **30 min** (other eggs take 2 h). Captured eggs come out of the Backpack
   before the others; up to 4 can wait, and the egg's bubble says "Captured egg!". NO lets it go. Balls: 3 to
   start (and once on updating), Shop 100 coins, stage boss loot (8 %), travel finds.
 - **Lose** (or quit the fight with USER / PWR): it **flees**. Leaving the intro or the picker with back keeps it
