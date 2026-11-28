@@ -63,7 +63,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.26"
+#define FW_VERSION "3.27"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -477,7 +477,7 @@ uint32_t gFxUs = 0, gFxMaxUs = 0; // PERF: lo que tardan los efectos en dibujars
 bool swallowGesture = false; // el toque que despierta no acciona nada
 uint32_t holdStart = 0;     // pulsacion larga sobre el bicho
 uint32_t confirmUntil = 0;  // dialogo "soltar?" activo hasta este millis
-uint8_t choiceKind = 0;     // dialogo de decision: 0 ninguno, 1 evolucion, 2 despedida
+uint8_t choiceKind = 0;     // dialogo de decision: 0 ninguno, 1 evolucion
 uint32_t choiceUntil = 0;   // se cierra solo a este millis
 int16_t tX0, tY0, tXl, tYl; // gesto en curso (inicio y ultima posicion)
 uint32_t tStart = 0;
@@ -1030,7 +1030,7 @@ void handleSerial() {
     if (n >= 0 && !pet.isEgg()) {
       pet.dbgSetAge((uint32_t)n);
     }
-    Serial.printf("age=%lu farewell=%d\n", (unsigned long)pet.ageMinutes, pet.wantFarewellButton() ? 1 : 0);
+    Serial.printf("age=%lu farewell=%d\n", (unsigned long)pet.ageMinutes, pet.canFarewellNow() ? 1 : 0);
     Serial.println("DONE");
   } else if (line.startsWith("TIME ")) {
     uint32_t e = (uint32_t)line.substring(5).toInt();
@@ -2238,9 +2238,6 @@ void onTap(int16_t x, int16_t y) {
         evoPmd.load(old, pet.shiny);
       }
       else if (b2) pet.declineEvolve();
-    } else if (choiceKind == 2) {          // despedida
-      if (b1) pet.startFarewell();
-      else if (b2) pet.declineFarewell();
     }
     choiceKind = 0;
     return;
@@ -8297,7 +8294,7 @@ void petPickTap(int16_t x, int16_t y) {
 // normal y lo que se tiene, que aparece delante del bicho y se la come al momento (yardFeedFront). Tocar fuera,
 // USER o deslizar lo cierran; tocar al otro bicho pasa el menu a el. Dormir, la comida y el mimo lo dejan
 // abierto (se ve el resultado y se puede repetir); Estado, Evolucionar y Despedirse abren lo suyo y lo cierran.
-static const char *const PM_NAMES[PM_KINDS] = { "sleep", "food", "care", "status", "evolve", "farewell", "gymstop" };
+static const char *const PM_NAMES[PM_KINDS] = { "sleep", "food", "care", "status", "evolve", "unused", "gymstop" };
 #define PM_TEXT_X 48  // la etiqueta, a la derecha del icono (8 + 32 + 8)
 
 // las filas del menu del bicho del hueco s (PM_*), y cuantas
@@ -8309,7 +8306,6 @@ static uint8_t petMenuItems(uint8_t s, uint8_t *out) {
   out[n++] = PM_CARE;
   out[n++] = PM_STATUS;
   if (l.wantEvolveButton()) out[n++] = PM_EVOLVE;
-  else if (l.wantFarewellButton()) out[n++] = PM_FAREWELL;
   return n;
 }
 
@@ -8554,16 +8550,13 @@ void drawPetMenu(uint32_t now) {
     if (k == PM_EVOLVE) {  // resaltadas, como los botones grandes de antes: rojo / dorado
       fill = UI_BAR_BAD;
       ink = UI_WHITE;
-    } else if (k == PM_FAREWELL) {
-      fill = UI_BAR_WARN;
-      ink = UI_INK;
     }
     pmRow(x, y, w, h, fill, pr == i);
     if (k == PM_GYMSTOP) {  // muebles a mano
       pmGymStopRow(s, x, y, w, h);
       continue;
     }
-    if ((k == PM_EVOLVE || k == PM_FAREWELL) && (now / 400) % 2 == 0) {  // y un borde blanco que late
+    if (k == PM_EVOLVE && (now / 400) % 2 == 0) {  // y un borde blanco que late
       gfx->drawRoundRect(x, y, w, h, Y_CARD_RAD, UI_WHITE);
       gfx->drawRoundRect(x + 1, y + 1, w - 2, h - 2, Y_CARD_RAD - 1, UI_WHITE);
     }
@@ -8571,14 +8564,12 @@ void drawPetMenu(uint32_t now) {
                               : k == PM_FOOD   ? SPR_ICON_BERRY
                               : k == PM_CARE   ? SPR_ICON_PET
                               : k == PM_STATUS ? SPR_ICON_CARD
-                              : k == PM_EVOLVE ? SPR_STAR
-                                               : SPR_ICON_LETTER;
+                              : SPR_STAR;  // PM_EVOLVE
     StrId lab = k == PM_SLEEP    ? (l.sleeping ? S_PM_WAKE : S_PM_SLEEP)
                 : k == PM_FOOD   ? S_PM_FOOD
                 : k == PM_CARE   ? S_DOCK_CARE
                 : k == PM_STATUS ? S_PM_STATUS
-                : k == PM_EVOLVE ? S_PM_EVOLVE
-                                 : S_PM_FAREWELL;
+                : S_PM_EVOLVE;  // PM_EVOLVE
     pmIcon(icon, x, y, h, on);
     gfx->setTextColor(ink);
     pmLabel(T(lab), x + PM_TEXT_X, y + (h - 14) / 2, w - PM_TEXT_X - 6);
@@ -8632,12 +8623,11 @@ static void petMenuAct(uint8_t s, uint8_t k, int8_t row) {
       pet.gymSessStop(s);
       closePetMenu();
       break;
-    case PM_EVOLVE:
-    case PM_FAREWELL:  // el dialogo de siempre: evolucionar / mantener, despedirse / quedaros
+    case PM_EVOLVE:  // el dialogo de siempre: evolucionar / mantener
       Serial.printf("MENU %u %s\n", s, PM_NAMES[k]);
       sfxPlay(SFX_TAP);
       closePetMenu();
-      choiceKind = k == PM_EVOLVE ? 1 : 2;
+      choiceKind = 1;
       choiceUntil = now + 12000;
       break;
   }
@@ -10293,7 +10283,7 @@ void yardDrawPet(int i, uint32_t now) {
   int head = y - b.h;
   if (l->showHeart()) drawMap(SPR_HEART, 32, x + b.w / 2 - 6, head - 18, 1, false);
   // v3.3: puede evolucionar o quiere despedirse: un "!" sobre la cabeza (lo hace su menu, en una fila resaltada)
-  if ((l->wantEvolveButton() || l->wantFarewellButton()) && !l->showHeart() && petMenuOpen != i + 1)  // (su menu ya lo dice)
+  if (l->wantEvolveButton() && !l->showHeart() && petMenuOpen != i + 1)  // (su menu ya lo dice)
     drawExclaim(x + b.w / 2 + 14, head - 12 + (int)(3 * sinf(now * 0.012f)));
   uint8_t e = l->emote();
   if (e == EMOTE_ANGRY) drawAngerMark(x + b.w / 2 + 6, head + 4);
@@ -11136,17 +11126,13 @@ void drawCeremony() {
     drawMap(SPR_HEART, 32, x + 50, y - 190, 2, false);
 }
 
-// dialogo de decision (2 botones apilados): evolucionar/mantener o despedirse/quedaros
+// dialogo de decision (2 botones apilados): evolucionar/mantener
 void drawChoiceDialog() {
   const char *q, *o1, *o2;
   uint16_t c1, c2, t1, t2;
-  if (choiceKind == 1) {  // evolucion
-    q = T(S_EVO_Q); o1 = T(S_EVO_TAP); o2 = T(S_EVO_KEEP);
-    c1 = UI_BAR_BAD; t1 = UI_WHITE; c2 = UI_TRACK; t2 = UI_INK;
-  } else {                // despedida
-    q = T(S_FAR_Q); o1 = T(S_FAR_GO); o2 = T(S_FAR_STAY);
-    c1 = UI_BAR_WARN; t1 = UI_INK; c2 = UI_BAR_OK; t2 = UI_WHITE;
-  }
+  // evolucion (v3.27: la despedida ya no tiene dialogo, se hace al soltar)
+  q = T(S_EVO_Q); o1 = T(S_EVO_TAP); o2 = T(S_EVO_KEEP);
+  c1 = UI_BAR_BAD; t1 = UI_WHITE; c2 = UI_TRACK; t2 = UI_INK;
   gfx->fillRoundRect(73, 156, 320, 188, 16, UI_WHITE);
   gfx->drawRoundRect(73, 156, 320, 188, 16, UI_INK);
   gfx->setTextColor(UI_INK);

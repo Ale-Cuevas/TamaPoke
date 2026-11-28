@@ -1061,9 +1061,8 @@ static const std::vector<Scene> &scenes() {
     { "yard-abandoned-es", [] { pokemon(4, 13); pet.fullness = pet.joy = pet.energy = 0; pet.bond = 60; lang(LANG_ES); } },
     { "yard-heart", [] { pokemon(133, 12); pet.items[IT_BERRY_R + favBerryOf(133)] = 1; pet.feedFood(FOOD_BERRY0 + favBerryOf(133)); gHostMillis += EAT_ANIM_MS + 100; }, 2 },
     { "yard-release-ask", [] { pokemon(25, 13); yardForceMap(1); confirmUntil = millis() + 5000; } },
-    // v3.3: no more big evolve / farewell buttons: a "!" over the pet, and a highlighted row in its menu
+    // v3.3: no more big evolve button: a "!" over the pet, and a highlighted row in its menu (v3.27: the farewell is releasing a ready pet)
     { "yard-evolve-mark", [] { pokemon(4, 11); pet.setLevel(18); pet.trAtk = pet.trDef = pet.trSpe = 40; } },
-    { "yard-farewell-mark", [] { pokemon(55, 15); pet.dbgSetAge(FAREWELL_AGE_MIN + 60); pet.addGift(IT_CAKE); } },
     { "yard-mark-two", [] { pokemon(4, 11); pet.setLevel(18); pet.trAtk = pet.trDef = pet.trSpe = 40; yardForceMap(1); secondPet(25, 12); }, 20 },
     // v3.3: the dock is Play, Bag, Shop
     { "yard-dock-play", [] { pokemon(25, 13); yardForceMap(1); render(); onTap(yDockX(0), Y_DOCK_Y); } },
@@ -1078,8 +1077,6 @@ static const std::vector<Scene> &scenes() {
     { "yard-menu-alone", [] { menuScene(true); }, 3 },
     { "yard-menu-evolve", [] { pokemon(4, 11); pet.setLevel(18); pet.trAtk = pet.trDef = pet.trSpe = 40; yardForceMap(1); tapPet(0); }, 3 },
     { "yard-menu-evolve-es", [] { pokemon(4, 11); pet.setLevel(18); pet.trAtk = pet.trDef = pet.trSpe = 40; yardForceMap(1); es(); tapPet(0); }, 3 },
-    { "yard-menu-farewell", [] { pokemon(55, 15); pet.dbgSetAge(FAREWELL_AGE_MIN + 60); yardForceMap(1); tapPet(0); }, 3 },
-    { "yard-menu-farewell-es", [] { pokemon(55, 15); pet.dbgSetAge(FAREWELL_AGE_MIN + 60); yardForceMap(1); es(); tapPet(0); }, 3 },
     { "yard-menu-evolve-dialog", [] { pokemon(4, 11); pet.setLevel(18); pet.trAtk = pet.trDef = pet.trSpe = 40; yardForceMap(1); tapPet(0); menuTap(PM_EVOLVE); } },
     { "yard-menu-asleep", [] { pokemon(25, 23); pet.sleeping = true; yardForceMap(1); tapPet(0); }, 2 },
     { "yard-menu-asleep-es", [] { pokemon(25, 23); pet.sleeping = true; yardForceMap(1); es(); tapPet(0); }, 2 },

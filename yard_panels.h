@@ -56,7 +56,7 @@ inline int panelHit(uint8_t kind, int px, int py) {
 // comida con su fila de volver).
 // PM_GYMSTOP (muebles a mano, furn_use.h): con una sesion de gimnasio, la primera fila (en lugar de Dormir) la para y
 // dice los minutos que faltan
-enum : uint8_t { PM_SLEEP = 0, PM_FOOD, PM_CARE, PM_STATUS, PM_EVOLVE, PM_FAREWELL, PM_GYMSTOP, PM_KINDS };
+enum : uint8_t { PM_SLEEP = 0, PM_FOOD, PM_CARE, PM_STATUS, PM_EVOLVE, PM_FAREWELL /* sin uso desde v3.27: la despedida es soltar */, PM_GYMSTOP, PM_KINDS };
 #define PM_ROW_H Y_HIT_MIN  // 48
 #define PM_GAP 6
 #define PM_W 150

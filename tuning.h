@@ -195,7 +195,7 @@ static_assert(ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY
 // --------------------------------------------------------------------------------------------
 #define EVOLVE_MIN_NEED 40             // para evolucionar, todas las necesidades a 40 o mas en ese momento
 #define FAREWELL_AGE_MIN (3UL * 24 * 60)  // forma final + 3 dias: puede despedirse
-#define FAREWELL_POSTPONE_MIN 1440     // "quedaros juntos": se vuelve a ofrecer en 1 dia
+#define FAREWELL_LURES 2               // v3.27: Cebos de regalo en cada despedida (con el huevo)
 // abandono (v1.60): con las cuatro necesidades a cero (despierto y con la placa encendida), el vinculo se
 // apaga del todo en BOND_FADE_MIN minutos (-4, -3, -3...: 10 cada 3; pet.cpp tick y dbgNeglect). Ya a cero,
 // DEATH_MIN minutos mas y se muere: un dialogo ofrece un Revivir durante REVIVE_LIMIT_MIN minutos reales
