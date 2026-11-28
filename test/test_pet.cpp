@@ -1105,6 +1105,63 @@ TEST(ceremony, la_despedida_deja_un_huevo_nuevo) {
   CHECK_EQ(p.ageMinutes, (uint32_t)0);
 }
 
+// v3.27: no hay boton de despedida: soltar a un bicho listo (forma final + 3 dias) hace la despedida
+TEST(ceremony, soltar_un_bicho_listo_es_una_despedida_con_huevo_y_cebos) {
+  mockNvsReset();
+  Pet p;
+  makePet(p, 6);
+  p.ageMinutes = FAREWELL_AGE_MIN;
+  p.sleeping = true;  // dormido tambien vale
+  p.items[IT_EGG] = 0;
+  p.items[IT_LURE] = 0;
+  uint32_t medals = p.medalValue(MD_FAREWELL);
+  p.release();
+  CHECK_EQ(p.ceremony, (uint8_t)CER_FAREWELL);
+  CHECK_EQ(p.lastEnd, (uint8_t)CER_FAREWELL);
+  mockAdvanceMillis(CEREMONY_MS + 1);
+  p.update(millis());
+  CHECK_EQ(p.ceremony, (uint8_t)CER_NONE);
+  CHECK_EQ(p.medalValue(MD_FAREWELL), medals + 1);
+  CHECK_EQ((uint32_t)p.items[IT_LURE], (uint32_t)FAREWELL_LURES);
+  CHECK(p.items[IT_EGG] >= 1);
+  // los Cebos se guardaron con la mochila (un corte despues no los pierde)
+  Pet q;
+  q.begin();
+  CHECK_EQ((uint32_t)q.items[IT_LURE], (uint32_t)FAREWELL_LURES);
+}
+
+TEST(ceremony, soltar_un_bicho_no_listo_es_una_suelta_normal_sin_cebos) {
+  mockNvsReset();
+  Pet p;
+  makePet(p, 6);
+  p.ageMinutes = FAREWELL_AGE_MIN - 1;  // forma final, pero pronto
+  p.items[IT_LURE] = 0;
+  p.release();
+  CHECK_EQ(p.ceremony, (uint8_t)CER_RELEASE);
+  mockAdvanceMillis(CEREMONY_MS + 1);
+  p.update(millis());
+  CHECK_EQ(p.lastEnd, (uint8_t)CER_RELEASE);
+  CHECK_EQ((uint32_t)p.items[IT_LURE], (uint32_t)0);
+
+  Pet r;
+  makePet(r, 4);  // no es forma final
+  r.ageMinutes = FAREWELL_AGE_MIN * 3;
+  r.release();
+  CHECK_EQ(r.ceremony, (uint8_t)CER_RELEASE);
+}
+
+TEST(ceremony, los_cebos_de_la_despedida_respetan_el_tope) {
+  mockNvsReset();
+  Pet p;
+  makePet(p, 6);
+  p.ageMinutes = FAREWELL_AGE_MIN;
+  p.items[IT_LURE] = itemCap(IT_LURE) - 1;
+  p.release();
+  mockAdvanceMillis(CEREMONY_MS + 1);
+  p.update(millis());
+  CHECK_EQ((uint32_t)p.items[IT_LURE], (uint32_t)itemCap(IT_LURE));
+}
+
 // ---------------------------------------------------------------- abandono y muerte (v1.60)
 static void dieAndWait(Pet &p) {
   p.startDying();

@@ -457,6 +457,7 @@ TEST(eggs, la_despedida_deja_un_huevo_de_premio_en_la_mochila) {
   CHECK_EQ(p.items[IT_EGG], (uint8_t)1);
   CHECK(firstNoticeIsGiftEgg(p));
   p.popFound();
+  for (int i = 0; i < FAREWELL_LURES; i++) { CHECK_EQ(p.peekFound(nullptr, nullptr), (uint8_t)IT_LURE); p.popFound(); }  // v3.27: y los Cebos
   CHECK(!p.hasFound());
 
   Pet r;  // sin huevos ni caja: el premio basta, no llega ademas el regalo
@@ -466,6 +467,7 @@ TEST(eggs, la_despedida_deja_un_huevo_de_premio_en_la_mochila) {
   CHECK_EQ(r.items[IT_EGG], (uint8_t)1);
   CHECK(firstNoticeIsGiftEgg(r));
   r.popFound();
+  for (int i = 0; i < FAREWELL_LURES; i++) { CHECK_EQ(r.peekFound(nullptr, nullptr), (uint8_t)IT_LURE); r.popFound(); }
   CHECK(!r.hasFound());
 }
 

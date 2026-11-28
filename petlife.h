@@ -121,7 +121,6 @@ struct PetLife {
   uint32_t petBondUntil = 0;   // enfriamiento del vinculo por mimos
   uint32_t evolveUntil = 0;
   uint16_t evoDeclinedLv = 0;  // "mantener forma": no ofrecer evolucion hasta subir de nivel
-  uint32_t farDeclinedAge = 0; // "quedaros juntos": no ofrecer despedida hasta esta edad
   uint8_t emoteKind = EMOTE_NONE;
   uint32_t emoteUntil = 0;
   uint32_t lastGrumpy = 0;     // millis del ultimo despertar que resto felicidad...
@@ -226,12 +225,10 @@ struct PetLife {
   uint16_t defStat() const;
   uint16_t speStat() const;
   bool canEvolveNow() const;    // condiciones de evolucion cumplidas (lista)
-  bool canFarewellNow() const;  // forma final + 3 dias: lista para despedirse (boton)
-  // el usuario decide en un dialogo; "mantener/quedaros" pospone y re-ofrece luego
+  bool canFarewellNow() const;  // forma final + 3 dias: soltarlo es una despedida (release())
+  // el usuario decide en un dialogo; "mantener" pospone y re-ofrece luego
   bool wantEvolveButton() const { return canEvolveNow() && level() > evoDeclinedLv; }
-  bool wantFarewellButton() const { return canFarewellNow() && ageMinutes >= farDeclinedAge; }
   void declineEvolve() { evoDeclinedLv = level(); }                                  // re-ofrece al subir de nivel
-  void declineFarewell() { farDeclinedAge = ageMinutes + FAREWELL_POSTPONE_MIN; }  // re-ofrece dentro de 1 dia
   // el individuo como registro de la caja (sellado; storedEpoch = epoch) y al reves: pasa a ser el bicho de r
   // (solo lo del individuo: lo que vive en RAM empieza de cero, como tras un reinicio)
   PetRecord record(uint32_t epoch) const;

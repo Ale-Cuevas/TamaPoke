@@ -6,6 +6,17 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.27] - 2026-11-28
+
+### Changed
+
+- **A farewell now happens when you release a pet that is ready for it.** The Farewell button in the pet menu, the
+  "!" over a ready pet and the "Stay together" dialog are gone. Releasing a pet in its final form that is at least
+  3 days old (asleep too) plays the farewell instead of a plain goodbye: the farewell egg, the medal and the blessed
+  next egg, as before.
+- **Every farewell also gives 2 Lures** as a gift, next to the farewell egg (lost if the Lure slot is full, and the
+  notice says so).
+
 ## [3.26] - 2026-11-28
 
 ### Changed

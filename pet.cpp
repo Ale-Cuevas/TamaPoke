@@ -264,13 +264,17 @@ void Pet::capPush(int16_t dex, bool sh, bool front) {
 //   sin huevo y sin nadie a quien despertar.
 void Pet::endLife(uint8_t cer) {
   int16_t heir = (cer == CER_DEATH) ? deathEgg : 0;  // antes de que resetHome lo borre
+  uint8_t luresBefore = items[IT_LURE];  // v3.27: los Cebos de la despedida tambien se escriben antes que el hueco
   uint8_t eggsBefore = items[IT_EGG];  // v3.0: si un huevo pasa a la mochila, se escribe antes que el hueco
   if (cer == CER_DEATH) lastEnd = CER_DEATH;  // aqui y no al elegir: un corte a mitad vuelve al dialogo
   if (cer == CER_FAREWELL) pmBump(pm, MD_FAREWELL);  // v3.4: una despedida completa (medalla del jugador)
   // v1.55: sin bicho no hay quien los abra (un huevo envuelto evita el de regalo). v3.0: solo si en casa
   // no queda otro bicho nacido (si queda, los abre el)
   if (!other.hatched()) unwrapGifts();
-  if (cer == CER_FAREWELL) giveFound(IT_EGG, true);
+  if (cer == CER_FAREWELL) {
+    giveFound(IT_EGG, true);
+    for (uint8_t i = 0; i < FAREWELL_LURES; i++) giveFound(IT_LURE, true);  // v3.27: dos Cebos de regalo
+  }
   if (heir > 0) {
     // muerte con huevo (v1.60): el suyo va derecho a casa. El que esperaba en la incubadora, a la
     // mochila; si esta llena, se pierde y lo dice (como el premio de la despedida)
@@ -283,13 +287,13 @@ void Pet::endLife(uint8_t cer) {
         queueFound(IT_EGG, true, false);
       }
     }
-    if (items[IT_EGG] != eggsBefore) saveBag();  // (el de la despedida no: aqui es una muerte)
+    if (items[IT_EGG] != eggsBefore || items[IT_LURE] != luresBefore) saveBag();  // (el de la despedida no: aqui es una muerte)
     newEgg(true, heir);
     return;
   }
   if (eggHeldFlag) {
     if (items[IT_EGG] >= ITEM_MAX) {
-      if (items[IT_EGG] != eggsBefore) saveBag();  // (el de la despedida)
+      if (items[IT_EGG] != eggsBefore || items[IT_LURE] != luresBefore) saveBag();  // (el de la despedida)
       newEgg();
       return;
     }
@@ -302,7 +306,7 @@ void Pet::endLife(uint8_t cer) {
   if (other.isVacant() && !eggsOwned() && !giftEggs() && !boxHasPets()) giveFound(IT_EGG, true);
   // el huevo que esperaba, el de la despedida o el de regalo: a la mochila en la NVS antes de que el
   // hueco quede vacio ("hm1" va antes que "bpack" en save(), y "uid" tambien): un corte, uno de mas
-  if (items[IT_EGG] != eggsBefore) saveBag();
+  if (items[IT_EGG] != eggsBefore || items[IT_LURE] != luresBefore) saveBag();
   vacate();
 }
 
@@ -574,7 +578,7 @@ bool Pet::tickHome() {
   }
 
   // ciclo completo (forma final + 3 dias): la despedida NO salta sola; queda
-  // lista (canFarewellNow) y la dispara el usuario con el boton, para que la vea
+  // lista (canFarewellNow) y salta al soltarlo (release() hace la despedida), para que la vea
 
   return true;
 }
@@ -874,10 +878,10 @@ uint16_t Pet::registeredCount() const {
   return n;
 }
 
-// forma final que ya cumplio su ciclo (3 dias): lista para despedirse. La
-// despedida la dispara el usuario con el boton (no salta sola, para que la vea)
+// forma final que ya cumplio su ciclo (3 dias): soltarlo es una despedida (v3.27: ya no hay boton;
+// release() lo decide). No salta sola, para que la vea. Dormido tambien vale.
 bool PetLife::canFarewellNow() const {
-  return !isEgg() && !sleeping && !busyEnding() &&
+  return !isEgg() && !busyEnding() &&
          DEX_TBL[speciesId].evolvesTo == 0 && ageMinutes >= FAREWELL_AGE_MIN;
 }
 
@@ -953,6 +957,7 @@ void Pet::dbgNeglect(uint16_t m) {
 
 void Pet::release() {
   if (isEgg() || busyEnding()) return;
+  if (canFarewellNow()) { startFarewell(); return; }  // v3.27: un bicho listo para despedirse se despide
   lastEnd = CER_RELEASE;
   ceremony = CER_RELEASE;
   ceremonyUntil = millis() + CEREMONY_MS;
@@ -3299,7 +3304,6 @@ void PetLife::loadRecord(const PetRecord &r) {
   goodTicks = 0;
   petBondUntil = 0;
   evoDeclinedLv = 0;
-  farDeclinedAge = 0;
   eatUntil = heartUntil = evolveUntil = 0;
   emoteUntil = 0;
   diedNow = false;
