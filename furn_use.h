@@ -4,8 +4,9 @@
 //
 // - Juguete: +TOY_TAP_JOY[nivel] de alegria y luego TOY_TAP_WAIT_MIN de espera por bicho (solo RAM, en Pet).
 // - Gimnasio: una sesion de GYM_SESSION_HOURS h de tiempo real (RTC, como satedUntil). Cada GYM_SESSION_EVERY_MIN,
-//   +1 al entrenamiento mas bajo bajo GYM_CAP[nivel] (gymPick) por GYM_SESSION_ENE de energia por hora, repartida
-//   exacta entre los toques de la hora (eneAcc guarda el resto). Acaba al cumplirse, cuando nada queda bajo el
+//   +1 a CADA entrenamiento (ATK, DEF, SPD) que siga bajo GYM_CAP[nivel] (los que ya llegan se saltan) por
+//   GYM_SESSION_ENE de energia por hora, repartida exacta entre los toques de la hora (eneAcc guarda el resto; un
+//   cobro por toque, no por entrenamiento). Acaba al cumplirse, cuando nada queda bajo el
 //   techo o la energia no paga el siguiente toque; se corta si se duerme, si empieza un final o si el hueco cambia
 //   de bicho. Lo ganado sale en un resumen la siguiente vez que se ve el patio.
 // - "gyms" en la NVS: las dos sesiones (una por hueco de casa) con version y CRC. Sin la clave, de otra version o
@@ -120,15 +121,14 @@ inline bool gymsCanPay(const GymSess &g, uint8_t ene) {
 }
 
 // la sesion hasta now: los toques que tocaban (con tr = ATK, DEF, SPD y la energia del bicho). Devuelve los
-// puntos de esta llamada. Acaba al cumplirse, sin nada bajo el techo cap o sin energia para el siguiente toque
+// puntos de esta llamada (cada entrenamiento ganado cuenta, hasta 3 por toque). Acaba al cumplirse, sin nada bajo el techo cap o sin energia para el siguiente toque
 inline uint8_t gymsAdvance(GymSess &g, uint32_t now, uint8_t cap, uint8_t *tr[3], uint8_t &ene) {
   if (g.state != GS_RUN) return 0;
   const uint32_t step = (uint32_t)GYM_SESSION_EVERY_MIN * 60u;
   uint32_t lim = now < g.endEpoch ? now : g.endEpoch;
   uint8_t pts = 0;
   while (g.state == GS_RUN && g.lastTick + step <= lim) {
-    int8_t st = gymPick(*tr[0], *tr[1], *tr[2], cap);
-    if (st < 0) {
+    if (gymPick(*tr[0], *tr[1], *tr[2], cap) < 0) {  // nada bajo el techo
       gymsEnd(g, GSE_CAP);
       break;
     }
@@ -139,10 +139,13 @@ inline uint8_t gymsAdvance(GymSess &g, uint32_t now, uint8_t cap, uint8_t *tr[3]
     uint16_t a = (uint16_t)(g.eneAcc + GYM_SESSION_ENE);
     ene = (uint8_t)(ene - a / GYMS_TICKS_H);
     g.eneAcc = (uint8_t)(a % GYMS_TICKS_H);
-    if (*tr[st] < 100) (*tr[st])++;
-    if (g.gained[st] < 255) g.gained[st]++;
+    for (uint8_t i = 0; i < 3; i++) {
+      if (*tr[i] >= cap) continue;  // ya llega al techo: se salta, los otros suben
+      if (*tr[i] < 100) (*tr[i])++;
+      if (g.gained[i] < 255) g.gained[i]++;
+      pts++;
+    }
     g.lastTick += step;
-    pts++;
   }
   if (g.state != GS_RUN) return pts;
   if (now >= g.endEpoch) gymsEnd(g, GSE_TIME);
