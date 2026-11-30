@@ -13,7 +13,7 @@
 // (su borde de abajo) y en pantalla siempre en (CX, DASH_PET_Y): un objeto en (x, y) se dibuja en
 // (CX + x - px, DASH_PET_Y + y - dist).
 //
-// Las vidas y lo que da la carrera (DASH_LIVES, DASH_PER_POINT, DASH_GAIN_MAX, DASH_WEIGHT_DIV): tuning.h.
+// Las vidas y lo que da la carrera (DASH_LIVES, DASH_GAIN_NUM/DEN, DASH_GAIN_MAX, DASH_WEIGHT_DIV): tuning.h.
 #include "tuning.h"
 
 #define DASH_STEP_MS 10u          // paso fijo de la fisica
@@ -224,7 +224,7 @@ inline void dashAdvance(DashState &d, float steer, uint32_t dtMs) {
 
 // puntos de VEL que da una carrera con `dodged` filas esquivadas
 inline uint8_t dashGain(uint16_t dodged) {
-  uint16_t g = dodged / DASH_PER_POINT;
+  uint16_t g = (uint32_t)dodged * DASH_GAIN_NUM / DASH_GAIN_DEN;
   return g > DASH_GAIN_MAX ? DASH_GAIN_MAX : (uint8_t)g;
 }
 

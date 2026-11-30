@@ -309,8 +309,9 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define ZEN_JOY 6
 // trineo (VEL)
 #define DASH_LIVES 3               // golpes que acaban la carrera
-#define DASH_PER_POINT 4           // 1 punto cada 6 filas esquivadas (50 filas = 8)...
-#define DASH_GAIN_MAX 20           // ...con el tope del saco
+#define DASH_GAIN_NUM 3            // VEL = filas * NUM / DEN: 3/8 -> 40 filas = 15...
+#define DASH_GAIN_DEN 8
+#define DASH_GAIN_MAX 20           // ...con tope 20 (desde 54 filas)
 #define DASH_WEIGHT_DIV 8          // peso: -filas/8
 #define DASH_ENE_COST 12
 #define DASH_JOY_BASE 5            // felicidad = BASE + min(filas, ROWS_MAX) * PER_ROW

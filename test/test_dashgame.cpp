@@ -176,13 +176,13 @@ TEST(dashgame, un_frame_tardio_cuenta_como_mucho_250ms) {
   CHECK_EQ(d.t, DASH_LATE_MAX_MS);
 }
 
-// el mecanismo: 1 punto cada DASH_PER_POINT filas, con el tope DASH_GAIN_MAX (los numeros, de tuning.h)
-TEST(dashgame, ganancia_de_vel_1_cada_6_tope_18) {
+// el mecanismo: VEL = filas * DASH_GAIN_NUM / DASH_GAIN_DEN, con el tope DASH_GAIN_MAX (los numeros, de tuning.h)
+TEST(dashgame, ganancia_de_vel_3_de_cada_8_con_tope) {
   CHECK_EQ(dashGain(0), 0);
-  CHECK_EQ(dashGain(DASH_PER_POINT - 1), 0);
-  CHECK_EQ(dashGain(DASH_PER_POINT), 1);
-  CHECK_EQ(dashGain(50), 50 / DASH_PER_POINT < DASH_GAIN_MAX ? 50 / DASH_PER_POINT : DASH_GAIN_MAX);
-  CHECK_EQ(dashGain(DASH_PER_POINT * DASH_GAIN_MAX), DASH_GAIN_MAX);
+  CHECK_EQ(dashGain(DASH_GAIN_DEN), DASH_GAIN_NUM);
+  CHECK_EQ(dashGain(40), 40 * DASH_GAIN_NUM / DASH_GAIN_DEN);  // promesa de diseno: 40 filas = 15 VEL
+  CHECK_EQ(dashGain(40), 15);
+  CHECK_EQ(dashGain(DASH_GAIN_MAX * DASH_GAIN_DEN / DASH_GAIN_NUM + DASH_GAIN_DEN), DASH_GAIN_MAX);
   CHECK_EQ(dashGain(500), DASH_GAIN_MAX);
 }
 
