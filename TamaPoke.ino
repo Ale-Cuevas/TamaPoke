@@ -328,7 +328,7 @@ bool sackNewHi = false;
 bool sackNoSave = false;      // sesion del comando BAG: ni premio ni record
 uint8_t sackGrade = 0;        // la ultima nota (SW_*) y cuando, para el texto que flota
 uint32_t sackGradeAt = 0;
-#define SACK_GRADE_MS 650     // lo que flota la nota (interfaz, no equilibrio)
+#define SACK_GRADE_MS 450     // lo que dura el aviso de la nota: texto, estrella o cruz (interfaz, no equilibrio)
 
 // combos (v3.29, entrena la fuerza): repetir la serie de golpes que ensena el bicho (combogame.h)
 bool comboOpen = false;
@@ -3414,8 +3414,8 @@ void sackTap() {
     if (swingDone(swing)) finishSack(now);
     return;
   }
-  sfxPlay(g == SW_PERFECT ? SFX_CRIT : SFX_HIT);
-  sackShake = g == SW_PERFECT ? 18 : 12;  // el golpe sacude el saco
+  sfxPlay(g == SW_PERFECT ? SFX_STAR : SFX_PLAY);  // PERFECTO suena mas brillante que BIEN
+  sackShake = g == SW_PERFECT ? 30 : 10;  // el golpe sacude el saco: mas fuerte con PERFECTO
 }
 
 void renderSack() {
@@ -3433,16 +3433,21 @@ void renderSack() {
     return;
   }
 
-  // la zona que brilla: donde el centro del saco da BIEN (y la franja de PERFECTO); mas viva con el saco dentro
+  // la zona: la banda BIEN (ancha, verde) con el nucleo PERFECTO (estrecho, dorado y mas vivo) dentro; los anchos son
+  // los de la logica (SWING_GOOD_PX / SWING_PERFECT_PX). Se enciende la que tiene el centro del saco encima
   float off = swingOffsetPx(swing);
   uint8_t in = swingGradeAt(off);
-  uint16_t glow = C565(0xff, 0xe7, 0x9f), glowHot = C565(0xff, 0xd0, 0x40);
   int zTop = SWING_PIVOT_Y + SWING_ROPE_PX - 58, zH = 116;
-  uint16_t zc = in == SW_MISS ? glow : glowHot;
-  for (int k = 0; k < 3; k++)
-    gfx->drawRoundRect(CX - SWING_GOOD_PX - 36 - k, zTop - k, 2 * (SWING_GOOD_PX + 36 + k), zH + 2 * k, 18, zc);
-  gfx->fillRect(CX - SWING_PERFECT_PX, zTop + zH + 4, 2 * SWING_PERFECT_PX, 5, zc);  // la franja de PERFECTO, debajo
-  gfx->fillRect(CX - SWING_GOOD_PX, zTop + zH + 6, 2 * SWING_GOOD_PX, 1, zc);
+  uint16_t gBand = night ? C565(0x2c, 0x5a, 0x3c) : C565(0xa6, 0xe0, 0xb0), gEdge = C565(0x3f, 0xb0, 0x5a);
+  uint16_t pCore = C565(0xff, 0xd0, 0x40), pEdge = C565(0xff, 0xa8, 0x10);
+  if (in == SW_GOOD) gBand = lerp565(gBand, C565(0x7a, 0xf0, 0x90), 1, 2);
+  uint16_t pFill = in == SW_PERFECT ? C565(0xff, 0xf0, 0x80) : pCore;
+  gfx->fillRoundRect(CX - SWING_GOOD_PX, zTop, 2 * SWING_GOOD_PX, zH, 14, gBand);
+  gfx->drawRoundRect(CX - SWING_GOOD_PX, zTop, 2 * SWING_GOOD_PX, zH, 14, gEdge);
+  gfx->drawRoundRect(CX - SWING_GOOD_PX + 1, zTop + 1, 2 * SWING_GOOD_PX - 2, zH - 2, 13, gEdge);
+  gfx->fillRect(CX - SWING_PERFECT_PX, zTop, 2 * SWING_PERFECT_PX, zH, pFill);
+  gfx->drawRect(CX - SWING_PERFECT_PX, zTop, 2 * SWING_PERFECT_PX, zH, pEdge);
+  gfx->drawRect(CX - SWING_PERFECT_PX + 1, zTop + 1, 2 * SWING_PERFECT_PX - 2, zH - 2, pEdge);
 
   // el bicho, debajo de la zona: golpea al acertar
   drawStrPet(CX, 400, sackGrade == SW_PERFECT || sackGrade == SW_GOOD ? sackGradeAt : 0, 360, PMD_IDLE);
@@ -3481,9 +3486,42 @@ void renderSack() {
   uint32_t gt = now - sackGradeAt;
   if (sackGradeAt && gt < SACK_GRADE_MS) {
     StrId id = sackGrade == SW_PERFECT ? S_GRADE_PERFECT : sackGrade == SW_GOOD ? S_GRADE_GOOD : S_GRADE_MISS;
-    gfx->setTextColor(sackGrade == SW_PERFECT ? UI_BAR_WARN : sackGrade == SW_GOOD ? UI_BAR_OK : UI_BAR_BAD);
-    setSize(3);
-    setCur(centerX(T(id), 3), zTop - 34 - (int)(gt * 22 / SACK_GRADE_MS));  // flota un poco hacia arriba
+    int grow = (int)(gt * 100 / SACK_GRADE_MS);  // 0..100
+    if (sackGrade == SW_PERFECT) {  // estrella dorada de 8 puntas en el saco
+      uint16_t gold = C565(0xff, 0xd0, 0x30), white = C565(0xff, 0xfb, 0xd0);
+      int R = 40 + grow / 2, r = 14;
+      for (int k = 0; k < 8; k++) {
+        float an = k * 0.7853982f + 0.3927f;
+        float a1 = an - 0.2f, a2 = an + 0.2f;
+        int tl = k % 2 ? R * 7 / 10 : R;
+        gfx->fillTriangle(bx + (int)(r * cosf(a1)), by + (int)(r * sinf(a1)), bx + (int)(r * cosf(a2)), by + (int)(r * sinf(a2)),
+                          bx + (int)(tl * cosf(an)), by + (int)(tl * sinf(an)), k % 2 ? gold : white);
+      }
+      gfx->fillCircle(bx, by, 14, white);
+    } else if (sackGrade == SW_MISS) {  // cruz roja en el saco y un aro rojo que parpadea
+      for (int t = -6; t <= 6; t++) {  // borde blanco, para que no se pierda sobre el saco rojo
+        gfx->drawLine(bx - 40 + t, by - 40, bx + 40 + t, by + 40, UI_WHITE);
+        gfx->drawLine(bx + 40 + t, by - 40, bx - 40 + t, by + 40, UI_WHITE);
+      }
+      for (int t = -3; t <= 3; t++) {
+        gfx->drawLine(bx - 40 + t, by - 40, bx + 40 + t, by + 40, UI_BAR_BAD);
+        gfx->drawLine(bx + 40 + t, by - 40, bx - 40 + t, by + 40, UI_BAR_BAD);
+      }
+      if ((gt / 90) % 2 == 0)
+        for (int k = 0; k < 8; k++) gfx->drawCircle(CX, CY, 224 - k, UI_BAR_BAD);
+    }
+    uint16_t col = sackGrade == SW_PERFECT ? C565(0xff, 0xc8, 0x10) : sackGrade == SW_GOOD ? UI_BAR_OK : UI_BAR_BAD;
+    uint8_t sz = sackGrade == SW_PERFECT ? 4 : 3;
+    int ty = zTop - 44 - (int)(gt * 22 / SACK_GRADE_MS);  // flota un poco hacia arriba
+    setSize(sz);
+    int tx = centerX(T(id), sz);
+    if (sackGrade == SW_PERFECT) {  // contorno oscuro para que se lea sobre cualquier fondo
+      gfx->setTextColor(C565(0x6a, 0x40, 0x00));
+      setCur(tx + 2, ty + 2);
+      printT(T(id));
+    }
+    gfx->setTextColor(col);
+    setCur(tx, ty);
     printT(T(id));
   } else if (swing.hits == 0 && swing.misses == 0 && (now / 600) % 4 != 3) {  // pista hasta el primer toque
     setSize(2);
@@ -3538,10 +3576,8 @@ void comboTick(uint32_t now) {
   comboLastTick = now;
   if (e == CBE_DEMO_LIT) sfxPlay(SFX_TAP);         // la demostracion: un toque suave
   else if (e == CBE_YOUR_TURN) sfxPlay(SFX_LEVEL);  // te toca
-  else if (e == CBE_TIMEOUT) {
-    sfxPlay(SFX_OOPS);
-    finishCombo(now);
-  }
+  else if (e == CBE_TIMEOUT) sfxPlay(SFX_OOPS);  // una vida menos: la cruz sale en el dibujo
+  else if (e == CBE_OVER) finishCombo(now);          // acabo la cruz de la ultima vida
 }
 
 void comboTap(int16_t x, int16_t y) {
@@ -3556,19 +3592,18 @@ void comboTap(int16_t x, int16_t y) {
   comboHitZone = z;
   comboHitAt = now;
   if (e == CBE_WRONG) {
-    sfxPlay(SFX_MISS);
-    finishCombo(now);
+    sfxPlay(SFX_MISS);  // una vida menos (la sesion acaba tras la cruz, en comboTick)
   } else if (e == CBE_CLEAR) {
     sfxPlay(SFX_MEDAL);
     finishCombo(now);
   } else {
-    sfxPlay(e == CBE_ROUND ? SFX_CRIT : SFX_HIT);  // el golpe (la ronda completa, mas fuerte)
+    sfxPlay(e == CBE_ROUND ? SFX_LEVELUP : SFX_HIT);  // el golpe (la ronda completa: arpegio alegre que sube)
   }
 }
 
 // una zona: circulo con su flecha (izquierda, derecha o arriba); apagada, encendida o en rojo
 static void drawComboZone(uint8_t p, uint8_t state) {
-  static const uint16_t COL[PUNCH_KINDS] = { C565(0xe8, 0x50, 0x3a), C565(0x4f, 0x93, 0xc4), C565(0xf2, 0xc2, 0x30) };
+  static const uint16_t COL[PUNCH_KINDS] = { C565(0x9a, 0x62, 0xd0), C565(0x4f, 0x93, 0xc4), C565(0x3f, 0xb0, 0x5a) };
   int cx = p == PUNCH_LEFT ? COMBO_LEFT_X : p == PUNCH_RIGHT ? COMBO_RIGHT_X : COMBO_UPPER_X;
   int cy = p == PUNCH_UPPER ? COMBO_UPPER_Y : COMBO_SIDE_Y;
   uint16_t c = state == 2 ? UI_BAR_BAD : COL[p];
@@ -3583,16 +3618,40 @@ static void drawComboZone(uint8_t p, uint8_t state) {
   else gfx->fillTriangle(cx, cy - s, cx - s, cy + s / 2, cx + s, cy + s / 2, ar);
 }
 
+// el fondo de los combos: el mismo para todos los bichos, un gimnasio sencillo (pared en degradado y suelo con su
+// linea); de noche, mas oscuro. La tinta (oscura de dia, clara de noche) se lee sobre el.
+static void drawComboBackdrop(bool night) {
+  uint16_t top = night ? C565(0x10, 0x14, 0x28) : C565(0xb8, 0xc6, 0xdc), bot = night ? C565(0x26, 0x2c, 0x48) : C565(0xea, 0xee, 0xf4);
+  int hor = 376;
+  for (int y = 0; y < hor; y += 8) gfx->fillRect(0, y, 466, 8, lerp565(top, bot, y, hor));
+  uint16_t floor = night ? C565(0x2a, 0x24, 0x30) : C565(0xc4, 0x98, 0x62);
+  gfx->fillRect(0, hor, 466, 466 - hor, floor);
+  gfx->fillRect(0, hor, 466, 4, night ? C565(0x5a, 0x4a, 0x60) : C565(0x8a, 0x62, 0x3c));  // la linea del suelo
+}
+
+// la cruz roja de un fallo, grande, con borde blanco
+static void drawFailCross(int cx, int cy) {
+  const int a = 70;
+  for (int t = -9; t <= 9; t++) {
+    gfx->drawLine(cx - a + t, cy - a, cx + a + t, cy + a, UI_WHITE);
+    gfx->drawLine(cx + a + t, cy - a, cx - a + t, cy + a, UI_WHITE);
+  }
+  for (int t = -6; t <= 6; t++) {
+    gfx->drawLine(cx - a + t, cy - a, cx + a + t, cy + a, UI_BAR_BAD);
+    gfx->drawLine(cx + a + t, cy - a, cx - a + t, cy + a, UI_BAR_BAD);
+  }
+}
+
 void renderCombo() {
   uint32_t now = millis();
-  drawGameScene();
   bool night = sceneHour() < 6 || sceneHour() >= 20;
+  drawComboBackdrop(night);
   uint16_t ink = night ? UI_INK_NIGHT : UI_INK;
 
   if (comboOverUntil && !timeLeft(comboOverUntil)) { comboOpen = false; return; }
   bool over = comboOverUntil != 0;
-  // el resultado se ve despues de un momento con la zona del fallo en rojo (y la que tocaba, encendida)
-  if (over && now + 3500 - comboOverUntil > 900) {
+  // el resultado sale al acabar la cruz de la ultima vida; si se completo todo, tras un momento viendo el tablero
+  if (over && (!combo.cleared || now + 3500 - comboOverUntil > 900)) {
     char b[22];
     snprintf(b, sizeof(b), T(S_HITS_FMT), combo.score);
     drawStrResult(b, comboGainShown, comboNewHi, pet.comboHi, ink);
@@ -3607,20 +3666,21 @@ void renderCombo() {
     return;
   }
 
+  bool failing = combo.phase == CB_FAIL;
   int8_t demo = comboDemoLit(combo);
   bool hitFlash = comboHitZone >= 0 && now - comboHitAt < COMBO_HIT_FLASH_MS;
   for (uint8_t p = 0; p < PUNCH_KINDS; p++) {
     uint8_t st = 0;
     if (demo == p) st = 1;
     if (hitFlash && comboHitZone == p) st = 1;
-    if (over && combo.wrong == p) st = 2;
-    if (over && !combo.cleared && combo.idx < COMBO_SEQ_MAX && combo.seq[combo.idx] == p && st != 2) st = 1;  // la que tocaba
+    if (failing && combo.wrong == p) st = 2;
+    if (failing && combo.idx < COMBO_SEQ_MAX && combo.seq[combo.idx] == p && st != 2) st = 1;  // la que tocaba
     drawComboZone(p, st);
   }
 
   // el bicho en el centro: ensena el golpe (o lo da con el jugador); dolido al fallar
   uint32_t at = demo >= 0 ? now - combo.t : (hitFlash ? comboHitAt : 0);
-  drawStrPet(CX, 306, at, 400, over ? PMD_HURT : PMD_IDLE);  // pies justo encima del gancho
+  drawStrPet(CX, 306, at, 400, over || failing ? PMD_HURT : PMD_IDLE);  // pies justo encima del gancho
 
   // la ronda, que hacer ahora y los golpes de la serie (los dados, llenos)
   char r[24];
@@ -3629,13 +3689,16 @@ void renderCombo() {
   setSize(3);
   setCur(centerX(r, 3), 40);
   printT(r);
-  const char *msg = combo.phase == CB_INPUT ? T(S_CB_YOUR_TURN) : combo.phase == CB_OVER ? nullptr : T(S_CB_WATCH);
+  bool first = combo.round == 1 && combo.misses == 0 && (combo.phase == CB_PAUSE || combo.phase == CB_DEMO);
+  const char *msg = combo.phase == CB_INPUT ? T(S_CB_YOUR_TURN) : combo.phase == CB_OVER || failing ? nullptr
+                  : first ? T(S_CB_MATCH) : T(S_CB_WATCH);
   if (msg) {
     gfx->setTextColor(combo.phase == CB_INPUT ? UI_BAR_OK : ink);
     setSize(2);
     setCur(centerX(msg, 2), 76);
     printT(msg);
   }
+  drawLives(CX, 146, combo.misses, COMBO_LIVES);
   uint8_t n = comboLen(combo.round);
   int x0 = CX - (n - 1) * 9;
   for (uint8_t i = 0; i < n; i++) {
@@ -3648,6 +3711,7 @@ void renderCombo() {
     gfx->fillRoundRect(CX - bw / 2, 118, bw, 6, 3, UI_TRACK);
     if (fw > 2) gfx->fillRoundRect(CX - bw / 2, 118, fw, 6, 3, fw < bw / 3 ? UI_BAR_BAD : UI_BAR_OK);
   }
+  if (failing) drawFailCross(CX, CY);  // la cruz, COMBO_FAIL_MS (la entrada se ignora)
   gfx->flush();
 }
 

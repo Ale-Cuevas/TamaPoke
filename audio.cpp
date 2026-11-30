@@ -155,6 +155,9 @@ static const Note N_MISS[]    = {{180, 40}, {120, 60}, {80, 90}};
 // compra (v3.21): dos monedas que tintinean y suben
 static const Note N_BUY[]     = {{1319, 40}, {0, 20}, {1976, 50}, {0, 15}, {2637, 140}};
 
+// PERFECTO del saco (v3.30): tres notas que suben hasta lo agudo (como BUY, pero sin el hueco)
+static const Note N_STAR[]    = {{1047, 40}, {1568, 40}, {2093, 150}};
+
 struct SfxDef { const Note *n; uint8_t len; };
 #define SFX_ENTRY(n) { n, (uint8_t)(sizeof(n) / sizeof(n[0])) }
 // en el orden del enum Sfx (audio.h). Sin tamano fijo a proposito: con
@@ -166,7 +169,7 @@ static const SfxDef SFX[] = {
   SFX_ENTRY(N_BATTLE), SFX_ENTRY(N_HIT), SFX_ENTRY(N_CRIT), SFX_ENTRY(N_SPECIAL), SFX_ENTRY(N_WIN),
   SFX_ENTRY(N_LOSE), SFX_ENTRY(N_LEVELUP), SFX_ENTRY(N_OOPS), SFX_ENTRY(N_STORE), SFX_ENTRY(N_WAKE),
   SFX_ENTRY(N_POOP), SFX_ENTRY(N_ALERT), SFX_ENTRY(N_MORNING), SFX_ENTRY(N_WILD),
-  SFX_ENTRY(N_NEED), SFX_ENTRY(N_MISS), SFX_ENTRY(N_BUY),
+  SFX_ENTRY(N_NEED), SFX_ENTRY(N_MISS), SFX_ENTRY(N_BUY), SFX_ENTRY(N_STAR),
 };
 static_assert(sizeof(SFX) / sizeof(SFX[0]) == SFX_COUNT, "SFX[] tiene que tener un efecto por cada Sfx");
 

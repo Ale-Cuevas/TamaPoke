@@ -163,7 +163,7 @@ enum StrId : uint16_t {
   S_FU_LATE, S_GYM_BED_FMT,  // demasiado tarde para entrenar; la nota de las horas apagadas (a que hora se duerme)
   // v3.29: los juegos de fuerza: la pista y las notas del saco que se balancea, y los avisos de los combos
   S_SWING_HINT, S_GRADE_PERFECT, S_GRADE_GOOD, S_GRADE_MISS,
-  S_CB_WATCH, S_CB_YOUR_TURN, S_CB_ROUND_FMT, S_CB_CLEAR, S_CB_SLOW,
+  S_CB_WATCH, S_CB_YOUR_TURN, S_CB_ROUND_FMT, S_CB_CLEAR, S_CB_SLOW, S_CB_MATCH,
   STR_COUNT
 };
 

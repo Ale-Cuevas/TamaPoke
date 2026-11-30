@@ -70,8 +70,8 @@ TEST(combogame, repetirla_bien_pasa_de_ronda) {
   runDemo(c);
   CHECK_EQ(comboInput(c, c.seq[0]), (uint8_t)CBE_OK);
   CHECK_EQ(c.score, (uint16_t)1);
-  CHECK_EQ(comboInput(c, c.seq[1]), (uint8_t)CBE_OK);
-  CHECK_EQ(comboInput(c, c.seq[2]), (uint8_t)CBE_ROUND);
+  for (uint8_t i = 1; i + 1 < comboLen(1); i++) CHECK_EQ(comboInput(c, c.seq[i]), (uint8_t)CBE_OK);
+  CHECK_EQ(comboInput(c, c.seq[comboLen(1) - 1]), (uint8_t)CBE_ROUND);
   CHECK_EQ(c.round, (uint8_t)2);
   CHECK_EQ(c.phase, (uint8_t)CB_PAUSE);
   CHECK_EQ(runDemo(c), (int)comboLen(2));
@@ -79,32 +79,84 @@ TEST(combogame, repetirla_bien_pasa_de_ronda) {
   CHECK_EQ(c.score, comboScoreAfter(2));
 }
 
-TEST(combogame, un_golpe_equivocado_acaba_con_lo_acertado) {
+// pasa la cruz (COMBO_FAIL_MS) y devuelve el suceso con que acaba
+static uint8_t passFail(ComboState &c) {
+  CHECK_EQ(c.phase, (uint8_t)CB_FAIL);
+  CHECK_EQ(comboAdvance(c, COMBO_FAIL_MS - 1), (uint8_t)CBE_NONE);  // aun se ve la cruz
+  return comboAdvance(c, 1);
+}
+
+TEST(combogame, un_golpe_equivocado_cuesta_una_vida_y_se_repite_la_ronda) {
   ComboState c;
   comboStart(c, 3);
   runDemo(c);
   comboInput(c, c.seq[0]);
   uint8_t bad = (uint8_t)((c.seq[1] + 1) % PUNCH_KINDS);
   CHECK_EQ(comboInput(c, bad), (uint8_t)CBE_WRONG);
-  CHECK(comboDone(c));
+  CHECK(!comboDone(c));
+  CHECK_EQ(c.misses, (uint8_t)1);
   CHECK_EQ(c.wrong, bad);
   CHECK_EQ(c.score, (uint16_t)1);
-  CHECK_EQ(comboInput(c, c.seq[1]), (uint8_t)CBE_NONE);
+  CHECK_EQ(comboInput(c, c.seq[1]), (uint8_t)CBE_NONE);  // con la cruz la entrada se ignora
+  CHECK_EQ(passFail(c), (uint8_t)CBE_RETRY);
+  CHECK_EQ(c.round, (uint8_t)1);  // la MISMA ronda, desde el principio
+  CHECK_EQ(c.phase, (uint8_t)CB_PAUSE);
+  CHECK_EQ(c.wrong, (uint8_t)PUNCH_KINDS);
+  CHECK_EQ(comboInput(c, c.seq[0]), (uint8_t)CBE_NONE);  // ni durante la demostracion
+  CHECK_EQ(runDemo(c), (int)comboLen(1));  // misma serie, mismo largo
+  // repetirla bien pasa de ronda; lo ya acertado antes de fallar no puntua dos veces
+  CHECK_EQ(playRound(c), (uint8_t)CBE_ROUND);
+  CHECK_EQ(c.score, comboScoreAfter(1));
+}
+
+TEST(combogame, el_segundo_fallo_acaba_tras_la_cruz) {
+  ComboState c;
+  comboStart(c, 3);
+  for (int i = 0; i < COMBO_LIVES; i++) {
+    runDemo(c);
+    CHECK_EQ(comboInput(c, (uint8_t)((c.seq[0] + 1) % PUNCH_KINDS)), (uint8_t)CBE_WRONG);
+    CHECK(!comboDone(c));  // la cruz primero, tambien en el ultimo fallo
+    CHECK_EQ(passFail(c), (uint8_t)(i + 1 < COMBO_LIVES ? CBE_RETRY : CBE_OVER));
+  }
+  CHECK(comboDone(c));
+  CHECK_EQ(c.misses, (uint8_t)COMBO_LIVES);
+  CHECK_EQ(c.score, (uint16_t)0);
   CHECK_EQ(comboAdvance(c, 10000), (uint8_t)CBE_NONE);
 }
 
-TEST(combogame, sin_tocar_se_acaba_el_tiempo) {
+TEST(combogame, repetir_una_ronda_no_da_puntos_por_lo_ya_acertado) {
+  ComboState c;
+  comboStart(c, 4);
+  runDemo(c);
+  playRound(c);  // ronda 1
+  runDemo(c);
+  comboInput(c, c.seq[0]);
+  comboInput(c, c.seq[1]);  // 2 de 3 en la ronda 2
+  uint16_t before = c.score;
+  comboInput(c, (uint8_t)((c.seq[2] + 1) % PUNCH_KINDS));
+  passFail(c);
+  runDemo(c);
+  playRound(c);  // la ronda 2 entera: solo puntua el que faltaba
+  CHECK_EQ(c.score, (uint16_t)(before + 1));
+  CHECK_EQ(c.score, comboScoreAfter(2));
+}
+
+TEST(combogame, sin_tocar_es_un_fallo) {
   ComboState c;
   comboStart(c, 5);
+  runDemo(c);
+  CHECK_EQ(playRound(c), (uint8_t)CBE_ROUND);  // la 1.a ronda (2 golpes) sale; la 2.a tiene 3
   runDemo(c);
   comboInput(c, c.seq[0]);
   CHECK_EQ(comboAdvance(c, COMBO_INPUT_MS - 1), (uint8_t)CBE_NONE);
   CHECK_EQ(comboInput(c, c.seq[1]), (uint8_t)CBE_OK);  // cada golpe reinicia el reloj
   CHECK_EQ(comboAdvance(c, COMBO_INPUT_MS - 1), (uint8_t)CBE_NONE);
   CHECK_EQ(comboAdvance(c, 1), (uint8_t)CBE_TIMEOUT);
-  CHECK(comboDone(c));
   CHECK(c.timedOut);
-  CHECK_EQ(c.score, (uint16_t)2);
+  CHECK_EQ(c.misses, (uint8_t)1);
+  CHECK_EQ(c.score, (uint16_t)(comboLen(1) + 2));
+  CHECK_EQ(passFail(c), (uint8_t)CBE_RETRY);
+  CHECK_EQ(c.round, (uint8_t)2);
 }
 
 TEST(combogame, tras_la_ultima_ronda_se_acaba_completo) {
@@ -145,8 +197,8 @@ TEST(combogame, fue_por_golpes_con_tope) {
   CHECK_EQ(comboScoreAfter(1), (uint16_t)COMBO_START_LEN);
 }
 
-// Promesa de diseno (no un mecanismo): el tope de FUE llega entre la 6.a y la 8.a ronda
-TEST(combogame, el_tope_llega_entre_la_ronda_6_y_la_8) {
-  CHECK(comboGain(comboScoreAfter(5)) < STR_GAIN_MAX);
+// Promesa de diseno (no un mecanismo): el tope de FUE llega entre la 7.a y la 8.a ronda (con 2 golpes de salida)
+TEST(combogame, el_tope_llega_entre_la_ronda_7_y_la_8) {
+  CHECK(comboGain(comboScoreAfter(6)) < STR_GAIN_MAX);
   CHECK_EQ(comboGain(comboScoreAfter(8)), (uint8_t)STR_GAIN_MAX);
 }

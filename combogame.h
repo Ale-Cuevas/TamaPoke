@@ -5,14 +5,17 @@
 // Combos (FUE, v3.29): un "Simon" de golpes. Hay tres zonas grandes: jab izquierdo (a la izquierda), jab derecho
 // (a la derecha) y gancho (abajo en el centro). Cada ronda el bicho ensena la serie (las zonas se iluminan en
 // orden) y el jugador la repite. La serie es siempre la misma y crece un golpe por ronda (la 1.a tiene
-// COMBO_START_LEN). Un golpe equivocado, o COMBO_INPUT_MS sin tocar, acaba la sesion; tras COMBO_MAX_ROUNDS
-// rondas tambien acaba (completa). Puntos = golpes acertados en total. Logica pura, con tests en
+// COMBO_START_LEN). Un golpe equivocado, o COMBO_INPUT_MS sin tocar, cuesta una vida (COMBO_LIVES): se ve la
+// cruz COMBO_FAIL_MS (la entrada se ignora) y, si queda vida, se ensena OTRA VEZ la misma ronda desde el
+// principio; sin vidas acaba la sesion. Tras COMBO_MAX_ROUNDS rondas tambien acaba (completa). Puntos =
+// golpes acertados en total, pero un golpe de una ronda solo puntua la primera vez (repetir la ronda tras
+// perder una vida no da puntos por lo ya acertado). Logica pura, con tests en
 // test/test_combogame.cpp: el sketch solo dibuja, suena y lee el dedo.
 
 enum : uint8_t { PUNCH_LEFT = 0, PUNCH_RIGHT, PUNCH_UPPER, PUNCH_KINDS };
-enum : uint8_t { CB_PAUSE = 0, CB_DEMO, CB_INPUT, CB_OVER };
+enum : uint8_t { CB_PAUSE = 0, CB_DEMO, CB_INPUT, CB_OVER, CB_FAIL };
 // lo que paso al avanzar el reloj o al tocar (para el sonido y los avisos)
-enum : uint8_t { CBE_NONE = 0, CBE_DEMO_LIT, CBE_YOUR_TURN, CBE_TIMEOUT, CBE_OK, CBE_ROUND, CBE_WRONG, CBE_CLEAR };
+enum : uint8_t { CBE_NONE = 0, CBE_DEMO_LIT, CBE_YOUR_TURN, CBE_TIMEOUT, CBE_OK, CBE_ROUND, CBE_WRONG, CBE_CLEAR, CBE_RETRY, CBE_OVER };
 
 // geometria (no es equilibrio): las tres zonas dibujadas (centro y radio) en el lienzo de 466 (centro 233, 233),
 // dentro del circulo util (radio 221)
@@ -37,6 +40,8 @@ struct ComboState {
   uint8_t idx = 0;       // CB_DEMO: golpe que se ensena; CB_INPUT: el siguiente que hay que dar
   uint32_t t = 0;        // ms en la fase (CB_DEMO: en el golpe idx; CB_INPUT: desde el ultimo golpe)
   uint16_t score = 0;    // golpes acertados en total
+  uint8_t misses = 0;    // vidas perdidas
+  uint8_t scoredInRound = 0;  // golpes de esta ronda que ya puntuaron (al repetirla no vuelven a puntuar)
   bool cleared = false;  // completo todas las rondas
   bool timedOut = false;
   uint8_t wrong = PUNCH_KINDS;  // la zona del golpe equivocado (para dibujarla en rojo), o PUNCH_KINDS
@@ -80,6 +85,18 @@ inline int8_t comboDemoLit(const ComboState &c) {
 inline uint8_t comboAdvance(ComboState &c, uint32_t dtMs) {
   if (c.phase == CB_OVER) return CBE_NONE;
   c.t += dtMs;
+  if (c.phase == CB_FAIL) {  // la cruz: tras COMBO_FAIL_MS, otra vez la ronda o el final
+    if (c.t < COMBO_FAIL_MS) return CBE_NONE;
+    c.t = 0;
+    if (c.misses >= COMBO_LIVES) {
+      c.phase = CB_OVER;
+      return CBE_OVER;
+    }
+    c.phase = CB_PAUSE;
+    c.idx = 0;
+    c.wrong = PUNCH_KINDS;
+    return CBE_RETRY;
+  }
   if (c.phase == CB_PAUSE) {
     if (c.t < COMBO_ROUND_PAUSE_MS) return CBE_NONE;
     c.phase = CB_DEMO;
@@ -98,7 +115,9 @@ inline uint8_t comboAdvance(ComboState &c, uint32_t dtMs) {
   // CB_INPUT
   if (c.t < COMBO_INPUT_MS) return CBE_NONE;
   c.timedOut = true;
-  c.phase = CB_OVER;
+  c.misses++;
+  c.t = 0;
+  c.phase = CB_FAIL;
   return CBE_TIMEOUT;
 }
 
@@ -107,10 +126,15 @@ inline uint8_t comboInput(ComboState &c, uint8_t p) {
   if (c.phase != CB_INPUT || p >= PUNCH_KINDS) return CBE_NONE;
   if (p != c.seq[c.idx]) {
     c.wrong = p;
-    c.phase = CB_OVER;
+    c.misses++;
+    c.t = 0;
+    c.phase = CB_FAIL;
     return CBE_WRONG;
   }
-  c.score++;
+  if (c.idx >= c.scoredInRound) {
+    c.scoredInRound = (uint8_t)(c.idx + 1);
+    c.score++;
+  }
   c.t = 0;
   if (++c.idx < comboLen(c.round)) return CBE_OK;
   if (c.round >= COMBO_MAX_ROUNDS) {
@@ -119,6 +143,7 @@ inline uint8_t comboInput(ComboState &c, uint8_t p) {
     return CBE_CLEAR;
   }
   c.round++;
+  c.scoredInRound = 0;
   c.phase = CB_PAUSE;
   c.idx = 0;
   return CBE_ROUND;
