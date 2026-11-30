@@ -117,7 +117,7 @@ The game itself runs on the 1.75" hardware upstream. Implemented: the 151 +
 shinies animated from microSD, full life cycle (egg by rarity → evolution → farewell/release/death, each gated
 behind a decision dialog), bred-Pokédex with gallery, a 6-slot box to hibernate pets, 8 battle stages with
 a team of up to 4 and badges (long fights end in sudden death: no defense and 10 % recoil from the 21st attack), battle stats (genes + training), retention hooks (streak / bond / medals / name), biome + real-time
-backgrounds, ball minigame, training bag, RTC with offline
+backgrounds, ball minigame, swinging bag and combo trainings, RTC with offline
 progression, battery (AXP2101) and PWR button, AMOLED burn-in protection (pixel orbit + screensaver),
 **sound (ES8311)**, **8 UI languages (English default)**, **starter choice on
 first run**, and a one-click **web installer**.
@@ -205,14 +205,24 @@ menu to it. It closes by itself after 30 s untouched.
   their name and level; with only one awake that one plays): the **ball minigame** (+JOY, −ENE; trains **SPEED** and
   burns weight; the ball keeps speeding up as you score: it starts at 1.5× and rises to 3.5× at 100 points, the top speed),
   the **battle stages** (+3 JOY for a finished run, at most once an hour; a boss reward can bring an
-  item home; see Battles below), the training bag, the
-  sled run and the waterfall.
-- 🥊 **Training bag** (third slot of the Play menu): trains **STRENGTH** (~4 hits = 1 pt, cap
-  +18/session), tires it.
-- 🛷 **Sled run** (fourth slot, v1.44): tilt the board to steer the sled around obstacles that come
+  item home; see Battles below), the swinging bag, the combos, the
+  sled run and the waterfall (v3.29: four cards on the top row, three below).
+- 🥊 **Swinging bag** (third card of the Play menu, v3.29; it replaced the 10-second mash bag): the bag swings
+  left and right like a pendulum and a zone glows in front of the pet. Tap anywhere (below the top edge) as the bag
+  passes through the zone: near its centre is **PERFECT** (3 pts), inside it **GOOD** (2 pts), anywhere else a
+  **MISS** (tapping while the bag is far away is a miss, so mashing doesn't work; a second tap in the same pass
+  doesn't count). From the 5th hit in a row each hit is worth +1 more ("x5"); a pass without a hit breaks the
+  combo. The swing speeds up as you score. Three misses or 40 passes (~30 s) end it. Trains **STRENGTH** (1 pt per
+  6 points, cap +18/session: a good player reaches it, an average one about half), tires it, burns a little
+  weight. Its own record.
+- 👊 **Combos** (fourth card, v3.29): Simon with punches. The pet shows a series on three big zones (left jab,
+  right jab, uppercut at the bottom), lighting them in order; then repeat it. Each round adds a punch (round 1 has
+  3); a wrong punch, or 3 s without tapping, ends it; round 10 is the last. Trains **STRENGTH** (1 pt per 2 punches
+  landed, cap +18/session, reached around round 7), tires it, burns a little weight. Its own record.
+- 🛷 **Sled run** (fifth card, v1.44): tilt the board to steer the sled around obstacles that come
   faster and faster (2× at 40 s, 3× at 80 s); three hits end it. Trains **SPEED** (1 pt per 6 rows
   dodged, so ~8 for 50 rows; cap +18/run), burns a little weight. Needs the IMU.
-- 🌊 **Waterfall** (fifth slot, v1.43): hold the screen to raise the focus gauge, let go to lower
+- 🌊 **Waterfall** (sixth card, v1.43): hold the screen to raise the focus gauge, let go to lower
   it; keep it in the green band for 45 s. Trains **DEFENSE** (1 pt per 3.5 s in the band, cap
   +8) and clears that pet's poops; no weight burn. From 30 s the band drifts slowly up and
   down: time in it then gives **bonus DEF** (1 pt per 4 s, up to +3, so +11 for a perfect
@@ -382,7 +392,7 @@ medal, the tier and the coins. They're on the first page of the [USER page](#the
   in shape, favourite found), and every tier already reached is paid in full at once, with its banners.
 
 ### Battle stats
-ATK / DEF / SPD = real **Gen-1 base** × genes + level + training (STRENGTH ← bag,
+ATK / DEF / SPD = real **Gen-1 base** × genes + level + training (STRENGTH ← bag and combos,
 SPEED ← minigame and sled run, DEFENSE ← waterfall and 12 h of unbroken good care; vitamins from walks add
 +3 each). They are what battles use, with the level capped at 100.
 
@@ -732,8 +742,8 @@ on, care for your companion:
 If one bottoms out it counts as a *slip-up*.
 
 **The dock (three round buttons at the bottom, v2.0; v3.3: Play, Bag, Shop):**
-- ⚽ **Play** → the games: the pokeball minigame (SPEED), the battle stages, the training bag (STRENGTH), the
-  sled run (SPEED) and the waterfall (DEFENSE). Each result pays a few coins. With both home pets awake a game
+- ⚽ **Play** → the games: the pokeball minigame (SPEED), the battle stages, the swinging bag and the combos
+  (STRENGTH), the sled run (SPEED) and the waterfall (DEFENSE). Each result pays a few coins. With both home pets awake a game
   first asks **who plays** (tap a card); battles keep their team picker.
 - 🎒 **Bag** → your items and eggs (tap one to use it; swipe or tap the "1/2" for page 2, the coloured berries).
   The Collection of trip souvenirs moved to the USER page in v3.4.
@@ -834,7 +844,7 @@ Each creature has ATK/DEF/SPD = real gen-1 base × **genes** (90–110 %, rolled
 hatch) + level + **training**:
 - SPEED ← the minigame
 - DEFENSE ← sustained good care (12 h with no slip-ups)
-- STRENGTH ← the training bag (whacking)
+- STRENGTH ← the swinging bag and the combos
 
 Shown on the Stats page of the stat card (it was the Battle page until v3.3). Weight is extra fat (0 = fit): it goes
 up +12 per cake (the candy before v1.54) and burns off slowly, −1 every 15 min awake (30 asleep), a

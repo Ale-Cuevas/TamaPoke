@@ -16,7 +16,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/151",
     "%s%s Nv.%u",
     "Soltar a %s?", "SI", "NO",
-    "%u GOLPES", "FUERZA +%u", "NUEVO RECORD!", "RECORD: %u", "APORREA RAPIDO!",
+    "%u GOLPES", "FUERZA +%u", "NUEVO RECORD!", "RECORD: %u",
     "PUNTOS: %u", "Qu\202 felicidad!", "+felicidad",
     "AJUSTAR HORA", "HORA", "MIN", "desliza arriba: cancelar", "Idioma",
     "MEDALLA!", "GENIAL!", "RACHA %u DIAS!",
@@ -127,6 +127,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Soltar", "Mant\202n para soltar", "Ahora no se puede soltar",
     // usar los muebles a mano (furn_use.h)
     "\250Qui\202n juega?", "\250Qui\202n entrena?", "\250Cu\240nto rato?", "%u h", "ENE -%u", "est\240 dormido", "est\240 entrenando", "acaba de jugar", "no puede entrenar m\240s aqu\241", "est\240 muy cansado", "Ahora no", "\255%s entren\242!", "entrena %u h", "Parar", "%u min", "es tarde para entrenar", "A dormir a las %u:00",
+    // v3.29: los juegos de fuerza
+    "\255Golp\202alo en la luz!", "\255PERFECTO!", "\255BIEN!", "FALLO", "\255Mira!", "\255Tu turno!", "Ronda %u", "\255Combo completo!", "\255Muy lento!",
   },
   // ---------------- EN ----------------
   {
@@ -137,7 +139,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/151",
     "%s%s Lv.%u",
     "Release %s?", "YES", "NO",
-    "%u HITS", "STR +%u", "NEW RECORD!", "BEST: %u", "HIT FAST!",
+    "%u HITS", "STR +%u", "NEW RECORD!", "BEST: %u",
     "SCORE: %u", "So much fun!", "+happiness",
     "SET TIME", "HOUR", "MIN", "swipe up: cancel", "Lang",
     "MEDAL!", "AWESOME!", "%u DAY STREAK!",
@@ -248,6 +250,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Release", "Hold to release", "Can't release right now",
     // usar los muebles a mano (furn_use.h)
     "Who plays?", "Who trains?", "How long?", "%u h", "ENE -%u", "is asleep", "is training", "just played", "can't train more here", "is too tired", "Not now", "%s trained!", "trains for %u h", "Stop", "%u min", "too late to train", "Bedtime at %u:00",
+    // v3.29: los juegos de fuerza
+    "Hit it in the glow!", "PERFECT!", "GOOD!", "MISS", "Watch!", "Your turn!", "Round %u", "Combo complete!", "Too slow!",
   },
   // ---------------- FR ----------------
   {
@@ -258,7 +262,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/151",
     "%s%s Niv.%u",
     "Rel\203cher %s?", "OUI", "NON",
-    "%u COUPS", "FORCE +%u", "NOUVEAU RECORD!", "RECORD: %u", "FRAPPE VITE!",
+    "%u COUPS", "FORCE +%u", "NOUVEAU RECORD!", "RECORD: %u",
     "SCORE: %u", "Trop bien!", "+bonheur",
     "R\220GLER L'HEURE", "HEURE", "MIN", "glisse haut: annuler", "Langue",
     "M\220DAILLE!", "SUPER!", "S\220RIE %u JOURS!",
@@ -369,6 +373,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Rel\203cher", "Maintenir pour rel\203cher", "Impossible pour l'instant",
     // usar los muebles a mano (furn_use.h)
     "Qui joue?", "Qui s'entraine?", "Combien de temps?", "%u h", "ENE -%u", "dort", "s'entraine", "vient de jouer", "ne progresse plus ici", "est trop fatigue", "Pas maintenant", "%s s'est entraine!", "s'entraine %u h", "Stop", "%u min", "trop tard pour s'entrainer", "Dodo a %u:00",
+    // v3.29: los juegos de fuerza
+    "Frappe dans la lueur!", "PARFAIT!", "BIEN!", "RATE", "Regarde!", "A toi!", "Manche %u", "Combo complet!", "Trop lent!",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -384,7 +390,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/151",
     "%s%s Lv.%u",
     "%s freilassen?", "JA", "NEIN",
-    "%u TREFFER", "KRAFT +%u", "NEUER REKORD!", "REKORD: %u", "SCHNELL HAUEN!",
+    "%u TREFFER", "KRAFT +%u", "NEUER REKORD!", "REKORD: %u",
     "PUNKTE: %u", "Wie sch\224n!", "+Freude",
     "ZEIT STELLEN", "STD", "MIN", "hoch wischen: Abbruch", "Sprache",
     "MEDAILLE!", "TOLL!", "%u TAGE SERIE!",
@@ -495,6 +501,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Freilassen", "Halten zum Freilassen", "Gerade nicht m\224glich",
     // usar los muebles a mano (furn_use.h)
     "Wer spielt?", "Wer trainiert?", "Wie lange?", "%u h", "ENE -%u", "schlaeft", "trainiert", "hat gerade gespielt", "kann hier nicht mehr", "ist zu muede", "Nicht jetzt", "%s hat trainiert!", "trainiert %u h", "Stopp", "%u Min", "zu spaet zum Trainieren", "Schlafenszeit %u:00",
+    // v3.29: los juegos de fuerza
+    "Schlag im Licht!", "PERFEKT!", "GUT!", "DANEBEN", "Schau!", "Du bist dran!", "Runde %u", "Combo komplett!", "Zu langsam!",
   },
   // ---------------- IT ----------------
   {
@@ -505,7 +513,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/151",
     "%s%s Lv.%u",
     "Liberare %s?", "SI", "NO",
-    "%u COLPI", "FORZA +%u", "NUOVO RECORD!", "RECORD: %u", "COLPISCI VELOCE!",
+    "%u COLPI", "FORZA +%u", "NUOVO RECORD!", "RECORD: %u",
     "PUNTI: %u", "Che gioia!", "+felicit\205",
     "IMPOSTA ORA", "ORA", "MIN", "scorri su: annulla", "Lingua",
     "MEDAGLIA!", "GRANDE!", "SERIE %u GIORNI!",
@@ -616,6 +624,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Liberare", "Tieni premuto per liberare", "Ora non si puo",
     // usar los muebles a mano (furn_use.h)
     "Chi gioca?", "Chi si allena?", "Quanto tempo?", "%u h", "ENE -%u", "dorme", "si sta allenando", "ha appena giocato", "qui non migliora piu", "e troppo stanco", "Non ora", "%s si e allenato!", "si allena %u h", "Stop", "%u min", "troppo tardi per allenarsi", "A nanna alle %u:00",
+    // v3.29: los juegos de fuerza
+    "Colpisci nella luce!", "PERFETTO!", "BENE!", "MANCATO", "Guarda!", "Tocca a te!", "Round %u", "Combo completa!", "Troppo lento!",
   },
   // ---------------- PT ----------------
   {
@@ -626,7 +636,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/151",
     "%s%s Niv.%u",
     "Soltar %s?", "SIM", "NAO",
-    "%u GOLPES", "FOR\200A +%u", "NOVO RECORDE!", "RECORDE: %u", "BATA RAPIDO!",
+    "%u GOLPES", "FOR\200A +%u", "NOVO RECORDE!", "RECORDE: %u",
     "PONTOS: %u", "Que alegria!", "+alegria",
     "AJUSTAR HORA", "HORA", "MIN", "deslize cima: cancelar", "Idioma",
     "MEDALHA!", "OTIMO!", "%u DIAS SEGUIDOS!",
@@ -737,6 +747,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Soltar", "Segure para soltar", "Agora nao da",
     // usar los muebles a mano (furn_use.h)
     "Quem brinca?", "Quem treina?", "Quanto tempo?", "%u h", "ENE -%u", "esta dormindo", "esta treinando", "acabou de brincar", "nao melhora mais aqui", "esta muito cansado", "Agora nao", "%s treinou!", "treina %u h", "Parar", "%u min", "tarde demais para treinar", "Dormir as %u:00",
+    // v3.29: los juegos de fuerza
+    "Bata na luz!", "PERFEITO!", "BOM!", "ERROU", "Olhe!", "Sua vez!", "Rodada %u", "Combo completo!", "Muito lento!",
   },
   // ---------------- JA ----------------
   {
@@ -752,7 +764,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
 
     "%s とおわかれ？", "はい", "いいえ",
 
-    "わざ %u", "ちから +%u", "しんきろく！", "きろく: %u", "れんだ！",
+    "わざ %u", "ちから +%u", "しんきろく！", "きろく: %u",
 
     "スコア: %u", "たのしい！", "+ごきげん",
 
@@ -880,6 +892,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "にがす", "おしつづけて にがす", "いまは にがせない",
     // usar los muebles a mano (furn_use.h)
     "だれが あそぶ？", "だれが きたえる？", "どのくらい？", "%u じかん", "エネルギー -%u", "ねている", "トレーニングちゅう", "あそんだばかり", "ここでは もう のびない", "つかれすぎ", "いまは だめ", "%s が きたえた！", "%u じかん きたえる", "やめる", "%u ふん", "もう おそい", "%u:00 に ねる",
+    // v3.29: los juegos de fuerza
+    "ひかりで たたけ！", "パーフェクト！", "グッド！", "ミス", "みて！", "きみの ばん！", "ラウンド %u", "コンボ かんせい！", "おそすぎ！",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -895,7 +909,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "도감 %u/151",
     "%s%s Lv.%u",
     "%s 놓아줄까요?", "예", "아니오",
-    "%u회 명중", "힘 +%u", "신기록!", "최고: %u", "빠르게!",
+    "%u회 명중", "힘 +%u", "신기록!", "최고: %u",
     "점수: %u", "정말 즐거워요!", "+행복",
     "시간 설정", "시", "분", "위로 스와이프: 취소", "언어",
     "메달!", "최고예요!", "%u일 연속!",
@@ -1006,6 +1020,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "놓아주기", "길게 눌러 놓아주기", "지금은 놓아줄 수 없어요",
     // usar los muebles a mano (furn_use.h)
     "누가 놀까요?", "누가 훈련할까요?", "얼마나?", "%u시간", "에너지 -%u", "자는 중", "훈련 중", "방금 놀았어요", "여기선 더 못 늘어요", "너무 피곤해요", "지금은 안 돼요", "%s 훈련 완료!", "%u시간 훈련", "멈추기", "%u분", "훈련하기엔 늦었어요", "%u:00에 자요",
+    // v3.29: los juegos de fuerza
+    "빛 속에서 쳐요!", "퍼펙트!", "굿!", "미스", "잘 봐요!", "네 차례!", "라운드 %u", "콤보 완성!", "너무 느려요!",
   },
 };
 

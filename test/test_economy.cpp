@@ -35,7 +35,11 @@ TEST(economy, lo_que_paga_cada_juego) {
     }
   }
   CHECK_EQ(coinsForGame(ECO_BALL, 20), (uint8_t)5);
-  CHECK_EQ(coinsForGame(ECO_SACK, 30), (uint8_t)6);
+  // v3.29: los dos juegos de FUE pagan por su metrica (tuning.h): una sesion normal ~6, una buena el tope
+  CHECK_EQ(coinsForGame(ECO_SWING, 54), (uint8_t)(ECO_GAME_MIN + 54 / ECO_DIV_SWING));
+  CHECK_EQ(coinsForGame(ECO_COMBO, 18), (uint8_t)(ECO_GAME_MIN + 18 / ECO_DIV_COMBO));
+  CHECK_EQ(coinsForGame(ECO_SWING, 110), (uint8_t)ECO_GAME_MAX);
+  CHECK_EQ(coinsForGame(ECO_COMBO, 36), (uint8_t)ECO_GAME_MAX);
   CHECK_EQ(coinsForGame(ECO_SLED, 50), (uint8_t)8);
   CHECK_EQ(coinsForGame(ECO_ZEN, 11), (uint8_t)8);
   CHECK_EQ(coinsForGame(ECO_GAMES, 50), (uint8_t)0);
@@ -110,15 +114,19 @@ TEST(economy, los_juegos_pagan_al_acabar) {
   eBorn(p);
   p.playResult(50);
   CHECK_EQ(p.lastCoins, (uint16_t)8);
-  p.trainStrength(0);
+  p.trainStrength(Pet::STR_SWING, 0);
   CHECK_EQ(p.lastCoins, (uint16_t)0);
-  p.trainStrength(30);
-  CHECK_EQ(p.lastCoins, (uint16_t)6);
+  p.trainStrength(Pet::STR_SWING, 54);
+  uint16_t swing = p.lastCoins;
+  CHECK_EQ(swing, (uint16_t)coinsForGame(ECO_SWING, 54));
+  p.trainStrength(Pet::STR_COMBO, 18);
+  uint16_t combo = p.lastCoins;
+  CHECK_EQ(combo, (uint16_t)coinsForGame(ECO_COMBO, 18));
   p.dashResult(25);
   CHECK_EQ(p.lastCoins, (uint16_t)5);
   p.zenResult(300, 0);
   CHECK(p.lastCoins >= ECO_GAME_MIN && p.lastCoins <= ECO_GAME_MAX);
-  uint16_t sum = 8 + 6 + 5 + p.lastCoins;
+  uint16_t sum = 8 + swing + combo + 5 + p.lastCoins;
   CHECK_EQ(p.coins, sum);
   CHECK_EQ(p.coinsEarnedToday(), sum);
 }

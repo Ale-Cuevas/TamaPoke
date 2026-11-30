@@ -173,7 +173,9 @@ public:
   uint32_t lastCareDay = 0;
   uint16_t lastMilestone = 0;  // hito de racha ya celebrado
   uint16_t gameHi = 0;     // record del minijuego (del jugador)
-  uint16_t strHi = 0;      // record de golpes al saco
+  uint16_t strHi = 0;      // record de golpes del saco de aporrear (hasta v3.28; ya no se usa, se guarda tal cual en "shi")
+  uint16_t swingHi = 0;    // v3.29: record de puntos del saco que se balancea ("swh")
+  uint16_t comboHi = 0;    // v3.29: record de golpes acertados de los combos ("cbh")
   uint16_t zenHi = 0;      // record de la cascada: decimas de segundo en la franja (v1.43)
   uint16_t dashHi = 0;     // record de la carrera: filas esquivadas (v1.44)
   // pasos (del jugador: sobreviven a un huevo nuevo y a un reinicio)
@@ -197,7 +199,10 @@ public:
   bool feedFood(uint8_t food);
   bool eatCake();  // una tarta de la mochila (v1.54): false si no hay o no puede comer
   uint8_t playResult(uint8_t score);  // recompensa del minijuego (entrena VEL); devuelve lo que subio VEL
-  uint8_t trainStrength(uint16_t hits);  // saco de entrenamiento (entrena FUE)
+  // v3.29: los juegos de FUE (STR_SWING el saco que se balancea, STR_COMBO los combos) con sus puntos; devuelve
+  // lo que subio FUE
+  enum : uint8_t { STR_SWING = 0, STR_COMBO };
+  uint8_t trainStrength(uint8_t game, uint16_t score);
   // cascada completa (entrena DEF y lava), v1.43; driftTenths: la parte con la franja moviendose,
   // que da DEF de bonificacion (v1.47)
   uint8_t zenResult(uint16_t focusTenths, uint16_t driftTenths = 0);

@@ -6,6 +6,17 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.29] - 2026-11-30
+
+### Changed
+
+- **The training bag is now a timing game.** The bag swings in front of your Pokémon: tap when it passes through the glow. PERFECT gives 3 points, GOOD 2, five hits in a row start a combo bonus, and the swing speeds up as you score. 3 misses (or 40 swings) end it. ATK +1 per 6 points, up to +18. Sessions with no points give no joy or bond.
+
+### Added
+
+- **Combos, a second ATK training.** Your Pokémon shows a series of left jabs, right jabs and uppercuts; repeat it by tapping the three zones. Each round adds a punch (3 up to 12). A wrong punch or 3 s without a tap ends it. ATK +1 per 2 punches landed, up to +18. The Play panel now has 4 cards on top (ball, stages, bag, combos) and 3 below.
+- Each game keeps its own record (best bag score, most punches). Serial: `BAG [points]`, `BAG?`, `COMBO [round]`, `COMBO?` (test runs, no reward).
+
 ## [3.28] - 2026-11-30
 
 ### Changed

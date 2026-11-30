@@ -10,12 +10,13 @@
 // Minijuegos: coinsForGame(juego, metrica). La metrica es lo que ya mide cada juego (la misma que
 // reparte los puntos de entrenamiento), asi que "jugar bien" paga mas:
 //   ECO_BALL  la puntuacion de la pelota (gameScore; ~80 es mucho)
-//   ECO_SACK  los golpes al saco en 10 s (sackHits; 30 normal, 40 dificil)
+//   ECO_SWING los puntos del saco que se balancea (swing.score; ~55 normal, ~110 bueno)
 //   ECO_SLED  las filas esquivadas de la carrera (dash.dodged; 50 es una buena)
 //   ECO_ZEN   los puntos de DEF que daria la sesion (zenTotalGain: 0..11)
+//   ECO_COMBO los golpes acertados de los combos (combo.score; 18 hasta la 4.a ronda, 36 en la 7.a)
 // Metrica 0 = no se gano nada (no se jugo): 0 monedas. Con algo: ECO_GAME_MIN + metrica / div, tope ECO_GAME_MAX.
-enum : uint8_t { ECO_BALL = 0, ECO_SACK, ECO_SLED, ECO_ZEN, ECO_GAMES };
-static const uint8_t ECO_GAME_DIV[ECO_GAMES] = { ECO_DIV_BALL, ECO_DIV_SACK, ECO_DIV_SLED, ECO_DIV_ZEN };
+enum : uint8_t { ECO_BALL = 0, ECO_SWING, ECO_SLED, ECO_ZEN, ECO_COMBO, ECO_GAMES };
+static const uint8_t ECO_GAME_DIV[ECO_GAMES] = { ECO_DIV_BALL, ECO_DIV_SWING, ECO_DIV_SLED, ECO_DIV_ZEN, ECO_DIV_COMBO };
 inline uint8_t coinsForGame(uint8_t game, uint16_t metric) {
   if (game >= ECO_GAMES || !metric) return 0;
   uint32_t c = ECO_GAME_MIN + (uint32_t)metric / ECO_GAME_DIV[game];
