@@ -65,13 +65,13 @@ static void pureRun(uint8_t h, uint8_t *tr, uint8_t &ene, GymSess &g) {
   for (uint32_t m = 1; m <= (uint32_t)h * 60; m++) gymsAdvance(g, t0 + m * 60, 100, p, ene);
 }
 
-TEST(furn_use, una_sesion_da_un_punto_cada_toque_y_GYM_SESSION_ENE_por_hora) {
+TEST(furn_use, una_sesion_da_un_punto_a_cada_entrenamiento_cada_toque_y_GYM_SESSION_ENE_por_hora) {
   for (uint8_t i = 0; i < GYMS_HOUR_N; i++) {
     uint8_t h = GYM_SESSION_HOURS[i], tr[3] = { 0, 0, 0 }, ene = 100;
     GymSess g;
     pureRun(h, tr, ene, g);
-    CHECK_EQ((int)(tr[0] + tr[1] + tr[2]), (int)h * GYMS_TICKS_H);
-    CHECK_EQ((int)gymsTotal(g), (int)h * GYMS_TICKS_H);
+    for (int k = 0; k < 3; k++) CHECK_EQ((int)tr[k], (int)h * GYMS_TICKS_H);  // +1 a cada uno por toque
+    CHECK_EQ((int)gymsTotal(g), 3 * (int)h * GYMS_TICKS_H);
     CHECK_EQ((int)ene, 100 - (int)h * GYM_SESSION_ENE);  // exacto: el resto se acumula
     CHECK_EQ(g.state, (uint8_t)GS_DONE);
     CHECK_EQ(g.why, (uint8_t)GSE_TIME);
@@ -108,8 +108,23 @@ TEST(furn_use, acaba_antes_al_llegar_al_techo) {
   CHECK_EQ((int)gymsTotal(g), 3);
   CHECK_EQ(g.state, (uint8_t)GS_DONE);
   CHECK_EQ(g.why, (uint8_t)GSE_CAP);
-  // acabo en cuanto llego (el tercer toque), no al cumplirse
-  CHECK_EQ(g.lastTick, t0 + 3u * GYM_SESSION_EVERY_MIN * 60);
+  // acabo en cuanto llego (el segundo toque: el primero sube ATK y DEF, el segundo DEF), no al cumplirse
+  CHECK_EQ(g.lastTick, t0 + 2u * GYM_SESSION_EVERY_MIN * 60);
+}
+
+TEST(furn_use, un_entrenamiento_en_el_techo_se_salta_y_los_otros_suben_en_el_mismo_toque) {
+  uint8_t cap = GYM_CAP[1], tr[3] = { 0, cap, 5 }, ene = 100;
+  uint8_t *p[3] = { &tr[0], &tr[1], &tr[2] };
+  GymSess g;
+  uint32_t t0 = fat(FDAY, 10);
+  gymsBegin(g, 1, t0, 1);
+  uint8_t pts = gymsAdvance(g, t0 + GYM_SESSION_EVERY_MIN * 60, cap, p, ene);
+  CHECK_EQ((int)pts, 2);  // cuenta cada punto ganado
+  CHECK_EQ((int)tr[0], 1);
+  CHECK_EQ((int)tr[1], (int)cap);
+  CHECK_EQ((int)tr[2], 6);
+  CHECK_EQ((int)g.gained[1], 0);
+  CHECK_EQ((int)(100 - ene), (int)((GYM_SESSION_ENE) / GYMS_TICKS_H));  // un cobro por toque, no por entrenamiento
 }
 
 TEST(furn_use, acaba_antes_sin_energia_para_el_siguiente_toque) {
@@ -124,7 +139,7 @@ TEST(furn_use, acaba_antes_sin_energia_para_el_siguiente_toque) {
   CHECK(ene >= GYM_SESSION_ENE_FLOOR);  // nunca por debajo del suelo
   CHECK(!gymsCanPay(g, ene));
   CHECK(gymsTotal(g) > 0);
-  CHECK(gymsTotal(g) < GYMS_TICKS_H);
+  CHECK(gymsTotal(g) < 3 * GYMS_TICKS_H);
 }
 
 TEST(furn_use, sin_nada_ganado_no_queda_resumen) {
@@ -192,12 +207,12 @@ TEST(furn_use, en_vivo_una_hora_son_los_puntos_y_la_energia_de_una_hora) {
     if (k) CHECK_EQ(p.gymSessStart(0, 1), (uint8_t)FU_OK);
     fLive(p, 60);
   }
-  CHECK_EQ(fSum(b) - fSum(a), GYMS_TICKS_H);
+  CHECK_EQ(fSum(b) - fSum(a), 3 * GYMS_TICKS_H);
   CHECK_EQ((int)a.energy - (int)b.energy, GYM_SESSION_ENE);
   CHECK(!b.gymSessOn(0));
   GymSess g;
   CHECK(b.takeGymSummary(0, &g));
-  CHECK_EQ((int)gymsTotal(g), GYMS_TICKS_H);
+  CHECK_EQ((int)gymsTotal(g), 3 * GYMS_TICKS_H);
   CHECK_EQ(g.why, (uint8_t)GSE_TIME);
   CHECK(!b.takeGymSummary(0, &g));  // una vez
 }
@@ -224,14 +239,14 @@ TEST(furn_use, parar_guarda_lo_ganado) {
   p.dbgSetUpgTier(UPG_GYM, 1);
   CHECK_EQ(p.gymSessStart(0, 3), (uint8_t)FU_OK);
   fLive(p, 25);
-  CHECK_EQ(fSum(p), 2);
+  CHECK_EQ(fSum(p), 3 * 2);
   CHECK(p.gymSessStop(0));
-  CHECK_EQ(fSum(p), 2);
+  CHECK_EQ(fSum(p), 3 * 2);
   CHECK(!p.gymSessStop(0));
   GymSess g;
   CHECK(p.takeGymSummary(0, &g));
   CHECK_EQ(g.why, (uint8_t)GSE_STOP);
-  CHECK_EQ((int)gymsTotal(g), 2);
+  CHECK_EQ((int)gymsTotal(g), 3 * 2);
 }
 
 TEST(furn_use, dormirse_corta_la_sesion) {
@@ -277,12 +292,12 @@ TEST(furn_use, apagada_tres_horas_cuentan_como_en_vivo) {
   q.begin();
   CHECK(q.gymSessOn(0));
   q.syncClock(fat(FDAY, 13, 5));
-  CHECK_EQ(fSum(q), 3 * GYMS_TICKS_H);
+  CHECK_EQ(fSum(q), 9 * GYMS_TICKS_H);
   CHECK_EQ(q.gymSessOf(0).state, (uint8_t)GS_DONE);
   CHECK_EQ(q.gymSessOf(0).why, (uint8_t)GSE_TIME);
   GymSess g;
   CHECK(q.takeGymSummary(0, &g));
-  CHECK_EQ((int)gymsTotal(g), 3 * GYMS_TICKS_H);
+  CHECK_EQ((int)gymsTotal(g), 9 * GYMS_TICKS_H);
 }
 
 TEST(furn_use, apagada_de_noche_se_corta_al_dormirse) {
@@ -300,7 +315,7 @@ TEST(furn_use, apagada_de_noche_se_corta_al_dormirse) {
   q.syncClock(fat(FDAY + 1, 1));
   CHECK(q.sleeping);
   CHECK_EQ(q.gymSessOf(0).why, (uint8_t)GSE_CANCEL);
-  CHECK_EQ(fSum(q), 30 / GYM_SESSION_EVERY_MIN - 1);
+  CHECK_EQ(fSum(q), 3 * (30 / GYM_SESSION_EVERY_MIN - 1));
 }
 
 // ------------------------------------------------------------------ la hora de dormir
@@ -333,14 +348,14 @@ TEST(furn_use, el_reloj_hacia_atras_no_para_la_sesion) {
   p.energy = 100;
   CHECK_EQ(p.gymSessStart(0, 2), (uint8_t)FU_OK);
   fLive(p, 35);  // 3 toques, quedan 85 min
-  CHECK_EQ(fSum(p), 3);
+  CHECK_EQ(fSum(p), 3 * 3);
   p.setClock(fat(FDAY, 11));  // tres horas antes
   const GymSess &g = p.gymSessOf(0);
   CHECK_EQ(g.lastTick, fat(FDAY, 11));
   CHECK_EQ(g.endEpoch, fat(FDAY, 11) + 85 * 60);
   CHECK_EQ(p.gymSessMinLeft(0), (uint16_t)85);
   fLive(p, 85);
-  CHECK_EQ(fSum(p), 3 + 85 / GYM_SESSION_EVERY_MIN);
+  CHECK_EQ(fSum(p), 3 * (3 + 85 / GYM_SESSION_EVERY_MIN));
   CHECK_EQ(p.gymSessOf(0).why, (uint8_t)GSE_TIME);
   CHECK(!p.gymSessOn(0));
 }
@@ -394,7 +409,7 @@ TEST(furn_use, sesion_en_el_hueco_1_en_vivo) {
     p.slotRef(0).fullness = 30;  // (el gimnasio solo, fuera del 0)
     fLive(p, 1);
   }
-  CHECK_EQ(fSumOf(p.home(1)) - s1, GYMS_TICKS_H);
+  CHECK_EQ(fSumOf(p.home(1)) - s1, 3 * GYMS_TICKS_H);
   CHECK_EQ(fSumOf(p.home(0)), s0);
   CHECK_EQ(p.gymSessOf(1).why, (uint8_t)GSE_TIME);
   CHECK_EQ(p.focusErrors, 0u);
@@ -409,7 +424,7 @@ TEST(furn_use, sesion_en_el_hueco_1_apagada_y_guardada) {
     CHECK_EQ(p.gymSessStart(1, 3), (uint8_t)FU_OK);
     fLive(p, 25);
     int s1 = fSumOf(p.home(1));
-    CHECK_EQ(p.gymSessOf(1).gained[0] + p.gymSessOf(1).gained[1] + p.gymSessOf(1).gained[2], 2);
+    CHECK_EQ(p.gymSessOf(1).gained[0] + p.gymSessOf(1).gained[1] + p.gymSessOf(1).gained[2], 3 * 2);
     fSave(p);
     Pet q;
     q.begin();
@@ -419,7 +434,7 @@ TEST(furn_use, sesion_en_el_hueco_1_apagada_y_guardada) {
     CHECK_EQ(q.home(1).uid, p.home(1).uid);
     if (focus1) q.focus(1);
     q.syncClock(fat(FDAY, 13, 30));  // de 10:25 a 13:30: hasta el final (13:00)
-    CHECK_EQ(fSumOf(q.home(1)), s1 + 3 * GYMS_TICKS_H - 2);
+    CHECK_EQ(fSumOf(q.home(1)), s1 + 3 * (3 * GYMS_TICKS_H - 2));
     CHECK_EQ(q.gymSessOf(1).why, (uint8_t)GSE_TIME);
     CHECK_EQ(q.gymSessOf(0).state, (uint8_t)GS_NONE);
     CHECK_EQ(q.focusErrors, 0u);
@@ -458,11 +473,11 @@ TEST(furn_use, en_vivo_y_luego_syncClock_paga_una_vez) {
   CHECK_EQ(p.gymSessStart(0, 1), (uint8_t)FU_OK);
   fSave(p);  // "seen" = 10:00
   fLive(p, 30);  // 3 toques en vivo, sin guardar
-  CHECK_EQ(fSum(p), 3);
+  CHECK_EQ(fSum(p), 3 * 3);
   p.syncClock(fat(FDAY, 10, 30));  // el repaso de 10:00 a 10:30 no los vuelve a pagar
-  CHECK_EQ(fSum(p), 3);
+  CHECK_EQ(fSum(p), 3 * 3);
   fLive(p, 30);
-  CHECK_EQ(fSum(p), GYMS_TICKS_H);
+  CHECK_EQ(fSum(p), 3 * GYMS_TICKS_H);
 }
 
 // ------------------------------------------------------------------ "gyms"

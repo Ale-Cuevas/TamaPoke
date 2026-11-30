@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.28] - 2026-11-30
+
+### Changed
+
+- **Gym sessions train every stat.** Every 10 minutes of a gym session now gives +1 to each of ATK, DEF and SPD
+  that is still under the gym's cap, instead of only the lowest one. The energy cost is unchanged (8 ENE per
+  hour); the gym's own training while you're away still raises only the lowest stat.
+
 ## [3.27] - 2026-11-28
 
 ### Changed

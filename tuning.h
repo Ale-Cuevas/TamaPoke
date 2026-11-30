@@ -426,8 +426,9 @@ static const uint8_t TOY_DAY_MAX[UPG_TIERS + 1] = { 0, 3, 5, 7 };      // veces 
 // juguete tocado: JOY por nivel de juguete (0 = sin juguete) y luego una espera por bicho (sin tope diario)
 static const uint8_t TOY_TAP_JOY[UPG_TIERS + 1] = { 0, 10, 15, 20 };
 #define TOY_TAP_WAIT_MIN 10       // min entre dos juegos tocados del mismo bicho (solo RAM)
-// sesion de gimnasio: 1, 2 o 3 h de tiempo real; cada GYM_SESSION_EVERY_MIN, +1 al entrenamiento mas bajo bajo
-// GYM_CAP[nivel] (gymPick). Cuesta GYM_SESSION_ENE por hora, repartido exacto entre los toques de cada hora. Sin
+// sesion de gimnasio: 1, 2 o 3 h de tiempo real; cada GYM_SESSION_EVERY_MIN, +1 a CADA entrenamiento (ATK, DEF,
+// SPD) aun bajo GYM_CAP[nivel] (hasta 3 puntos por toque). Cuesta GYM_SESSION_ENE por hora (un cobro por toque),
+// repartido exacto entre los toques de cada hora. Sin
 // el tope diario GYM_DAY_MAX; mientras dura, el gimnasio solo de ese bicho no cuenta
 static const uint8_t GYM_SESSION_HOURS[3] = { 1, 2, 3 };
 #define GYM_SESSION_EVERY_MIN 10  // min entre dos puntos (divide a 60)
