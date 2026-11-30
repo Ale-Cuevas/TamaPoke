@@ -139,7 +139,7 @@ static void resetUi() {
   userOpen = false;  // v3.4: la pagina del jugador
   userPage = userMedalPage = 0;
   userMedalTip = -1;
-  galleryOpen = cardOpen = bagOpen = kbOpen = clockOpen = gameOpen = sackOpen = zenOpen = dashOpen = false;
+  galleryOpen = cardOpen = bagOpen = kbOpen = clockOpen = gameOpen = sackOpen = comboOpen = zenOpen = dashOpen = false;
   yardDemoOpen = false;  // el patio (v2.0)
   yardDemoPage = 0;
   bagTab = 0; bagPage = 0;  // la tienda y el selector de fondos (Y4b)
@@ -1239,6 +1239,7 @@ static const std::vector<Scene> &scenes() {
     { "play-tap-ball", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BALL); }, 2 },
     { "play-tap-stages", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); } },
     { "play-tap-sack", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_SACK); }, 2 },
+    { "play-tap-combo", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_COMBO); }, 2 },
     { "play-tap-zen", [] { pokemon(7, 13); openPlayPanel(); panelTapCard(PP_ZEN); }, 2 },
     { "play-tap-dash", [] { pokemon(123, 13); openPlayPanel(); panelTapCard(PP_DASH); }, 2 },
     { "play-no-imu-deny", [] { pokemon(133, 12); gStubImuPresent = false; openPlayPanel(); panelTapCard(PP_DASH); } },
@@ -1300,8 +1301,17 @@ static const std::vector<Scene> &scenes() {
                                 pet.lastCoins = 8; dashOverUntil = millis() + 4000; } },
     { "zen-result-coins", [] { zenPlaying(7, 13, 50); zen.t = ZEN_SESSION_MS; zen.inBandMs = 23400; zenGainShown = 11;
                                zenNewHi = true; pet.lastCoins = 8; zenOverUntil = millis() + 4000; } },
-    { "sack-result-coins", [] { pokemon(66, 13); startSack(); sackHits = 31; sackGain = 7; pet.lastCoins = 6;
+    { "sack-result-coins", [] { pokemon(66, 13); startSack(); swing.score = 74; sackGain = 12; pet.lastCoins = 7;
                                 sackOverUntil = millis() + 3000; } },
+    { "sack-result-record-es", [] { pokemon(66, 13); es(); startSack(); swing.score = 112; sackGain = 18; sackNewHi = true;
+                                    pet.lastCoins = 8; sackOverUntil = millis() + 3000; } },
+    { "combo-result-coins", [] { pokemon(66, 13); startCombo(); combo.score = 27; comboGainShown = 13; pet.lastCoins = 8;
+                                 combo.phase = CB_OVER; combo.wrong = 0; comboOverUntil = millis() + 2400; } },
+    { "combo-result-es", [] { pokemon(66, 13); es(); startCombo(); combo.score = 27; comboGainShown = 13; comboNewHi = true;
+                              pet.lastCoins = 8; combo.phase = CB_OVER; combo.timedOut = true; comboOverUntil = millis() + 2400; } },
+    { "combo-clear-es", [] { pokemon(66, 13); es(); startCombo(); combo.round = COMBO_MAX_ROUNDS; combo.score = comboScoreAfter(COMBO_MAX_ROUNDS);
+                             combo.idx = comboLen(COMBO_MAX_ROUNDS); comboGainShown = 18; pet.lastCoins = 8; combo.phase = CB_OVER;
+                             combo.cleared = true; comboOverUntil = millis() + 2400; } },
     { "ball-result-spd", [] { pokemon(25, 13); startGame(); gameScore = 22; gameGainShown = 4; pet.lastCoins = 5; gameOverUntil = millis() + 4000; } },
     { "ball-result-spd-es", [] { pokemon(25, 13); es(); startGame(); gameScore = 22; gameGainShown = 4; pet.lastCoins = 5; gameOverUntil = millis() + 4000; } },
     { "ball-result-spd-record-es", [] { pokemon(25, 13); es(); startGame(); gameScore = 22; gameNewHi = true; gameGainShown = 4; pet.lastCoins = 5; gameOverUntil = millis() + 4000; } },
@@ -1309,7 +1319,7 @@ static const std::vector<Scene> &scenes() {
     { "ball-start-hint", [] { pokemon(25, 13); startGame(); }, 4 },
     { "ball-start-hint-es", [] { pokemon(25, 13); es(); startGame(); }, 4 },
     { "ball-result-coins", [] { pokemon(25, 13); startGame(); gameScore = 22; pet.lastCoins = 5; gameOverUntil = millis() + 4000; } },
-    { "sack-max", [] { pokemon(123, 13); startSack(); pet.trAtk = 100; sackHits = 31; sackGain = 0; sackOverUntil = millis() + 3000; } },
+    { "sack-max", [] { pokemon(123, 13); startSack(); pet.trAtk = 100; swing.score = 110; sackGain = 0; sackOverUntil = millis() + 3000; } },
     { "zen-result", [] { zenPlaying(7, 13, 50); zen.t = ZEN_SESSION_MS; zen.inBandMs = 23400; zenGainShown = 11;
                          zenNewHi = true; zenOverUntil = millis() + 4000; } },
     { "zen-result-best", [] { zenPlaying(7, 13, 50); zen.t = ZEN_SESSION_MS; zen.inBandMs = 9100; zenGainShown = 4;
@@ -1458,7 +1468,25 @@ static const std::vector<Scene> &scenes() {
      } },
     { "gallery-back-tap", [] { pokemon(25, 13); galleryOpen = true; galleryDirty = true; onTap(Y_BACK_X, Y_BACK_Y); } },
     { "minigame", [] { pokemon(25, 13); startGame(); gameScore = 7; }, 9 },
-    { "sack", [] { pokemon(66, 13); startSack(); sackHits = 12; }, 3 },
+    // v3.29: the swinging bag (the frames do not move it: the renderer does not run sackTick) and the combos
+    { "sack", [] { pokemon(66, 13); startSack(); swing.score = 24; swing.combo = 3; swing.misses = 1; swing.hits = 9;
+                   swing.phase = -0.35f; }, 3 },
+    { "sack-hint", [] { pokemon(66, 13); startSack(); }, 2 },
+    { "sack-hint-es", [] { pokemon(66, 13); es(); startSack(); }, 2 },
+    { "sack-perfect", [] { pokemon(66, 13); startSack(); swing.phase = 3.1416f; swing.pass = 1; swing.score = 41; swing.hits = 13;
+                           swing.combo = 6; sackGrade = SW_PERFECT; sackGradeAt = millis(); sackShake = 18; }, 2 },
+    { "sack-perfect-es", [] { pokemon(66, 13); es(); startSack(); swing.phase = 0.1f; swing.score = 41; swing.hits = 13;
+                              swing.combo = 6; sackGrade = SW_PERFECT; sackGradeAt = millis(); sackShake = 18; }, 2 },
+    { "sack-miss-es", [] { pokemon(66, 13); es(); startSack(); swing.phase = 1.2f; swing.score = 12; swing.hits = 5;
+                           swing.misses = 2; sackGrade = SW_MISS; sackGradeAt = millis(); }, 2 },
+    { "combo-watch", [] { pokemon(66, 13); startCombo(); combo.phase = CB_DEMO; combo.idx = 1; combo.t = 0; }, 1 },
+    { "combo-watch-es", [] { pokemon(66, 13); es(); startCombo(); combo.phase = CB_DEMO; combo.idx = 0; combo.t = 0; }, 1 },
+    { "combo-input", [] { pokemon(66, 13); startCombo(); combo.round = 3; combo.score = 9; combo.phase = CB_INPUT; combo.idx = 2;
+                          combo.t = 2000; comboHitZone = combo.seq[1]; comboHitAt = millis(); }, 1 },
+    { "combo-input-es", [] { pokemon(66, 13); es(); startCombo(); combo.round = 3; combo.score = 9; combo.phase = CB_INPUT;
+                             combo.idx = 2; combo.t = 600; }, 1 },
+    { "combo-wrong", [] { pokemon(66, 13); startCombo(); combo.phase = CB_INPUT; combo.idx = 1;
+                          comboInput(combo, (uint8_t)((combo.seq[1] + 1) % PUNCH_KINDS)); comboOverUntil = millis() + 3500; }, 2 },
     { "home-ja", [] { pokemon(25, 13); setLang(LANG_JA); applyLangFont(); } },
     { "home-streak", [] { pokemon(130, 16); pet.streak = 365; } },  // widest status row
     // steps and the Backpack (Task 1)

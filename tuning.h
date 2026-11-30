@@ -262,13 +262,39 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define BALL_ENE_BASE 10
 #define BALL_ENE_DIV 2
 #define GAME_WEIGHT_DIV 2          // pelota: -puntos/2 de peso
-// saco (FUE): SACK_MS de golpes; 1 punto cada SACK_HITS_PER_POINT golpes, como mucho SACK_GAIN_MAX
-#define SACK_MS 10000UL
-#define SACK_HITS_PER_POINT 4
-#define SACK_GAIN_MAX 18
-#define SACK_ENE_COST 12
-#define SACK_JOY 6
-#define TRAIN_WEIGHT_DIV 10        // saco: -golpes/10 de peso
+// fuerza (FUE, v3.29): el saco que se balancea (swinggame.h) y los combos (combogame.h). Los dos pagan por
+// Pet::trainStrength: FUE = puntos / su divisor, como mucho STR_GAIN_MAX por sesion
+#define STR_GAIN_MAX 18            // tope de FUE por sesion (el del saco de antes)
+#define STR_ENE_COST 12
+#define STR_JOY 6
+#define STR_HEART_GAIN 5           // con al menos esta FUE (antes del tope de 100), corazon
+// saco que se balancea: tocar cuando el saco pasa por la zona que brilla delante del bicho
+#define SWING_AMP_DEG 40.0f        // amplitud del vaiven (grados a cada lado)
+#define SWING_PERIOD_START_MS 2000.0f  // un vaiven entero (ida y vuelta: dos pasadas) al empezar...
+#define SWING_PERIOD_MIN_MS 1400.0f    // ...y lo mas rapido que llega
+#define SWING_SPEED_TOP_AT 90      // puntos con los que llega a lo mas rapido (en linea recta desde 0)
+#define SWING_PERFECT_PX 30        // centro del saco a esta distancia del centro de la zona (px): PERFECTO
+#define SWING_GOOD_PX 70           // ...a esta: BIEN (es la mitad del ancho de la zona que se dibuja); mas lejos: fallo
+#define SWING_PTS_PERFECT 3
+#define SWING_PTS_GOOD 2
+#define SWING_COMBO_FROM 5         // desde el 5.o acierto seguido, cada acierto suma...
+#define SWING_COMBO_BONUS 1        // ...esto de mas
+#define SWING_LIVES 3              // fallos que acaban la sesion
+#define SWING_MAX_PASSES 40        // pasadas por la zona como mucho (~30 s): la sesion no dura siempre
+#define SWING_PTS_PER_ATK 6        // FUE = puntos / 6: ~108 (un buen jugador) llega a 18; uno normal ~55, la mitad
+#define SWING_WEIGHT_DIV 25        // peso: -puntos/25
+#define SWING_LATE_MAX_MS 250u     // un frame tardio cuenta como mucho esto
+// combos (Simon): el bicho ensena una serie de golpes (izquierda, derecha, gancho) y hay que repetirla
+#define COMBO_START_LEN 3          // golpes de la 1.a ronda; cada ronda, uno mas
+#define COMBO_MAX_ROUNDS 10        // tope: la 10.a ronda (12 golpes) es la ultima
+#define COMBO_PER_ATK 2            // FUE = golpes acertados / 2: el tope (36) llega en la 7.a ronda
+#define COMBO_DEMO_ON_MS 520u      // la demostracion: cada golpe se ilumina esto en la 1.a ronda...
+#define COMBO_DEMO_ON_STEP_MS 30u  // ...esto menos en cada ronda...
+#define COMBO_DEMO_ON_MIN_MS 280u  // ...hasta aqui
+#define COMBO_DEMO_GAP_MS 180u     // apagado entre dos golpes de la demostracion
+#define COMBO_ROUND_PAUSE_MS 900u  // "Mira!" antes de cada demostracion
+#define COMBO_INPUT_MS 3000u       // tiempo para cada golpe del jugador; si pasa, se acaba
+#define COMBO_WEIGHT_DIV 8         // peso: -golpes/8
 // cascada (DEF): solo paga la sesion entera
 #define ZEN_SESSION_MS 45000u      // lo que dura (sin la intro de 1,5 s)
 #define ZEN_TENTHS_PER_POINT 35    // 1 punto cada 3,5 s dentro de la franja...
@@ -367,7 +393,8 @@ static_assert(WDROP_CAKE + WDROP_GOLDEN + WDROP_VITAMIN + WDROP_RARECANDY + WDRO
 #define ECO_GAME_MIN 3
 #define ECO_GAME_MAX 8
 #define ECO_DIV_BALL 10           // pelota: +1 cada 10 puntos (50 puntos -> 8)
-#define ECO_DIV_SACK 8            // saco: +1 cada 8 golpes (30 -> 6, 40 -> 8)
+#define ECO_DIV_SWING 15          // saco que se balancea: +1 cada 15 puntos (54 -> 6, 75 o mas -> 8)
+#define ECO_DIV_COMBO 5           // combos: +1 cada 5 golpes (18 -> 6, 25 o mas -> 8)
 #define ECO_DIV_SLED 10           // trineo: +1 cada 10 filas (50 -> 8)
 #define ECO_DIV_ZEN 2             // cascada: +1 cada 2 puntos de DEF (11 -> 8)
 #define ECO_STAGE_FIRST 50        // vencer un estadio la primera vez (fuera del tope diario)

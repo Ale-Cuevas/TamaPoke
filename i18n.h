@@ -29,7 +29,7 @@ enum StrId : uint16_t {
   // dialogo soltar
   S_RELEASE_FMT, S_YES, S_NO,
   // minijuego y saco
-  S_HITS_FMT, S_STR_GAIN_FMT, S_NEW_RECORD, S_RECORD_FMT, S_HIT_FAST,
+  S_HITS_FMT, S_STR_GAIN_FMT, S_NEW_RECORD, S_RECORD_FMT,  // (v3.29: sin el "aporrea rapido!" del saco de antes)
   S_SCORE_FMT, S_GREAT_JOY, S_PLUS_JOY,
   // reloj / ajustes
   S_SET_TIME, S_HOUR, S_MIN, S_CLOCK_CANCEL, S_LANG_LABEL,
@@ -161,6 +161,9 @@ enum StrId : uint16_t {
   S_PICK_TOY, S_PICK_GYM, S_GYM_HOURS, S_GYM_H_FMT, S_GYM_ENE_FMT, S_FU_ASLEEP, S_FU_TRAINING, S_FU_WAIT, S_FU_CAP,
   S_FU_TIRED, S_FU_NOBODY, S_GYM_DONE_FMT, S_GYM_GO_FMT, S_GYM_STOP, S_GYM_LEFT_FMT,
   S_FU_LATE, S_GYM_BED_FMT,  // demasiado tarde para entrenar; la nota de las horas apagadas (a que hora se duerme)
+  // v3.29: los juegos de fuerza: la pista y las notas del saco que se balancea, y los avisos de los combos
+  S_SWING_HINT, S_GRADE_PERFECT, S_GRADE_GOOD, S_GRADE_MISS,
+  S_CB_WATCH, S_CB_YOUR_TURN, S_CB_ROUND_FMT, S_CB_CLEAR, S_CB_SLOW,
   STR_COUNT
 };
 

@@ -772,6 +772,25 @@ static const char* const SPR_ICON_SACK[16] = {  // 16x16
   ".....kkkkkk.....",
 };
 
+static const char* const SPR_ICON_GLOVE[16] = {  // 16x16
+  "................",
+  "....kkkkkk......",
+  "...krrrrrrkk....",
+  "..krpprrrrrrk...",
+  "..krprrrrrrRRk..",
+  "..krrrrrrrrRRk..",
+  "..kkkrrrrrrrRk..",
+  ".krrRkrrrrrrRk..",
+  ".krrRkrrrrrRRk..",
+  ".kRRkrrrrrRRk...",
+  "..kkRRRRRRRRk...",
+  "...kwwwwwwwk....",
+  "...kwssssswk....",
+  "...kwwwwwwwk....",
+  "....kkkkkkk.....",
+  "................",
+};
+
 static const char* const SPR_ICON_DASH[16] = {  // 16x16: trineo con lineas de velocidad (v1.44)
   "................",
   "................",

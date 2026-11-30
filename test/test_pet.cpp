@@ -4,6 +4,8 @@
 #include "../pet.h"
 #include "../zengame.h"
 #include "../dashgame.h"
+#include "../swinggame.h"
+#include "../combogame.h"
 #include "../dex.h"
 #include "../audio.h"
 #include <string.h>
@@ -670,14 +672,28 @@ TEST(stats, el_huevo_no_tiene_stats) {
   CHECK_EQ(p.speStat(), (uint16_t)0);
 }
 
-TEST(train, saco_da_un_punto_cada_4_golpes_con_tope) {
+TEST(train, saco_que_se_balancea_da_fue_por_puntos_con_tope) {
   Pet p;
   makePet(p, 4);
-  CHECK_EQ(p.trainStrength(0), (uint8_t)0);
-  CHECK_EQ(p.trainStrength(40), (uint8_t)10);
+  CHECK_EQ(p.trainStrength(Pet::STR_SWING, 0), (uint8_t)0);
+  CHECK_EQ(p.trainStrength(Pet::STR_SWING, 10 * SWING_PTS_PER_ATK), (uint8_t)10);
   CHECK_EQ(p.trAtk, (uint8_t)10);
-  CHECK_MSG(p.trainStrength(1000) == 18, "tope de 18 por sesion");
-  CHECK_EQ(p.strHi, (uint16_t)1000);
+  CHECK_MSG(p.trainStrength(Pet::STR_SWING, 1000) == STR_GAIN_MAX, "tope por sesion");
+  CHECK_EQ(p.swingHi, (uint16_t)1000);
+  CHECK_EQ(p.comboHi, (uint16_t)0);  // cada juego, su record
+  CHECK_EQ(p.strHi, (uint16_t)0);    // el del saco de antes ya no cambia
+}
+
+TEST(train, combos_dan_fue_por_golpes_con_tope) {
+  Pet p;
+  makePet(p, 4);
+  CHECK_EQ(p.trainStrength(Pet::STR_COMBO, 7 * COMBO_PER_ATK), (uint8_t)7);
+  CHECK_EQ(p.trAtk, (uint8_t)7);
+  CHECK_MSG(p.trainStrength(Pet::STR_COMBO, 500) == STR_GAIN_MAX, "tope por sesion");
+  CHECK_EQ(p.comboHi, (uint16_t)500);
+  CHECK_EQ(p.swingHi, (uint16_t)0);
+  p.trainStrength(Pet::STR_COMBO, 3);  // un peor resultado no baja el record
+  CHECK_EQ(p.comboHi, (uint16_t)500);
 }
 
 // Arreglado al portar la bateria: trainStrength() devolvia la subida teorica
@@ -686,14 +702,15 @@ TEST(train, el_saco_anuncia_lo_que_de_verdad_sube) {
   makePet(p, 4);
   p.trAtk = 95;
   uint8_t before = p.trAtk;
-  uint8_t gain = p.trainStrength(72);  // 72/4 = 18, pero solo caben 5
+  uint8_t gain = p.trainStrength(Pet::STR_SWING, 18 * SWING_PTS_PER_ATK);  // 18, pero solo caben 5
   CHECK_EQ(gain, (uint8_t)(p.trAtk - before));
+  CHECK_EQ(gain, (uint8_t)5);
 }
 
 TEST(train, entrenamiento_topa_en_100) {
   Pet p;
   makePet(p, 4);
-  for (int i = 0; i < 20; i++) p.trainStrength(80);
+  for (int i = 0; i < 20; i++) p.trainStrength(i % 2 ? Pet::STR_COMBO : Pet::STR_SWING, 200);
   CHECK_EQ(p.trAtk, (uint8_t)100);
 }
 
@@ -703,13 +720,28 @@ TEST(train, el_saco_cansa_y_quema_peso) {
   p.weight = 40;
   p.energy = 80;
   p.fullness = 80;
-  p.trainStrength(30);
-  CHECK_EQ(p.energy, (uint8_t)68);
-  CHECK_EQ(p.fullness, (uint8_t)75);
-  CHECK_EQ(p.weight, (uint8_t)37);  // 30 golpes / TRAIN_WEIGHT_DIV
+  p.trainStrength(Pet::STR_SWING, 75);
+  CHECK_EQ(p.energy, (uint8_t)(80 - STR_ENE_COST));
+  CHECK_EQ(p.fullness, (uint8_t)(80 - GAME_FOOD_COST));
+  CHECK_EQ(p.weight, (uint8_t)(40 - 75 / SWING_WEIGHT_DIV));
+  p.trainStrength(Pet::STR_COMBO, 24);
+  CHECK_EQ(p.weight, (uint8_t)(40 - 75 / SWING_WEIGHT_DIV - 24 / COMBO_WEIGHT_DIV));
   p.energy = 3;  // el suelo protege de dejarlo a cero
-  p.trainStrength(30);
+  p.trainStrength(Pet::STR_SWING, 30);
   CHECK_EQ(p.energy, (uint8_t)3);
+}
+
+TEST(train, los_records_de_fuerza_sobreviven_a_un_reinicio) {
+  mockNvsReset();
+  Pet p;
+  makePet(p, 4);
+  p.trainStrength(Pet::STR_SWING, 77);
+  p.trainStrength(Pet::STR_COMBO, 21);
+  p.flushSave();
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.swingHi, (uint16_t)77);
+  CHECK_EQ(q.comboHi, (uint16_t)21);
 }
 
 TEST(train, cascada_da_def_quita_las_cacas_y_guarda_record) {

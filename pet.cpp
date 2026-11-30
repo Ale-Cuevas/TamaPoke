@@ -3,6 +3,8 @@
 #include "audio.h"
 #include "zengame.h"
 #include "dashgame.h"
+#include "swinggame.h"  // v3.29: los dos juegos de FUE
+#include "combogame.h"
 #include "encounter.h"  // encuentros salvajes (v2.2): tiradas del dia, nivel y especie (logica pura)
 
 // ---------- los dos huecos de casa (v3.0) ----------
@@ -1083,24 +1085,26 @@ uint8_t Pet::playResult(uint8_t score) {
   return trSpe - antes;  // lo que subio VEL (tras el tope de 100), para la pantalla de resultado
 }
 
-// saco de entrenamiento: los golpes entrenan la fuerza. Devuelve la subida.
-uint8_t Pet::trainStrength(uint16_t hits) {
+// los juegos de fuerza (v3.29): el saco que se balancea (swinggame.h) y los combos (combogame.h). Los puntos
+// entrenan la FUE (con el tope STR_GAIN_MAX por sesion), cansan y queman algo de peso. Devuelve la subida.
+uint8_t Pet::trainStrength(uint8_t game, uint16_t score) {
   if (busyEnding() || isEgg()) return 0;
-  uint8_t gain = hits / SACK_HITS_PER_POINT;      // ~4 golpes = 1 punto de entrenamiento
-  if (gain > SACK_GAIN_MAX) gain = SACK_GAIN_MAX;  // tope por sesion: la FUE se forja a fuego lento
+  bool combo = game == STR_COMBO;
+  uint8_t raw = combo ? comboGain(score) : swingGain(score);  // ya con el tope por sesion: la FUE se forja a fuego lento
   uint8_t antes = trAtk;
-  uint16_t v = (uint16_t)trAtk + gain;
+  uint16_t v = (uint16_t)trAtk + raw;
   trAtk = v > 100 ? 100 : (uint8_t)v;
-  gain = trAtk - antes;             // lo que de verdad entro: al topar en 100 la
+  uint8_t gain = trAtk - antes;     // lo que de verdad entro: al topar en 100 la
                                     // pantalla anunciaba +18 aunque cupieran menos
-  energy = dropTo(energy, SACK_ENE_COST, GAME_FLOOR);   // cansa
+  energy = dropTo(energy, STR_ENE_COST, GAME_FLOOR);   // cansa
   if (!sated()) fullness = dropTo(fullness, GAME_FOOD_COST, GAME_FLOOR);  // con tarta (v1.54) jugar no da hambre
-  int burn = (int)weight - hits / TRAIN_WEIGHT_DIV;  // tambien quema peso
+  int burn = (int)weight - score / (combo ? COMBO_WEIGHT_DIV : SWING_WEIGHT_DIV);  // tambien quema peso
   weight = burn > 0 ? burn : 0;
-  joy = clamp100(joy + SACK_JOY);
-  if (hits >= 20) heartUntil = millis() + HEART_MS;
-  if (hits > strHi) strHi = hits;   // record de golpes
-  lastCoins = addCoins(coinsForGame(ECO_SACK, hits), true);
+  joy = clamp100(joy + STR_JOY);
+  if (raw >= STR_HEART_GAIN) heartUntil = millis() + HEART_MS;
+  uint16_t &hi = combo ? comboHi : swingHi;  // cada juego, su record
+  if (score > hi) hi = score;
+  lastCoins = addCoins(coinsForGame(combo ? ECO_COMBO : ECO_SWING, score), true);
   addBond(GAME_BOND);
   registerCare();
   save();
@@ -2644,6 +2648,8 @@ void Pet::save() {
   prefs.putUShort("mstone", lastMilestone);
   prefs.putUShort("ghi", gameHi);
   prefs.putUShort("shi", strHi);
+  prefs.putUShort("swh", swingHi);  // v3.29: claves nuevas (sin ellas, 0)
+  prefs.putUShort("cbh", comboHi);
   prefs.putUShort("zhi", zenHi);
   prefs.putUShort("dhi", dashHi);
   prefs.putString("nick", h.nick);
@@ -2850,6 +2856,8 @@ void Pet::load() {
   lastMilestone = prefs.getUShort("mstone", 0);
   gameHi = prefs.getUShort("ghi", 0);
   strHi = prefs.getUShort("shi", 0);
+  swingHi = prefs.getUShort("swh", 0);
+  comboHi = prefs.getUShort("cbh", 0);
   zenHi = prefs.getUShort("zhi", 0);
   dashHi = prefs.getUShort("dhi", 0);
   prefs.getString("nick", h.nick, sizeof(h.nick));

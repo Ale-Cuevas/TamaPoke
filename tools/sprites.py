@@ -652,6 +652,28 @@ def icon_sack():
     return g.rows()
 
 
+def icon_glove():
+    # guante de boxeo rojo con el puno hacia arriba y el punal blanco (menu de JUGAR: los combos, v3.29)
+    return [
+        "................",
+        "....kkkkkk......",
+        "...krrrrrrkk....",
+        "..krpprrrrrrk...",
+        "..krprrrrrrRRk..",
+        "..krrrrrrrrRRk..",
+        "..kkkrrrrrrrRk..",
+        ".krrRkrrrrrrRk..",
+        ".krrRkrrrrrRRk..",
+        ".kRRkrrrrrRRk...",
+        "..kkRRRRRRRRk...",
+        "...kwwwwwwwk....",
+        "...kwssssswk....",
+        "...kwwwwwwwk....",
+        "....kkkkkkk.....",
+        "................",
+    ]
+
+
 # ------------------------------------- iconos dibujados a mano en species.h
 # Se anadieron a species.h a mano (v1.39, v1.43, v1.44) sin pasar por aqui; se
 # fijan tal cual para que "emit" no los borre.
@@ -1460,6 +1482,7 @@ SPRITES = {
     "ICON_FLAG": icon_flag(),
     "ICON_BATTLE": icon_battle(),
     "ICON_SACK": icon_sack(),
+    "ICON_GLOVE": icon_glove(),
     "ICON_DASH": icon_dash(),
     "ICON_ZEN": icon_zen(),
     "ICON_BAG": icon_bag(),

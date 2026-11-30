@@ -102,6 +102,7 @@ static const ExpectedFmt EXPECTED[] = {
   { S_GYM_GO_FMT,      "%u" },
   { S_GYM_LEFT_FMT,    "%u" },
   { S_GYM_BED_FMT,     "%u" },
+  { S_CB_ROUND_FMT,    "%u" },  // v3.29: la ronda de los combos
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 
