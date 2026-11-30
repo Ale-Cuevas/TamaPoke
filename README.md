@@ -209,7 +209,7 @@ menu to it. It closes by itself after 30 s untouched.
   sled run and the waterfall (v3.29: four cards on the top row, three below).
 - 🥊 **Swinging bag** (third card of the Play menu, v3.29; it replaced the 10-second mash bag): the bag swings
   left and right like a pendulum and a zone glows in front of the pet: a wide green band (**GOOD**) with a narrow gold core (**PERFECT**). Tap anywhere (below the top edge) as the bag
-  passes through the zone: in the gold core is **PERFECT** (3 pts, gold text, a star and a big knock), in the green band **GOOD** (2 pts, green text), anywhere else a
+  passes through the zone: in the gold core is **PERFECT** (3 pts, gold text, a star and a firmer knock), in the green band **GOOD** (2 pts, green text), anywhere else a
   **MISS** (red text and cross, no knock; tapping while the bag is far away is a miss, so mashing doesn't work; a second tap in the same pass
   doesn't count). From the 5th hit in a row each hit is worth +1 more ("x5"); a pass without a hit breaks the
   combo. The swing speeds up as you score (full speed at 60 points). Three misses or 40 passes (~30 s) end it. Trains **STRENGTH** (1 pt per

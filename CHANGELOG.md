@@ -6,6 +6,12 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.31] - 2026-11-30
+
+### Changed
+
+- **Gentler PERFECT shake.** A PERFECT hit still knocks the swinging bag harder than a GOOD one, but the shake is about half as strong as before.
+
 ## [3.30] - 2026-11-30
 
 ### Changed
