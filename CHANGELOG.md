@@ -6,6 +6,12 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.32] - 2026-11-30
+
+### Changed
+
+- **The sled run trains SPEED faster.** Each run now gives 3 SPEED for every 8 rows dodged, so a score of 40 earns about +15 SPEED (it was +10). The cap stays at +20 per run, now reached at 54 rows.
+
 ## [3.31] - 2026-11-30
 
 ### Changed

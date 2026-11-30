@@ -828,14 +828,14 @@ TEST(train, carrera_da_vel_cansa_quema_peso_y_guarda_record) {
   p.fullness = 80;
   p.weight = 40;
   p.joy = 10;
-  CHECK_EQ(p.dashResult(41), (uint8_t)(41 / DASH_PER_POINT));  // 1 punto cada DASH_PER_POINT filas
-  CHECK_EQ(p.trSpe, (uint8_t)(10 + 41 / DASH_PER_POINT));
+  CHECK_EQ(p.dashResult(41), (uint8_t)(41 * DASH_GAIN_NUM / DASH_GAIN_DEN));  // filas * NUM / DEN
+  CHECK_EQ(p.trSpe, (uint8_t)(10 + 41 * DASH_GAIN_NUM / DASH_GAIN_DEN));
   CHECK_EQ(p.energy, (uint8_t)68);
   CHECK_EQ(p.fullness, (uint8_t)75);
   CHECK_EQ(p.weight, (uint8_t)35);  // 40 - 41/8
   CHECK_EQ(p.joy, (uint8_t)45);     // +5 +30
   CHECK_EQ(p.dashHi, (uint16_t)41);
-  CHECK_MSG(p.dashResult(500) == DASH_GAIN_MAX, "tope de 18 por carrera");
+  CHECK_MSG(p.dashResult(500) == DASH_GAIN_MAX, "tope DASH_GAIN_MAX por carrera");
   CHECK_EQ(p.dashHi, (uint16_t)500);
   p.dashResult(3);
   CHECK_EQ(p.dashHi, (uint16_t)500);

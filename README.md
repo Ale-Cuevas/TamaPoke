@@ -221,8 +221,8 @@ menu to it. It closes by itself after 30 s untouched.
   again, and punches you already scored in it don't score twice. The second failure ends it; round 10 is the last. Trains **STRENGTH** (1 pt per 2 punches
   landed, cap +18/session, reached around round 8), tires it, burns a little weight. Its own record.
 - 🛷 **Sled run** (fifth card, v1.44): tilt the board to steer the sled around obstacles that come
-  faster and faster (2× at 40 s, 3× at 80 s); three hits end it. Trains **SPEED** (1 pt per 6 rows
-  dodged, so ~8 for 50 rows; cap +18/run), burns a little weight. Needs the IMU.
+  faster and faster (2× at 40 s, 3× at 80 s); three hits end it. Trains **SPEED** (3 pts per 8 rows
+  dodged, so +15 for 40 rows; cap +20/run), burns a little weight. Needs the IMU.
 - 🌊 **Waterfall** (sixth card, v1.43): hold the screen to raise the focus gauge, let go to lower
   it; keep it in the green band for 45 s. Trains **DEFENSE** (1 pt per 3.5 s in the band, cap
   +8) and clears that pet's poops; no weight burn. From 30 s the band drifts slowly up and
