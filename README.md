@@ -208,17 +208,18 @@ menu to it. It closes by itself after 30 s untouched.
   item home; see Battles below), the swinging bag, the combos, the
   sled run and the waterfall (v3.29: four cards on the top row, three below).
 - 🥊 **Swinging bag** (third card of the Play menu, v3.29; it replaced the 10-second mash bag): the bag swings
-  left and right like a pendulum and a zone glows in front of the pet. Tap anywhere (below the top edge) as the bag
-  passes through the zone: near its centre is **PERFECT** (3 pts), inside it **GOOD** (2 pts), anywhere else a
-  **MISS** (tapping while the bag is far away is a miss, so mashing doesn't work; a second tap in the same pass
+  left and right like a pendulum and a zone glows in front of the pet: a wide green band (**GOOD**) with a narrow gold core (**PERFECT**). Tap anywhere (below the top edge) as the bag
+  passes through the zone: in the gold core is **PERFECT** (3 pts, gold text, a star and a big knock), in the green band **GOOD** (2 pts, green text), anywhere else a
+  **MISS** (red text and cross, no knock; tapping while the bag is far away is a miss, so mashing doesn't work; a second tap in the same pass
   doesn't count). From the 5th hit in a row each hit is worth +1 more ("x5"); a pass without a hit breaks the
-  combo. The swing speeds up as you score. Three misses or 40 passes (~30 s) end it. Trains **STRENGTH** (1 pt per
+  combo. The swing speeds up as you score (full speed at 60 points). Three misses or 40 passes (~30 s) end it. Trains **STRENGTH** (1 pt per
   6 points, cap +18/session: a good player reaches it, an average one about half), tires it, burns a little
   weight. Its own record.
 - 👊 **Combos** (fourth card, v3.29): Simon with punches. The pet shows a series on three big zones (left jab,
   right jab, uppercut at the bottom), lighting them in order; then repeat it. Each round adds a punch (round 1 has
-  3); a wrong punch, or 3 s without tapping, ends it; round 10 is the last. Trains **STRENGTH** (1 pt per 2 punches
-  landed, cap +18/session, reached around round 7), tires it, burns a little weight. Its own record.
+  2). A wrong punch, or 3 s without tapping, shows a red cross and costs one of your 2 lives: the same round is shown
+  again, and punches you already scored in it don't score twice. The second failure ends it; round 10 is the last. Trains **STRENGTH** (1 pt per 2 punches
+  landed, cap +18/session, reached around round 8), tires it, burns a little weight. Its own record.
 - 🛷 **Sled run** (fifth card, v1.44): tilt the board to steer the sled around obstacles that come
   faster and faster (2× at 40 s, 3× at 80 s); three hits end it. Trains **SPEED** (1 pt per 6 rows
   dodged, so ~8 for 50 rows; cap +18/run), burns a little weight. Needs the IMU.

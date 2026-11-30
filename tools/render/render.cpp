@@ -1485,8 +1485,24 @@ static const std::vector<Scene> &scenes() {
                           combo.t = 2000; comboHitZone = combo.seq[1]; comboHitAt = millis(); }, 1 },
     { "combo-input-es", [] { pokemon(66, 13); es(); startCombo(); combo.round = 3; combo.score = 9; combo.phase = CB_INPUT;
                              combo.idx = 2; combo.t = 600; }, 1 },
-    { "combo-wrong", [] { pokemon(66, 13); startCombo(); combo.phase = CB_INPUT; combo.idx = 1;
-                          comboInput(combo, (uint8_t)((combo.seq[1] + 1) % PUNCH_KINDS)); comboOverUntil = millis() + 3500; }, 2 },
+    { "sack-good", [] { pokemon(66, 13); startSack(); swing.phase = 0.32f; swing.score = 30; swing.hits = 10; swing.combo = 4;
+                        sackGrade = SW_GOOD; sackGradeAt = millis(); sackShake = 10; }, 2 },
+    { "sack-good-es", [] { pokemon(66, 13); es(); startSack(); swing.phase = 0.32f; swing.score = 30; swing.hits = 10; swing.combo = 4;
+                           sackGrade = SW_GOOD; sackGradeAt = millis(); sackShake = 10; }, 2 },
+    { "sack-miss", [] { pokemon(66, 13); startSack(); swing.phase = 1.2f; swing.score = 12; swing.hits = 5;
+                        swing.misses = 2; sackGrade = SW_MISS; sackGradeAt = millis(); }, 2 },
+    { "combo-first", [] { pokemon(66, 13); startCombo(); combo.phase = CB_PAUSE; combo.t = 100; }, 1 },
+    { "combo-first-es", [] { pokemon(66, 13); es(); startCombo(); combo.phase = CB_DEMO; combo.idx = 1; combo.t = 0; }, 1 },
+    // a failure with a life left: the red cross over the centre, the wrong zone red and the right one lit
+    { "combo-fail", [] { pokemon(66, 13); startCombo(); combo.phase = CB_INPUT; combo.round = 3; combo.idx = 1; combo.score = 7;
+                         comboInput(combo, (uint8_t)((combo.seq[1] + 1) % PUNCH_KINDS)); }, 1 },
+    { "combo-fail-es", [] { pokemon(66, 13); es(); startCombo(); combo.phase = CB_INPUT; combo.round = 3; combo.idx = 1;
+                            combo.score = 7; comboInput(combo, (uint8_t)((combo.seq[1] + 2) % PUNCH_KINDS)); }, 1 },
+    // one life lost, the same round shown again
+    { "combo-life-lost", [] { pokemon(66, 13); startCombo(); combo.round = 3; combo.score = 7; combo.misses = 1; combo.phase = CB_DEMO;
+                              combo.idx = 2; combo.t = 0; }, 1 },
+    { "combo-life-lost-es", [] { pokemon(66, 13); es(); startCombo(); combo.round = 3; combo.score = 7; combo.misses = 1;
+                                 combo.phase = CB_INPUT; combo.idx = 1; combo.t = 600; }, 1 },
     { "home-ja", [] { pokemon(25, 13); setLang(LANG_JA); applyLangFont(); } },
     { "home-streak", [] { pokemon(130, 16); pet.streak = 365; } },  // widest status row
     // steps and the Backpack (Task 1)

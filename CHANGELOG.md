@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.30] - 2026-11-30
+
+### Changed
+
+- **Swinging bag: you can see the grade.** The hit zone shows a wide green GOOD band with a narrow gold PERFECT core. PERFECT now flashes big gold text with a star burst, a strong knock and a bright three-note chime; GOOD shows smaller green text; a MISS shows red text and a red X on the bag. The swing also speeds up sooner (top speed at 60 points instead of 90, and a bit faster).
+- **Combos: two lives.** A wrong punch or a timeout shows a big red X for 0.6 s and costs a life, then the same round is shown again. The second mistake ends the session. Replayed punches don't score twice.
+- **Combos look and sound.** Rounds start at 2 punches, a "Match the sequence!" message opens the game, a cleared round plays a cheerful rising jingle, the background is a plain gym for every Pokémon, the uppercut zone is green and the left jab is purple (red now means a wrong punch).
+
 ## [3.29] - 2026-11-30
 
 ### Changed

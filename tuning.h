@@ -272,8 +272,8 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 // saco que se balancea: tocar cuando el saco pasa por la zona que brilla delante del bicho
 #define SWING_AMP_DEG 40.0f        // amplitud del vaiven (grados a cada lado)
 #define SWING_PERIOD_START_MS 2000.0f  // un vaiven entero (ida y vuelta: dos pasadas) al empezar...
-#define SWING_PERIOD_MIN_MS 1400.0f    // ...y lo mas rapido que llega
-#define SWING_SPEED_TOP_AT 90      // puntos con los que llega a lo mas rapido (en linea recta desde 0)
+#define SWING_PERIOD_MIN_MS 1300.0f    // ...y lo mas rapido que llega
+#define SWING_SPEED_TOP_AT 60      // puntos con los que llega a lo mas rapido (en linea recta desde 0)
 #define SWING_PERFECT_PX 30        // centro del saco a esta distancia del centro de la zona (px): PERFECTO
 #define SWING_GOOD_PX 70           // ...a esta: BIEN (es la mitad del ancho de la zona que se dibuja); mas lejos: fallo
 #define SWING_PTS_PERFECT 3
@@ -286,14 +286,16 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define SWING_WEIGHT_DIV 25        // peso: -puntos/25
 #define SWING_LATE_MAX_MS 250u     // un frame tardio cuenta como mucho esto
 // combos (Simon): el bicho ensena una serie de golpes (izquierda, derecha, gancho) y hay que repetirla
-#define COMBO_START_LEN 3          // golpes de la 1.a ronda; cada ronda, uno mas
+#define COMBO_START_LEN 2          // golpes de la 1.a ronda; cada ronda, uno mas
 #define COMBO_MAX_ROUNDS 10        // tope: la 10.a ronda (12 golpes) es la ultima
-#define COMBO_PER_ATK 2            // FUE = golpes acertados / 2: el tope (36) llega en la 7.a ronda
+#define COMBO_PER_ATK 2            // FUE = golpes acertados / 2: el tope (36) llega en la 8.a ronda (empezando con 2 golpes)
 #define COMBO_DEMO_ON_MS 520u      // la demostracion: cada golpe se ilumina esto en la 1.a ronda...
 #define COMBO_DEMO_ON_STEP_MS 30u  // ...esto menos en cada ronda...
 #define COMBO_DEMO_ON_MIN_MS 280u  // ...hasta aqui
 #define COMBO_DEMO_GAP_MS 180u     // apagado entre dos golpes de la demostracion
 #define COMBO_ROUND_PAUSE_MS 900u  // "Mira!" antes de cada demostracion
+#define COMBO_LIVES 2              // fallos (golpe equivocado o tiempo) que acaban la sesion; el 1.o repite la ronda
+#define COMBO_FAIL_MS 600u         // la cruz roja se ve esto y la entrada se ignora
 #define COMBO_INPUT_MS 3000u       // tiempo para cada golpe del jugador; si pasa, se acaba
 #define COMBO_WEIGHT_DIV 8         // peso: -golpes/8
 // cascada (DEF): solo paga la sesion entera
