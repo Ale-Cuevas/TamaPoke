@@ -1100,13 +1100,17 @@ uint8_t Pet::trainStrength(uint8_t game, uint16_t score) {
   if (!sated()) fullness = dropTo(fullness, GAME_FOOD_COST, GAME_FLOOR);  // con tarta (v1.54) jugar no da hambre
   int burn = (int)weight - score / (combo ? COMBO_WEIGHT_DIV : SWING_WEIGHT_DIV);  // tambien quema peso
   weight = burn > 0 ? burn : 0;
-  joy = clamp100(joy + STR_JOY);
-  if (raw >= STR_HEART_GAIN) heartUntil = millis() + HEART_MS;
+  if (score > 0) {  // una sesion en blanco (puede acabar en menos de un segundo) no da alegria ni vinculo
+    joy = clamp100(joy + STR_JOY);
+    if (raw >= STR_HEART_GAIN) heartUntil = millis() + HEART_MS;
+  }
   uint16_t &hi = combo ? comboHi : swingHi;  // cada juego, su record
   if (score > hi) hi = score;
   lastCoins = addCoins(coinsForGame(combo ? ECO_COMBO : ECO_SWING, score), true);
-  addBond(GAME_BOND);
-  registerCare();
+  if (score > 0) {
+    addBond(GAME_BOND);
+    registerCare();
+  }
   save();
   return gain;
 }

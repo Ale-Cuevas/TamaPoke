@@ -267,6 +267,7 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define STR_GAIN_MAX 18            // tope de FUE por sesion (el del saco de antes)
 #define STR_ENE_COST 12
 #define STR_JOY 6
+#define STR_TAP_REARM_MS 70        // juegos de fuerza: un toque que empieza a menos de esto de la suelta anterior se ignora (si getPoint() pierde una lectura de 20 ms en un solo toque, la siguiente parecia un toque nuevo: fallo falso)
 #define STR_HEART_GAIN 5           // con al menos esta FUE (antes del tope de 100), corazon
 // saco que se balancea: tocar cuando el saco pasa por la zona que brilla delante del bicho
 #define SWING_AMP_DEG 40.0f        // amplitud del vaiven (grados a cada lado)

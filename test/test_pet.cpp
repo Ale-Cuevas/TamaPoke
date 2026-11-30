@@ -684,6 +684,22 @@ TEST(train, saco_que_se_balancea_da_fue_por_puntos_con_tope) {
   CHECK_EQ(p.strHi, (uint16_t)0);    // el del saco de antes ya no cambia
 }
 
+TEST(train, sesion_de_fuerza_en_blanco_no_da_alegria_ni_vinculo) {
+  Pet p;
+  makePet(p, 4);
+  p.joy = 50;
+  uint8_t bond = p.bond, ene = p.energy;
+  for (uint8_t g : { (uint8_t)Pet::STR_SWING, (uint8_t)Pet::STR_COMBO }) {
+    p.trainStrength(g, 0);
+    CHECK_EQ(p.joy, (uint8_t)50);
+    CHECK_EQ(p.bond, bond);
+    CHECK_MSG(p.energy < ene, "con puntuacion 0 sigue costando energia");
+    ene = p.energy;
+  }
+  p.trainStrength(Pet::STR_SWING, 1);  // con algo de puntos, si
+  CHECK_EQ(p.joy, (uint8_t)(50 + STR_JOY));
+}
+
 TEST(train, combos_dan_fue_por_golpes_con_tope) {
   Pet p;
   makePet(p, 4);
