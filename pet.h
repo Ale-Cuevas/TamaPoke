@@ -13,6 +13,7 @@
 #include "upgrade.h" // v3.20: las mejoras de casa (camas, gimnasio, juguete)
 #include "pal_perks.h" // v3.22: los premios de los dos bichos juntos (contadores diarios, "pal")
 #include "furn_use.h"  // usar los muebles a mano: el juguete tocado y la sesion de gimnasio ("gyms")
+#include "drink.h"     // v3.33: la Bebida energetica (la ENE que no baja o baja lento, "edrk")
 
 // Los niveles ya no son las horas de edad (v1.35): ver growth.h. Con la curva nueva
 // CHARMANDER llega al nivel 16 a las ~8 h de juego con cuidado perfecto.
@@ -46,8 +47,9 @@
 // lanza al ganar a un bicho salvaje (encounter.h). Las seis bayas de colores (v3.2: roja, azul, verde, amarilla,
 // rosa, naranja) van detras de la Poke Ball: un guardado anterior trae menos huecos y el resto vale 0.
 // El Cebo (v3.14) va detras de las bayas: usarlo desde la mochila hace salir ya un salvaje (useLure).
+// La Bebida energetica (v3.33) va detras del Cebo (el 2.o hueco de "bpk3"): se usa en un bicho (drink.h).
 enum : uint8_t { IT_GOLDEN = 0, IT_PROTEIN, IT_IRON, IT_CARBOS, IT_CHARM, IT_RARECANDY, IT_EGG, IT_CAKE, IT_REVIVE, IT_BALL,
-       IT_BERRY_R, IT_BERRY_B, IT_BERRY_G, IT_BERRY_Y, IT_BERRY_P, IT_BERRY_O, IT_LURE, IT_COUNT };
+       IT_BERRY_R, IT_BERRY_B, IT_BERRY_G, IT_BERRY_Y, IT_BERRY_P, IT_BERRY_O, IT_LURE, IT_EDRINK, IT_COUNT };
 
 // La mochila se guarda por posicion en tres blobs, que NUNCA se alargan: un firmware anterior lee cada uno en
 // un buffer de su tamano y getBytes no lee nada de un blob mas largo (se quedaria sin esos objetos). No son
@@ -72,6 +74,9 @@ enum : uint8_t { CAP_OK = 0, CAP_NO_BALL, CAP_NO_ROOM, CAP_NONE };
 // el Cebo (v3.14, useLure): se puede usar o por que no. LURE_BUSY = el inicial por elegir o una despedida o un
 // Revivir en casa; LURE_ENC = ya hay un salvaje en el patio (tambien uno vencido con la Poke Ball pendiente)
 enum : uint8_t { LURE_OK = 0, LURE_NONE, LURE_BUSY, LURE_NO_CLOCK, LURE_NO_FIGHTER, LURE_ENC };
+// la Bebida energetica (v3.33, drinkWhy): se puede tomar o por que no. DRW_NOPET = un huevo o el hueco vacio;
+// DRW_BUSY = una despedida, el Revivir o la ceremonia
+enum : uint8_t { DRW_OK = 0, DRW_NONE, DRW_NOPET, DRW_BUSY, DRW_ASLEEP, DRW_NO_CLOCK };
 
 // lo que dio ganar (o perder) a un bicho salvaje (encounterDone)
 struct EncReward {
@@ -105,6 +110,7 @@ static_assert(TEAM_HOME0 >= BOX_SLOTS, "TEAM_HOME0 no es un hueco de la caja");
 static_assert(PAL_SLOTS == HOME_SLOTS, "\"pal\" guarda un hueco por cada uno de casa");
 static_assert(UPG_SLOTS == HOME_SLOTS, "\"upg\" guarda un hueco por cada uno de casa");
 static_assert(GYMS_SLOTS == HOME_SLOTS, "\"gyms\" guarda una sesion por cada hueco de casa");
+static_assert(DRINK_SLOTS == HOME_SLOTS, "\"edrk\" guarda una bebida por cada hueco de casa");
 static_assert(BED_MORNING_MIN_SLEEP <= 0xFFFF, "UpgSlot::sleptMin es de 16 bits");
 
 // lo que dio el final de un estadio (stageDone)
@@ -381,7 +387,7 @@ public:
   uint8_t gymMinutes(uint8_t s) const { return gymMin[s & 1]; }
   UpgSlot *upgSlotNow();             // los contadores del foco (de cero si cambio el uid); nullptr sin bicho
   void upgSleepReset();              // empieza (o se corta) un sueno: la cuenta de la noche, a 0
-  void homeMinute(int h, uint32_t day, bool live);  // gimnasio y juguete: un minuto despierto del foco
+  void homeMinute(int h, uint32_t day, bool live, uint32_t epoch = 0);  // gimnasio y juguete: un minuto despierto del foco (epoch: el de ese minuto, para la bebida)
   bool saveUpg();                    // "upg" (si cambio); false si no se pudo escribir
   // --- usar los muebles a mano (furn_use.h): el patio toca el juguete o el gimnasio y elige al bicho del hueco s
   uint8_t furnPetWhy(uint8_t s) const;          // FU_OK si puede usar un mueble (nacido, despierto, sin final ni sesion)
@@ -405,6 +411,17 @@ public:
   bool saveGyms();                     // "gyms" (si cambio); false si no se pudo escribir
   void gymSessRebase(uint32_t oldNow, uint32_t now);  // el reloj fue hacia atras: las sesiones siguen desde now
   bool homeCanFight(uint8_t s) const { return home(s).canBattle() && !gymSessOn(s); }  // (entrenando, no pelea)
+  // --- la Bebida energetica (v3.33, drink.h). Una por hueco de casa (el uid de su bicho y la hora en que la tomo,
+  // NVS "edrk"); el resto de las bajadas lentas, solo RAM. TODA bajada de ENE pasa por eneDrop / eneCut
+  DrinkSlot drinkSlots[HOME_SLOTS] = {};
+  uint8_t drinkAcc[HOME_SLOTS] = {};
+  DrinkSave drinkSaved = {};  // lo ultimo escrito en "edrk" (save() no lo repite)
+  bool drinkHave = false;
+  uint8_t drinkWhy(uint8_t s) const;          // DRW_OK si el bicho del hueco s puede tomarla ahora (o por que no)
+  uint8_t drinkPhaseOf(uint8_t s) const;      // DRK_NONE / DRK_FULL / DRK_SLOW del bicho del hueco s ahora
+  uint16_t drinkMinLeftOf(uint8_t s) const;   // minutos que le quedan a su bebida (las dos fases), 0 sin ella
+  uint16_t drinkPhaseMinLeftOf(uint8_t s) const;  // minutos que le quedan a la fase en curso
+  void setDrinks(uint8_t n) { items[IT_EDRINK] = n > ENERGY_DRINK_MAX ? ENERGY_DRINK_MAX : n; save(); }  // serie DRINK <n>
   bool gymHourFits(uint8_t hours) const { return gymsHourFits(hours, gymsMinToBed(lastSeenEpoch)); }
   void chooseMap(uint8_t n);      // 0 = el inicial; un mapa que no es suyo se ignora; guarda
   // el mapa que toca de verdad: el elegido si es suyo, si no el del bioma
@@ -700,6 +717,13 @@ private:
   void rollStepDay(uint32_t day);
   void findItem();
   void giveFound(uint8_t it, bool gift = false);  // a la mochila y a la cola de avisos
+  // v3.33: la ENE del foco baja d (con el suelo fl) a la hora now (0 = lastSeenEpoch), pasando por su bebida
+  void eneDrop(uint8_t d, uint8_t fl, uint32_t now = 0);
+  uint8_t eneCut(uint8_t d, uint32_t now);         // lo que de verdad baja (gasta el resto de la fase lenta)
+  DrinkRef drinkRefOf(uint8_t s);                  // la bebida del bicho del hueco s (start 0 = ninguna)
+  void drinkClear(uint8_t s);                      // sin bebida en el hueco s (a la caja, se muere)
+  void drinkRebase(uint32_t oldNow, uint32_t now); // el reloj fue hacia atras: las bebidas siguen desde now
+  bool saveDrink();                                // "edrk" (si cambio); false si no se pudo escribir
   void queueFound(uint8_t it, bool full, bool gift);  // solo el aviso
   void goalReward(uint8_t tier, const bool *rewarded);  // rewarded[s]: el hueco s recibe lo de caminar
   void tick();

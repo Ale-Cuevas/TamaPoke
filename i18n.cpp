@@ -41,6 +41,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BAYA DORADA", "PROTEINA", "HIERRO", "CARBURANTE", "AMULETO IRIS", "CARAMELO RARO", "HUEVO", "TARTA", "REVIVIR", "POK\220 BALL",
     "BAYA ROJA", "BAYA AZUL", "BAYA VERDE", "BAYA AMARILLA", "BAYA ROSA", "BAYA NARANJA",  // v3.2
     "CEBO",  // v3.14: el Cebo
+    "BEBIDA ENERG\220TICA",  // v3.33: la Bebida energetica
     // combate (v1.24)
     "ENTRENAMIENTO", "Es muy eficaz!", "No es muy eficaz...", "No le afecta...", "Golpe cr\241tico!", "Especial!",
     "Toca para cargar!", "Muerte s\243bita!", "Retroceso!", "GANASTE!", "PERDISTE...", "EMPATE", "Felicidad +%u", "Premio: una vez por hora",
@@ -129,6 +130,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "\250Qui\202n juega?", "\250Qui\202n entrena?", "\250Cu\240nto rato?", "%u h", "ENE -%u", "est\240 dormido", "est\240 entrenando", "acaba de jugar", "no puede entrenar m\240s aqu\241", "est\240 muy cansado", "Ahora no", "\255%s entren\242!", "entrena %u h", "Parar", "%u min", "es tarde para entrenar", "A dormir a las %u:00",
     // v3.29: los juegos de fuerza
     "\255Golp\202alo en la luz!", "\255PERFECTO!", "\255BIEN!", "FALLO", "\255Mira!", "\255Tu turno!", "Ronda %u", "\255Combo completo!", "\255Muy lento!", "\255Repite la secuencia!",
+    // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
+    "ENE llena y tarda en cansarse", "Pon la hora primero", "Dormido no puede beber",
   },
   // ---------------- EN ----------------
   {
@@ -164,6 +167,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "GOLDEN BERRY", "PROTEIN", "IRON", "CARBOS", "SHINY CHARM", "RARE CANDY", "EGG", "CAKE", "REVIVE", "POK\220 BALL",
     "RED BERRY", "BLUE BERRY", "GREEN BERRY", "YELLOW BERRY", "PINK BERRY", "ORANGE BERRY",  // v3.2
     "LURE",  // v3.14: el Cebo
+    "ENERGY DRINK",  // v3.33
     // combate (v1.24)
     "PRACTICE", "Super effective!", "Not very effective...", "No effect...", "Critical hit!", "Special!",
     "Tap to charge!", "Sudden death!", "Recoil!", "YOU WIN!", "YOU LOST...", "DRAW", "Joy +%u", "Reward: once an hour",
@@ -252,6 +256,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Who plays?", "Who trains?", "How long?", "%u h", "ENE -%u", "is asleep", "is training", "just played", "can't train more here", "is too tired", "Not now", "%s trained!", "trains for %u h", "Stop", "%u min", "too late to train", "Bedtime at %u:00",
     // v3.29: los juegos de fuerza
     "Hit it in the glow!", "PERFECT!", "GOOD!", "MISS", "Watch!", "Your turn!", "Round %u", "Combo complete!", "Too slow!", "Match the sequence!",
+    // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
+    "Full ENE and slow to tire", "Set the clock first", "Can't drink while asleep",
   },
   // ---------------- FR ----------------
   {
@@ -287,6 +293,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BAIE DOR\220E", "PROT\220INE", "FER", "CARBONE", "CHARME CHROMA", "SUPER BONBON", "OEUF", "GATEAU", "RANIMER", "POKE BALL",
     "BAIE ROUGE", "BAIE BLEUE", "BAIE VERTE", "BAIE JAUNE", "BAIE ROSE", "BAIE ORANGE",  // v3.2
     "LEURRE",  // v3.14: el Cebo
+    "BOISSON ENERGIE",  // v3.33
     // combate (v1.24)
     "ENTRA\214NEMENT", "Super efficace!", "Pas tr\212s efficace...", "Aucun effet...", "Coup critique!", "Sp\202cial!",
     "Tape pour charger!", "Mort subite !", "Recul !", "GAGN\220!", "PERDU...", "\220GALIT\220", "Bonheur +%u", "Prix: une fois par heure",
@@ -375,6 +382,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Qui joue?", "Qui s'entraine?", "Combien de temps?", "%u h", "ENE -%u", "dort", "s'entraine", "vient de jouer", "ne progresse plus ici", "est trop fatigue", "Pas maintenant", "%s s'est entraine!", "s'entraine %u h", "Stop", "%u min", "trop tard pour s'entrainer", "Dodo a %u:00",
     // v3.29: los juegos de fuerza
     "Frappe dans la lueur!", "PARFAIT!", "BIEN!", "RATE", "Regarde!", "A toi!", "Manche %u", "Combo complet!", "Trop lent!", "Repete la serie!",
+    // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
+    "ENE pleine, se fatigue moins", "Regle l'heure d'abord", "Ne boit pas en dormant",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -415,6 +424,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "GOLDBEERE", "PROTEIN", "EISEN", "CARBON", "SCHILLERPIN", "SONDERBONBON", "EI", "KUCHEN", "BELEBER", "POKEBALL",
     "ROTE BEERE", "BLAUE BEERE", "GR\232NE BEERE", "GELBE BEERE", "ROSA BEERE", "ORANGE BEERE",  // v3.2
     "K\224DER",  // v3.14: el Cebo
+    "ENERGIEDRINK",  // v3.33
     // combate (v1.24)
     "TRAINING", "Sehr effektiv!", "Nicht sehr effektiv...", "Keine Wirkung...", "Volltreffer!", "Spezial!",
     "Tippen zum Laden!", "Sudden Death!", "R\201cksto\341!", "GEWONNEN!", "VERLOREN...", "UNENTSCHIEDEN", "Laune +%u", "Belohnung: 1x pro Stunde",
@@ -503,6 +513,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Wer spielt?", "Wer trainiert?", "Wie lange?", "%u h", "ENE -%u", "schlaeft", "trainiert", "hat gerade gespielt", "kann hier nicht mehr", "ist zu muede", "Nicht jetzt", "%s hat trainiert!", "trainiert %u h", "Stopp", "%u Min", "zu spaet zum Trainieren", "Schlafenszeit %u:00",
     // v3.29: los juegos de fuerza
     "Schlag im Licht!", "PERFEKT!", "GUT!", "DANEBEN", "Schau!", "Du bist dran!", "Runde %u", "Combo komplett!", "Zu langsam!", "Wiederhole die Folge!",
+    // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
+    "Volle ENE, wird langsam mude", "Stell zuerst die Uhr", "Schlafend trinkt er nicht",
   },
   // ---------------- IT ----------------
   {
@@ -538,6 +550,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BACCA D'ORO", "PROTEINA", "FERRO", "CARBURANTE", "CROMAMULETO", "CARAMELLA RARA", "UOVO", "TORTA", "RIANIMA", "POKE BALL",
     "BACCA ROSSA", "BACCA BLU", "BACCA VERDE", "BACCA GIALLA", "BACCA ROSA", "BACCA ARANCIO",  // v3.2
     "ESCA",  // v3.14: el Cebo
+    "BEVANDA ENERGETICA",  // v3.33
     // combate (v1.24)
     "ALLENAMENTO", "Superefficace!", "Non \212 molto efficace...", "Nessun effetto...", "Brutto colpo!", "Speciale!",
     "Tocca per caricare!", "Morte improvvisa!", "Contraccolpo!", "HAI VINTO!", "HAI PERSO...", "PAREGGIO", "Felicit\205 +%u", "Premio: una volta l'ora",
@@ -626,6 +639,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Chi gioca?", "Chi si allena?", "Quanto tempo?", "%u h", "ENE -%u", "dorme", "si sta allenando", "ha appena giocato", "qui non migliora piu", "e troppo stanco", "Non ora", "%s si e allenato!", "si allena %u h", "Stop", "%u min", "troppo tardi per allenarsi", "A nanna alle %u:00",
     // v3.29: los juegos de fuerza
     "Colpisci nella luce!", "PERFETTO!", "BENE!", "MANCATO", "Guarda!", "Tocca a te!", "Round %u", "Combo completa!", "Troppo lento!", "Ripeti la sequenza!",
+    // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
+    "ENE piena, si stanca meno", "Imposta prima l'ora", "Dorme: non puo bere",
   },
   // ---------------- PT ----------------
   {
@@ -661,6 +676,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BAGA DOURADA", "PROTEINA", "FERRO", "CARBOS", "AMULETO BRILHANTE", "DOCE RARO", "OVO", "BOLO", "REVIVER", "POKE BOLA",
     "BAGA VERMELHA", "BAGA AZUL", "BAGA VERDE", "BAGA AMARELA", "BAGA ROSA", "BAGA LARANJA",  // v3.2
     "ISCA",  // v3.14: el Cebo
+    "BEBIDA ENERGETICA",  // v3.33
     // combate (v1.24)
     "TREINO", "Super efetivo!", "Pouco efetivo...", "Sem efeito...", "Golpe cr\241tico!", "Especial!",
     "Toque para carregar!", "Morte s\243bita!", "Recuo!", "VENCEU!", "PERDEU...", "EMPATE", "Alegria +%u", "Pr\210mio: 1 vez por hora",
@@ -749,6 +765,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Quem brinca?", "Quem treina?", "Quanto tempo?", "%u h", "ENE -%u", "esta dormindo", "esta treinando", "acabou de brincar", "nao melhora mais aqui", "esta muito cansado", "Agora nao", "%s treinou!", "treina %u h", "Parar", "%u min", "tarde demais para treinar", "Dormir as %u:00",
     // v3.29: los juegos de fuerza
     "Bata na luz!", "PERFEITO!", "BOM!", "ERROU", "Olhe!", "Sua vez!", "Rodada %u", "Combo completo!", "Muito lento!", "Repita a sequencia!",
+    // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
+    "ENE cheia, cansa devagar", "Ajuste a hora antes", "Dormindo nao bebe",
   },
   // ---------------- JA ----------------
   {
@@ -806,6 +824,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "きんのみ", "プロテイン", "アイアン", "カーボス", "ひかるおまもり", "ふしぎなアメ", "たまご", "ケーキ", "ふっかつ", "モンスターボール",
     "あかいきのみ", "あおいきのみ", "みどりのきのみ", "きいろいきのみ", "ピンクのきのみ", "オレンジのきのみ",  // v3.2
     "ルアー",  // v3.14: el Cebo
+    "エナジードリンク",  // v3.33
     // combate (v1.24)
     "れんしゅう", "こうかは ばつぐんだ！", "こうかは いまひとつ...", "こうかが ない...", "きゅうしょに あたった！", "ひっさつ！",
     "タッチで ためる！", "サドンデス！", "はんどう！", "かった！", "まけた...", "ひきわけ", "ごきげん +%u", "ごほうびは 1じかんに 1かい",
@@ -894,6 +913,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "だれが あそぶ？", "だれが きたえる？", "どのくらい？", "%u じかん", "エネルギー -%u", "ねている", "トレーニングちゅう", "あそんだばかり", "ここでは もう のびない", "つかれすぎ", "いまは だめ", "%s が きたえた！", "%u じかん きたえる", "やめる", "%u ふん", "もう おそい", "%u:00 に ねる",
     // v3.29: los juegos de fuerza
     "ひかりで たたけ！", "パーフェクト！", "グッド！", "ミス", "みて！", "きみの ばん！", "ラウンド %u", "コンボ かんせい！", "おそすぎ！", "おなじ じゅんばんで！",
+    // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
+    "エネルギー まんタン、つかれにくい", "さきに じこくを あわせて", "ねていると のめない",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -934,6 +955,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "황금열매", "프로테인", "아이언", "카보스", "빛나는부적", "이상한사탕", "알", "케이크", "부활", "몬스터볼",
     "빨간 열매", "파란 열매", "초록 열매", "노란 열매", "분홍 열매", "주황 열매",  // v3.2
     "루어",  // v3.14: el Cebo
+    "에너지 드링크",  // v3.33
     // combate (v1.24)
     "연습", "효과가 굉장했다!", "효과가 별로인 듯...", "효과가 없다...", "급소에 맞았다!", "필살기!",
     "탭해서 모으기!", "서든데스!", "반동!", "이겼다!", "졌다...", "무승부", "기분 +%u", "보상은 1시간에 1번",
@@ -1022,6 +1044,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "누가 놀까요?", "누가 훈련할까요?", "얼마나?", "%u시간", "에너지 -%u", "자는 중", "훈련 중", "방금 놀았어요", "여기선 더 못 늘어요", "너무 피곤해요", "지금은 안 돼요", "%s 훈련 완료!", "%u시간 훈련", "멈추기", "%u분", "훈련하기엔 늦었어요", "%u:00에 자요",
     // v3.29: los juegos de fuerza
     "빛 속에서 쳐요!", "퍼펙트!", "굿!", "미스", "잘 봐요!", "네 차례!", "라운드 %u", "콤보 완성!", "너무 느려요!", "순서대로 따라 해요!",
+    // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
+    "에너지 가득, 덜 지쳐요", "먼저 시계를 맞춰요", "자는 중엔 못 마셔요",
   },
 };
 

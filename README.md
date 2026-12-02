@@ -497,10 +497,11 @@ Battles between two boards over the air are next (see the roadmap).
 
   | Drop | Odds |
   |---|---|
-  | Cake | 25 % |
-  | Golden Berry | 25 % |
+  | Cake | 21 % |
+  | Golden Berry | 21 % |
   | Coloured berry (v3.2) | 10 % (a random colour) |
-  | Protein / Iron / Carbos | 21 % (7 % each) |
+  | Energy Drink (v3.33) | 10 % |
+  | Protein / Iron / Carbos | 19 % (about 6 % each) |
   | Rare Candy | 8 % |
   | Revive | 7 % |
   | Shiny Charm | 4 % (a cake if you already hold one) |
@@ -551,16 +552,17 @@ waving it around doesn't farm anything.
 
   | Item | Odds | Use |
   |---|---|---|
-  | Golden Berry | 28 % | +50 FOOD, +15 JOY, a heart |
+  | Golden Berry | 24 % | +50 FOOD, +15 JOY, a heart |
   | Cake (v1.54) | 17 % | FOOD full for 3 h, +12 JOY, +12 weight (the pet menu's food list, or the Bag) |
   | Coloured berry (v3.2) | 10 % | A random one of the 6 colours: +30 FOOD, +3 JOY (the favourite: +35 FOOD, +12 JOY, ♥) |
-  | Protein / Iron / Carbos | 30 % (1/3 each) | +3 ATK / DEF / SPD training (cap 100) |
+  | Protein / Iron / Carbos | 26 % (1/3 each) | +3 ATK / DEF / SPD training (cap 100) |
+  | Energy Drink (v3.33) | 8 % | ENE to **100**, then for **1 h** (real time) ENE doesn't drop at all and for the **next 2 h** it drops **3× slower** (awake drain, games, the gym and gym sessions alike). Needs the clock; not on a sleeping pet or an egg; fine during a gym session (that's what it's for). Another one restarts the 3 h. The pet menu's ENE bar turns blue for the first hour and gets a blue outline for the slow part. |
   | Shiny Charm | 10 % | Held, not used: the **next egg** gets ×3 shiny odds (never better than 1/8). One at a time; a second one becomes a Golden Berry. |
   | Revive (v1.59) | 5 % | Not used by hand: when a neglected pet is dying, a dialog offers it to save the pet. A new game starts with **3**. |
   | Rare Candy | the 10000 goal, v1.25–v1.35 (it now gives +2 levels directly) | **+1 level**, keeping how full the level bar was, without ageing the pet (it can make the pet ready to evolve). Candies already in the Backpack still work. |
   | Egg | every 8000–15000 steps (v1.39), apart from the finds above and their daily cap; wrapped as a gift since v1.55 (straight home if the home is empty) | Not used by hand: it comes home by itself when home is free (an ending, or the pet stored in the Box). |
 
-- The **Backpack** holds up to 9 of each item. Since v1.53 it has its own button (the
+- The **Backpack** holds up to 9 of each item (30 of each coloured berry and 30 Energy Drinks). Since v1.53 it has its own button (the
   backpack, in the middle of the dock): every item with its count (a 4 × 3 grid since v2.2), greyed
   when you have none, and a hint below. Tap an item to use it (a YES / NO dialog); with both home pets able to
   use it (foods, vitamins, Rare Candy), it asks **who gets it** instead (v3.3). The Charm, eggs,
@@ -759,7 +761,7 @@ Bag sits in the yard: tap it to see the time left, shake the board to speed it u
 
 **Coins (v2.0):** each minigame pays 3–8 by result, a stage's first clear 50 and a repeat clear 10 (once per
 stage per day), walk goals 10 / 20 / 40. Games and repeat clears stop at 150 a day. They are spent in the
-Shop: Golden Berry 30, coloured berries 25 each, cake 40, protein / iron / carbos 60, Revive 80, Poké Ball 100 (v2.2), rare candy 150, and backgrounds 150–400.
+Shop: Golden Berry 30, coloured berries 25 each (a pack of 5), Energy Drink 50 (a pack of 3, v3.33), cake 40, protein / iron / carbos 60, Revive 80, Poké Ball 100 (v2.2), rare candy 150, and backgrounds 150–400.
 Backgrounds are yours, not the pet's: you start with the meadow, and a map you buy works for every pet.
 
 **Touch gestures:**
@@ -1016,7 +1018,9 @@ today's capped earnings; with n, set them) · `SHOP` (prices, counts, maps owned
 `BUYMAP <n>` (buy as if from the Shop) · `FEED <f>` (feed the focused pet food f without the yard: 0 plain, 1–6 the coloured berries R B G Y P O, 7 cake, 8 Golden Berry; spends the item as usual, v3.2; `STATS` prints the berries and each slot's favourite) · `YARDBG <n>` (show yard map n, 0 = the chosen one) · `EGGD <dex>` (the egg at home becomes that species, for its colours) · `EGGT <min>`
 (fast-forward the yard egg) · `ENC [dex]` (a wild encounter appears now; with a dex number, that
 species) · `ENC?` (today's rolls, the base roll's time, the wild pet, the captured eggs) · `ENCEND` (it goes
-away) · `BALLS [n]` (Poké Balls; with n, set them).
+away) · `BALLS [n]` (Poké Balls; with n, set them) · `DRINK` (use an Energy Drink on the focused pet, v3.33) ·
+`DRINK <n>` (set the Energy Drinks; both print each home slot's drink: phase none/full/slow and minutes left, also
+in `STATS`).
 
 To test fast: lower `PET_TICK_MS` and `FAREWELL_AGE_MIN` in `pet.h` (levels count game minutes, so they
 speed up with the tick; the per-level costs are in `growth.h`), or jump levels with `LVL <n>` over serial.

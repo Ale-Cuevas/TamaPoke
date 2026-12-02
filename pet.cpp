@@ -77,6 +77,10 @@ void Pet::begin() {
   memset(gymSess, 0, sizeof(gymSess));
   memset(toyTapHave, 0, sizeof(toyTapHave));
   gymsHave = false;
+  // v3.33: ninguna Bebida energetica activa (load() lee "edrk" si la hay)
+  memset(drinkSlots, 0, sizeof(drinkSlots));
+  memset(drinkAcc, 0, sizeof(drinkAcc));
+  drinkHave = false;
   prefs.begin("tamapoke", false);
   if (!prefs.getBool("init", false)) {
     other = vacantPetLife();  // v3.0: el segundo hueco de una partida nueva empieza vacio
@@ -370,6 +374,7 @@ static uint8_t dropTo(uint8_t v, uint8_t d, uint8_t fl) {
 
 void Pet::setClock(uint32_t nowEpoch) {
   gymSessRebase(lastSeenEpoch, nowEpoch);  // muebles a mano: hacia atras, la sesion sigue desde la hora nueva
+  drinkRebase(lastSeenEpoch, nowEpoch);    // v3.33: y la Bebida energetica no se alarga
   lastSeenEpoch = nowEpoch;
   if (nowEpoch) save();  // persiste ya: un corte de luz no pierde la referencia
 }
@@ -377,6 +382,7 @@ void Pet::setClock(uint32_t nowEpoch) {
 void Pet::syncClock(uint32_t nowEpoch) {
   uint32_t seen = prefs.getUInt("seen", 0);
   gymSessRebase(seen, nowEpoch);  // muebles a mano: el RTC fue hacia atras (p. ej. sin pila): la sesion sigue
+  drinkRebase(seen, nowEpoch);    // v3.33: la Bebida energetica, igual
   lastSeenEpoch = nowEpoch;
   if (nowEpoch == 0) return;
   travelCheck();  // Y5: un viaje que acabo con la placa apagada vuelve ahora
@@ -423,9 +429,9 @@ void Pet::syncHome(uint32_t seen, uint32_t mins) {
       continue;
     }
     // v3.20: el gimnasio y el juguete tambien apagada, con los topes del dia de ESTE minuto (no el de hoy)
-    homeMinute(h, (seen + (i + 1) * 60) / 86400, false);
+    homeMinute(h, (seen + (i + 1) * 60) / 86400, false, seen + (i + 1) * 60);
     if (!full) fullness = dropTo(fullness, FOOD_DRAIN, OFFLINE_FLOOR);
-    if (ageMinutes % ENE_DRAIN_EVERY == 0) energy = dropTo(energy, ENE_DRAIN, OFFLINE_FLOOR);
+    if (ageMinutes % ENE_DRAIN_EVERY == 0) eneDrop(ENE_DRAIN, OFFLINE_FLOOR, seen + (i + 1) * 60);  // (v3.33: la bebida)
     if (ageMinutes % JOY_DRAIN_EVERY == 0) joy = dropTo(joy, JOY_DRAIN, OFFLINE_FLOOR);
     if (fullness < JOY_HUNGRY_BELOW) joy = dropTo(joy, JOY_DRAIN_HUNGRY, OFFLINE_FLOOR);
     // v3.1: las cacas se hacen dentro del repaso (para que tengan su edad) y las viejas quitan felicidad
@@ -520,7 +526,7 @@ bool Pet::tickHome() {
     if (weight > 0 && ageMinutes % WEIGHT_BURN_SLEEP_MIN == 0) weight--;
     return true;  // (las medallas, al final de tick(): aun puede cruzar un nivel por edad mientras duerme)
   }
-  homeMinute(h, today(), true);  // v3.20: el gimnasio y el juguete (con las necesidades de antes de este minuto)
+  homeMinute(h, today(), true, lastSeenEpoch);  // v3.20: el gimnasio y el juguete (con las necesidades de antes de este minuto)
   // la subida de nivel ya no suena aqui: la detecta la UI (fx.h) por cualquier via (minuto,
   // tiempo apagado, Caramelo Raro, LVL) y la anuncia con su propio sonido
 
@@ -528,10 +534,9 @@ bool Pet::tickHome() {
   if (fullness > POOP_MIN_FOOD && poops < POOP_MAX && random(100) < POOP_ODDS) addPoop();
 
   // la energia baja cada ENE_DRAIN_EVERY min; el sobrepeso da pereza: cae el doble (en el mismo toque)
-  if (ageMinutes % ENE_DRAIN_EVERY == 0) {
-    energy = clamp100(energy - ENE_DRAIN);
-    if (weight > OVERWEIGHT_AT) energy = clamp100(energy - OVERWEIGHT_ENE_DRAIN);
-  }
+  // (v3.33: las dos de una vez, por la Bebida energetica)
+  if (ageMinutes % ENE_DRAIN_EVERY == 0)
+    eneDrop(ENE_DRAIN + (weight > OVERWEIGHT_AT ? OVERWEIGHT_ENE_DRAIN : 0), 0);
   if (weight > 0 && ageMinutes % WEIGHT_BURN_AWAKE_MIN == 0) weight--;
 
   // la disciplina forja la defensa: 12 h seguidas bien cuidado = +1 DEF
@@ -907,6 +912,7 @@ void Pet::startDying() {
   wokeUp();
   neglectMin = deathMin = dyingMin = 0;
   deathEgg = 0;
+  drinkClear(focusSlot);  // v3.33: la Bebida energetica se acaba (un Revivir no la devuelve)
   if (level() >= DEATH_EGG_LEVEL && random(100) < DEATH_EGG_ODDS) {
     uint8_t b = DEX_TBL[speciesId].base;
     deathEgg = b ? b : speciesId;  // la primera forma de su linea: nace bebe
@@ -1072,7 +1078,7 @@ uint8_t Pet::playResult(uint8_t score) {
   trSpe = v > 100 ? 100 : v;
   joy = clamp100(joy + BALL_JOY_BASE +
                  (score > BALL_JOY_BONUS_MAX / BALL_JOY_PER_POINT ? BALL_JOY_BONUS_MAX : score * BALL_JOY_PER_POINT));
-  energy = dropTo(energy, BALL_ENE_BASE + score / BALL_ENE_DIV, GAME_FLOOR);
+  eneDrop(BALL_ENE_BASE + score / BALL_ENE_DIV, GAME_FLOOR);
   if (!sated()) fullness = dropTo(fullness, GAME_FOOD_COST, GAME_FLOOR);  // con tarta (v1.54) jugar no da hambre
   int burn = (int)weight - score / GAME_WEIGHT_DIV;  // el ejercicio quema peso
   weight = burn > 0 ? burn : 0;
@@ -1096,7 +1102,7 @@ uint8_t Pet::trainStrength(uint8_t game, uint16_t score) {
   trAtk = v > 100 ? 100 : (uint8_t)v;
   uint8_t gain = trAtk - antes;     // lo que de verdad entro: al topar en 100 la
                                     // pantalla anunciaba +18 aunque cupieran menos
-  energy = dropTo(energy, STR_ENE_COST, GAME_FLOOR);   // cansa
+  eneDrop(STR_ENE_COST, GAME_FLOOR);   // cansa
   if (!sated()) fullness = dropTo(fullness, GAME_FOOD_COST, GAME_FLOOR);  // con tarta (v1.54) jugar no da hambre
   int burn = (int)weight - score / (combo ? COMBO_WEIGHT_DIV : SWING_WEIGHT_DIV);  // tambien quema peso
   weight = burn > 0 ? burn : 0;
@@ -1124,7 +1130,7 @@ uint8_t Pet::zenResult(uint16_t focusTenths, uint16_t driftTenths) {
   uint16_t v = (uint16_t)trDef + zenTotalGain(focusTenths, driftTenths);
   trDef = v > 100 ? 100 : (uint8_t)v;
   uint8_t gain = trDef - antes;
-  energy = dropTo(energy, ZEN_ENE_COST, GAME_FLOOR);
+  eneDrop(ZEN_ENE_COST, GAME_FLOOR);
   if (!sated()) fullness = dropTo(fullness, ZEN_FOOD_COST, GAME_FLOOR);
   joy = clamp100(joy + ZEN_JOY);
   clearPoops();  // v3.1: la cascada lava: sin cacas (ya no hay limpieza que subir)
@@ -1145,7 +1151,7 @@ uint8_t Pet::dashResult(uint16_t dodged) {
   uint16_t v = (uint16_t)trSpe + dashGain(dodged);
   trSpe = v > 100 ? 100 : (uint8_t)v;
   uint8_t gain = trSpe - antes;
-  energy = dropTo(energy, DASH_ENE_COST, GAME_FLOOR);
+  eneDrop(DASH_ENE_COST, GAME_FLOOR);
   if (!sated()) fullness = dropTo(fullness, GAME_FOOD_COST, GAME_FLOOR);  // con tarta (v1.54) jugar no da hambre
   int burn = (int)weight - dodged / DASH_WEIGHT_DIV;
   weight = burn > 0 ? burn : 0;
@@ -1163,7 +1169,7 @@ void Pet::play() {
   if (busyEnding()) return;
   if (isEgg() || sleeping) return;
   joy = clamp100(joy + 25);
-  energy = clamp100(energy - 10);
+  eneDrop(10, 0);
   if (!sated()) fullness = clamp100(fullness - 5);
   heartUntil = millis() + HEART_MS;
   addBond(2);
@@ -1479,7 +1485,8 @@ void Pet::findItem() {
   else if ((r -= ODDS_CAKE) < ODDS_VITAMIN) it = IT_PROTEIN + random(3);
   else if ((r -= ODDS_VITAMIN) < ODDS_CHARM) it = IT_CHARM;
   else if ((r -= ODDS_CHARM) < ODDS_REVIVE) it = IT_REVIVE;
-  else it = IT_BERRY_R + random(BERRY_COLORS);  // v3.2
+  else if ((r -= ODDS_REVIVE) < ODDS_COLORED) it = IT_BERRY_R + random(BERRY_COLORS);  // v3.2
+  else it = IT_EDRINK;  // v3.33
   if (it == IT_CHARM && items[IT_CHARM]) it = IT_GOLDEN;  // solo se lleva un amuleto
   giveGift(it);  // v1.55: llega envuelto, se abre en casa
 }
@@ -1603,6 +1610,7 @@ bool Pet::canUseItem(uint8_t it) const {
   // del patio (useLure)
   if (it >= IT_COUNT || it == IT_CHARM || it == IT_EGG || it == IT_REVIVE || it == IT_BALL || it == IT_LURE || !items[it])
     return false;
+  if (it == IT_EDRINK) return drinkWhy(focusSlot) == DRW_OK;  // v3.33: con hora; tambien entrenando
   if (isEgg() || sleeping || busyEnding()) return false;
   if (it == IT_PROTEIN) return trAtk < 100;
   if (it == IT_IRON) return trDef < 100;
@@ -1615,7 +1623,15 @@ bool Pet::useItem(uint8_t it) {
   if (!canUseItem(it)) return false;
   if (foodOfItem(it) != FOOD_COUNT) return feedFood(foodOfItem(it));  // tarta, baya dorada y bayas de colores (v3.2)
   items[it]--;
-  if (it == IT_RARECANDY) {
+  if (it == IT_EDRINK) {
+    // v3.33: la ENE al maximo y la bebida empieza ahora (otra con una activa vuelve a empezar las 3 h)
+    uint8_t s = focusSlot & 1;
+    energy = DRINK_ENE;
+    drinkSlots[s].uid = uid;
+    drinkSlots[s].start = lastSeenEpoch;
+    drinkAcc[s] = 0;
+    heartUntil = millis() + HEART_MS;
+  } else if (it == IT_RARECANDY) {
     // +1 nivel (v1.35): salta el crecimiento, no la edad, y la barra conserva lo que llevaba.
     // Puede abrir la evolucion y las medallas de nivel (en el save() de abajo).
     growMin = addLevels(growMin, RARE_CANDY_LEVELS);
@@ -1771,6 +1787,8 @@ static_assert(FOOD_ITEM_BERRY0 == IT_BERRY_R && FOOD_ITEM_CAKE == IT_CAKE && FOO
               "food.h: los ids de objeto son los de pet.h");
 static_assert(PACK_OLD == IT_BERRY_R, "\"bpack\" guarda los objetos de antes de las bayas");
 static_assert(PACK_OLD + PACK2_LEN == IT_BERRY_O + 1 && PACK3_FIRST == IT_LURE, "\"bpk2\" las bayas, \"bpk3\" desde el Cebo");
+static_assert(IT_EDRINK == ECO_ITEM_EDRINK && IT_EDRINK == PACK3_FIRST + 1, "economy.h / travel.h: la Bebida energetica es el 17 (2.o de \"bpk3\")");
+static_assert(ENERGY_DRINK_MAX <= 255 && DRINK_ENE <= 100, "items[] es de un byte; la ENE llega a 100");
 static_assert(IT_COUNT - PACK3_FIRST <= PACK3_LEN, "\"bpk3\" no se alarga: un objeto nuevo usa uno de sus huecos libres");
 static_assert(IT_CHARM == 4 && IT_BERRY_R == 10 && IT_BERRY_O == 15, "economy.h: itemCap / shopPackOf usan los ids a mano");
 static_assert(BERRY_MAX <= 255, "items[] es de un byte");
@@ -1914,7 +1932,7 @@ void Pet::upgSleepReset() {
 // un minuto despierto del foco con el gimnasio y el juguete (FR-HOME.2 y .3), en vivo (tick) o apagado (syncHome,
 // live = false: sin eventos). day = el dia de ese minuto (0 sin reloj: nada). No es cuidado: ni racha, ni
 // vinculo, ni monedas
-void Pet::homeMinute(int h, uint32_t day, bool live) {
+void Pet::homeMinute(int h, uint32_t day, bool live, uint32_t epoch) {
   uint8_t g = upgTier(UPG_GYM), t = upgTier(UPG_TOY);
   if (!g && !t) return;
   if (!day || h < 0 || nightHour(h)) return;  // ni sin reloj ni de noche (de SLEEPY_HOUR a WAKE_HOUR)
@@ -1936,7 +1954,7 @@ void Pet::homeMinute(int h, uint32_t day, bool live) {
       uint8_t &tr = st == 0 ? trAtk : st == 1 ? trDef : trSpe;
       uint16_t v = (uint16_t)tr + 1;
       tr = v > 100 ? 100 : (uint8_t)v;
-      energy = dropTo(energy, GYM_ENE_COST, GAME_FLOOR);
+      eneDrop(GYM_ENE_COST, GAME_FLOOR, epoch);  // (v3.33: la bebida)
       u->gymGains++;
       pendingSave = true;
       if (live) homeEvts.push(HE_GYM, s, (uint8_t)st);  // (el "+1 ATK" ya lo pone fxTrainW)
@@ -2041,7 +2059,8 @@ void Pet::gymSessStepOf(uint8_t s, uint32_t epoch) {
     return;
   }
   uint8_t *tr[3] = { &l.trAtk, &l.trDef, &l.trSpe };
-  uint8_t pts = gymsAdvance(g, epoch, GYM_CAP[t], tr, l.energy);
+  DrinkRef dk = drinkRefOf(s);  // v3.33: con la Bebida energetica, los cobros del toque bajan menos (o nada)
+  uint8_t pts = gymsAdvance(g, epoch, GYM_CAP[t], tr, l.energy, &dk);
   if (pts || g.state != GS_RUN) pendingSave = true;
 }
 
@@ -2105,6 +2124,87 @@ bool Pet::saveGyms() {
   return true;
 }
 
+// ---------- la Bebida energetica (v3.33, drink.h) ----------
+// el bicho del hueco s puede tomarla: nacido, sin final, despierto y con hora (entrenando, si: es para eso)
+uint8_t Pet::drinkWhy(uint8_t s) const {
+  const PetLife &l = home(s);
+  if (!items[IT_EDRINK]) return DRW_NONE;
+  if (l.isVacant() || !l.hatched()) return DRW_NOPET;
+  if (l.busyEnding()) return DRW_BUSY;
+  if (l.sleeping) return DRW_ASLEEP;
+  if (!eggClockKnown(lastSeenEpoch)) return DRW_NO_CLOCK;
+  return DRW_OK;
+}
+
+// la bebida del bicho del hueco s (la de otro bicho que estuvo en el hueco no cuenta)
+DrinkRef Pet::drinkRefOf(uint8_t s) {
+  s &= 1;
+  const PetLife &l = home(s);
+  const DrinkSlot &d = drinkSlots[s];
+  bool mine = d.start && l.uid && d.uid == l.uid && l.hatched();
+  return DrinkRef{ mine ? d.start : 0u, &drinkAcc[s] };
+}
+
+uint8_t Pet::drinkPhaseOf(uint8_t s) const {
+  const PetLife &l = home(s);
+  const DrinkSlot &d = drinkSlots[s & 1];
+  if (!d.start || !l.uid || d.uid != l.uid || !l.hatched()) return DRK_NONE;
+  return drinkPhase(d.start, lastSeenEpoch);
+}
+
+uint16_t Pet::drinkMinLeftOf(uint8_t s) const {
+  return drinkPhaseOf(s) == DRK_NONE ? 0 : drinkMinLeft(drinkSlots[s & 1].start, lastSeenEpoch);
+}
+
+uint16_t Pet::drinkPhaseMinLeftOf(uint8_t s) const {
+  return drinkPhaseOf(s) == DRK_NONE ? 0 : drinkPhaseMinLeft(drinkSlots[s & 1].start, lastSeenEpoch);
+}
+
+// lo que baja de verdad la ENE del foco por una bajada d a la hora now: nada en la 1.a hora, un tercio (con su
+// resto) en las 2 siguientes, d sin bebida
+uint8_t Pet::eneCut(uint8_t d, uint32_t now) {
+  DrinkRef r = drinkRefOf(focusSlot);
+  return drinkCut(drinkPhase(r.start, now ? now : lastSeenEpoch), *r.acc, d);
+}
+
+// TODA bajada de ENE de un bicho de casa pasa por aqui (el foco): la bebida y luego el suelo fl
+void Pet::eneDrop(uint8_t d, uint8_t fl, uint32_t now) {
+  energy = dropTo(energy, eneCut(d, now), fl);
+}
+
+void Pet::drinkClear(uint8_t s) {
+  s &= 1;
+  if (!drinkSlots[s].start && !drinkSlots[s].uid) return;
+  memset(&drinkSlots[s], 0, sizeof(drinkSlots[s]));
+  drinkAcc[s] = 0;
+  pendingSave = true;
+}
+
+void Pet::drinkRebase(uint32_t oldNow, uint32_t now) {
+  for (uint8_t s = 0; s < HOME_SLOTS; s++) {
+    uint32_t st = drinkSlots[s].start, n = ::drinkRebase(st, oldNow, now);
+    if (n != st) {
+      drinkSlots[s].start = n;
+      pendingSave = true;
+    }
+  }
+}
+
+// "edrk" si cambio. Sin nada escrito y sin bebidas, ni se crea. Una bebida acabada se queda escrita tal cual
+// (es solo una hora pasada): se borra al tomar otra, al ir a la caja o al morirse
+bool Pet::saveDrink() {
+  DrinkSave u;
+  memset(&u, 0, sizeof(u));
+  memcpy(u.s, drinkSlots, sizeof(u.s));
+  drinkSeal(u);
+  if (drinkHave && memcmp(&u, &drinkSaved, sizeof(u)) == 0) return true;
+  if (!drinkHave && !drinkSlots[0].start && !drinkSlots[1].start) return true;
+  if (prefs.putBytes("edrk", &u, sizeof(u)) != sizeof(u)) return false;
+  drinkSaved = u;
+  drinkHave = true;
+  return true;
+}
+
 void Pet::chooseMap(uint8_t n) {
   if (n && !ownsMap(n)) return;
   yardChosen = n;
@@ -2116,7 +2216,7 @@ static_assert(TRV_DESTS == YARD_MAPS, "travel.h: un destino por mapa del patio")
 static_assert(TRV_POOL_ID[0] == IT_GOLDEN && TRV_POOL_ID[1] == IT_CAKE && TRV_POOL_ID[2] == IT_PROTEIN &&
                 TRV_POOL_ID[3] == IT_IRON && TRV_POOL_ID[4] == IT_CARBOS && TRV_POOL_ID[5] == IT_RARECANDY &&
                 TRV_POOL_ID[6] == IT_REVIVE && TRV_POOL_ID[7] == IT_BALL && TRV_POOL_ID[8] == IT_BERRY_R &&
-                TRV_POOL_ID[9] == IT_LURE && TRV_POOL_N == 10 &&
+                TRV_POOL_ID[9] == IT_LURE && TRV_POOL_ID[10] == IT_EDRINK && TRV_POOL_N == 11 &&
                 TRV_POOL_BERRY == IT_BERRY_R && TRV_BERRY_COLORS == 6 && IT_BERRY_O == IT_BERRY_R + 5,
               "travel.h: los ids de objeto son los de pet.h");
 
@@ -2487,7 +2587,8 @@ uint8_t Pet::rollWildItem() {
   else if ((r -= WDROP_VITAMIN) < WDROP_RARECANDY) it = IT_RARECANDY;
   else if ((r -= WDROP_RARECANDY) < WDROP_REVIVE) it = IT_REVIVE;
   else if ((r -= WDROP_REVIVE) < WDROP_CHARM) it = IT_CHARM;
-  else it = IT_BERRY_R + random(BERRY_COLORS);  // v3.2
+  else if ((r -= WDROP_CHARM) < WDROP_COLORED) it = IT_BERRY_R + random(BERRY_COLORS);  // v3.2
+  else it = IT_EDRINK;  // v3.33
   if (it == IT_CHARM && items[IT_CHARM]) it = IT_CAKE;  // solo se lleva un amuleto
   return it;
 }
@@ -2594,6 +2695,12 @@ void Pet::save() {
   // un corte entre las dos pierde los puntos del ultimo toque, nunca los paga dos veces. Si no llega, se reintenta
   if (!saveGyms()) {
     Serial.println("save: gyms no se pudo escribir");
+    pendingSave = true;
+  }
+  // v3.33: la Bebida energetica ANTES que la mochila y la ENE: un corte entre las dos deja la bebida activa con la
+  // lata sin gastar (una de mas), nunca una lata gastada sin efecto
+  if (!saveDrink()) {
+    Serial.println("save: edrk no se pudo escribir");
     pendingSave = true;
   }
   const PetLife &h = home(0);
@@ -3011,6 +3118,21 @@ void Pet::load() {
       Serial.println("gyms: danado, sin sesiones de gimnasio");
     }
   }
+  // v3.33: la Bebida energetica. Sin "edrk" (un guardado anterior), de otra version o danada: ninguna activa
+  memset(drinkSlots, 0, sizeof(drinkSlots));
+  memset(drinkAcc, 0, sizeof(drinkAcc));
+  drinkHave = false;
+  if (prefs.isKey("edrk")) {
+    DrinkSave u;
+    memset(&u, 0, sizeof(u));
+    if (prefs.getBytes("edrk", &u, sizeof(u)) == sizeof(u) && drinkValid(u)) {
+      memcpy(drinkSlots, u.s, sizeof(drinkSlots));
+      drinkSaved = u;
+      drinkHave = true;
+    } else {
+      Serial.println("edrk: danada, sin bebida energetica");
+    }
+  }
   // la coleccion. v3.15 (migracion): sin "souv2" se lee la vieja "souv" (u32, los 25 primeros) en los bits bajos;
   // sin ninguna (un guardado de antes del Y5), sin recuerdos
   souvOwned = souvLoadMask(prefs.isKey("souv2"), prefs.getULong64("souv2", 0), prefs.getUInt("souv", 0));
@@ -3410,6 +3532,7 @@ bool Pet::store(uint8_t k, uint8_t s) {
     return false;
   }
   gymsEnd(gymSess[s & 1], GSE_CANCEL);  // los muebles a mano: a la caja, la sesion de gimnasio se acaba
+  drinkClear(s);                        // v3.33: y la Bebida energetica tambien
   pendingSave = true;
   return true;
 }
@@ -3470,6 +3593,7 @@ bool Pet::wake(uint8_t k, uint8_t s) {
       return false;
     }
     fromRecord(b);  // 3.
+    drinkClear(s);  // v3.33: A se va a la Caja, su Bebida energetica tambien se acaba (como store)
     save();
     // hueco 1 sin "hm1" escrito: A ya esta en el hueco k y B solo en boxT. Se quedan boxT y boxTs: un
     // guardado que llegue, o el arranque, termina el cambio (B en casa)

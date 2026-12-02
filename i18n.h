@@ -69,6 +69,7 @@ enum StrId : uint16_t {
   S_IT_BALL,  // v2.2
   S_IT_BERRY_R, S_IT_BERRY_B, S_IT_BERRY_G, S_IT_BERRY_Y, S_IT_BERRY_P, S_IT_BERRY_O,  // v3.2: bayas de colores
   S_IT_LURE,  // v3.14: el Cebo
+  S_IT_EDRINK,  // v3.33: la Bebida energetica
   // combate de practica (v1.24): tarjeta VS, rotulos de cada golpe, resultado
   S_PRACTICE, S_SUPER_EFF, S_NOT_EFF, S_NO_EFFECT, S_CRITICAL, S_SPECIAL, S_TAP_CHARGE,
   S_SUDDEN_DEATH, S_RECOIL,  // v1.67: muerte subita (ataque 21 en adelante)
@@ -164,6 +165,8 @@ enum StrId : uint16_t {
   // v3.29: los juegos de fuerza: la pista y las notas del saco que se balancea, y los avisos de los combos
   S_SWING_HINT, S_GRADE_PERFECT, S_GRADE_GOOD, S_GRADE_MISS,
   S_CB_WATCH, S_CB_YOUR_TURN, S_CB_ROUND_FMT, S_CB_CLEAR, S_CB_SLOW, S_CB_MATCH,
+  // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
+  S_DRINK_HINT, S_DRINK_NOCLOCK, S_DRINK_ASLEEP,
   STR_COUNT
 };
 

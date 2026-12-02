@@ -34,9 +34,9 @@ inline uint8_t coinsForGoal(uint8_t tier) { return tier >= 1 && tier <= ECO_GOAL
 
 // ---- lo que cuesta ----
 // Objetos de la mochila, por su id de pet.h (IT_GOLDEN=0, PROTEIN, IRON, CARBOS, CHARM, RARECANDY, EGG, CAKE, REVIVE,
-// BALL, (v3.2) las seis bayas de colores BERRY_R..O y (v3.14) LURE). 0 = no se vende (el huevo, el amuleto shiny
-// y el Cebo).
-#define ECO_ITEMS 17
+// BALL, (v3.2) las seis bayas de colores BERRY_R..O, (v3.14) LURE y (v3.33) EDRINK). 0 = no se vende (el huevo,
+// el amuleto shiny y el Cebo).
+#define ECO_ITEMS 18
 static const uint16_t ECO_ITEM_PRICE[ECO_ITEMS] = {
   PRICE_GOLDEN,     // IT_GOLDEN  baya dorada
   PRICE_PROTEIN,    // IT_PROTEIN
@@ -55,15 +55,25 @@ static const uint16_t ECO_ITEM_PRICE[ECO_ITEMS] = {
   PRICE_BERRY,      // IT_BERRY_P
   PRICE_BERRY,      // IT_BERRY_O
   0,                // IT_LURE    el Cebo (v3.14): no se vende, sale del jefe y de los viajes
+  PRICE_ENERGY_DRINK,  // IT_EDRINK la Bebida energetica (v3.33): un paquete de ENERGY_DRINK_PACK
 };
 inline uint16_t priceOfItem(uint8_t itemId) { return itemId < ECO_ITEMS ? ECO_ITEM_PRICE[itemId] : 0; }
 
 // bayas de colores (ids 10..15 de pet.h; una static_assert en pet.cpp lo comprueba) y el amuleto (4)
 inline bool itemIsColorBerry(uint8_t itemId) { return itemId >= 10 && itemId <= 15; }
-// tope de cada objeto en la mochila: 1 el amuleto, BERRY_MAX las bayas de colores, ITEM_MAX el resto
-inline uint8_t itemCap(uint8_t itemId) { return itemId == 4 ? 1 : itemIsColorBerry(itemId) ? BERRY_MAX : ITEM_MAX; }
-// cuantas unidades da UNA compra: BERRY_PACK las bayas de colores, 1 el resto
-inline uint8_t shopPackOf(uint8_t itemId) { return itemIsColorBerry(itemId) ? BERRY_PACK : 1; }
+#define ECO_ITEM_EDRINK 17  // la Bebida energetica (IT_EDRINK de pet.h; pet.cpp lo comprueba)
+// tope de cada objeto en la mochila: 1 el amuleto, BERRY_MAX las bayas de colores, ENERGY_DRINK_MAX la Bebida
+// energetica (v3.33), ITEM_MAX el resto
+inline uint8_t itemCap(uint8_t itemId) {
+  return itemId == 4                 ? 1
+         : itemIsColorBerry(itemId)  ? BERRY_MAX
+         : itemId == ECO_ITEM_EDRINK ? ENERGY_DRINK_MAX
+                                     : ITEM_MAX;
+}
+// cuantas unidades da UNA compra: BERRY_PACK las bayas de colores, ENERGY_DRINK_PACK la bebida (v3.33), 1 el resto
+inline uint8_t shopPackOf(uint8_t itemId) {
+  return itemIsColorBerry(itemId) ? BERRY_PACK : itemId == ECO_ITEM_EDRINK ? ENERGY_DRINK_PACK : 1;
+}
 
 // Mapas del patio 1..9 (los .bin de la SD: 01 prado, 02 cantera, 03 bosque, 04 playa, 05 ruinas; v3.15: 06 volcan,
 // 07 central, 08 torre del cielo, 09 distrito toxico).

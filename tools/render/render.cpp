@@ -741,6 +741,17 @@ static void lureBag(bool spanish, bool encWaiting = false) {
   pet.items[IT_LURE] = 2;
   openBag();
 }
+// v3.33: the Backpack with Energy Drinks (and a few other things)
+static void drinkBag(bool spanish) {
+  pokemon(25, 13);
+  if (!pet.uid) pet.uid = 0x7E57u;
+  if (spanish) lang(LANG_ES);
+  pet.items[IT_BALL] = 3;
+  pet.items[IT_CAKE] = 2;
+  pet.items[IT_LURE] = 1;
+  pet.items[IT_EDRINK] = 4;
+  openBag();
+}
 // tap the pet back from its trip (in the yard as p[1]): on its body, or on its "!" bubble
 static void tapTraveller(bool bubble) {
   YardBody b = yardBodyOf(YARD_TRV);  // v3.0: el viajero es p[2]
@@ -913,6 +924,17 @@ struct Scene {
   int frames = 1;  // frames to step before the capture (animations)
 };
 
+// v3.33: a gym session running with an Energy Drink taken `agoMin` minutes ago, and the pet menu open
+static void drinkMenu(uint32_t agoMin) {
+  furnHome(1, 2);
+  render();
+  furnGymStart(0, 1);
+  furnFrames(10);
+  pet.drinkSlots[0].uid = pet.uid;
+  pet.drinkSlots[0].start = pet.lastSeenEpoch - agoMin * 60;
+  pet.energy = agoMin < DRINK_FULL_MIN ? 100 : 82;
+  openPetMenu(0);
+}
 static const std::vector<Scene> &scenes() {
   static const std::vector<Scene> s = {
     { "starter", [] { resetUi(); /* fresh save: the game asks for a starter */ } },
@@ -1863,6 +1885,24 @@ static const std::vector<Scene> &scenes() {
     { "enc-shop", [] { pokemon(25, 13); pet.coins = 500; openBag(); bagTab = 1; } },
     { "enc-shop-es", [] { pokemon(25, 13); lang(LANG_ES); pet.coins = 500; openBag(); bagTab = 1; } },
     // v3.14: the Lure in the Backpack, its "use?" card, the hint when an encounter already waits, and using it
+    // v3.33: the Energy Drink in the Backpack, its "use?" card, the hint with no clock, the Shop and its "buy?" card,
+    // the ENE bar in the pet menu (full / slow phase), and a trip that brings one
+    { "drink-bag", [] { drinkBag(false); } },
+    { "drink-bag-es", [] { drinkBag(true); } },
+    { "drink-bag-ask", [] { drinkBag(false); bagTapItem(IT_EDRINK); } },
+    { "drink-bag-ask-es", [] { drinkBag(true); bagTapItem(IT_EDRINK); } },
+    { "drink-bag-noclock", [] { drinkBag(false); pet.lastSeenEpoch = 0; bagTapItem(IT_EDRINK); } },
+    { "drink-bag-noclock-es", [] { drinkBag(true); pet.lastSeenEpoch = 0; bagTapItem(IT_EDRINK); } },
+    { "drink-shop", [] { shopOpen(500); } },
+    { "drink-shop-ask", [] { shopOpen(500); shopAsk(IT_EDRINK); } },
+    { "drink-shop-ask-es", [] { shopOpen(500); shopAsk(IT_EDRINK); es(); } },
+    { "drink-menu-full", [] { drinkMenu(10); }, 2 },
+    { "drink-menu-full-es", [] { drinkMenu(10); es(); }, 2 },
+    { "drink-menu-slow", [] { drinkMenu(90); }, 2 },
+    { "drink-menu-slow-es", [] { drinkMenu(90); es(); }, 2 },
+    { "travel-back-drink", [] { travelBackItem(2, IT_EDRINK); render(); tapTraveller(false); }, 3 },
+    { "travel-back-drink-es", [] { travelBackItem(4, IT_EDRINK); es(); render(); tapTraveller(false); }, 3 },
+    { "drink-gift-open-es", [] { pokemon(25, 13); pet.addGift(IT_EDRINK); openGiftTap(); setLang(LANG_ES); applyLangFont(); }, 6 },
     { "lure-bag", [] { lureBag(false); } },
     { "lure-bag-es", [] { lureBag(true); } },
     { "lure-bag-ask", [] { lureBag(false); bagTapItem(IT_LURE); } },

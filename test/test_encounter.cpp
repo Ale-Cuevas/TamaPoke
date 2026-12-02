@@ -608,6 +608,7 @@ TEST(encounter, el_objeto_sale_la_mitad_de_las_veces_y_nunca_monedas_ni_bolas) {
     CHECK(n[IT_BERRY_R + c] > 0);
   }
   CHECK_RANGE(colored * 100.0 / N, WDROP_COLORED - 1.5, WDROP_COLORED + 1.5);
+  CHECK_RANGE(n[IT_EDRINK] * 100.0 / N, WDROP_EDRINK - 1.5, WDROP_EDRINK + 1.5);  // v3.33
   int drops = 0;
   p.counted = PMB_ALL;  // v3.4: crecer (60 min por victoria) no paga medallas de bicho aqui
   p.dbgMedalsQuiet();

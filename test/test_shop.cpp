@@ -14,6 +14,7 @@ TEST(shop, la_lista_cubre_todo_lo_que_se_vende) {
   CHECK_EQ(SHOP_ORDER[1], (uint8_t)IT_CAKE);
   CHECK_EQ(SHOP_ORDER[2], (uint8_t)IT_RARECANDY);
   CHECK_EQ(SHOP_ORDER[6], (uint8_t)IT_REVIVE);
+  CHECK_EQ(SHOP_ORDER[SHOP_PAGE0 - 1], (uint8_t)IT_EDRINK);  // v3.33: la ultima de la 1.a pagina
   CHECK_EQ(priceOfItem(IT_EGG), (uint16_t)0);
   CHECK_EQ(priceOfItem(IT_CHARM), (uint16_t)0);
   // v3.2: las seis bayas de colores, en la 2.a pagina, cada una a PRICE_BERRY
