@@ -6,6 +6,26 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.33] - 2026-12-02
+
+### Changed
+
+### Added
+
+- **Energy Drink, a new Backpack item that keeps a pet going through a gym session.** Drinking one fills ENE to
+  100; for the next hour ENE doesn't drop at all (the gym, minigames and the normal drain cost nothing), then for
+  2 more hours it drops 3 times slower. A second drink refills ENE and restarts the 3 hours. It can't be given to a
+  sleeping pet or with the clock unset. The ENE bar in the pet menu turns blue for the first hour and gets a blue
+  outline for the slow 2 hours; the gym's hour cards show the ENE cost in blue while a drink is active.
+- **Where to get it:** the Shop sells a pack of 3 for 50 coins (hold up to 30); it also comes from trips, wild
+  battles and random finds. Serial: `DRINK` (give one to the focus pet), `DRINK n` (set the count); `STATS` shows
+  the drink's phase and minutes left.
+
+### Changed
+
+- **Shop page 1:** the Energy Drink takes cell 9, so the Backgrounds card moves one place along.
+- **Trip, wild-battle and find odds** make room for the drink (fewer Golden Berries, cakes and vitamins).
+
 ## [3.32] - 2026-11-30
 
 ### Changed
