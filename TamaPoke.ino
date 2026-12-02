@@ -142,6 +142,7 @@ void furnGymStart(uint8_t s, uint8_t hi);
 void furnToyPlay(uint8_t s);
 void furnDeny(int8_t s, uint8_t why);
 void gymsReport();
+void drinkReport();
 void furnToastDraw(uint32_t now);
 void furnTrainingToast(int8_t s);
 // v3.22 (PALS, pals.h): las escenas de los dos bichos (solo RAM; el patio a la vista las mueve, yardTick)
@@ -246,10 +247,10 @@ uint8_t yardMapPreview = 0;   // selector de fondos abierto en el mapa n (1..YAR
 enum : uint8_t { SHT_NONE = 0, SHT_OK, SHT_BROKE, SHT_FULL };
 #define SHOP_TOAST_MS 1500UL
 uint32_t bagReviveHintUntil = 0;  // la pista del Revivir en la mochila (v1.59)...
-uint8_t bagHintItem = IT_REVIVE;  // ...o la de la Poke Ball (v2.2) o la del Cebo (v3.14): dicen para que sirven
+uint8_t bagHintItem = IT_REVIVE;  // ...o la de la Poke Ball (v2.2), la del Cebo (v3.14) o la de la Bebida (v3.33)
 uint32_t revivedMsgUntil = 0;     // "Revivido!" en el estado tras usar un Revivir (v1.60)
 bool foundShown = false;      // el ultimo frame enseno un hallazgo: un toque lo cierra
-static_assert(S_IT_LURE - S_IT_GOLDEN == IT_LURE - IT_GOLDEN && IT_LURE + 1 == IT_COUNT, "nombres de objeto en el orden de IT_*");
+static_assert(S_IT_EDRINK - S_IT_GOLDEN == IT_EDRINK - IT_GOLDEN && IT_EDRINK + 1 == IT_COUNT, "nombres de objeto en el orden de IT_*");
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 static int barLabelGap();  // (mas abajo, con drawBar; la usan antes la ficha y el patio)
 #define YDEMO_PAGES 3
@@ -1577,6 +1578,17 @@ void handleSerial() {
     Serial.printf("lure=%u block=%u\n", pet.items[IT_LURE], pet.lureBlock());
     encReport();
     Serial.println("DONE");
+  } else if (line == "DRINK" || line.startsWith("DRINK ")) {  // v3.33: DRINK usa una Bebida en el del foco; DRINK <n>: n
+    if (line.length() > 6) {
+      pet.setDrinks((uint8_t)constrain(line.substring(6).toInt(), 0, ENERGY_DRINK_MAX));
+    } else {
+      uint8_t fs = pet.focusSlot;
+      Serial.printf("drink: why=%u\n", pet.drinkWhy(fs));
+      wakeUI();
+      if (!bagUseOn(fs, IT_EDRINK)) sfxPlay(SFX_DENY);
+    }
+    drinkReport();
+    Serial.println("DONE");
   } else if (line == "PALC" || line == "PALC seen") {  // v3.22: los contadores de premios de la pareja; "seen" cuenta una escena
     if (line.length() > 4) pet.palSceneSeen();
     for (uint8_t s = 0; s < HOME_SLOTS; s++) {
@@ -1814,6 +1826,7 @@ void handleSerial() {
                     (unsigned long)l.growMin);
     }
     Serial.printf("focus=%u focusErrors=%u\n", pet.focusSlot, pet.focusErrors);
+    drinkReport();  // v3.33: la Bebida energetica de cada hueco (fase y minutos)
     // v3.2: bayas de colores (R B G Y P O) y la favorita de cada hueco (oculta: known=1 si ya la descubrio)
     Serial.printf("berries=%u/%u/%u/%u/%u/%u", pet.items[IT_BERRY_R], pet.items[IT_BERRY_B], pet.items[IT_BERRY_G],
                   pet.items[IT_BERRY_Y], pet.items[IT_BERRY_P], pet.items[IT_BERRY_O]);
@@ -4845,6 +4858,7 @@ static const char *const *const ITEM_ICON[IT_COUNT] = {
   SPR_ICON_CAKE, SPR_ICON_REVIVE, SPR_ICON_PLAY,  // la Poke Ball (v2.2) es la del boton Jugar
   SPR_ICON_BERRY_R, SPR_ICON_BERRY_B, SPR_ICON_BERRY_G, SPR_ICON_BERRY_Y, SPR_ICON_BERRY_P, SPR_ICON_BERRY_O,  // v3.2
   SPR_ICON_LURE,  // v3.14
+  SPR_ICON_EDRINK,  // v3.33
 };
 // el icono de cada comida (FOOD_*, food.h): la baya normal, las 6 de colores, la tarta y la dorada
 static const char *const *const FOOD_ICON[FOOD_COUNT] = {
@@ -5472,6 +5486,7 @@ void drawWalkNews() {
 // Ficha en el panel del patio (Y1): disco oscuro, titulo blanco, filas en tarjetas, puntos de
 // pagina claros y el boton redondo de volver. Las tarjetas de fila van de CARD_ROW_X a +CARD_ROW_W.
 #define UI_BAR_SATED 0xF474  // #f08ca0, el rosa de la tarta: la comida esta llena y no baja (v1.54)
+#define UI_BAR_DRINK 0x7E3D  // #7cc4ea, el azul de la lata: la Bebida energetica (v3.33) en la barra de ENE del menu
 #define CARD_ROW_X 70
 #define CARD_ROW_W 326
 #define CARD_DOTS_Y 386  // v3.4: mas abajo (el perfil lleva 5 filas y la pista de renombrar)
@@ -5738,13 +5753,13 @@ void renderUserWalk() {
 #define BAG_ASK_H (BAG_ROWS * BAG_SLOT_H + (BAG_ROWS - 1) * BAG_GAP + 8)
 #define BAG_ASK_PILL_Y (BAG_ASK_Y + 170)
 #define BAG_ASK_PILL_GAP 24
-// orden en pantalla: lo que se come, las vitaminas, el caramelo, lo que no se usa a mano y el Cebo (v3.14, junto a
-// la Poke Ball: los dos son de los salvajes)
+// orden en pantalla: lo que se come, las vitaminas, el caramelo, lo que no se usa a mano, el Cebo (v3.14, junto a
+// la Poke Ball: los dos son de los salvajes) y la Bebida energetica (v3.33, la ultima casilla de la 1.a pagina)
 static const uint8_t BAG_ORDER[] = { IT_GOLDEN, IT_CAKE, IT_RARECANDY, IT_PROTEIN, IT_IRON, IT_CARBOS,
-                                     IT_CHARM, IT_EGG, IT_REVIVE, IT_BALL, IT_LURE,
+                                     IT_CHARM, IT_EGG, IT_REVIVE, IT_BALL, IT_LURE, IT_EDRINK,
                                      IT_BERRY_R, IT_BERRY_B, IT_BERRY_G, IT_BERRY_Y, IT_BERRY_P, IT_BERRY_O };  // v3.2: 2.a pagina
 #define BAG_SLOTS (sizeof(BAG_ORDER) / sizeof(BAG_ORDER[0]))
-#define BAG_PAGE0 11   // casillas de la 1.a pagina (de 12); el resto (las 6 bayas de colores) van en la 2.a
+#define BAG_PAGE0 12   // casillas de la 1.a pagina (llena: 12); el resto (las 6 bayas de colores) van en la 2.a
 #define BAG_PAGES 2
 // v3.20 HOME: la Tienda tiene una pagina mas, Casa (SHOP_PAGES de shop.h); la mochila sigue con 2
 static int bagPages() { return bagTab == 1 ? SHOP_PAGES : BAG_PAGES; }
@@ -5797,7 +5812,7 @@ void closeBag() {
 
 // ---------- pestanas y tienda (v2.0, Y4b) ----------
 #define BAG_COIN_Y 78     // las monedas, centradas bajo las pestanas
-#define SHOP_BG_SLOT 8    // el 9o hueco (v2.2; era el 8o): la tarjeta "Fondos", de ancho doble
+#define SHOP_BG_SLOT 9    // el 10o hueco (v3.33; era el 9o, v2.2): la tarjeta "Fondos", de ancho doble
 #define SHOP_PRICE_OFF yRgb(0x5A5E74)  // precio que no se puede pagar
 #define PICK_TOAST_Y 282
 #define PICK_PAGER_Y 322
@@ -6012,8 +6027,21 @@ static void renderShop() {
     }
     gfx->setTextColor(Y_TEXT);
     setSize(2);
-    setCur(centerX(q, 2), BAG_ASK_Y + 108);
-    printT(q);
+    if (textW(q, 2) <= BAG_ASK_W - 16) {
+      setCur(centerX(q, 2), BAG_ASK_Y + 108);
+      printT(q);
+    } else {  // v3.33 ("Comprar BEBIDA ENERGETICA x3?"): en dos renglones, por el espacio mas cercano a la mitad
+      int n = (int)strlen(q), cut = -1;
+      for (int i = 0; i < n; i++)
+        if (q[i] == ' ' && (cut < 0 || abs(i - n / 2) < abs(cut - n / 2))) cut = i;
+      if (cut > 0) q[cut] = 0;
+      setCur(centerX(q, 2), BAG_ASK_Y + 98);
+      printT(q);
+      if (cut > 0) {
+        setCur(centerX(q + cut + 1, 2), BAG_ASK_Y + 118);
+        printT(q + cut + 1);
+      }
+    }
     shopPrice(CX, BAG_ASK_Y + 140, pr, can ? Y_TEXT : SHOP_PRICE_OFF);
     int xy, wy, xn, wn;
     shopAskPills(T(S_BUY), xy, wy, xn, wn);
@@ -6299,6 +6327,15 @@ static void collectionTap(int16_t x, int16_t y) {
   sfxPlay(SFX_TAP);
 }
 
+// v3.33: la pista de la Bebida energetica cuando ningun bicho de casa puede tomarla: sin hora, dormidos o para que
+// sirve (un huevo, nadie en casa o una despedida)
+static StrId drinkHintStr() {
+  if (!eggClockKnown(pet.lastSeenEpoch)) return S_DRINK_NOCLOCK;
+  bool asleep = false;
+  for (uint8_t s = 0; s < HOME_SLOTS; s++) asleep |= pet.drinkWhy(s) == DRW_ASLEEP;
+  return asleep ? S_DRINK_ASLEEP : S_DRINK_HINT;
+}
+
 void renderBag() {
   if (yardMapPreview) {
     renderPicker();
@@ -6345,6 +6382,7 @@ void renderBag() {
                                                : bagHintItem == IT_LURE ? (pet.encShown()                            ? S_LURE_BUSY
                                                                         : pet.lureBlock() == LURE_NO_FIGHTER ? S_LURE_NOFIGHT
                                                                                                              : S_LURE_HINT)
+                                               : bagHintItem == IT_EDRINK ? drinkHintStr()
                                                                         : S_REVIVE_HINT)
                      : empty               ? T(S_BACKPACK_EMPTY)
                      : pet.homeAsleep()    ? T(S_BAG_ASLEEP)
@@ -6504,6 +6542,12 @@ void bagTap(int16_t x, int16_t y) {
         sfxPlay(SFX_DENY);
         Serial.printf("LURE refused (%u)\n", pet.lureBlock());
       }
+    } else if (i == IT_EDRINK && pet.items[i]) {
+      // v3.33: la Bebida energetica, sin nadie que pueda tomarla: "no" y la pista (sin hora, dormido o para que sirve)
+      bagReviveHintUntil = millis() + BAG_REVIVE_HINT_MS;
+      bagHintItem = i;
+      sfxPlay(SFX_DENY);
+      Serial.printf("DRINK refused (%u/%u)\n", pet.drinkWhy(0), pet.drinkWhy(1));
     } else if ((i == IT_REVIVE || i == IT_BALL) && pet.items[i]) {
       // el Revivir se guarda para cuando se muera (v1.59); la Poke Ball, para un salvaje vencido (v2.2)
       bagReviveHintUntil = millis() + BAG_REVIVE_HINT_MS;
@@ -8832,7 +8876,12 @@ static void pmName(uint8_t s, uint8_t n) {
     int yb = y + (PM_NEED_TXT - PM_NEED_BAR_H) / 2;
     gfx->fillRoundRect(barX, yb, PM_NEED_BAR_W, PM_NEED_BAR_H, 2, Y_CARD_HI);
     int fw = PM_NEED_BAR_W * vals[i] / 100;
-    if (fw > 0) gfx->fillRoundRect(barX, yb, fw, PM_NEED_BAR_H, 2, needBarColor(vals[i], i == 0 && l.sated()));
+    // v3.33: la Bebida energetica. La 1.a hora (no baja) la barra de ENE va en el azul de la lata, como la tarta pone
+    // la comida en rosa; las 2 siguientes (baja lento), su color de siempre con un borde azul
+    uint8_t dk = i == 2 ? pet.drinkPhaseOf(s) : (uint8_t)DRK_NONE;
+    uint16_t fc = dk == DRK_FULL ? UI_BAR_DRINK : needBarColor(vals[i], i == 0 && l.sated());
+    if (fw > 0) gfx->fillRoundRect(barX, yb, fw, PM_NEED_BAR_H, 2, fc);
+    if (dk == DRK_SLOW) gfx->drawRoundRect(barX - 1, yb - 1, PM_NEED_BAR_W + 2, PM_NEED_BAR_H + 2, 3, UI_BAR_DRINK);
   }
 }
 
@@ -10354,6 +10403,20 @@ int yardFurnAt(int16_t x, int16_t y) {
 }
 
 // GYMS / UPG: las dos sesiones
+// v3.33: la Bebida energetica: cuantas hay y, por hueco de casa, la fase (none/full/slow), los minutos que le quedan
+// a la fase y a todo, y el resto de la fase lenta
+void drinkReport() {
+  static const char *const PH[3] = { "none", "full", "slow" };
+  Serial.printf("drinks=%u\n", pet.items[IT_EDRINK]);
+  for (uint8_t s = 0; s < HOME_SLOTS; s++) {
+    const DrinkSlot &d = pet.drinkSlots[s];
+    uint8_t ph = pet.drinkPhaseOf(s);
+    Serial.printf("drink slot%u uid=%08lx start=%lu phase=%s phaseLeft=%umin left=%umin acc=%u why=%u\n", s,
+                  (unsigned long)d.uid, (unsigned long)d.start, PH[ph < 3 ? ph : 0], pet.drinkPhaseMinLeftOf(s),
+                  pet.drinkMinLeftOf(s), pet.drinkAcc[s], pet.drinkWhy(s));
+  }
+}
+
 void gymsReport() {
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {
     const GymSess &g = pet.gymSessOf(s);

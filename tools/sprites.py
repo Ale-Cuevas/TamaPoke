@@ -1034,6 +1034,26 @@ def icon_lure():
     return g.rows()
 
 
+def icon_edrink():
+    # Bebida energetica (v3.33): una lata azul con tapa plateada, su anilla y un rayo amarillo. Llena la ENE
+    g = G(16)
+    g.rect(5, 0, 10, 0, 's')               # tapa
+    g.rect(4, 1, 11, 1, 's')
+    g.rect(3, 2, 12, 2, 's')               # borde de arriba
+    g.rect(3, 3, 12, 3, 'S')
+    g.rect(3, 4, 12, 13, 'b')              # cuerpo
+    g.rect(10, 4, 11, 13, 'B')             # sombra del lado derecho
+    g.rect(3, 14, 12, 14, 'S')             # borde de abajo
+    g.rect(4, 15, 11, 15, 'S')
+    g.outline()
+    g.px(7, 1, 'S'); g.px(8, 1, 'k')       # anilla
+    g.rect(4, 4, 4, 6, 'w')                # brillo
+    for x, y in ((8, 5), (9, 5), (7, 6), (8, 6), (6, 7), (7, 7), (8, 7), (9, 7),
+                 (7, 8), (8, 8), (6, 9), (7, 9), (5, 10), (6, 10), (5, 11)):  # rayo
+        g.px(x, y, 'f')
+    return g.rows()
+
+
 def gift():
     # regalo en el suelo de casa: caja blanca, lazo rojo en cruz y moño
     g = G(16)
@@ -1504,6 +1524,7 @@ SPRITES = {
     "ICON_CARD": icon_card(),
     "ICON_LETTER": icon_letter(),
     "ICON_LURE": icon_lure(),
+    "ICON_EDRINK": icon_edrink(),
     "BADGE_GRASS": badge_grass(),
     "BADGE_WATER": badge_water(),
     "BADGE_ROCK": badge_rock(),
@@ -1541,6 +1562,7 @@ SPR_NOTE = {
     "ICON_CARD": "16x16: ficha, Estado en el menu del bicho (v3.3)",
     "ICON_LETTER": "16x16: carta, Despedirse en el menu del bicho (v3.3)",
     "ICON_LURE": "16x16: pez de cebo con sedal y anzuelo, el Cebo de la mochila (v3.14)",
+    "ICON_EDRINK": "16x16: lata azul con un rayo, la Bebida energetica de la mochila (v3.33)",
     "BED1": "32x32: cama de paja (v3.20, mejoras de casa nivel 1)",
     "BED2": "32x32: cama de cojin (v3.20, nivel 2)",
     "BED3": "32x32: cama real (v3.20, nivel 3)",

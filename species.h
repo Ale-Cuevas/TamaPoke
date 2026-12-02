@@ -1150,6 +1150,25 @@ static const char* const SPR_ICON_LURE[16] = {  // 16x16: pez de cebo con sedal 
   ".......SS.......",
 };
 
+static const char* const SPR_ICON_EDRINK[16] = {  // 16x16: lata azul con un rayo, la Bebida energetica de la mochila (v3.33)
+  ".....kkkkkk.....",
+  "....kssSkssk....",
+  "...kssssssssk...",
+  "...kSSSSSSSSk...",
+  "...kwbbbbbBBk...",
+  "...kwbbbffBBk...",
+  "...kwbbffbBBk...",
+  "...kbbffffBBk...",
+  "...kbbbffbBBk...",
+  "...kbbffbbBBk...",
+  "...kbffbbbBBk...",
+  "...kbfbbbbBBk...",
+  "...kbbbbbbBBk...",
+  "...kbbbbbbBBk...",
+  "...kSSSSSSSSk...",
+  "....kkkkkkkk....",
+};
+
 static const char* const SPR_BADGE_GRASS[16] = {  // 16x16
   "................",
   "..........kkkk..",

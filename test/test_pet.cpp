@@ -1976,7 +1976,9 @@ TEST(steps, probabilidades_de_cada_objeto) {
   Pet p;
   makeWalker(p);
   // los tramos salen de ODDS_* (tuning.h), en el orden baya dorada, tarta, vitamina, amuleto, revivir, baya de color
+  // y (v3.33) Bebida energetica
   const int vit0 = ODDS_GOLDEN + ODDS_CAKE, chm0 = vit0 + ODDS_VITAMIN, rev0 = chm0 + ODDS_CHARM, col0 = rev0 + ODDS_REVIVE;
+  const int drk0 = col0 + ODDS_COLORED;
   mockForceRandom(ODDS_GOLDEN - 1);
   p.addSteps(FIND_MIN_STEPS + 34, DIA);
   CHECK_EQ(p.giftItem(0), (uint8_t)IT_GOLDEN);
@@ -1994,9 +1996,12 @@ TEST(steps, probabilidades_de_cada_objeto) {
   mockForceRandom(col0 - 1);  // Revivir (v1.59)
   p.addSteps(FIND_MIN_STEPS + 97, DIA + 3);
   CHECK_EQ(p.giftItem(5), (uint8_t)IT_REVIVE);
-  mockForceRandom(99);  // v3.2: la baya de color (random(6) forzado = el ultimo color)
+  mockForceRandom(drk0 - 1);  // v3.2: la baya de color (random(6) forzado = el ultimo color)
   p.addSteps(FIND_MIN_STEPS + 99, DIA + 4);
   CHECK(p.giftItem(6) >= IT_BERRY_R && p.giftItem(6) <= IT_BERRY_O);
+  mockForceRandom(99);  // v3.33: la Bebida energetica, la ultima del tramo
+  p.addSteps(FIND_MIN_STEPS + 99, DIA + 5);
+  CHECK_EQ(p.giftItem(7), (uint8_t)IT_EDRINK);
   while (p.giftCount()) p.openGift();  // al abrirlo, el segundo amuleto se vuelve baya
   CHECK_EQ(p.items[IT_CHARM], (uint8_t)1);
   CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)2);
@@ -2006,6 +2011,7 @@ TEST(steps, probabilidades_de_cada_objeto) {
   uint8_t berries = 0;
   for (uint8_t c = IT_BERRY_R; c <= IT_BERRY_O; c++) berries += p.items[c];
   CHECK_EQ(berries, (uint8_t)1);  // una baya de color llegada envuelta se abre como los demas objetos
+  CHECK_EQ(p.items[IT_EDRINK], (uint8_t)1);
 }
 
 TEST(steps, las_tres_vitaminas_salen_con_el_azar_real) {

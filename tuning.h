@@ -148,6 +148,13 @@ static_assert(ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY
 #define ITEM_MAX 9                 // tope de cada objeto en la mochila...
 #define BERRY_MAX 30               // ...salvo las bayas de colores, que se venden en paquetes y caben mas
 #define BERRY_PACK 5               // bayas de colores que da una compra (al precio de PRICE_BERRY)
+// Bebida energetica (v3.33, drink.h): ENE al maximo y luego, en tiempo real, un rato sin bajar y otro mas lento
+#define DRINK_ENE 100              // la ENE que deja al tomarla (el maximo)
+#define DRINK_FULL_MIN 60          // minutos en los que la ENE no baja nada
+#define DRINK_SLOW_MIN 120         // minutos siguientes en los que cada bajada de ENE es DRINK_SLOW_DIV veces mas lenta
+#define DRINK_SLOW_DIV 3           // (el resto de la division se guarda: -1 cada 2 min acaba siendo -1 cada 6)
+#define ENERGY_DRINK_MAX 30        // tope en la mochila (se vende en paquetes, como las bayas de colores)
+#define ENERGY_DRINK_PACK 3        // bebidas que da una compra (al precio de PRICE_ENERGY_DRINK)
 
 // --------------------------------------------------------------------------------------------
 // Vinculo y racha
@@ -218,13 +225,14 @@ static_assert(ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY
 #define FIND_MAX_STEPS 1200
 #define FINDS_PER_DAY 5            // ...como mucho 5 al dia (los regalos de las metas van aparte)
 // lo que se encuentra (%), suman 100
-#define ODDS_GOLDEN 28
+#define ODDS_GOLDEN 24              // v3.33: 28 -> 24 (para la bebida)
 #define ODDS_CAKE 17
-#define ODDS_VITAMIN 30
+#define ODDS_VITAMIN 26             // v3.33: 30 -> 26 (para la bebida)
 #define ODDS_CHARM 10
 #define ODDS_REVIVE 5
 #define ODDS_COLORED 10            // v3.2: una baya de color (la tirada de cual, al azar entre las 6)
-static_assert(ODDS_GOLDEN + ODDS_CAKE + ODDS_VITAMIN + ODDS_CHARM + ODDS_REVIVE + ODDS_COLORED == 100,
+#define ODDS_EDRINK 8              // v3.33: una Bebida energetica
+static_assert(ODDS_GOLDEN + ODDS_CAKE + ODDS_VITAMIN + ODDS_CHARM + ODDS_REVIVE + ODDS_COLORED + ODDS_EDRINK == 100,
               "los hallazgos suman 100");
 // metas diarias: 3000, 6000 y 10000 pasos, cada una una vez al dia y en orden
 #define STEP_GOAL_TIERS 3          // (estructura: no cambiar)
@@ -377,14 +385,16 @@ static const uint16_t ENC_WALK_AT[ENC_WALK_TIERS] = { 3000, 6000, 10000 };
 #define ENC_WIN_GROW_MIN 60
 #define ENC_WIN_JOY 3
 #define ENC_DROP_PCT 50
-#define WDROP_CAKE 25
-#define WDROP_GOLDEN 25
-#define WDROP_VITAMIN 21
+#define WDROP_CAKE 21               // v3.33: 25 -> 21 (para la bebida)
+#define WDROP_GOLDEN 21             // v3.33: 25 -> 21
+#define WDROP_VITAMIN 19            // v3.33: 21 -> 19
 #define WDROP_RARECANDY 8
 #define WDROP_REVIVE 7
 #define WDROP_CHARM 4
 #define WDROP_COLORED 10           // v3.2: una baya de color al azar
-static_assert(WDROP_CAKE + WDROP_GOLDEN + WDROP_VITAMIN + WDROP_RARECANDY + WDROP_REVIVE + WDROP_CHARM + WDROP_COLORED ==
+#define WDROP_EDRINK 10            // v3.33: una Bebida energetica
+static_assert(WDROP_CAKE + WDROP_GOLDEN + WDROP_VITAMIN + WDROP_RARECANDY + WDROP_REVIVE + WDROP_CHARM + WDROP_COLORED +
+                    WDROP_EDRINK ==
                 100,
               "lo que suelta un salvaje suma 100");
 #define BALL_START 3              // Poke Balls de una partida nueva (y una vez al actualizar)
@@ -416,6 +426,7 @@ static const uint8_t ECO_GOAL_COINS[ECO_GOAL_TIERS] = { 10, 20, 40 };  // metas 
 #define PRICE_REVIVE 80
 #define PRICE_BALL 100
 #define PRICE_BERRY 25            // v3.2: cada compra de baya de color (paquete de BERRY_PACK)
+#define PRICE_ENERGY_DRINK 50     // v3.33: cada compra de Bebida energetica (paquete de ENERGY_DRINK_PACK)
 // mapas del patio 1..9 (prado, cantera, bosque, playa, ruinas, volcan, central, torre del cielo, distrito
 // toxico): el prado es gratis y de salida
 #define YARD_MAPS 9               // (estructura: los .bin de la SD; 9 cabe en "ybgO", u16, y en "trv" / "trvR")
@@ -568,9 +579,10 @@ static const uint8_t TRV_SOUV_PCT[TRV_TIERS] = { 40, 75, 100 };      // probabil
 #define TRV_DUP_COINS 10          // un recuerdo repetido se cambia por monedas
 // peso de cada objeto que puede traer (suman 100), en el orden de TRV_POOL_ID (travel.h): baya dorada, tarta,
 // proteina, hierro, carburante, caramelo raro, revivir, Poke Ball, (v3.2) una baya de color (cual, al azar de la
-// semilla) y (v3.14) el Cebo
-#define TRV_POOL_N 10             // (estructura)
-static const uint8_t TRV_POOL_W[TRV_POOL_N] = { 20, 10, 9, 9, 9, 9, 5, 9, 10, 10 };
+// semilla), (v3.14) el Cebo y (v3.33) la Bebida energetica (sus 10 salen de la dorada 20 -> 13, la tarta, la baya
+// de color y el Cebo 10 -> 9)
+#define TRV_POOL_N 11             // (estructura)
+static const uint8_t TRV_POOL_W[TRV_POOL_N] = { 13, 9, 9, 9, 9, 9, 5, 9, 9, 9, 10 };
 // peso (%) de recuerdo comun / poco comun / raro por duracion: 1 h sin raros; 3 h pocos; 6 h muchos
 static const uint8_t TRV_RARITY_W[TRV_TIERS][3] = { { 70, 30, 0 }, { 60, 32, 8 }, { 40, 35, 25 } };
 

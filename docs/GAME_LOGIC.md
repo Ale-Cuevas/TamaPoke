@@ -5,7 +5,7 @@
 > `feature/full-yard`, 2026-11-17), v2.6 hungry-pet food fix (branch `fix/hungry-food`, 2026-11-17) and v3.0 two
 > live home pets (`84b2acf`) and v3.1 no hygiene, stale poops drain JOY (`6e10c31`), v3.2 coloured berries (`b7f7d9c`),
 > v3.3 pet menu, Play/Bag/Shop dock (`c8015f8`) and v3.4 player medals, USER page (branch `feature/two-homes`,
-> 2026-11-18), v3.5 yard 2.4x, v3.6 4.4x yard rolled back in v3.7, v3.8 pets 2.6x + pet-menu need bars, v3.9 in a box, v3.10 bigger labels, v3.11 tuning pass (`feature/tuning-v311`), v3.12 sleeping pets fight, v3.13 slower night, v3.14 Lure, v3.15 four new maps and 45 souvenirs (branch `feature/new-maps`), v3.16 faster ball game, v3.17 ball 3.5x at 100 + hint + SPD on the result, v3.18 ball miss thud + dust, v3.19 Box keeps night sleep vs nap (branch `fix/box-night-sleep`) (2026-11-22), v3.20 home upgrades: beds, gym set, toy, Shop Home page, yard furniture, medal-banner fix (branch `feature/home`, 2026-11-23), v3.21 purchase sound `SFX_BUY` (branch `fix/buy-sound`), v3.22 pets interact: scenes, squabbles, perks, Playmates medal (branch `feature/pals`, 2026-11-23), v3.23 smoother minigames: ping-pong panel send, 60 ms game frame, physics on real time (branch `feature/smooth-games-dt`, 2026-11-25), v3.24 trips 100/250/500 with a 6 h long trip, capture eggs 30 min, yard egg 2x (branch `feature/eggs-trips`, 2026-11-28), v3.25 off-screen pal-scene queue, release hold button on the card's last page (branch `feature/pals-release`, 2026-11-28), v3.26 tap toy/gym: toy play +10/15/20 JOY, 1-3 h gym sessions, NVS `gyms` (branch `feature/furniture-use`, 2026-11-28), v3.27 farewell by releasing a ready pet, no Farewell button, +2 Lures (branch `feature/farewell-release`, 2026-11-28), v3.28 gym session +1 to every stat under the cap per tick (branch `feature/gym-all-stats`, 2026-11-30), v3.29 swinging timing bag + Combos, two ATK games (branch `feature/str-games`, 2026-11-30), v3.30 swing grade visuals + faster ramp, Combos 2 lives, start at 2 (branch `fix/str-games-polish`, 2026-11-30), v3.31 gentler PERFECT shake (branch `fix/perfect-shake`, 2026-11-30), v3.32 sled SPD 3 per 8 rows (branch `tune/sled-spd`, 2026-11-30).**
+> 2026-11-18), v3.5 yard 2.4x, v3.6 4.4x yard rolled back in v3.7, v3.8 pets 2.6x + pet-menu need bars, v3.9 in a box, v3.10 bigger labels, v3.11 tuning pass (`feature/tuning-v311`), v3.12 sleeping pets fight, v3.13 slower night, v3.14 Lure, v3.15 four new maps and 45 souvenirs (branch `feature/new-maps`), v3.16 faster ball game, v3.17 ball 3.5x at 100 + hint + SPD on the result, v3.18 ball miss thud + dust, v3.19 Box keeps night sleep vs nap (branch `fix/box-night-sleep`) (2026-11-22), v3.20 home upgrades: beds, gym set, toy, Shop Home page, yard furniture, medal-banner fix (branch `feature/home`, 2026-11-23), v3.21 purchase sound `SFX_BUY` (branch `fix/buy-sound`), v3.22 pets interact: scenes, squabbles, perks, Playmates medal (branch `feature/pals`, 2026-11-23), v3.23 smoother minigames: ping-pong panel send, 60 ms game frame, physics on real time (branch `feature/smooth-games-dt`, 2026-11-25), v3.24 trips 100/250/500 with a 6 h long trip, capture eggs 30 min, yard egg 2x (branch `feature/eggs-trips`, 2026-11-28), v3.25 off-screen pal-scene queue, release hold button on the card's last page (branch `feature/pals-release`, 2026-11-28), v3.26 tap toy/gym: toy play +10/15/20 JOY, 1-3 h gym sessions, NVS `gyms` (branch `feature/furniture-use`, 2026-11-28), v3.27 farewell by releasing a ready pet, no Farewell button, +2 Lures (branch `feature/farewell-release`, 2026-11-28), v3.28 gym session +1 to every stat under the cap per tick (branch `feature/gym-all-stats`, 2026-11-30), v3.29 swinging timing bag + Combos, two ATK games (branch `feature/str-games`, 2026-11-30), v3.30 swing grade visuals + faster ramp, Combos 2 lives, start at 2 (branch `fix/str-games-polish`, 2026-11-30), v3.31 gentler PERFECT shake (branch `fix/perfect-shake`, 2026-11-30), v3.32 sled SPD 3 per 8 rows (branch `tune/sled-spd`, 2026-11-30), v3.33 Energy Drink (branch `feature/energy-drink`, 2026-12-02).**
 > If `FW_VERSION` in `TamaPoke.ino` or `git log` is past this, sections may be stale. The rule (CLAUDE.md) is that
 > every commit that changes game logic updates this guide in the same commit, including this line.
 
@@ -78,6 +78,7 @@ To tune the game, change it there (see §17, "Tuning").
 | Pals scenes (the two pets together) | `pals.h` (`palsStep`, `palsStart`, `palsSceneStep`), hooked in `yardTick`; `palsCtxNow` / `palsApply` / `yardDrawPalEmote` `TamaPoke.ino` (§7) |
 | Yard furniture (beds, gym, toy) | `yard_spots.h` (spots per map), `yardDrawFurniture` / `yardHomeEvt` `TamaPoke.ino`, sleep in bed and visits in `yard.h` (§7) |
 | **Using the toy or the gym by tap** (toy JOY + wait, gym sessions) | `furn_use.h` (pure: `gymsCheck` `:94`, `gymsAdvance` `:125`, the `"gyms"` blob); `Pet::toyTap` `pet.cpp:1981`, `gymSessStart` `:2021`, `gymSessStepOf` `:2033`; `furnTap` / `yardFurnTick` `TamaPoke.ino:10309` / `:9814` (§4, §7) |
+| **Energy Drink** (ENE 100, 1 h no ENE loss, 2 h at 1/3; every ENE decrease) | `drink.h` (pure: `drinkPhase`, `drinkCut`, `drinkRebase`, the `"edrk"` blob); `Pet::eneDrop` / `eneCut` / `drinkRefOf` / `drinkWhy`, `useItem` (`IT_EDRINK`) in `pet.cpp`; gym ticks via `gymsAdvance(..., &DrinkRef)` `furn_use.h`; numbers `DRINK_*`, `ENERGY_DRINK_*` in `tuning.h` (§4, §11) |
 | A screen's drawing or taps | §3 table; everything UI is in `TamaPoke.ino` |
 | A string / translation | `i18n.h` (`StrId`), `i18n.cpp` (8 rows), `tools/test_i18n_formats.py` |
 | Species data | `tools/dex_data.py` + `tools/gen_dex.py` → `dex.h` (generated) |
@@ -170,6 +171,7 @@ flowchart TB
 | `yard.h` / `yardbg.h` / `yard_ui.h` / `yard_panels.h` | 950 / 131 / 133 / 71 | Yard walk planner, food in front, menu step-aside, sleep in bed and furniture visits (v3.20); TPY1 maps; HUD and dock kit; Play panel, pet menu, food list and pet picker geometry |
 | `yard_spots.h` | 106 | Home furniture spots per yard map (v3.20), the cells they block, the tap box of the gym and toy (`yardFurnHit`) |
 | `furn_use.h` | 157 | Furniture by tap: toy JOY and wait, gym session maths (ticks, ENE remainder, early ends), the `"gyms"` blob |
+| `drink.h` | 100 | Energy Drink (v3.33): phase at a time, the 1/3 cut with its remainder, clock-back rebase, the `"edrk"` blob |
 | `pals.h` | 1329 | The two home pets together (v3.22): scene director, timers, blockers, scenes, perks out; the off-screen queue (`palsOffStep`) |
 | `card_release.h` | 77 | The card's Release page: hold-to-fill button geometry and finger state (tests `test_card_release.cpp`) |
 | `fx.h` | 348 | Celebration queue, "+N" overlays, change watchers |
@@ -453,6 +455,13 @@ flowchart TD
 
 `dropTo(v, d, floor)` (`pet.cpp:366`) applies the floors. No poops, stale-poop drain, slip-ups or neglect happen while asleep.
 
+**Every ENE decrease goes through `Pet::eneDrop(d, floor, epoch)`** (v3.33, the Energy Drink, §11): the awake drain
+(ENE and the overweight extra, now in one call), the offline replay's drain (with that minute's epoch), the four
+minigame costs (`playResult`, `trainStrength`, `zenResult`, `dashResult`), the legacy `play()`, and the autonomous gym
+(`homeMinute`, which now takes the minute's epoch). Gym-session ticks go through the same drink via the `DrinkRef`
+passed to `gymsAdvance`. Battles and encounters cost no ENE. Sets that are not decreases (Revive, death, debug
+`NEED`, `ABANDON`, `NEGLECT`) are not routed.
+
 ### Sleep and night (needs the clock)
 
 Constants are in `tuning.h`: `EVENING_HOUR` 20, `SLEEPY_HOUR` 22, `BED_HOUR` 23, `WAKE_HOUR` 9 (v3.11; was 8),
@@ -531,6 +540,11 @@ and not already in a gym session. It is not care: no streak, bond, coins or meda
 - **A training pet is busy:** `homeCanFight(s)` (= `canBattle()` and no session) gates the battle team, stage entry,
   the wild fighter and the Lure; `homeCanPlay` (minigames) excludes it too. A denied card says "<name> is training"
   (`furnTrainingToast`, drawn on the Play panel and the team screen too).
+- **Energy Drink (v3.33):** the pet's drink (§11) is passed to `gymsAdvance` as a `DrinkRef` (`drinkRefOf(s)`): each
+  tick's charge (`gymsTickCost`) goes through `drinkCut` at **that tick's epoch**, so it is 0 during the drink's
+  first hour and a third (sharing the pet's remainder with its other ENE drains) in the next two; the `GSE_TIRED`
+  check uses the same cut cost. `eneAcc` keeps splitting the undrunk cost, so the session's schedule doesn't change.
+  The drink is allowed during a session (its main use): a low-ENE pet can drink and keep training.
 - **Summary:** an ended session with points keeps `GS_DONE` and its `gained[3]` until the yard shows it
   (`takeGymSummary`, once); with no points it just ends (`GS_NONE`).
 - **Save:** NVS `"gyms"` (§13).
@@ -1115,7 +1129,7 @@ flowchart TD
   and the v3.15 maps (volcano, power plant, sky tower, toxic district), sand for the beach, bush otherwise.
 - **Map types** (`encMapTypes`, ×3 weight): meadow Normal/Grass, quarry and ruins Rock/Ground, forest Bug/Grass,
   beach Water, volcano Fire/Rock, power plant Electric, sky tower Flying, toxic district Poison.
-- **Drops** (`WDROP_*` in `tuning.h`): cake 25, Golden Berry 25, a coloured berry 10, vitamins 21, Rare Candy 8, Revive 7, charm 4. A wild
+- **Drops** (`WDROP_*` in `tuning.h`): cake 21, Golden Berry 21, a coloured berry 10, Energy Drink 10 (v3.33), vitamins 19, Rare Candy 8, Revive 7, charm 4. A wild
   win never gives coins or Poké Balls.
 - **Capture** (`captureBlock` `pet.cpp:2545`, `captureWild` `:2554`) fails only with no ball or no room (Backpack
   eggs at 9, or 4 captured eggs queued). You start with 3 balls (`BALL_START`); the Shop sells them for 100.
@@ -1132,8 +1146,8 @@ flowchart TD
 - **`Pet::addSteps`** (`pet.cpp:1064`) never writes flash; it only marks a pending save. It gives:
   - Walk care, only if the pet is hatched and awake: +1 JOY per 100 steps (max 30 a day), −1 weight and +1 bond
     per 1 000.
-  - Finds every 800–1 200 rewarded steps, up to 5 a day (`findItem` `:1473`): Golden Berry 28, cake 17, a coloured berry 10, vitamin
-    30, charm 10, Revive 5. They arrive as **wrapped gifts**.
+  - Finds every 800–1 200 rewarded steps, up to 5 a day (`findItem` `:1473`): Golden Berry 24, cake 17, a coloured berry 10, vitamin
+    26, charm 10, Revive 5, Energy Drink 8 (v3.33). They arrive as **wrapped gifts**.
   - An egg every 8 000–15 000 steps. All steps count, even asleep. It goes straight home if the home is vacant,
     otherwise it is wrapped.
   - Goals 3 000 / 6 000 / 10 000 (`goalReward` `:1436`) give levels +1/+1/+2, JOY +10/+10/+15, bond 0/+2/+3,
@@ -1144,21 +1158,38 @@ flowchart TD
 ### Items and the Backpack
 
 - **Item enum** `IT_*` (`pet.h:61`): GOLDEN, PROTEIN, IRON, CARBOS, CHARM, RARECANDY, EGG, CAKE, REVIVE, BALL, then
-  BERRY_R, _B, _G, _Y, _P, _O (v3.2), LURE (v3.14). **It is a save format:** `items[]` is stored by position, the
+  BERRY_R, _B, _G, _Y, _P, _O (v3.2), LURE (v3.14), EDRINK (v3.33, id 17, `bpk3`'s 2nd byte). **It is a save format:** `items[]` is stored by position, the
   first `PACK_OLD` (10) in NVS `"bpack"`, the berries in `"bpk2"` (`PACK2_LEN` 6) and, from `PACK3_FIRST` (16, the
   Lure) on, `"bpk3"` (`PACK3_LEN` 8 bytes, one per item: 7 spare slots for future items), all written together by
   `putPack()` in that order. No blob ever grows, so older firmware still reads the ones it knows (`getBytes` reads
   nothing from a longer blob); a missing or wrong-size `bpk3` loads as 0 Lures, and bytes this firmware doesn't know
   are kept in `pack3Raw` and written back. New items go at the end, into `bpk3`'s spare slots.
   `economy.h` and `travel.h` have numeric tables checked by `static_assert`s (`pet.cpp:1507`).
-- **Caps.** `itemCap(id)` (`economy.h`): `BERRY_MAX` 30 for each coloured berry (v3.11), `ITEM_MAX` 9 for every
-  other item; the charm is capped at 1. Gifts, finds, trip items, wild drops, the Shop and the NVS load clamp all use it.
+- **Caps.** `itemCap(id)` (`economy.h`): `BERRY_MAX` 30 for each coloured berry (v3.11), `ENERGY_DRINK_MAX` 30 for
+  the Energy Drink (v3.33), `ITEM_MAX` 9 for every other item; the charm is capped at 1. Gifts, finds, trip items, wild drops, the Shop and the NVS load clamp all use it.
 - **Lure (v3.14).** `lureBlock` / `useLure` (`pet.cpp`): using one (Backpack → "Use LURE?" → `bagUseLure` in
   `TamaPoke.ino`) spawns a wild at once with `encStart(…, false)` (it doesn't close the day's base or travel roll)
   and opens the encounter screen (`openEncounter`); backing out leaves it in the yard for its 6 h. Refused, Lure kept
   (`LURE_*` codes): none held, starter pick / a ceremony or dying pet, no clock, nobody able to fight now, or a wild
   already shown (active, or won with the ball pending). It writes `"enc"` before the Backpack, so a power cut can at
   worst leave one Lure too many. Not sold; drops from bosses (10 %) and trips (weight 10 of 100).
+- **Energy Drink (v3.33, `drink.h`).** Used on a home pet like a vitamin (`canUseItem` / `useItem`, so the Backpack's
+  "Use?" card and, with two pets able to drink, the pet picker): ENE to `DRINK_ENE` 100 and a drink record for that
+  slot, `{uid, start epoch}` in `drinkSlots[s]` (NVS `"edrk"`, §13), plus a RAM remainder `drinkAcc[s]`. Phases by
+  real time (`drinkPhase(start, now)`): `DRK_FULL` for `DRINK_FULL_MIN` 60 min (every ENE decrease is 0), `DRK_SLOW`
+  for the next `DRINK_SLOW_MIN` 120 min (each decrease d becomes `(acc + d) / DRINK_SLOW_DIV` 3, the rest stays in
+  `acc`, so −1 every 2 min ends up −1 every 6 min), then `DRK_NONE` (`acc` back to 0). All ENE decreases are routed
+  (§4, `eneDrop`; gym sessions through `DrinkRef`). Refused (`drinkWhy`, `DRW_*`): none held, egg / vacant, a
+  dying pet or a ceremony, asleep, no clock (`eggClockKnown`). Allowed in a gym session and while evolving. A second
+  drink while one is active restarts the 3 h and refills ENE. Counts as the day's care like the other items. The
+  record only counts while the slot's `uid` matches; `store` (to the Box) and `startDying` clear it (a Revive doesn't
+  bring it back). Clock set backwards (`setClock`, `syncClock`): `drinkRebase` keeps the elapsed time, so the effect
+  is never extended. Backpack: the last cell of page 1; a tap when nobody can drink plays "no" and the hint says why
+  (`drinkHintStr`: `S_DRINK_NOCLOCK`, `S_DRINK_ASLEEP`, or what it does, `S_DRINK_HINT`). The pet menu's ENE bar is
+  drink-blue (`UI_BAR_DRINK`) in the full phase and gets a blue outline in the slow one (`pmName`). Sources: Shop
+  (`PRICE_ENERGY_DRINK` 50 for a pack of `ENERGY_DRINK_PACK` 3, cell 9 of page 1; the Backgrounds card moved to
+  `SHOP_BG_SLOT` 9), finds/gifts (`ODDS_EDRINK` 8), wild drops (`WDROP_EDRINK` 10), trips (weight 10). Not from boss
+  loot. Every source goes through `itemCap`. Tests: `test/test_drink.cpp`.
 - **Not used by hand:** the charm (it boosts the next egg's shiny odds), eggs, the Revive (offered at death) and the
   Poké Ball (thrown after a wild win).
 - **Gifts:** `giveGift` (`pet.cpp:1488`) holds up to 8 wrapped gifts (NVS `"gifts"`); beyond that an item goes
@@ -1175,10 +1206,10 @@ flowchart TD
   bad line, then MAX, then coins; `buyUpgrade(line)` (`pet.cpp:1834`) buys the next tier only (tier 2 needs tier
   1), spends the coins and saves at once. `save()` writes `"cn"` before `"upg"`, so a power cut in between loses
   the tier, never gives it free. Tiers are read with `upgTier(line)`.
-- **Prices** (`ECO_ITEM_PRICE` `economy.h:40`, values in `tuning.h`): Golden Berry 30, coloured berries 25 for a pack of `BERRY_PACK` 5 (v3.11, `shopPackOf`), cake 40, vitamins 60, Revive 80, Poké Ball 100, Rare
+- **Prices** (`ECO_ITEM_PRICE` `economy.h:40`, values in `tuning.h`): Golden Berry 30, coloured berries 25 for a pack of `BERRY_PACK` 5 (v3.11, `shopPackOf`), Energy Drink 50 for a pack of `ENERGY_DRINK_PACK` 3 (v3.33), cake 40, vitamins 60, Revive 80, Poké Ball 100, Rare
   Candy 150. Maps 2-9 cost 150, 150, 200, 250, 250, 300, 350, 400 (owned mask NVS `"ybgO"`, u16: 9 maps fit). Purchases check, in order: not sold, then
   full (`have + pack > itemCap`), then not enough coins (`shopCheckItem`). Each Shop card (`shopCell`) shows
-  the amount a purchase gives (x5 berries, x1 the rest), not how many you own; it turns warning-yellow when a
+  the amount a purchase gives (x5 berries, x3 drinks, x1 the rest; a "Buy X x3?" too wide for the card goes on two lines), not how many you own; it turns warning-yellow when a
   purchase would not fit. Every successful purchase (item, map or home upgrade) shows the "Purchased!" toast and
   plays `SFX_BUY` (v3.21, a rising coin "cha-ching"; it was the level-up jingle before); a refused one plays `SFX_DENY`.
 - **Home page (v3.20, HOME).** The Shop pager has a third page, `Home` (`SHOP_PAGES` 3, `shopPageIsHome`, `shop.h`), reached by
@@ -1201,7 +1232,7 @@ flowchart LR
   WF["Walk finds"] --> GIFT["wrapped gifts, max 8"]
   WE["Walk eggs"] --> GIFT
   BL["Boss loot"] --> GIFT
-  GIFT -- "tap, or home freed" --> PACK[("Backpack, 9 per item, 30 per coloured berry")]
+  GIFT -- "tap, or home freed" --> PACK[("Backpack, 9 per item, 30 per coloured berry and Energy Drinks")]
   WD["Wild win drops"] --> PACK
   TR -- "item" --> PACK
   TR -- "souvenir" --> COL[("Collection, 45")]
@@ -1260,8 +1291,8 @@ flowchart LR
 - **Write order** in `travelComplete` (comment `:1558-1564`): growth goes to the Box record, then `"trv"` is
   removed, then coins, item and souvenir are paid, then the result is stored (`"trvR"`). Coins can never be paid
   twice after a power cut; growth can be (accepted).
-- **Item pool** (`TRV_POOL_ID` `travel.h`, weights `TRV_POOL_W` in `tuning.h`): Golden Berry 20, cake 10, each
-  vitamin 9, Rare Candy 9, Revive 5, Poké Ball 9, a coloured berry 10, Lure 10 (v3.14).
+- **Item pool** (`TRV_POOL_ID` `travel.h`, weights `TRV_POOL_W` in `tuning.h`): Golden Berry 13, cake 9, each
+  vitamin 9, Rare Candy 9, Revive 5, Poké Ball 9, a coloured berry 9, Lure 9 (v3.14), Energy Drink 10 (v3.33).
 - **Encounter.** A completed trip also rolls a wild encounter (`encTravelRoll`).
 
 ```mermaid
@@ -1290,7 +1321,7 @@ stateDiagram-v2
   - Needs: `full`, `joy`, `ene`, `poop`, `poopA` (slot 0's poop stamps, v3.1; missing = fresh). `hyg` is still written (100) but ignored.
   - Growth and time: `age`, `grow`, `seen`.
   - Care: `bond`, `strk`.
-  - Items and gifts: `bpack`, `bpk2` (v3.2 berries), `bpk3` (v3.14 Lure and later items), `gifts`.
+  - Items and gifts: `bpack`, `bpk2` (v3.2 berries), `bpk3` (v3.14 Lure, v3.33 Energy Drink and later items), `gifts`.
   - Favourite berry known: `fk` for slot 0 (v3.2; the old `bk` is ignored); `REC_FAV6` in the record for slot 1 and the Box.
   - Progress: `dexreg`, `bdg`.
   - Coins and yard: `cn`, `ybg`, `ybgO`.
@@ -1304,6 +1335,13 @@ stateDiagram-v2
     last tick's points, never pays them twice. Only when it changed (`saveGyms` `pet.cpp:2095`, copy in `gymsSaved`; not created while there
     has never been a session). A failed write sets `pendingSave`. Missing, another version, bad CRC or a bad state =
     no session (nothing to migrate: `upg`, `hm1` and `PetRecord` are untouched). The toy wait is RAM-only.
+  - Energy Drink (v3.33): `edrk`, one `DrinkSave` blob (`drink.h`, 19 B: `ver`, per home slot `{uid u32, start u32}`,
+    CRC-16), written in `save()` right after `gyms` and before the Backpack and the pets' ENE: a power cut in between
+    leaves the drink active with the can not yet spent (one too many), never a spent can with no effect. Only when it
+    changed (`saveDrink`, copy in `drinkSaved`; not created while no drink was ever taken). Missing (an older save),
+    another version or bad CRC = no drink active; nothing to migrate (no existing blob changed size; the count is
+    `bpk3`'s 2nd byte, which older saves hold as 0). The slow phase's remainder `drinkAcc` is RAM-only (a reboot loses
+    at most 2/3 of a point). A finished drink stays written as an old start time until the next drink, Box move or death.
   - Home upgrades (v3.20): `upg`, one `UpgSave` blob (`upgrade.h`, 30 B: `ver`, 3 tiers, per home slot
     `{uid u32, day u32, gymGains u8, toyPlays u8, sleptMin u16}`, CRC-16). Written after `cn`, the backpack and `ybgO`/`ybg` (so a purchase is never free), only when
     it changed (`saveUpg`, copy in `upgSaved`); a failed write sets `pendingSave` and the save carries on (the next one retries).
@@ -1342,6 +1380,8 @@ stateDiagram-v2
     events.
   - Gym sessions: `gymSessMinute(that minute's epoch)` after `nightMinute`, so the ticks land at their real time and
     a pet put to bed by the replay stops training then.
+  - Energy Drink (v3.33): the awake drain and the gym use that minute's epoch in `eneDrop`, so a replay crossing the
+    drink's phases costs what it would have live.
   - **Not applied offline:** evolution (left ready for the user), slip-ups, neglect, death, weight burn and the
     12 h DEF bonus.
 
@@ -1468,6 +1508,7 @@ to test on the board: `~/.platformio/penv/bin/python tools/board.py cmd STATS ..
 | Games | `BALL [n]`, `BAG [points]` / `BAG?` (swinging bag at that speed), `COMBO [round]` / `COMBO?` (combos from that round; `COMBO?` prints the series, 0 left 1 right 2 uppercut), `DASH? / DASH [s] / STEER deg\|OFF`, `ZEN? / ZEN [s] / HOLD 1\|0\|OFF` (`BAG`/`COMBO`/`DASH`/`ZEN`/`BALL` here pay nothing); `STATS` prints the records as `rec ball= bag= combo= zen= dash= oldbag=` |
 | Battles | `BATTLE`, `STAGE n`, `STAGEDAY` (re-arm today's boss rewards), `BADGES mask` |
 | Encounters | `ENC?`, `ENC [dex]`, `ENCEND`, `BALLS n`, `LURE` (use one and open the encounter), `LURE n` (set the count) |
+| Energy Drink (v3.33) | `DRINK` (use one on the focused pet through `bagUseOn`; prints `drink: why=` (`DRW_*`) and `ITEM 17 slot=s used\|refused`), `DRINK n` (set the count, 0-30). Both, and `STATS`, print `drinks=` and per slot `drink slotS uid= start= phase=none\|full\|slow phaseLeft=Nmin left=Nmin acc= why=`; a refused Backpack tap logs `DRINK refused (why0/why1)` |
 | Home upgrades (v3.20) | `UPG` (the 3 tiers and each slot's counters: uid, day, gym, toy, slept, gymMin; also the gym sessions), `UPG <line> <tier>` (0 bed, 1 gym, 2 toy; sets the tier, saved with the next flush) |
 | Furniture by tap | `GYMS` (each slot's session: state, on, uid, hours, minutes left, points per stat, ENE remainder, end reason, and whether one could start now), `GYMS <slot> <h>` (start a session with the same checks; prints `GYMS start ... -> ok\|cap\|tired\|asleep…`), `GYMS stop <slot>`, `TOYP <slot>` (play with the toy: `TOY tap slot=s -> ok\|wait… joy=N`); in the hour chooser `PICK 0-2` picks a card; taps print `FURN tap gym\|toy`, `FURN deny slot=s <reason>`, `GYMS summary …` |
 | Pals perks (v3.22) | `PALC` (each slot's uid, day, plays and cheers paid out of the daily caps, and the Playmates count), `PALC seen` (calls `palSceneSeen()`, +1 Playmates) |

@@ -16,6 +16,7 @@
 #include <string.h>
 #include "box.h"      // crc16
 #include "upgrade.h"  // gymPick, UPG_TIERS
+#include "drink.h"    // v3.33: la Bebida energetica rebaja (o anula) el cobro de ENE de cada toque
 #include "tuning.h"
 
 static_assert(60 % GYM_SESSION_EVERY_MIN == 0, "tuning.h: GYM_SESSION_EVERY_MIN divide a 60");
@@ -115,14 +116,23 @@ inline void gymsEnd(GymSess &g, uint8_t why) {
 
 // la energia del siguiente toque (sin gastarla)
 inline uint8_t gymsNextCost(const GymSess &g) { return (uint8_t)((g.eneAcc + GYM_SESSION_ENE) / GYMS_TICKS_H); }
-inline bool gymsCanPay(const GymSess &g, uint8_t ene) {
+inline bool gymsCanPayCost(uint8_t c, uint8_t ene) { return ene >= c && ene - c >= GYM_SESSION_ENE_FLOOR; }
+inline bool gymsCanPay(const GymSess &g, uint8_t ene) { return gymsCanPayCost(gymsNextCost(g), ene); }
+// v3.33: lo que cobra de verdad el toque de la hora t con la Bebida energetica dk (nullptr o start 0 = sin bebida).
+// pay = false solo lo mira (el resto de la bebida no cambia)
+inline uint8_t gymsTickCost(const GymSess &g, const DrinkRef *dk, uint32_t t, bool pay) {
   uint8_t c = gymsNextCost(g);
-  return ene >= c && ene - c >= GYM_SESSION_ENE_FLOOR;
+  if (!dk || !dk->start || !dk->acc) return c;
+  uint8_t ph = drinkPhase(dk->start, t);
+  return pay ? drinkCut(ph, *dk->acc, c) : drinkPeek(ph, *dk->acc, c);
 }
 
 // la sesion hasta now: los toques que tocaban (con tr = ATK, DEF, SPD y la energia del bicho). Devuelve los
 // puntos de esta llamada (cada entrenamiento ganado cuenta, hasta 3 por toque). Acaba al cumplirse, sin nada bajo el techo cap o sin energia para el siguiente toque
-inline uint8_t gymsAdvance(GymSess &g, uint32_t now, uint8_t cap, uint8_t *tr[3], uint8_t &ene) {
+// v3.33: dk = la Bebida energetica del bicho: el cobro de cada toque pasa por ella a la hora de ese toque (en la
+// 1.a hora no cobra; en las 2 siguientes, un tercio con su resto). eneAcc sigue repartiendo el coste sin bebida
+inline uint8_t gymsAdvance(GymSess &g, uint32_t now, uint8_t cap, uint8_t *tr[3], uint8_t &ene,
+                           const DrinkRef *dk = nullptr) {
   if (g.state != GS_RUN) return 0;
   const uint32_t step = (uint32_t)GYM_SESSION_EVERY_MIN * 60u;
   uint32_t lim = now < g.endEpoch ? now : g.endEpoch;
@@ -132,12 +142,13 @@ inline uint8_t gymsAdvance(GymSess &g, uint32_t now, uint8_t cap, uint8_t *tr[3]
       gymsEnd(g, GSE_CAP);
       break;
     }
-    if (!gymsCanPay(g, ene)) {
+    uint32_t t = g.lastTick + step;
+    if (!gymsCanPayCost(gymsTickCost(g, dk, t, false), ene)) {
       gymsEnd(g, GSE_TIRED);
       break;
     }
+    ene = (uint8_t)(ene - gymsTickCost(g, dk, t, true));
     uint16_t a = (uint16_t)(g.eneAcc + GYM_SESSION_ENE);
-    ene = (uint8_t)(ene - a / GYMS_TICKS_H);
     g.eneAcc = (uint8_t)(a % GYMS_TICKS_H);
     for (uint8_t i = 0; i < 3; i++) {
       if (*tr[i] >= cap) continue;  // ya llega al techo: se salta, los otros suben
@@ -150,7 +161,7 @@ inline uint8_t gymsAdvance(GymSess &g, uint32_t now, uint8_t cap, uint8_t *tr[3]
   if (g.state != GS_RUN) return pts;
   if (now >= g.endEpoch) gymsEnd(g, GSE_TIME);
   else if (gymPick(*tr[0], *tr[1], *tr[2], cap) < 0) gymsEnd(g, GSE_CAP);  // ya no hay nada que subir: fuera ya
-  else if (!gymsCanPay(g, ene)) gymsEnd(g, GSE_TIRED);
+  else if (!gymsCanPayCost(gymsTickCost(g, dk, g.lastTick + step, false), ene)) gymsEnd(g, GSE_TIRED);
   return pts;
 }
 
