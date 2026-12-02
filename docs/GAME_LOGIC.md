@@ -1182,7 +1182,7 @@ flowchart TD
   (§4, `eneDrop`; gym sessions through `DrinkRef`). Refused (`drinkWhy`, `DRW_*`): none held, egg / vacant, a
   dying pet or a ceremony, asleep, no clock (`eggClockKnown`). Allowed in a gym session and while evolving. A second
   drink while one is active restarts the 3 h and refills ENE. Counts as the day's care like the other items. The
-  record only counts while the slot's `uid` matches; `store` (to the Box) and `startDying` clear it (a Revive doesn't
+  record only counts while the slot's `uid` matches; `store` and a `wake` swap (either way the pet goes to the Box) and `startDying` clear it (a Revive doesn't
   bring it back). Clock set backwards (`setClock`, `syncClock`): `drinkRebase` keeps the elapsed time, so the effect
   is never extended. Backpack: the last cell of page 1; a tap when nobody can drink plays "no" and the hint says why
   (`drinkHintStr`: `S_DRINK_NOCLOCK`, `S_DRINK_ASLEEP`, or what it does, `S_DRINK_HINT`). The pet menu's ENE bar is

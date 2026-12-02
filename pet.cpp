@@ -3593,6 +3593,7 @@ bool Pet::wake(uint8_t k, uint8_t s) {
       return false;
     }
     fromRecord(b);  // 3.
+    drinkClear(s);  // v3.33: A se va a la Caja, su Bebida energetica tambien se acaba (como store)
     save();
     // hueco 1 sin "hm1" escrito: A ya esta en el hueco k y B solo en boxT. Se quedan boxT y boxTs: un
     // guardado que llegue, o el arranque, termina el cambio (B en casa)

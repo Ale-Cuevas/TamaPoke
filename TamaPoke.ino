@@ -8577,7 +8577,8 @@ void renderGymHours() {
     setCur(x + (w - (int)textW(b, 3)) / 2, y + 30);
     printT(b);
     snprintf(b, sizeof(b), T(S_GYM_ENE_FMT), (unsigned)(GYM_SESSION_HOURS[i] * GYM_SESSION_ENE));
-    gfx->setTextColor(on ? Y_TEXT_DIM : STG_LOCK_INK);
+    // v3.33: con la Bebida energetica activa el coste va en su azul (gastara menos, o nada la 1.a hora)
+    gfx->setTextColor(!on ? STG_LOCK_INK : pet.drinkPhaseOf(s) != DRK_NONE ? UI_BAR_DRINK : Y_TEXT_DIM);
     printTight(b, x + w / 2, y + 80, w - 10);
   }
   if (cut) {  // por que estan apagadas: a esa hora se duerme solo

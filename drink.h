@@ -40,7 +40,7 @@ inline bool drinkValid(const DrinkSave &d) { return d.ver == DRINK_VER && d.crc 
 #define DRINK_TOTAL_SEC ((uint32_t)(DRINK_FULL_MIN + DRINK_SLOW_MIN) * 60u)
 
 // la fase a la hora now de una bebida tomada a las start (0 = ninguna). Un now anterior a start (el reloj fue hacia
-// atras sin pasar por drinkRebase) cuenta como recien tomada: nunca mas de lo que dura entera
+// atras sin pasar por drinkRebase, p. ej. RTCSET sin reiniciar) cuenta como recien tomada hasta llegar a start
 inline uint8_t drinkPhase(uint32_t start, uint32_t now) {
   if (!start || !now) return DRK_NONE;
   uint32_t el = now > start ? now - start : 0;
