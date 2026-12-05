@@ -5,6 +5,7 @@
 #include "dashgame.h"
 #include "swinggame.h"  // v3.29: los dos juegos de FUE
 #include "combogame.h"
+#include "noart.h"      // v4.0: speciesHasArt(): el huevo y el salvaje no sortean lo que no se puede dibujar
 #include "encounter.h"  // encuentros salvajes (v2.2): tiradas del dia, nivel y especie (logica pura)
 
 // ---------- los dos huecos de casa (v3.0) ----------
@@ -641,6 +642,7 @@ int16_t Pet::pickEggSpecies() {
       int n = 0;
       for (int16_t d = 1; d <= DEX_COUNT; d++) {
         if (DEX_TBL[d].rarity != t) continue;
+        if (!speciesHasArt(d)) continue;  // sin sprite en SpriteCollab (noart.h): nunca de huevo
         if (pass == 0 && !lineHasUnregistered(d)) continue;
         cand[n++] = d;
       }
@@ -1022,7 +1024,10 @@ void Pet::evolve() {
     int16_t opts[EEVEE_EVO_COUNT];
     int n = 0;
     for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
-      if (!isRegistered(EEVEE_EVOS[i])) opts[n++] = EEVEE_EVOS[i];
+      if (!isRegistered(EEVEE_EVOS[i]) && speciesHasArt(EEVEE_EVOS[i])) opts[n++] = EEVEE_EVOS[i];
+    if (n == 0)  // todas registradas (o sin arte): cualquiera con sprite
+      for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
+        if (speciesHasArt(EEVEE_EVOS[i])) opts[n++] = EEVEE_EVOS[i];
     next = n > 0 ? opts[random(n)] : EEVEE_EVOS[random(EEVEE_EVO_COUNT)];
   }
   speciesId = next;  // la baya favorita sale de la forma base (v3.2): no cambia al evolucionar

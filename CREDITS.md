@@ -12,7 +12,8 @@ This project is not affiliated with or endorsed by any of those companies.
 | Resource | Source | Use in the project |
 |---|---|---|
 | **All sprites** (idle, walk, sleep, eat, hurt, attack…) | [PMD Sprite Collaboration (PMDCollab/SpriteCollab)](https://github.com/PMDCollab/SpriteCollab) | Mystery-Dungeon-style animated sprites used everywhere: main screen, stat card, minigame, and the Pokédex grid + detail view |
-| **Gen 1 base stats** | [PokéAPI](https://pokeapi.co) | Real ATK/DEF/SPD/HP for each species |
+| **Base stats** (Gen 1–3) | [PokéAPI](https://pokeapi.co) | Real ATK/DEF/SPD/HP for each species |
+| **Gen 2/3 species data and sprite tooling** (152–386, the modern type chart, `pack_pmd` / `make_thumbs` / `check_sprites` / per-generation `pack_bundle`) | [DylanPDao/TamaPoke](https://github.com/DylanPDao/TamaPoke) (MIT, itself a fork of upstream © Quique Tortosa) | Species rows, types, evolutions and the extended sprite pipeline were ported from there |
 
 The **SpriteCollab** sprites are the work of its community of artists under their
 own terms (Creative Commons Attribution-NonCommercial 4.0). Per-species/per-author

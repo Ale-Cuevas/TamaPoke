@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include "dex.h"
+#include "noart.h"  // v4.0: speciesHasArt()
 
 // Motor de combate (docs/FEATURES.md, Tarea 3a). Logica pura y determinista para
 // una semilla dada: los estadios de una sola placa (stage.h) y, mas adelante, el
@@ -251,7 +252,15 @@ static inline int16_t evolveForLevel(int16_t dex, uint16_t level, uint32_t &rng)
   for (int guard = 0; guard < 4 && dex >= 1 && dex <= DEX_COUNT; guard++) {
     const DexEntry &d = DEX_TBL[dex];
     if (!d.evolvesTo || level < d.evolveLevel) break;
-    dex = (dex == DEX_EEVEE) ? EEVEE_EVOS[battleRand(rng) % EEVEE_EVO_COUNT] : (int16_t)d.evolvesTo;
+    if (dex == DEX_EEVEE) {  // solo las ramas con sprite (noart.h); si todas lo tienen, el mismo sorteo de siempre
+      int16_t opt[EEVEE_EVO_COUNT];
+      int n = 0;
+      for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
+        if (speciesHasArt(EEVEE_EVOS[i])) opt[n++] = EEVEE_EVOS[i];
+      dex = n > 0 ? opt[battleRand(rng) % n] : EEVEE_EVOS[battleRand(rng) % EEVEE_EVO_COUNT];
+    } else {
+      dex = (int16_t)d.evolvesTo;
+    }
   }
   return dex;
 }

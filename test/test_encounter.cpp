@@ -921,3 +921,28 @@ TEST(encounter, un_huevo_de_captura_de_gen_3_sobrevive_a_un_reinicio) {
   CHECK(!nv.isKey("cegg"));
   nv.end();
 }
+
+// v4.0: las especies sin sprite en SpriteCollab (noart.h, generado por tools/check_sprites.py) conservan su
+// numero pero no salen de un huevo, de un encuentro salvaje ni de la rama de Eevee. Con la lista vacia (hoy
+// SpriteCollab cubre 1..386 entero) el test solo comprueba que la lista es coherente; si crece, vigila el sorteo.
+TEST(encounter, las_especies_sin_arte_no_salen_de_huevos_ni_de_salvajes) {
+  for (int i = 0; i < NO_ART_COUNT; i++) CHECK_RANGE(NO_ART[i], (int16_t)1, (int16_t)DEX_COUNT);
+  Pet p;
+  eBorn(p);
+  memset(p.dexReg, 0xFF, sizeof(p.dexReg));
+  randomSeed(11);
+  for (int i = 0; i < 20000; i++) CHECK(speciesHasArt(p.pickEggSpecies()));
+  for (uint8_t map = 0; map < 10; map++) {
+    uint32_t rng = 4242 + map;
+    for (int i = 0; i < 20000; i++) {
+      bool ex = false;
+      CHECK(speciesHasArt(encPickBase(map, rng, ex)));
+    }
+  }
+  for (int i = 0; i < 2000; i++) {
+    uint32_t rng = 99 + i;
+    CHECK(speciesHasArt(evolveForLevel(DEX_EEVEE, 100, rng)));
+  }
+  // la prueba de que el filtro muerde: las que no tienen arte no se cuentan como candidatas
+  for (int i = 0; i < NO_ART_COUNT; i++) CHECK_EQ((int)encLineWeight(NO_ART[i], 1), 0);
+}

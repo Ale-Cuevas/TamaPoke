@@ -18,6 +18,7 @@
 #include "dex.h"
 #include "battle.h"  // battleRand, evolveForLevel
 #include "stage.h"   // STAGES: el nivel sale del ultimo estadio vencido
+#include "noart.h"   // v4.0: speciesHasArt()
 #include "tuning.h"  // las probabilidades, la hora, lo que dura y el nivel (ENC_*): se afinan alli
 
 // lo que se mueve en el patio, segun el mapa
@@ -111,7 +112,7 @@ static inline void encMapTypes(uint8_t map, uint8_t &t1, uint8_t &t2) {
 
 // peso de una forma base en el sorteo normal: 0 = no sale (exclusivas, legendarias, evoluciones)
 static inline uint8_t encLineWeight(int16_t base, uint8_t map) {
-  if (base < 1 || base > DEX_COUNT) return 0;
+  if (base < 1 || base > DEX_COUNT || !speciesHasArt(base)) return 0;
   const DexEntry &d = DEX_TBL[base];
   if (d.rarity != R_COMUN && d.rarity != R_RARO) return 0;
   uint8_t t1, t2;
@@ -125,11 +126,12 @@ static inline int16_t encPickBase(uint8_t map, uint32_t &rng, bool &exclusive) {
   exclusive = (battleRand(rng) % 100) < ENC_EXCL_PCT;
   if (exclusive) {
     uint32_t tot = 0;
-    for (const auto &e : ENC_EXCL) tot += e.w;
+    for (const auto &e : ENC_EXCL) tot += speciesHasArt(e.dex) ? e.w : 0;
     uint32_t r = battleRand(rng) % tot;
     for (const auto &e : ENC_EXCL) {
-      if (r < e.w) return e.dex;
-      r -= e.w;
+      uint8_t w = speciesHasArt(e.dex) ? e.w : 0;  // sin arte (noart.h): peso 0
+      if (r < w) return e.dex;
+      r -= w;
     }
     return ENC_EXCL[0].dex;
   }

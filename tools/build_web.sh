@@ -1,6 +1,6 @@
 #!/bin/bash
 # Regenera web/firmware/tamapoke.bin (firmware combinado, se graba en 0x0) para
-# el instalador web, y web/sprites.pak.
+# el instalador web, y los web/sprites-*.pak.
 # Uso: bash tools/build_web.sh
 #
 # Compila con PlatformIO (env tamapoke, versiones fijadas en platformio.ini). La
@@ -17,4 +17,4 @@ cp .pio/build/tamapoke/firmware.factory.bin web/firmware/tamapoke.bin
 echo "OK -> web/firmware/tamapoke.bin ($(du -h web/firmware/tamapoke.bin | cut -f1))"
 
 echo "Empaquetando sprites..."
-python3 tools/pack_bundle.py
+uv run tools/pack_bundle.py

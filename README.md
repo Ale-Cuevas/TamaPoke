@@ -8,7 +8,7 @@
 
 A gen-1-Pokémon-inspired tamagotchi for the
 **Waveshare ESP32-S3-Touch-AMOLED-2.16** (square 480×480 AMOLED, CO5300 driver
-over QSPI, CST9220 touch over I2C). Raise any of the 151, evolve it, train it
+over QSPI, CST9220 touch over I2C). Raise any of the 386 (Gen 1–3), evolve it, train it
 and complete them all (shinies included).
 
 This is a port of [socquique/TamaPoke](https://github.com/socquique/TamaPoke),
@@ -113,7 +113,7 @@ raise another; wake one to swap them back. Host-tested, including a power cut
 after every single flash write of every move, and rendered on the PC; the
 on-board checks are in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md#box-v137).
 
-The game itself runs on the 1.75" hardware upstream. Implemented: the 151 +
+The game itself runs on the 1.75" hardware upstream. Implemented: the 386 +
 shinies animated from microSD, full life cycle (egg by rarity → evolution → farewell/release/death, each gated
 behind a decision dialog), bred-Pokédex with gallery, a 6-slot box to hibernate pets, 8 battle stages with
 a team of up to 4 and badges (long fights end in sudden death: no defense and 10 % recoil from the 21st attack), battle stats (genes + training), retention hooks (streak / bond / medals / name), biome + real-time
@@ -280,7 +280,7 @@ menu to it. It closes by itself after 30 s untouched.
   Eggs still in the Backpack keep the classic cream look.
 - A clean **goodbye blesses** the next egg; a **death by neglect curses** it (forces Common).
 - Within a tier it favors species whose **evolution line you haven't finished** (so
-  all 151 are completable).
+  all 386 are completable).
 - **Shiny:** base **1 / 48** (→ **1 / 24** right after a goodbye), improved by
   streak/bond down to a best of **1 / 8**. Tracked separately in the dex.
 - Every hatch rolls unique **genes** (90–110 % per stat) — no two are identical.
@@ -355,7 +355,7 @@ battle stages as part of your team, and a boss reward gives them growth and bond
   the first care of the day; petting counts once per 15 min), so max bond takes about
   8 days of full care. Cools on neglect. Both streak & bond improve egg/shiny odds.
 - **Medals** are the player's (v3.4; until v3.3 each pet had 9 of its own): see [Medals](#medals-v34).
-- **Pokédex:** raising a species registers it; **151 + shinies** to complete.
+- **Pokédex:** raising a species registers it; **386 + shinies** to complete.
 
 ### Medals (v3.4)
 **19 medals**, each with three tiers: **Bronze**, **Silver** and **Gold**. Each tier pays its coins once, the
@@ -720,20 +720,29 @@ pipeline below — the firmware accepts files over USB (PUT protocol with per-bl
 ACK), so you don't have to remove the card (it formats the SD to FAT if needed).
 
 ```bash
-python3 tools/pack_pmd.py       # fetch + pack PMD sprites: the 151 + shiny -> tools/sdcard/mons/p[s]NNN.bin
-python3 tools/make_thumbs.py    # Pokédex thumbnails (from the PMD sprites) -> thumbs.bin
-python3 tools/send_sd.py        # send tools/sdcard/mons/* to the board's SD over USB
+uv run --with pillow tools/pack_pmd.py   # fetch + pack PMD sprites: all 386 + shiny -> tools/sdcard/mons/p[s]NNN.bin
+                                         #   (also: `152-251`, `--gen 3`, or single numbers like `7 25`)
+uv run --with pillow tools/make_thumbs.py # Pokédex thumbnails (from the PMD sprites) -> thumbs.bin
+uv run tools/check_sprites.py --emit     # which species SpriteCollab has no art for -> noart.h (today: none)
+uv run tools/send_sd.py                  # send tools/sdcard/mons/* to the board's SD over USB (SLOW, see below)
 ```
+
+**Loading the card.** The full set (Gen 1–3, normal + shiny) is about 116 MB. Over USB the `PUT` protocol
+runs at 115200 baud, so loading all of 1–386 takes **well over 100 minutes**. The normal path is to put the
+microSD in a card reader and **copy the `tools/sdcard/mons/` folder onto the card** (the card root must end up
+with `/mons/pNNN.bin`, `/mons/psNNN.bin` and `/mons/thumbs.bin`; the firmware formats the card FAT32 if it
+cannot mount it). Serial `PUT` is fine for a handful of files or a single generation.
+`pack_pmd.py` needs Pillow; with uv: `uv run --with pillow ...`.
 
 To make the **one-click web-installer bundle** instead of sending over USB:
 
 ```bash
-python3 tools/pack_bundle.py    # bundle tools/sdcard/mons/* into web/sprites.pak
+uv run tools/pack_bundle.py    # tools/sdcard/mons/* -> web/sprites-kanto.pak, -johto.pak, -hoenn.pak + sprites.json
 ```
 
-Then load it from the web installer's **"Load sprites"** button (or `send_sd.py`
-above). `pack_pmd.py` also takes individual dex numbers, e.g. `pack_pmd.py 7 25`.
-(~40 MB total, all PMD. Versioned under `tools/sdcard/`.)
+Three packs, one per generation, because GitHub rejects files over 100 MB (`thumbs.bin` rides in each).
+The web installer's **"Load sprites"** button downloads and sends the ticked packs one after another
+(with progress; ~10 min per 40 MB over USB), or use `send_sd.py` / a card reader as above. 
 
 ## How to play
 
@@ -932,7 +941,8 @@ the HUD, the dock and the round edge clear. Serial `YARDBG <n>` previews a map w
   (pure code, tested on the PC against captures from the board in `test/data/imu/`)
 - `audio.h` / `audio.cpp` — ES8311 + I2S + Game-Boy-style tone synth (non-blocking task)
 - `i18n.h` / `i18n.cpp` — the 8-language string tables
-- `dex.h` — GENERATED (`gen_dex.py`): the 151 table
+- `dex.h` — GENERATED (`gen_dex.py`): the 386 table
+- `noart.h` — GENERATED (`check_sprites.py --emit`): species with no SpriteCollab art (kept out of eggs and wild draws)
 - `species.h` — GENERATED (`sprites.py`): fallback sprites, UI icons, colours
 - `platformio.ini` — pinned build (`tamapoke` and `bringup` envs)
 - `bringup/` — hardware test firmware for a new board
@@ -941,7 +951,7 @@ the HUD, the dock and the round edge clear. Serial `YARDBG <n>` previews a map w
 - `tools/` — pipeline: `dex_data.py` (data), `dex_stats.py`, `dex_names.py` +
   `gen_names.py` (localized names), `gen_dex.py`,
   `sprites.py` (workshop), `pack_pmd.py` / `make_thumbs.py`
-  (packers), `pack_bundle.py` (web bundle), `send_sd.py` (SD upload), `pack_yard.py` (yard maps), `touch_log.py`,
+  (packers), `pack_bundle.py` (web bundle, per generation), `check_sprites.py` (art coverage → `noart.h`), `send_sd.py` (SD upload), `pack_yard.py` (yard maps), `touch_log.py`,
   `render/` (renders the screens on the PC)
 - `tools/sdcard/mons/` — the generated .bin files (animated, shiny, PMD, thumbnails)
 - `web/` — the browser installer (ESP Web Tools + Web Serial sprite loader)
@@ -1053,12 +1063,13 @@ Specified in [docs/FEATURES.md](docs/FEATURES.md), each one its own task:
 ## Community forks
 
 - **[TamaPoke — Expanded](https://github.com/ShadowEnemyx/TamaPoke/tree/tamapoke-expanded-update)** by **ShadowEnemy** — a substantial community fork (different author/branch): a full **type-matchup battle system**, all **151 + shinies** with a **Pokédex / collection box** and daily goals, **6 UI languages**, **ES8311 sound**, starter choice and a one-click web installer. Worth a look. 🎮
-- **[TamaPoke](https://github.com/DylanPDao/TamaPoke)** by **DylanPDao** — another substantial fork: **gym battles** and **LAN battles** between two devices, **movesets**, a **party + box** system, an **EV/IV** stat system, and coverage extended **up to Gen 3 (386)**. Keeps the PMD sprite pipeline. 🏆
+- **[TamaPoke](https://github.com/DylanPDao/TamaPoke)** by **DylanPDao** — another substantial fork: **gym battles** and **LAN battles** between two devices, **movesets**, a **party + box** system, an **EV/IV** stat system, and coverage extended **up to Gen 3 (386)**. Keeps the PMD sprite pipeline. 🏆 Its Gen 2/3 species data and its sprite tooling (`pack_pmd`, `make_thumbs`, `check_sprites`, the per-generation `pack_bundle`) are the base of this fork's 152–386 (MIT, thanks!).
 
 ## Credits
 
 All sprites: [PMD SpriteCollab](https://github.com/PMDCollab/SpriteCollab)
-(community, CC BY-NC). Base stats: [PokéAPI](https://pokeapi.co). Pokémon is a ™ of
+(community, CC BY-NC). Base stats: [PokéAPI](https://pokeapi.co). Gen 2/3 species data and sprite tooling:
+[DylanPDao/TamaPoke](https://github.com/DylanPDao/TamaPoke) (MIT). Pokémon is a ™ of
 Nintendo / Game Freak / The Pokémon Company. Non-commercial, personal-use project.
 Full list in [`CREDITS.md`](CREDITS.md). Version history in
 [`CHANGELOG.md`](CHANGELOG.md) — most of the fixes there came from people

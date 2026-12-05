@@ -245,10 +245,16 @@ def _tpk2_records(buf):
 class TestPmdSprites(unittest.TestCase):
     """Los sprites de la SD (tools/sdcard/mons) los lee sdmon.cpp, tambien el firmware viejo."""
 
+    @classmethod
+    def setUpClass(cls):
+        from dex_data import DEX
+        cls.DEX = DEX
+
     def test_los_bin_se_leen_hasta_el_final(self):
         mons = os.path.join(TOOLS, 'sdcard', 'mons')
         files = sorted(f for f in os.listdir(mons) if re.fullmatch(r'ps?\d{3}\.bin', f))
-        self.assertEqual(len(files), 302)
+        # normal + shiny de cada especie (tools/pack_pmd.py, sin noart.h hoy); DEX_COUNT, no un literal
+        self.assertEqual(len(files), 2 * len(self.DEX))
         for name in files:
             with self.subTest(sprite=name):
                 with open(os.path.join(mons, name), 'rb') as fh:
