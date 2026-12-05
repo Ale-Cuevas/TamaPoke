@@ -724,14 +724,15 @@ uv run --with pillow tools/pack_pmd.py   # fetch + pack PMD sprites: all 386 + s
                                          #   (also: `152-251`, `--gen 3`, or single numbers like `7 25`)
 uv run --with pillow tools/make_thumbs.py # Pokédex thumbnails (from the PMD sprites) -> thumbs.bin
 uv run tools/check_sprites.py --emit     # which species SpriteCollab has no art for -> noart.h (today: none)
-uv run tools/send_sd.py                  # send tools/sdcard/mons/* to the board's SD over USB (SLOW, see below)
+uv run tools/send_sd.py                  # send tools/sdcard/mons/* to the board's SD over USB (~10 min for all)
 ```
 
-**Loading the card.** The full set (Gen 1–3, normal + shiny) is about 116 MB. Over USB the `PUT` protocol
-runs at 115200 baud, so loading all of 1–386 takes **well over 100 minutes**. The normal path is to put the
-microSD in a card reader and **copy the `tools/sdcard/mons/` folder onto the card** (the card root must end up
-with `/mons/pNNN.bin`, `/mons/psNNN.bin` and `/mons/thumbs.bin`; the firmware formats the card FAT32 if it
-cannot mount it). Serial `PUT` is fine for a handful of files or a single generation.
+**Loading the card.** The full set (Gen 1–3, normal + shiny) is about 116 MB. The board's USB port is native
+USB, so the baud rate doesn't limit `PUT`: it measured about 190 KB/s (a 425 KB `thumbs.bin` in 2.2 s), so all
+of 1–386 takes roughly 10–15 minutes. Copying with a card reader is still quicker: put the microSD in a reader
+and **copy the `tools/sdcard/mons/` folder onto the card** (the card root must end up with `/mons/pNNN.bin`,
+`/mons/psNNN.bin` and `/mons/thumbs.bin`; the firmware formats the card FAT32 if it cannot mount it). After
+copying, check that `thumbs.bin` on the card is the new one (425 536 bytes for 386 species, not 169 311).
 `pack_pmd.py` needs Pillow; with uv: `uv run --with pillow ...`.
 
 To make the **one-click web-installer bundle** instead of sending over USB:
