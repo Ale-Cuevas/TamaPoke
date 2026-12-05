@@ -1087,11 +1087,11 @@ static const std::vector<Scene> &scenes() {
     { "yard-evolve-mark", [] { pokemon(4, 11); pet.setLevel(18); pet.trAtk = pet.trDef = pet.trSpe = 40; } },
     { "yard-mark-two", [] { pokemon(4, 11); pet.setLevel(18); pet.trAtk = pet.trDef = pet.trSpe = 40; yardForceMap(1); secondPet(25, 12); }, 20 },
     // v3.3: the dock is Play, Bag, Shop
-    { "yard-dock-play", [] { pokemon(25, 13); yardForceMap(1); render(); onTap(yDockX(0), Y_DOCK_Y); } },
-    { "yard-dock-bag", [] { pokemon(25, 13); yardForceMap(1); walker(0, 0, 0, { 2, 1, 0, 3, 1, 1, 2, 3, 3 }); render(); onTap(yDockX(1), Y_DOCK_Y); } },
-    { "yard-dock-bag-es", [] { pokemon(25, 13); yardForceMap(1); walker(0, 0, 0, { 2, 1, 0, 3, 1, 1, 2, 3, 3 }); lang(LANG_ES); render(); onTap(yDockX(1), Y_DOCK_Y); } },
-    { "yard-dock-shop", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 245; render(); onTap(yDockX(2), Y_DOCK_Y); } },
-    { "yard-dock-shop-es", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 245; lang(LANG_ES); render(); onTap(yDockX(2), Y_DOCK_Y); } },
+    { "yard-dock-play", [] { pokemon(25, 13); yardForceMap(1); render(); onTap(yDockX(0), yDockY(0)); } },
+    { "yard-dock-bag", [] { pokemon(25, 13); yardForceMap(1); walker(0, 0, 0, { 2, 1, 0, 3, 1, 1, 2, 3, 3 }); render(); onTap(yDockX(1), yDockY(1)); } },
+    { "yard-dock-bag-es", [] { pokemon(25, 13); yardForceMap(1); walker(0, 0, 0, { 2, 1, 0, 3, 1, 1, 2, 3, 3 }); lang(LANG_ES); render(); onTap(yDockX(1), yDockY(1)); } },
+    { "yard-dock-shop", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 245; render(); onTap(yDockX(2), yDockY(2)); } },
+    { "yard-dock-shop-es", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 245; lang(LANG_ES); render(); onTap(yDockX(2), yDockY(2)); } },
     // v3.3: the pet menu (tap a pet): Sleep, Food, Care, Status (+ Evolve / Farewell); the pet stays still with a ring
     { "yard-menu", [] { menuScene(); }, 3 },
     { "yard-menu-later", [] { menuScene(); }, 45 },  // the other pet has walked out from under the menu

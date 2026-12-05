@@ -84,7 +84,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Siguiente rival", "Adelante, %s!", "Nueva insignia!", "Nv.%u-%u", "Equipo: +1 h, +v\241nculo",
     "Premio disponible", "Gimnasio %u",
     // el patio (v2.0)
-    "TIENDA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jugar", "Mochila",
+    "TIENDA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jugar", "Mochila", "Juegos", "Tienda",
     // el huevo del patio (v2.0, Y3)
     "Agitame!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -212,7 +212,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Next rival", "Go, %s!", "New badge!", "Lv.%u-%u", "Team: +1 h, +bond",
     "Reward ready", "Gym %u",
     // el patio (v2.0)
-    "SHOP", "Buy", "Use", "Purchased!", "Care", "Play", "Bag",
+    "SHOP", "Buy", "Use", "Purchased!", "Care", "Play", "Bag", "Games", "Shop",
     // el huevo del patio (v2.0, Y3)
     "Shake me!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -340,7 +340,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Prochain rival", "Allez, %s!", "Nouvel insigne!", "Niv.%u-%u", "\220quipe: +1 h, +lien",
     "R\202compense pr\202te", "Phase %u",
     // el patio (v2.0)
-    "BOUTIQUE", "Acheter", "Utiliser", "Achet\202!", "Soins", "Jouer", "Sac",
+    "BOUTIQUE", "Acheter", "Utiliser", "Achet\202!", "Soins", "Jouer", "Sac", "Jeux", "Boutique",
     // el huevo del patio (v2.0, Y3)
     "Secoue-moi!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -473,7 +473,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "N\204chster Gegner", "Los, %s!", "Neues Abzeichen!", "Lv.%u-%u", "Team: +1 Std, +Bindung",
     "Belohnung bereit", "Stufe %u",
     // el patio (v2.0)
-    "LADEN", "Kaufen", "Nutzen", "Gekauft!", "Pflege", "Spielen", "Tasche",
+    "LADEN", "Kaufen", "Nutzen", "Gekauft!", "Pflege", "Spielen", "Tasche", "Spiele", "Laden",
     // el huevo del patio (v2.0, Y3)
     "Sch\201ttel mich!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -601,7 +601,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Prossimo rivale", "Vai, %s!", "Nuovo distintivo!", "Lv.%u-%u", "Squadra: +1 h, +legame",
     "Premio pronto", "Fase %u",
     // el patio (v2.0)
-    "NEGOZIO", "Compra", "Usa", "Comprato!", "Cura", "Gioca", "Zaino",
+    "NEGOZIO", "Compra", "Usa", "Comprato!", "Cura", "Gioca", "Zaino", "Giochi", "Negozio",
     // el huevo del patio (v2.0, Y3)
     "Scuotimi!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -729,7 +729,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Pr\242ximo rival", "Vai, %s!", "Nova ins\241gnia!", "Niv.%u-%u", "Equipa: +1 h, +la\207o",
     "Pr\202mio pronto", "Fase %u",
     // el patio (v2.0)
-    "LOJA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jogar", "Mochila",
+    "LOJA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jogar", "Mochila", "Jogos", "Loja",
     // el huevo del patio (v2.0, Y3)
     "Me sacode!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -879,7 +879,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "つぎのあいて", "いけ、%s!", "あたらしいバッジ!", "Lv.%u-%u", "チーム: +1じかん、+なかよし",
     "ごほうびあり", "ステージ%u",
     // el patio (v2.0)
-    "ショップ", "かう", "つかう", "かったよ!", "おせわ", "あそぶ", "バッグ",
+    "ショップ", "かう", "つかう", "かったよ!", "おせわ", "あそぶ", "バッグ", "ゲーム", "ショップ",
     // el huevo del patio (v2.0, Y3)
     "ゆらして!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -1012,7 +1012,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "다음 상대", "가자, %s!", "새 배지!", "Lv.%u-%u", "팀: +1시간, +유대",
     "보상 준비됨", "스테이지 %u",
     // el patio (v2.0)
-    "상점", "구매", "사용", "구매 완료!", "돌보기", "놀기", "가방",
+    "상점", "구매", "사용", "구매 완료!", "돌보기", "놀기", "가방", "게임", "상점",
     // el huevo del patio (v2.0, Y3)
     "흔들어 줘!",
     // la tienda de la mochila y los fondos (v2.0, Y4)

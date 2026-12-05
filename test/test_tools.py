@@ -819,8 +819,8 @@ class TestYardMapsRealPack(unittest.TestCase):
     se salta si falta). Sin vistas previas: el resize de Pillow del sistema puede estar roto."""
 
     # celdas sueltas (fuera de la zona grande) que ya tenian los mapas anteriores a esta prueba;
-    # los mapas nuevos no pueden tener ninguna
-    KNOWN_POCKETS = {'01-meadow': 2, '02-quarry': 6}
+    # los mapas nuevos no pueden tener ninguna (meadow 2 -> 3: la etiqueta del dock en arco, backlog #10, tapa (9,10))
+    KNOWN_POCKETS = {'01-meadow': 3, '02-quarry': 6}
 
     def regiones(self, walk):
         libres = {(x, y) for y in range(15) for x in range(15)

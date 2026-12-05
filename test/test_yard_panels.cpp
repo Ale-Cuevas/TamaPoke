@@ -20,7 +20,7 @@ static bool rectsOverlap(int ax, int ay, int aw, int ah, int bx, int by, int bw,
 // ni los circulos tocables del dock ni el boton de volver
 static bool clearOfDockAndBack(int x, int y, int w, int h) {
   for (int d = 0; d < Y_DOCK_N; d++)
-    if (rectHitsCircle(x, y, w, h, yDockX(d), Y_DOCK_Y, Y_DOCK_HIT_R)) return false;
+    if (rectHitsCircle(x, y, w, h, yDockX(d), yDockY(d), Y_DOCK_HIT_R)) return false;
   return !rectHitsCircle(x, y, w, h, Y_BACK_X, Y_BACK_Y, Y_BACK_HIT_R);
 }
 
@@ -132,12 +132,12 @@ TEST(yard_panels, menu_del_bicho_a_la_derecha_y_centrado) {
   int x, y, w, h;
   CHECK(petMenuRow(0, 4, x, y, w, h));
   CHECK_EQ(y, PM_TOP_NAMED);
-  CHECK_EQ(petMenuGap(4), PM_GAP);
+  CHECK(petMenuGap(4) >= 2 && petMenuGap(4) <= PM_GAP);
   // con 5 (el nombre al lado): empieza en PM_TOP, bajo la caja, y el hueco se encoge para no pisar el dock
   CHECK(petMenuRow(0, 5, x, y, w, h));
   CHECK_EQ(y, PM_TOP);
   CHECK(x > Y_CX);
-  CHECK(petMenuGap(5) < PM_GAP && petMenuGap(5) >= 2);
+  CHECK(petMenuGap(5) < PM_GAP && petMenuGap(5) >= 0);  // v3.x: 3 px; con el dock en arco (backlog #10) las 5 filas se tocan
   CHECK(petMenuRow(4, 5, x, y, w, h));
   CHECK(y + h <= PM_BOTTOM);
 }
@@ -152,7 +152,7 @@ TEST(yard_panels, menu_del_bicho_fuera_no_toca_nada) {
     CHECK(petMenuRow((uint8_t)(n - 1), n, x, y, w, h));
     CHECK_EQ(petMenuHit(n, x + w / 2, y + h), -1);        // debajo de la ultima
     CHECK_EQ(petMenuHit(n, Y_CX - 100, Y_CY), -1);        // el patio de la izquierda
-    for (int d = 0; d < Y_DOCK_N; d++) CHECK_EQ(petMenuHit(n, yDockX(d), Y_DOCK_Y), -1);
+    for (int d = 0; d < Y_DOCK_N; d++) CHECK_EQ(petMenuHit(n, yDockX(d), yDockY(d)), -1);
     if (n > 1 && petMenuGap(n) > 0) {                     // el hueco entre dos filas
       CHECK(petMenuRow(0, n, x, y, w, h));
       CHECK_EQ(petMenuHit(n, x + w / 2, y + h), -1);

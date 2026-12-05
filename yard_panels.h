@@ -100,7 +100,7 @@ inline bool petMenuNameBeside(uint8_t n) { return n >= 5; }
 #define PM_TOP (PM_HUD_BOTTOM + PM_NEED_H)               // 122: con el nombre al lado
 #define PM_TOP_NAMED (PM_TOP + PM_NAME_H)                 // 140: con el nombre encima
 inline int petMenuMinTop(uint8_t n) { return petMenuNameBeside(n) ? PM_TOP : PM_TOP_NAMED; }
-#define PM_BOTTOM (Y_DOCK_Y - Y_DOCK_HIT_R - 2)  // 374: encima de los circulos tocables del dock
+#define PM_BOTTOM (yDockY(0) - Y_DOCK_HIT_R - 2)  // 363: encima de los circulos tocables de los botones de los lados del dock
 
 // el hueco entre filas: PM_GAP, o menos si n filas no caben entre PM_TOP y PM_BOTTOM
 inline int petMenuGap(uint8_t n) {

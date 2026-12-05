@@ -8335,14 +8335,19 @@ void yBackBtn() {
   gfx->fillTriangle(Y_BACK_X - 1, Y_BACK_Y - 12, Y_BACK_X - 1, Y_BACK_Y - 1, Y_BACK_X - 8, Y_BACK_Y - 6, Y_TEXT);
 }
 
-// dock de la casa: 3 circulos de color con su icono y una sombra debajo
+// dock de la casa: 3 circulos de color con su icono y una sombra debajo, y su nombre encima
 void yDock(const YDockItem *items, int pressed) {
+  static const StrId names[Y_DOCK_N] = { S_DOCK_GAMES, S_DOCK_BAG, S_DOCK_SHOP };
   for (int i = 0; i < Y_DOCK_N; i++) {
-    int cx = yDockX(i), cy = Y_DOCK_Y + (i == pressed ? 2 : 0);
-    gfx->fillCircle(cx + 2, Y_DOCK_Y + 3, Y_DOCK_R, Y_SHADOW);
+    int by = yDockY(i);
+    int cx = yDockX(i), cy = by + (i == pressed ? 2 : 0);
+    gfx->fillCircle(cx + 2, by + 3, Y_DOCK_R, Y_SHADOW);
     gfx->fillCircle(cx, cy, Y_DOCK_R, items[i].off ? (uint16_t)0x8410 : items[i].col);
     gfx->drawCircle(cx, cy, Y_DOCK_R, Y_TEXT);
     drawMap(items[i].icon, 16, cx - 16, cy - 16, 2, false);
+    if (petMenuOpen) continue;  // la columna del menu llega hasta aqui y el dock no responde
+    const char *nm = T(names[i]);
+    yShadowText(yDockLabelX(i) - (int)textW(nm, 2) / 2, yDockLabelY(i), nm, 2, items[i].off ? (uint16_t)Y_TEXT_DIM : (uint16_t)Y_TEXT);
   }
 }
 
