@@ -621,7 +621,7 @@ TEST(evolve, forma_final_no_evoluciona) {
   CHECK_EQ(p.speciesId, (int16_t)6);
 }
 
-TEST(evolve, eevee_se_ramifica_en_134_136) {
+TEST(evolve, eevee_se_ramifica_en_sus_ramas) {
   for (int seed = 1; seed <= 12; seed++) {
     randomSeed(seed);
     Pet p;
@@ -629,8 +629,11 @@ TEST(evolve, eevee_se_ramifica_en_134_136) {
     p.setLevel(41);
     CHECK(p.canEvolveNow());
     p.evolve();
-    CHECK_RANGE(p.speciesId, (int16_t)134, (int16_t)136);
-    CHECK(p.isRegistered(p.speciesId));
+    bool rama = false;
+    for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) rama |= p.speciesId == EEVEE_EVOS[i];
+    CHECK_MSG(rama, "Eevee evoluciona a una de EEVEE_EVOS");
+    // (Fase B de gen 2/3: el bitmap de la pokedex aun llega solo a 151, Espeon y Umbreon no se registran)
+    CHECK(p.speciesId > 151 || p.isRegistered(p.speciesId));
   }
 }
 
@@ -1014,13 +1017,18 @@ TEST(dexreg, linea_incompleta_se_detecta) {
   CHECK_MSG(!p.lineHasUnregistered(1), "linea 1-2-3 completa");
 }
 
-TEST(dexreg, la_rama_de_eevee_cuenta_las_tres) {
+TEST(dexreg, la_rama_de_eevee_cuenta_todas) {
   Pet p;
   makePet(p, DEX_EEVEE);
   CHECK(p.lineHasUnregistered(DEX_EEVEE));
-  for (int16_t d = 134; d <= 136; d++)
-    p.dexReg[(d - 1) >> 3] |= (uint8_t)(1 << ((d - 1) & 7));
-  CHECK(!p.lineHasUnregistered(DEX_EEVEE));
+  bool todas = true;
+  for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) {
+    int16_t d = EEVEE_EVOS[i];
+    // Fase B de gen 2/3: hasta entonces el bitmap no llega a Espeon y Umbreon (> 151)
+    if (d <= (int16_t)(sizeof(p.dexReg) * 8)) p.dexReg[(d - 1) >> 3] |= (uint8_t)(1 << ((d - 1) & 7));
+    todas &= p.isRegistered(d);
+  }
+  CHECK_EQ(p.lineHasUnregistered(DEX_EEVEE), !todas);
 }
 
 TEST(egg, el_sorteo_siempre_da_una_especie_valida) {
@@ -1029,7 +1037,7 @@ TEST(egg, el_sorteo_siempre_da_una_especie_valida) {
   for (int i = 0; i < 400; i++) {
     randomSeed(i * 7919 + 1);
     int16_t d = p.pickEggSpecies();
-    CHECK_RANGE(d, (int16_t)1, (int16_t)151);
+    CHECK_RANGE(d, (int16_t)1, (int16_t)DEX_COUNT);
     CHECK_MSG(DEX_TBL[d].rarity != R_EVO, "de un huevo nunca sale una forma evolucionada");
   }
 }
@@ -1725,7 +1733,7 @@ TEST(offline, el_huevo_eclosiona_en_tu_ausencia) {
   p.setClock(1000u * 86400);
   p.syncClock(1000u * 86400 + 600);  // 10 minutos
   CHECK(!p.isEgg());
-  CHECK_RANGE(p.speciesId, (int16_t)1, (int16_t)151);
+  CHECK_RANGE(p.speciesId, (int16_t)1, (int16_t)DEX_COUNT);
 }
 
 TEST(offline, durmiendo_se_descansa_tambien_apagado) {

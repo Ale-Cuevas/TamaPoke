@@ -216,7 +216,7 @@ TEST(travel, los_sucesos) {
           for (uint8_t j = 0; j < i; j++) CHECK(used[j] != tpl);  // sin repetir
           used[i] = tpl;
           if (travelTplHasArg(tpl)) {
-            CHECK(arg >= 1 && arg <= 151);
+            CHECK(arg >= 1 && arg <= DEX_COUNT);
             bool inBiome = false;
             for (int k = 0; k < 5; k++) inBiome |= TRV_SPECIES[d - 1][k] == arg;
             CHECK(inBiome);

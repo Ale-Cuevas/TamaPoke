@@ -33,7 +33,12 @@ struct EncExclusive {
   int16_t dex;
   uint8_t w;
 };
-static const EncExclusive ENC_EXCL[] = { { 138, 24 }, { 140, 24 }, { 142, 24 }, { 147, 24 }, { 151, 4 } };
+// v4.0: los legendarios de gen 2 y gen 3 (peso 2 cada uno, la mitad que Mew: son 16)
+static const EncExclusive ENC_EXCL[] = {
+  { 138, 24 }, { 140, 24 }, { 142, 24 }, { 147, 24 }, { 151, 4 },
+  { 243, 2 }, { 244, 2 }, { 245, 2 }, { 249, 2 }, { 250, 2 }, { 251, 2 },
+  { 377, 2 }, { 378, 2 }, { 379, 2 }, { 380, 2 }, { 381, 2 }, { 382, 2 }, { 383, 2 }, { 384, 2 }, { 385, 2 }, { 386, 2 },
+};
 #define ENC_EXCL_N (sizeof(ENC_EXCL) / sizeof(ENC_EXCL[0]))
 
 // el bicho salvaje tal cual sale de la tirada
@@ -98,9 +103,9 @@ static inline void encMapTypes(uint8_t map, uint8_t &t1, uint8_t &t2) {
     case 4: t1 = TY_AGUA; break;                    // playa
     case 5: t1 = TY_ROCA; t2 = TY_TIERRA; break;    // ruinas
     case 6: t1 = TY_FUEGO; t2 = TY_ROCA; break;     // volcan (v3.15)
-    case 7: t1 = TY_ELECTRICO; break;               // central
-    case 8: t1 = TY_VOLADOR; break;                 // torre del cielo
-    case 9: t1 = TY_VENENO; break;                  // distrito toxico
+    case 7: t1 = TY_ELECTRICO; t2 = TY_ACERO; break;  // central (v4.0: y el acero)
+    case 8: t1 = TY_VOLADOR; break;                   // torre del cielo
+    case 9: t1 = TY_VENENO; t2 = TY_SINIESTRO; break; // distrito toxico (v4.0: y lo siniestro)
   }
 }
 

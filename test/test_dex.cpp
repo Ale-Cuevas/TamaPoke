@@ -62,7 +62,7 @@ TEST(dex, ningun_nombre_desborda_la_cabecera) {
 
 TEST(dex, las_evoluciones_apuntan_a_entradas_validas) {
   for (int d = 1; d <= N; d++) {
-    uint8_t to = DEX_TBL[d].evolvesTo;
+    int to = DEX_TBL[d].evolvesTo;
     CHECK_MSG(to <= N, std::string("evolvesTo fuera de rango en ") + DEX_TBL[d].name);
     CHECK_MSG(to != d, std::string("se evoluciona a si mismo: ") + DEX_TBL[d].name);
   }
@@ -113,7 +113,7 @@ TEST(dex, toda_especie_es_alcanzable) {
     while (cur >= 1 && cur <= N && guard++ < 6) {
       reach[cur] = true;
       if (cur == DEX_EEVEE) {  // rama especial del codigo del juego
-        reach[134] = reach[135] = reach[136] = true;
+        for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) reach[EEVEE_EVOS[i]] = true;
         break;
       }
       if (DEX_TBL[cur].evolvesTo == 0) break;
@@ -165,13 +165,32 @@ TEST(dex, cada_especie_tiene_uno_o_dos_tipos_validos) {
     CHECK_MSG(e.type2 == TY_NONE || e.type2 < TY_COUNT, std::string("segundo tipo desconocido en ") + e.name);
     CHECK_MSG(e.type2 != e.type1, std::string("el mismo tipo dos veces en ") + e.name);
     CHECK_MSG(e.type1 != TY_VOLADOR, std::string("volador como tipo principal en ") + e.name);
-    if (e.type2 != TY_NONE) duales++;
+    if (e.type2 != TY_NONE && d <= 151) duales++;
   }
-  CHECK_RANGE(duales, 55, 75);
+  CHECK_RANGE(duales, 55, 75);  // los de gen 1 (v4.0: tipos actuales, +5 con el acero y el hada)
   CHECK_EQ((int)DEX_TBL[6].type2, (int)TY_VOLADOR);    // Charizard
   CHECK_EQ((int)DEX_TBL[94].type1, (int)TY_FANTASMA);  // Gengar
   CHECK_EQ((int)DEX_TBL[94].type2, (int)TY_VENENO);
   CHECK_EQ((int)DEX_TBL[25].type2, (int)TY_NONE);      // Pikachu
+  // v4.0: tipos actuales (gen 6+)
+  CHECK_EQ((int)DEX_TBL[35].type1, (int)TY_HADA);      // Clefairy: hada puro
+  CHECK_EQ((int)DEX_TBL[35].type2, (int)TY_NONE);
+  CHECK_EQ((int)DEX_TBL[81].type2, (int)TY_ACERO);     // Magnemite
+  CHECK_EQ((int)DEX_TBL[197].type1, (int)TY_SINIESTRO);  // Umbreon
+}
+
+// v4.0: los enlaces entre generaciones (Golbat -> Crobat, los bebes) y ninguna evolucion fuera de la tabla
+TEST(dex, las_evoluciones_entre_generaciones) {
+  for (int d = 1; d <= N; d++)
+    CHECK_MSG(DEX_TBL[d].evolvesTo <= DEX_COUNT, std::string("evolvesTo fuera de la tabla en ") + DEX_TBL[d].name);
+  CHECK_EQ((int)DEX_TBL[42].evolvesTo, 169);   // Golbat -> Crobat
+  CHECK_EQ((int)DEX_TBL[95].evolvesTo, 208);   // Onix -> Steelix
+  CHECK_EQ((int)DEX_TBL[172].evolvesTo, 25);   // Pichu -> Pikachu
+  CHECK_EQ((int)DEX_TBL[26].base, 172);        // Raichu: su linea empieza en Pichu
+  CHECK_EQ((int)DEX_TBL[169].base, 41);        // Crobat -> Zubat
+  CHECK_EQ((int)DEX_TBL[82].evolvesTo, 0);     // Magneton: Magnezone es de gen 4
+  CHECK_EQ((int)DEX_TBL[79].evolvesTo, 80);    // Slowpoke -> Slowbro (Slowking es una base suelta)
+  CHECK_EQ((int)DEX_TBL[176].evolvesTo, 0);    // Togetic: Togekiss es de gen 4
 }
 
 TEST(dex, la_forma_base_es_la_primera_de_la_linea) {
@@ -183,18 +202,24 @@ TEST(dex, la_forma_base_es_la_primera_de_la_linea) {
     // seguir las evoluciones desde la base llega a la especie (Eevee: cualquier rama)
     bool llega = false;
     for (int cur = b, guard = 0; cur && guard < 4; guard++) {
-      if (cur == d || (cur == DEX_EEVEE && d >= 134 && d <= 136)) { llega = true; break; }
+      bool rama = false;
+      for (uint8_t i = 0; cur == DEX_EEVEE && i < EEVEE_EVO_COUNT; i++) rama |= d == EEVEE_EVOS[i];
+      if (cur == d || rama) { llega = true; break; }
       cur = DEX_TBL[cur].evolvesTo;
     }
     CHECK_MSG(llega, std::string(DEX_TBL[d].name) + " no esta en la linea de su base");
   }
   CHECK_EQ((int)DEX_TBL[136].base, DEX_EEVEE);  // Flareon, sin predecesor en la tabla
+  CHECK_EQ((int)DEX_TBL[197].base, DEX_EEVEE);  // Umbreon (v4.0)
 }
 
 TEST(dex, la_rama_de_eevee_cuadra_con_el_codigo) {
   CHECK_EQ((int)DEX_TBL[DEX_EEVEE].rarity, (int)R_COMUN);
-  CHECK_RANGE((int)DEX_TBL[DEX_EEVEE].evolvesTo, 134, 136);
-  for (int d = 134; d <= 136; d++) {
+  CHECK_EQ((int)DEX_TBL[DEX_EEVEE].evolvesTo, (int)EEVEE_EVOS[0]);
+  CHECK_EQ(EEVEE_EVO_COUNT, 5);  // v4.0: Vaporeon, Jolteon, Flareon, Espeon y Umbreon
+  for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) {
+    int d = EEVEE_EVOS[i];
+    CHECK_RANGE(d, 2, N);
     CHECK_EQ((int)DEX_TBL[d].rarity, (int)R_EVO);
     CHECK_EQ((int)DEX_TBL[d].evolvesTo, 0);
   }
@@ -204,7 +229,9 @@ TEST(dex, los_iniciales_clasicos_son_validos) {
   CHECK_EQ((int)(sizeof(CLASSIC_DEX) / sizeof(CLASSIC_DEX[0])), NUM_CLASSIC_DEX);
   for (int i = 0; i < NUM_CLASSIC_DEX; i++) {
     int16_t d = CLASSIC_DEX[i];
-    CHECK_RANGE(d, (int16_t)1, (int16_t)151);
+    CHECK_RANGE(d, (int16_t)1, (int16_t)DEX_COUNT);
+    // promesa de diseno: Pikachu sigue en el primer huevo aunque desde v4.0 nazca de Pichu
+    if (d == 25) continue;
     CHECK_MSG(DEX_TBL[d].rarity != R_EVO, "un inicial no puede ser una forma evolucionada");
   }
 }
@@ -217,11 +244,12 @@ TEST(dex, hay_al_menos_una_especie_de_cada_rareza) {
 }
 
 // pickEggSpecies mete los candidatos de un tier en un array de 80: si algun
-// tier tuviera mas, se sortearia solo entre los 80 primeros
+// tier tuviera mas, se sortearia solo entre los 80 primeros. (Fase B de gen 2/3: el sorteo aun recorre
+// solo 1-151; al abrirlo a DEX_COUNT el array crece y este test tambien)
 TEST(dex, ningun_tier_desborda_el_array_de_candidatos) {
   for (int r = R_COMUN; r <= R_LEGENDARIO; r++) {
     int n = 0;
-    for (int d = 1; d <= N; d++)
+    for (int d = 1; d <= 151; d++)
       if (DEX_TBL[d].rarity == r) n++;
     CHECK_MSG(n <= 80, "mas de 80 candidatos en un tier: pickEggSpecies los recorta");
   }
@@ -248,7 +276,7 @@ TEST(dex, dexName_fuera_de_rango_no_revienta) {
     gLang = (Lang)lang;
     CHECK_STREQ(dexName(0), DEX_TBL[0].name);
     CHECK_STREQ(dexName(-1), DEX_TBL[0].name);
-    CHECK_STREQ(dexName(152), DEX_TBL[0].name);
+    CHECK_STREQ(dexName(DEX_COUNT + 1), DEX_TBL[0].name);
     CHECK_STREQ(dexName(30000), DEX_TBL[0].name);
   }
   gLang = LANG_DEFAULT;

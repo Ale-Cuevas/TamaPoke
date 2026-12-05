@@ -28,6 +28,9 @@ static const uint16_t TYPE_EGG_BASE[TY_COUNT] = {
   eggRgb(0xb0, 0xa0, 0x78),  // roca
   eggRgb(0x5c, 0x54, 0x8c),  // fantasma
   eggRgb(0x6a, 0x5a, 0xe0),  // dragon
+  eggRgb(0x70, 0x5c, 0x4c),  // siniestro (v4.0)
+  eggRgb(0xb8, 0xc4, 0xd0),  // acero (v4.0)
+  eggRgb(0xf4, 0xa8, 0xd8),  // hada (v4.0)
 };
 static const uint16_t TYPE_EGG_SHADE[TY_COUNT] = {
   eggRgb(0xe0, 0xb8, 0x60),  // normal (spriteColor 'Y')
@@ -45,6 +48,9 @@ static const uint16_t TYPE_EGG_SHADE[TY_COUNT] = {
   eggRgb(0x7e, 0x70, 0x50),
   eggRgb(0x3a, 0x32, 0x60),
   eggRgb(0x44, 0x36, 0xa8),
+  eggRgb(0x48, 0x3a, 0x30),
+  eggRgb(0x84, 0x92, 0xa0),
+  eggRgb(0xd0, 0x78, 0xb0),
 };
 
 // la diagonal ( / ) son las celdas con la misma col + fila; EGG_DIAG_MID pasa por el centro del huevo

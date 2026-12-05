@@ -3,15 +3,20 @@
 
   python3 tools/gen_names.py
 
-Solo FR y DE tienen nombres propios en gen 1; ES/IT/PT usan los ingleses, asi
+Cubre toda la Pokedex de dex_data.py (1-386 desde v4.0). Solo FR y DE tienen
+nombres propios entre los latinos; ES/IT/PT usan los ingleses, asi
 que aqui se guarda unicamente lo que difiere del ingles. La fuente GFX es
 ASCII, asi que los nombres salen en mayusculas y sin acentos.
 """
 import json
 import os
 import subprocess
+import sys
 import time
 import unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dex_data import DEX  # noqa: E402
 
 LANGS = ('fr', 'de')
 LANGS_UTF8 = ('ja-hrkt', 'ko')  # CJK: van tal cual en UTF-8, no en octal ASCII
@@ -62,7 +67,8 @@ def fetch(num):
 
 def main():
     out = {}
-    for num in range(1, 152):
+    total = len(DEX)
+    for num in range(1, total + 1):
         d = fetch(num)
         names = {n['language']['name']: n['name'] for n in d['names']}
         en = ascii_up(names['en'])
@@ -81,7 +87,7 @@ def main():
         if dif:
             out[num] = dif
         if num % 25 == 0:
-            print(f'  {num}/151...')
+            print(f'  {num}/{total}...')
         time.sleep(0.05)
 
     path = os.path.join(os.path.dirname(__file__), 'dex_names.py')

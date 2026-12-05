@@ -299,8 +299,9 @@ TEST(pals, etapa_de_evolucion) {
   CHECK_EQ((int)palsStageOf(4), 0);    // Charmander
   CHECK_EQ((int)palsStageOf(5), 1);    // Charmeleon
   CHECK_EQ((int)palsStageOf(6), 2);    // Charizard
-  CHECK_EQ((int)palsStageOf(25), 0);   // Pikachu (en gen 1 su linea empieza en el)
-  CHECK_EQ((int)palsStageOf(26), 1);   // Raichu
+  CHECK_EQ((int)palsStageOf(172), 0);  // Pichu (v4.0: la linea de Pikachu empieza en el)
+  CHECK_EQ((int)palsStageOf(25), 1);   // Pikachu
+  CHECK_EQ((int)palsStageOf(26), 2);   // Raichu
   CHECK_EQ((int)palsStageOf(133), 0);  // Eevee
   CHECK_EQ((int)palsStageOf(134), 1);  // Vaporeon (una rama)
   CHECK_EQ((int)palsStageOf(136), 1);  // Flareon (otra rama)

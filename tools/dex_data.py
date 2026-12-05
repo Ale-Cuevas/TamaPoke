@@ -1,5 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Fuente unica de datos de la Pokedex gen 1 para TamaPoke.
+"""Fuente unica de datos de la Pokedex para TamaPoke: 1-386 (gen 1 a gen 3).
+
+152-386 (v4.0) vienen del fork de DylanPDao/TamaPoke (MIT) con
+tools/import_gen23.py, que tambien puso en gen 1 los tipos actuales (gen 6+:
+Clefairy hada, Magnemite electrico/acero...) y los enlaces a gen 2 (Golbat ->
+Crobat, Onix -> Steelix, Scyther -> Scizor, Seadra -> Kingdra, Chansey ->
+Blissey, Porygon -> Porygon2). Slowpoke sigue yendo a Slowbro: Slowking (199)
+es una forma base suelta, como Politoed y Bellossom.
 
 Cada entrada: (num, slug, nombre_pantalla, tipo, evoluciona_a, nivel)
 - slug: nombre en minusculas de la especie (identificador interno)
@@ -7,10 +14,11 @@ Cada entrada: (num, slug, nombre_pantalla, tipo, evoluciona_a, nivel)
   acentuados (CP437), pero NO las mayusculas acentuadas salvo la E, y los
   nombres se pintan en mayusculas, asi que aqui van sin tilde
 - tipo: clave de TYPE_ACCENTS (color del nombre en la UI); es el tipo
-  principal de gen 1, y TYPE2 lleva el segundo de los que tienen dos
+  principal actual, y TYPE2 lleva el segundo de los que tienen dos
 - evoluciona_a: numero de dex (0 = forma final); niveles gen 1 reales,
   piedras ~30 y por intercambio ~40 convertidos a nivel. Eevee (133) se
-  ramifica en el codigo del juego (134/135/136 al azar).
+  ramifica en el codigo del juego (EEVEE_BRANCHES). Las evoluciones de gen 4
+  en adelante no estan: esas formas son finales (Magneton, Togetic...).
 """
 
 TYPE_ACCENTS = {
@@ -28,13 +36,19 @@ TYPE_ACCENTS = {
     'roca':      '#93803d',
     'fantasma':  '#6a5a9e',
     'dragon':    '#5a52c4',
-    'volador':   '#7a8fd0',  # solo como segundo tipo (TYPE2): ningun gen 1 es volador puro
+    'volador':   '#7a8fd0',  # solo como segundo tipo (TYPE2): ningun 1-386 es volador puro
+    # v4.0: los 3 tipos que llegaron despues de gen 1 (colores del fork de DylanPDao)
+    'siniestro': '#5a4a3d',
+    'acero':     '#6e7e8c',
+    'hada':      '#c4649a',
 }
 
-# orden de los 15 tipos de gen 1 en el firmware (enum TY_* de dex.h y la tabla
-# de eficacias de battle.h, que va en este mismo orden)
+# orden de los 18 tipos en el firmware (enum TY_* de dex.h y la tabla de eficacias
+# TYPE_CHART de dex.h, que va en este mismo orden). Los 15 de gen 1 primero y los 3
+# nuevos (v4.0) al final, para que los ids de siempre no se muevan
 TYPE_ORDER = ['normal', 'fuego', 'agua', 'electrico', 'planta', 'hielo', 'lucha', 'veneno',
-              'tierra', 'volador', 'psiquico', 'bicho', 'roca', 'fantasma', 'dragon']
+              'tierra', 'volador', 'psiquico', 'bicho', 'roca', 'fantasma', 'dragon',
+              'siniestro', 'acero', 'hada']
 
 # num, slug, display, tipo, evolucionaA, nivel
 DEX = [
@@ -72,14 +86,14 @@ DEX = [
     (32, 'nidoranm', 'NIDORAN M', 'veneno', 33, 16),
     (33, 'nidorino', 'NIDORINO', 'veneno', 34, 30),
     (34, 'nidoking', 'NIDOKING', 'veneno', 0, 0),
-    (35, 'clefairy', 'CLEFAIRY', 'normal', 36, 30),
-    (36, 'clefable', 'CLEFABLE', 'normal', 0, 0),
+    (35, 'clefairy', 'CLEFAIRY', 'hada', 36, 30),
+    (36, 'clefable', 'CLEFABLE', 'hada', 0, 0),
     (37, 'vulpix', 'VULPIX', 'fuego', 38, 30),
     (38, 'ninetales', 'NINETALES', 'fuego', 0, 0),
     (39, 'jigglypuff', 'JIGGLYPUFF', 'normal', 40, 30),
     (40, 'wigglytuff', 'WIGGLYTUFF', 'normal', 0, 0),
     (41, 'zubat', 'ZUBAT', 'veneno', 42, 22),
-    (42, 'golbat', 'GOLBAT', 'veneno', 0, 0),
+    (42, 'golbat', 'GOLBAT', 'veneno', 169, 25),
     (43, 'oddish', 'ODDISH', 'planta', 44, 21),
     (44, 'gloom', 'GLOOM', 'planta', 45, 36),
     (45, 'vileplume', 'VILEPLUME', 'planta', 0, 0),
@@ -132,7 +146,7 @@ DEX = [
     (92, 'gastly', 'GASTLY', 'fantasma', 93, 25),
     (93, 'haunter', 'HAUNTER', 'fantasma', 94, 40),
     (94, 'gengar', 'GENGAR', 'fantasma', 0, 0),
-    (95, 'onix', 'ONIX', 'roca', 0, 0),
+    (95, 'onix', 'ONIX', 'roca', 208, 40),
     (96, 'drowzee', 'DROWZEE', 'psiquico', 97, 26),
     (97, 'hypno', 'HYPNO', 'psiquico', 0, 0),
     (98, 'krabby', 'KRABBY', 'agua', 99, 28),
@@ -150,17 +164,17 @@ DEX = [
     (110, 'weezing', 'WEEZING', 'veneno', 0, 0),
     (111, 'rhyhorn', 'RHYHORN', 'tierra', 112, 42),
     (112, 'rhydon', 'RHYDON', 'tierra', 0, 0),
-    (113, 'chansey', 'CHANSEY', 'normal', 0, 0),
+    (113, 'chansey', 'CHANSEY', 'normal', 242, 25),
     (114, 'tangela', 'TANGELA', 'planta', 0, 0),
     (115, 'kangaskhan', 'KANGASKHAN', 'normal', 0, 0),
     (116, 'horsea', 'HORSEA', 'agua', 117, 32),
-    (117, 'seadra', 'SEADRA', 'agua', 0, 0),
+    (117, 'seadra', 'SEADRA', 'agua', 230, 40),
     (118, 'goldeen', 'GOLDEEN', 'agua', 119, 33),
     (119, 'seaking', 'SEAKING', 'agua', 0, 0),
     (120, 'staryu', 'STARYU', 'agua', 121, 30),
     (121, 'starmie', 'STARMIE', 'agua', 0, 0),
     (122, 'mrmime', 'MR. MIME', 'psiquico', 0, 0),
-    (123, 'scyther', 'SCYTHER', 'bicho', 0, 0),
+    (123, 'scyther', 'SCYTHER', 'bicho', 212, 40),
     (124, 'jynx', 'JYNX', 'hielo', 0, 0),
     (125, 'electabuzz', 'ELECTABUZZ', 'electrico', 0, 0),
     (126, 'magmar', 'MAGMAR', 'fuego', 0, 0),
@@ -174,7 +188,7 @@ DEX = [
     (134, 'vaporeon', 'VAPOREON', 'agua', 0, 0),
     (135, 'jolteon', 'JOLTEON', 'electrico', 0, 0),
     (136, 'flareon', 'FLAREON', 'fuego', 0, 0),
-    (137, 'porygon', 'PORYGON', 'normal', 0, 0),
+    (137, 'porygon', 'PORYGON', 'normal', 233, 40),
     (138, 'omanyte', 'OMANYTE', 'roca', 139, 40),
     (139, 'omastar', 'OMASTAR', 'roca', 0, 0),
     (140, 'kabuto', 'KABUTO', 'roca', 141, 40),
@@ -189,9 +203,246 @@ DEX = [
     (149, 'dragonite', 'DRAGONITE', 'dragon', 0, 0),
     (150, 'mewtwo', 'MEWTWO', 'psiquico', 0, 0),
     (151, 'mew', 'MEW', 'psiquico', 0, 0),
+
+    # --- 152-386: generado por tools/import_gen23.py (DylanPDao/TamaPoke, MIT)
+    (152, 'chikorita', 'CHIKORITA', 'planta', 153, 16),
+    (153, 'bayleef', 'BAYLEEF', 'planta', 154, 32),
+    (154, 'meganium', 'MEGANIUM', 'planta', 0, 0),
+    (155, 'cyndaquil', 'CYNDAQUIL', 'fuego', 156, 14),
+    (156, 'quilava', 'QUILAVA', 'fuego', 157, 36),
+    (157, 'typhlosion', 'TYPHLOSION', 'fuego', 0, 0),
+    (158, 'totodile', 'TOTODILE', 'agua', 159, 18),
+    (159, 'croconaw', 'CROCONAW', 'agua', 160, 30),
+    (160, 'feraligatr', 'FERALIGATR', 'agua', 0, 0),
+    (161, 'sentret', 'SENTRET', 'normal', 162, 15),
+    (162, 'furret', 'FURRET', 'normal', 0, 0),
+    (163, 'hoothoot', 'HOOTHOOT', 'normal', 164, 20),
+    (164, 'noctowl', 'NOCTOWL', 'normal', 0, 0),
+    (165, 'ledyba', 'LEDYBA', 'bicho', 166, 18),
+    (166, 'ledian', 'LEDIAN', 'bicho', 0, 0),
+    (167, 'spinarak', 'SPINARAK', 'bicho', 168, 22),
+    (168, 'ariados', 'ARIADOS', 'bicho', 0, 0),
+    (169, 'crobat', 'CROBAT', 'veneno', 0, 0),
+    (170, 'chinchou', 'CHINCHOU', 'agua', 171, 27),
+    (171, 'lanturn', 'LANTURN', 'agua', 0, 0),
+    (172, 'pichu', 'PICHU', 'electrico', 25, 25),
+    (173, 'cleffa', 'CLEFFA', 'hada', 35, 25),
+    (174, 'igglybuff', 'IGGLYBUFF', 'normal', 39, 25),
+    (175, 'togepi', 'TOGEPI', 'hada', 176, 25),
+    (176, 'togetic', 'TOGETIC', 'hada', 0, 0),
+    (177, 'natu', 'NATU', 'psiquico', 178, 25),
+    (178, 'xatu', 'XATU', 'psiquico', 0, 0),
+    (179, 'mareep', 'MAREEP', 'electrico', 180, 15),
+    (180, 'flaaffy', 'FLAAFFY', 'electrico', 181, 30),
+    (181, 'ampharos', 'AMPHAROS', 'electrico', 0, 0),
+    (182, 'bellossom', 'BELLOSSOM', 'planta', 0, 0),
+    (183, 'marill', 'MARILL', 'agua', 184, 18),
+    (184, 'azumarill', 'AZUMARILL', 'agua', 0, 0),
+    (185, 'sudowoodo', 'SUDOWOODO', 'roca', 0, 0),
+    (186, 'politoed', 'POLITOED', 'agua', 0, 0),
+    (187, 'hoppip', 'HOPPIP', 'planta', 188, 18),
+    (188, 'skiploom', 'SKIPLOOM', 'planta', 189, 27),
+    (189, 'jumpluff', 'JUMPLUFF', 'planta', 0, 0),
+    (190, 'aipom', 'AIPOM', 'normal', 0, 0),
+    (191, 'sunkern', 'SUNKERN', 'planta', 192, 30),
+    (192, 'sunflora', 'SUNFLORA', 'planta', 0, 0),
+    (193, 'yanma', 'YANMA', 'bicho', 0, 0),
+    (194, 'wooper', 'WOOPER', 'agua', 195, 20),
+    (195, 'quagsire', 'QUAGSIRE', 'agua', 0, 0),
+    (196, 'espeon', 'ESPEON', 'psiquico', 0, 0),
+    (197, 'umbreon', 'UMBREON', 'siniestro', 0, 0),
+    (198, 'murkrow', 'MURKROW', 'siniestro', 0, 0),
+    (199, 'slowking', 'SLOWKING', 'agua', 0, 0),
+    (200, 'misdreavus', 'MISDREAVUS', 'fantasma', 0, 0),
+    (201, 'unown', 'UNOWN', 'psiquico', 0, 0),
+    (202, 'wobbuffet', 'WOBBUFFET', 'psiquico', 0, 0),
+    (203, 'girafarig', 'GIRAFARIG', 'normal', 0, 0),
+    (204, 'pineco', 'PINECO', 'bicho', 205, 31),
+    (205, 'forretress', 'FORRETRESS', 'bicho', 0, 0),
+    (206, 'dunsparce', 'DUNSPARCE', 'normal', 0, 0),
+    (207, 'gligar', 'GLIGAR', 'tierra', 0, 0),
+    (208, 'steelix', 'STEELIX', 'acero', 0, 0),
+    (209, 'snubbull', 'SNUBBULL', 'hada', 210, 23),
+    (210, 'granbull', 'GRANBULL', 'hada', 0, 0),
+    (211, 'qwilfish', 'QWILFISH', 'agua', 0, 0),
+    (212, 'scizor', 'SCIZOR', 'bicho', 0, 0),
+    (213, 'shuckle', 'SHUCKLE', 'bicho', 0, 0),
+    (214, 'heracross', 'HERACROSS', 'bicho', 0, 0),
+    (215, 'sneasel', 'SNEASEL', 'siniestro', 0, 0),
+    (216, 'teddiursa', 'TEDDIURSA', 'normal', 217, 30),
+    (217, 'ursaring', 'URSARING', 'normal', 0, 0),
+    (218, 'slugma', 'SLUGMA', 'fuego', 219, 38),
+    (219, 'magcargo', 'MAGCARGO', 'fuego', 0, 0),
+    (220, 'swinub', 'SWINUB', 'hielo', 221, 33),
+    (221, 'piloswine', 'PILOSWINE', 'hielo', 0, 0),
+    (222, 'corsola', 'CORSOLA', 'agua', 0, 0),
+    (223, 'remoraid', 'REMORAID', 'agua', 224, 25),
+    (224, 'octillery', 'OCTILLERY', 'agua', 0, 0),
+    (225, 'delibird', 'DELIBIRD', 'hielo', 0, 0),
+    (226, 'mantine', 'MANTINE', 'agua', 0, 0),
+    (227, 'skarmory', 'SKARMORY', 'acero', 0, 0),
+    (228, 'houndour', 'HOUNDOUR', 'siniestro', 229, 24),
+    (229, 'houndoom', 'HOUNDOOM', 'siniestro', 0, 0),
+    (230, 'kingdra', 'KINGDRA', 'agua', 0, 0),
+    (231, 'phanpy', 'PHANPY', 'tierra', 232, 25),
+    (232, 'donphan', 'DONPHAN', 'tierra', 0, 0),
+    (233, 'porygon2', 'PORYGON2', 'normal', 0, 0),
+    (234, 'stantler', 'STANTLER', 'normal', 0, 0),
+    (235, 'smeargle', 'SMEARGLE', 'normal', 0, 0),
+    (236, 'tyrogue', 'TYROGUE', 'lucha', 106, 20),
+    (237, 'hitmontop', 'HITMONTOP', 'lucha', 0, 0),
+    (238, 'smoochum', 'SMOOCHUM', 'hielo', 124, 30),
+    (239, 'elekid', 'ELEKID', 'electrico', 125, 30),
+    (240, 'magby', 'MAGBY', 'fuego', 126, 30),
+    (241, 'miltank', 'MILTANK', 'normal', 0, 0),
+    (242, 'blissey', 'BLISSEY', 'normal', 0, 0),
+    (243, 'raikou', 'RAIKOU', 'electrico', 0, 0),
+    (244, 'entei', 'ENTEI', 'fuego', 0, 0),
+    (245, 'suicune', 'SUICUNE', 'agua', 0, 0),
+    (246, 'larvitar', 'LARVITAR', 'roca', 247, 30),
+    (247, 'pupitar', 'PUPITAR', 'roca', 248, 55),
+    (248, 'tyranitar', 'TYRANITAR', 'roca', 0, 0),
+    (249, 'lugia', 'LUGIA', 'psiquico', 0, 0),
+    (250, 'hooh', 'HO-OH', 'fuego', 0, 0),
+    (251, 'celebi', 'CELEBI', 'psiquico', 0, 0),
+    (252, 'treecko', 'TREECKO', 'planta', 253, 16),
+    (253, 'grovyle', 'GROVYLE', 'planta', 254, 36),
+    (254, 'sceptile', 'SCEPTILE', 'planta', 0, 0),
+    (255, 'torchic', 'TORCHIC', 'fuego', 256, 16),
+    (256, 'combusken', 'COMBUSKEN', 'fuego', 257, 36),
+    (257, 'blaziken', 'BLAZIKEN', 'fuego', 0, 0),
+    (258, 'mudkip', 'MUDKIP', 'agua', 259, 16),
+    (259, 'marshtomp', 'MARSHTOMP', 'agua', 260, 36),
+    (260, 'swampert', 'SWAMPERT', 'agua', 0, 0),
+    (261, 'poochyena', 'POOCHYENA', 'siniestro', 262, 18),
+    (262, 'mightyena', 'MIGHTYENA', 'siniestro', 0, 0),
+    (263, 'zigzagoon', 'ZIGZAGOON', 'normal', 264, 20),
+    (264, 'linoone', 'LINOONE', 'normal', 0, 0),
+    (265, 'wurmple', 'WURMPLE', 'bicho', 266, 7),
+    (266, 'silcoon', 'SILCOON', 'bicho', 267, 10),
+    (267, 'beautifly', 'BEAUTIFLY', 'bicho', 0, 0),
+    (268, 'cascoon', 'CASCOON', 'bicho', 269, 10),
+    (269, 'dustox', 'DUSTOX', 'bicho', 0, 0),
+    (270, 'lotad', 'LOTAD', 'agua', 271, 14),
+    (271, 'lombre', 'LOMBRE', 'agua', 272, 30),
+    (272, 'ludicolo', 'LUDICOLO', 'agua', 0, 0),
+    (273, 'seedot', 'SEEDOT', 'planta', 274, 14),
+    (274, 'nuzleaf', 'NUZLEAF', 'planta', 275, 30),
+    (275, 'shiftry', 'SHIFTRY', 'planta', 0, 0),
+    (276, 'taillow', 'TAILLOW', 'normal', 277, 22),
+    (277, 'swellow', 'SWELLOW', 'normal', 0, 0),
+    (278, 'wingull', 'WINGULL', 'agua', 279, 25),
+    (279, 'pelipper', 'PELIPPER', 'agua', 0, 0),
+    (280, 'ralts', 'RALTS', 'psiquico', 281, 20),
+    (281, 'kirlia', 'KIRLIA', 'psiquico', 282, 30),
+    (282, 'gardevoir', 'GARDEVOIR', 'psiquico', 0, 0),
+    (283, 'surskit', 'SURSKIT', 'bicho', 284, 22),
+    (284, 'masquerain', 'MASQUERAIN', 'bicho', 0, 0),
+    (285, 'shroomish', 'SHROOMISH', 'planta', 286, 23),
+    (286, 'breloom', 'BRELOOM', 'planta', 0, 0),
+    (287, 'slakoth', 'SLAKOTH', 'normal', 288, 18),
+    (288, 'vigoroth', 'VIGOROTH', 'normal', 289, 36),
+    (289, 'slaking', 'SLAKING', 'normal', 0, 0),
+    (290, 'nincada', 'NINCADA', 'bicho', 291, 20),
+    (291, 'ninjask', 'NINJASK', 'bicho', 0, 0),
+    (292, 'shedinja', 'SHEDINJA', 'bicho', 0, 0),
+    (293, 'whismur', 'WHISMUR', 'normal', 294, 20),
+    (294, 'loudred', 'LOUDRED', 'normal', 295, 40),
+    (295, 'exploud', 'EXPLOUD', 'normal', 0, 0),
+    (296, 'makuhita', 'MAKUHITA', 'lucha', 297, 24),
+    (297, 'hariyama', 'HARIYAMA', 'lucha', 0, 0),
+    (298, 'azurill', 'AZURILL', 'normal', 183, 10),
+    (299, 'nosepass', 'NOSEPASS', 'roca', 0, 0),
+    (300, 'skitty', 'SKITTY', 'normal', 301, 30),
+    (301, 'delcatty', 'DELCATTY', 'normal', 0, 0),
+    (302, 'sableye', 'SABLEYE', 'siniestro', 0, 0),
+    (303, 'mawile', 'MAWILE', 'acero', 0, 0),
+    (304, 'aron', 'ARON', 'acero', 305, 32),
+    (305, 'lairon', 'LAIRON', 'acero', 306, 42),
+    (306, 'aggron', 'AGGRON', 'acero', 0, 0),
+    (307, 'meditite', 'MEDITITE', 'lucha', 308, 37),
+    (308, 'medicham', 'MEDICHAM', 'lucha', 0, 0),
+    (309, 'electrike', 'ELECTRIKE', 'electrico', 310, 26),
+    (310, 'manectric', 'MANECTRIC', 'electrico', 0, 0),
+    (311, 'plusle', 'PLUSLE', 'electrico', 0, 0),
+    (312, 'minun', 'MINUN', 'electrico', 0, 0),
+    (313, 'volbeat', 'VOLBEAT', 'bicho', 0, 0),
+    (314, 'illumise', 'ILLUMISE', 'bicho', 0, 0),
+    (315, 'roselia', 'ROSELIA', 'planta', 0, 0),
+    (316, 'gulpin', 'GULPIN', 'veneno', 317, 26),
+    (317, 'swalot', 'SWALOT', 'veneno', 0, 0),
+    (318, 'carvanha', 'CARVANHA', 'agua', 319, 30),
+    (319, 'sharpedo', 'SHARPEDO', 'agua', 0, 0),
+    (320, 'wailmer', 'WAILMER', 'agua', 321, 40),
+    (321, 'wailord', 'WAILORD', 'agua', 0, 0),
+    (322, 'numel', 'NUMEL', 'fuego', 323, 33),
+    (323, 'camerupt', 'CAMERUPT', 'fuego', 0, 0),
+    (324, 'torkoal', 'TORKOAL', 'fuego', 0, 0),
+    (325, 'spoink', 'SPOINK', 'psiquico', 326, 32),
+    (326, 'grumpig', 'GRUMPIG', 'psiquico', 0, 0),
+    (327, 'spinda', 'SPINDA', 'normal', 0, 0),
+    (328, 'trapinch', 'TRAPINCH', 'tierra', 329, 35),
+    (329, 'vibrava', 'VIBRAVA', 'tierra', 330, 45),
+    (330, 'flygon', 'FLYGON', 'tierra', 0, 0),
+    (331, 'cacnea', 'CACNEA', 'planta', 332, 32),
+    (332, 'cacturne', 'CACTURNE', 'planta', 0, 0),
+    (333, 'swablu', 'SWABLU', 'normal', 334, 35),
+    (334, 'altaria', 'ALTARIA', 'dragon', 0, 0),
+    (335, 'zangoose', 'ZANGOOSE', 'normal', 0, 0),
+    (336, 'seviper', 'SEVIPER', 'veneno', 0, 0),
+    (337, 'lunatone', 'LUNATONE', 'roca', 0, 0),
+    (338, 'solrock', 'SOLROCK', 'roca', 0, 0),
+    (339, 'barboach', 'BARBOACH', 'agua', 340, 30),
+    (340, 'whiscash', 'WHISCASH', 'agua', 0, 0),
+    (341, 'corphish', 'CORPHISH', 'agua', 342, 30),
+    (342, 'crawdaunt', 'CRAWDAUNT', 'agua', 0, 0),
+    (343, 'baltoy', 'BALTOY', 'tierra', 344, 36),
+    (344, 'claydol', 'CLAYDOL', 'tierra', 0, 0),
+    (345, 'lileep', 'LILEEP', 'roca', 346, 40),
+    (346, 'cradily', 'CRADILY', 'roca', 0, 0),
+    (347, 'anorith', 'ANORITH', 'roca', 348, 40),
+    (348, 'armaldo', 'ARMALDO', 'roca', 0, 0),
+    (349, 'feebas', 'FEEBAS', 'agua', 350, 40),
+    (350, 'milotic', 'MILOTIC', 'agua', 0, 0),
+    (351, 'castform', 'CASTFORM', 'normal', 0, 0),
+    (352, 'kecleon', 'KECLEON', 'normal', 0, 0),
+    (353, 'shuppet', 'SHUPPET', 'fantasma', 354, 37),
+    (354, 'banette', 'BANETTE', 'fantasma', 0, 0),
+    (355, 'duskull', 'DUSKULL', 'fantasma', 356, 37),
+    (356, 'dusclops', 'DUSCLOPS', 'fantasma', 0, 0),
+    (357, 'tropius', 'TROPIUS', 'planta', 0, 0),
+    (358, 'chimecho', 'CHIMECHO', 'psiquico', 0, 0),
+    (359, 'absol', 'ABSOL', 'siniestro', 0, 0),
+    (360, 'wynaut', 'WYNAUT', 'psiquico', 202, 15),
+    (361, 'snorunt', 'SNORUNT', 'hielo', 362, 42),
+    (362, 'glalie', 'GLALIE', 'hielo', 0, 0),
+    (363, 'spheal', 'SPHEAL', 'hielo', 364, 32),
+    (364, 'sealeo', 'SEALEO', 'hielo', 365, 44),
+    (365, 'walrein', 'WALREIN', 'hielo', 0, 0),
+    (366, 'clamperl', 'CLAMPERL', 'agua', 367, 40),
+    (367, 'huntail', 'HUNTAIL', 'agua', 0, 0),
+    (368, 'gorebyss', 'GOREBYSS', 'agua', 0, 0),
+    (369, 'relicanth', 'RELICANTH', 'agua', 0, 0),
+    (370, 'luvdisc', 'LUVDISC', 'agua', 0, 0),
+    (371, 'bagon', 'BAGON', 'dragon', 372, 30),
+    (372, 'shelgon', 'SHELGON', 'dragon', 373, 50),
+    (373, 'salamence', 'SALAMENCE', 'dragon', 0, 0),
+    (374, 'beldum', 'BELDUM', 'acero', 375, 20),
+    (375, 'metang', 'METANG', 'acero', 376, 45),
+    (376, 'metagross', 'METAGROSS', 'acero', 0, 0),
+    (377, 'regirock', 'REGIROCK', 'roca', 0, 0),
+    (378, 'regice', 'REGICE', 'hielo', 0, 0),
+    (379, 'registeel', 'REGISTEEL', 'acero', 0, 0),
+    (380, 'latias', 'LATIAS', 'dragon', 0, 0),
+    (381, 'latios', 'LATIOS', 'dragon', 0, 0),
+    (382, 'kyogre', 'KYOGRE', 'agua', 0, 0),
+    (383, 'groudon', 'GROUDON', 'tierra', 0, 0),
+    (384, 'rayquaza', 'RAYQUAZA', 'dragon', 0, 0),
+    (385, 'jirachi', 'JIRACHI', 'acero', 0, 0),
+    (386, 'deoxys', 'DEOXYS', 'psiquico', 0, 0),
 ]
 
-# segundo tipo de gen 1 (el primero es el de DEX); el resto tiene uno solo
+# segundo tipo (el primero es el de DEX); el resto tiene uno solo. Tipos actuales (gen 6+, v4.0)
 TYPE2 = {
     1: 'veneno', 2: 'veneno', 3: 'veneno',              # Bulbasaur
     6: 'volador',                                       # Charizard
@@ -200,6 +451,7 @@ TYPE2 = {
     16: 'volador', 17: 'volador', 18: 'volador',        # Pidgey
     21: 'volador', 22: 'volador',                       # Spearow
     31: 'tierra', 34: 'tierra',                         # Nidoqueen, Nidoking
+    39: 'hada', 40: 'hada',                             # Jigglypuff (hada desde gen 6)
     41: 'volador', 42: 'volador',                       # Zubat
     43: 'veneno', 44: 'veneno', 45: 'veneno',           # Oddish
     46: 'planta', 47: 'planta',                         # Paras
@@ -209,6 +461,7 @@ TYPE2 = {
     72: 'veneno', 73: 'veneno',                         # Tentacool
     74: 'tierra', 75: 'tierra', 76: 'tierra',           # Geodude
     79: 'psiquico', 80: 'psiquico',                     # Slowpoke
+    81: 'acero', 82: 'acero',                           # Magnemite (acero desde gen 2)
     83: 'volador', 84: 'volador', 85: 'volador',        # Farfetch'd, Doduo
     87: 'hielo', 91: 'hielo',                           # Dewgong, Cloyster
     92: 'veneno', 93: 'veneno', 94: 'veneno',           # Gastly
@@ -216,6 +469,7 @@ TYPE2 = {
     102: 'psiquico', 103: 'psiquico',                   # Exeggcute
     111: 'roca', 112: 'roca',                           # Rhyhorn
     121: 'psiquico',                                    # Starmie
+    122: 'hada',                                        # Mr. Mime (hada desde gen 6)
     123: 'volador',                                     # Scyther
     124: 'psiquico',                                    # Jynx
     130: 'volador',                                     # Gyarados
@@ -224,17 +478,50 @@ TYPE2 = {
     142: 'volador',                                     # Aerodactyl
     144: 'volador', 145: 'volador', 146: 'volador',     # las aves legendarias
     149: 'volador',                                     # Dragonite
+    # --- 152-386: generado por tools/import_gen23.py
+    163: 'volador', 164: 'volador', 165: 'volador', 166: 'volador', 167: 'veneno', 168: 'veneno',
+    169: 'volador', 170: 'electrico', 171: 'electrico', 174: 'hada', 176: 'volador', 177: 'volador',
+    178: 'volador', 183: 'hada', 184: 'hada', 187: 'volador', 188: 'volador', 189: 'volador',
+    193: 'volador', 194: 'tierra', 195: 'tierra', 198: 'volador', 199: 'psiquico', 203: 'psiquico',
+    205: 'acero', 207: 'volador', 208: 'tierra', 211: 'veneno', 212: 'acero', 213: 'roca',
+    214: 'lucha', 215: 'hielo', 219: 'roca', 220: 'tierra', 221: 'tierra', 222: 'roca',
+    225: 'volador', 226: 'volador', 227: 'volador', 228: 'fuego', 229: 'fuego', 230: 'dragon',
+    238: 'psiquico', 246: 'tierra', 247: 'tierra', 248: 'siniestro', 249: 'volador', 250: 'volador',
+    251: 'planta', 256: 'lucha', 257: 'lucha', 259: 'tierra', 260: 'tierra', 267: 'volador',
+    269: 'veneno', 270: 'planta', 271: 'planta', 272: 'planta', 274: 'siniestro', 275: 'siniestro',
+    276: 'volador', 277: 'volador', 278: 'volador', 279: 'volador', 280: 'hada', 281: 'hada',
+    282: 'hada', 283: 'agua', 284: 'volador', 286: 'lucha', 290: 'tierra', 291: 'volador',
+    292: 'fantasma', 298: 'hada', 302: 'fantasma', 303: 'hada', 304: 'roca', 305: 'roca',
+    306: 'roca', 307: 'psiquico', 308: 'psiquico', 315: 'veneno', 318: 'siniestro', 319: 'siniestro',
+    322: 'tierra', 323: 'tierra', 329: 'dragon', 330: 'dragon', 332: 'siniestro', 333: 'volador',
+    334: 'volador', 337: 'psiquico', 338: 'psiquico', 339: 'tierra', 340: 'tierra', 342: 'siniestro',
+    343: 'psiquico', 344: 'psiquico', 345: 'planta', 346: 'planta', 347: 'bicho', 348: 'bicho',
+    357: 'volador', 363: 'agua', 364: 'agua', 365: 'agua', 369: 'roca', 373: 'volador',
+    374: 'psiquico', 375: 'psiquico', 376: 'psiquico', 380: 'psiquico', 381: 'psiquico', 384: 'volador',
+    385: 'psiquico',
 }
+
+# las ramas de Eevee: DEX solo guarda una (134); gen_dex.py las escribe en dex.h
+# (EEVEE_EVOS) y el juego elige al evolucionar
+EEVEE_BRANCHES = [134, 135, 136, 196, 197]
 
 # el primer huevo de la partida siempre es un inicial clasico
 CLASSIC = [1, 4, 7, 25, 133]
 
 # rarezas de las formas base (lo que no este aqui y sea base = comun)
-RARE = {58, 77, 83, 88, 95, 106, 107, 108, 111, 113, 114, 115, 122, 123,
-        124, 125, 126, 127, 128, 131, 132, 137, 143}
+# (v4.0: Hitmonlee, Jynx, Electabuzz y Magmar salieron de aqui: ahora nacen de Tyrogue, Smoochum,
+# Elekid y Magby, que son raros)
+RARE = {58, 77, 83, 88, 95, 107, 108, 111, 113, 114, 115, 122, 123,
+        127, 128, 131, 132, 137, 143}
 LEGENDARY = {144, 145, 146, 150}
 # solo por encuentro salvaje (v2.2, encounter.h): no salen de huevos al azar. Se capturan con una Poke
 # Ball y su huevo nace en la forma base. Antes eran raros (fosiles y Dratini) y legendario (Mew)
 ENCOUNTER_ONLY = {138, 140, 142, 147, 151}
+# --- rarezas de 152-386: generado por tools/import_gen23.py
+RARE |= {152, 155, 158, 182, 186, 190, 198, 199, 200, 211, 214, 225, 227, 234, 235, 236, 237, 238, 239, 240, 241, 246, 252, 255, 258, 292, 302, 303, 337, 338, 345, 347, 351, 359, 369, 371, 374}
+# los legendarios de gen 2/3 (LEGENDARY del clon) son solo de encuentro, como Mew
+# (encounter.h ENC_EXCL), asi que LEGENDARY no gana ninguno
+ENCOUNTER_ONLY |= {243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386}
+# --- fin de lo generado por tools/import_gen23.py
 
 SLUGS = {n: s for n, s, *_ in DEX}

@@ -136,10 +136,10 @@ TEST(encounter, el_nivel_ronda_el_ultimo_estadio_vencido) {
   for (int i = 0; i < 2000; i++) CHECK(encRollLevel(2, rng) >= ENC_LV_MIN);  // sin estadios no baja de 2
 }
 
-TEST(encounter, un_5_por_ciento_son_exclusivas_y_mew_es_la_mas_rara) {
+TEST(encounter, un_5_por_ciento_son_exclusivas_cada_una_a_su_peso) {
   uint32_t rng = 777;
-  const int N = 100000;
-  int excl = 0, mew = 0, per[DEX_COUNT + 1] = { 0 };
+  const int N = 200000;
+  int excl = 0, per[DEX_COUNT + 1] = { 0 };
   for (int i = 0; i < N; i++) {
     bool ex = false;
     int16_t b = encPickBase(1, rng, ex);
@@ -147,7 +147,6 @@ TEST(encounter, un_5_por_ciento_son_exclusivas_y_mew_es_la_mas_rara) {
     per[b]++;
     if (ex) {
       excl++;
-      mew += b == 151;
       CHECK_EQ((int)DEX_TBL[b].rarity, (int)R_ENCUENTRO);
     } else {
       // el sorteo normal: formas base comunes o raras; ni legendarias ni exclusivas
@@ -155,8 +154,23 @@ TEST(encounter, un_5_por_ciento_son_exclusivas_y_mew_es_la_mas_rara) {
     }
   }
   CHECK_RANGE(excl * 100.0 / N, 4.5, 5.5);
-  CHECK_RANGE(mew * 100.0 / excl, 2.5, 5.5);  // 4 de cada 100 exclusivas
-  for (int16_t d : { 138, 140, 142, 147 }) CHECK_RANGE(per[d] * 100.0 / excl, 21.0, 27.0);
+  // cada exclusiva sale en proporcion a su peso en ENC_EXCL
+  uint32_t tot = 0;
+  for (const auto &e : ENC_EXCL) tot += e.w;
+  for (const auto &e : ENC_EXCL) {
+    double want = e.w * 100.0 / tot, got = per[e.dex] * 100.0 / excl;
+    CHECK_RANGE(got, want * 0.75, want * 1.25);
+  }
+  // ENC_EXCL y las especies R_ENCUENTRO de dex.h son las mismas
+  int nEnc = 0;
+  for (int d = 1; d <= DEX_COUNT; d++) {
+    if (DEX_TBL[d].rarity != R_ENCUENTRO) continue;
+    nEnc++;
+    bool esta = false;
+    for (const auto &e : ENC_EXCL) esta |= e.dex == d;
+    CHECK_MSG(esta, std::string("falta en ENC_EXCL: ") + DEX_TBL[d].name);
+  }
+  CHECK_EQ(nEnc, (int)ENC_EXCL_N);
   CHECK_EQ(per[144] + per[145] + per[146] + per[150], 0);  // las legendarias no salen aqui
 }
 
@@ -186,11 +200,11 @@ TEST(encounter, el_mapa_hace_mas_probables_sus_tipos) {
   encMapTypes(6, t1, t2);
   CHECK(t1 == TY_FUEGO && t2 == TY_ROCA);
   encMapTypes(7, t1, t2);
-  CHECK(t1 == TY_ELECTRICO && t2 == TY_NONE);
+  CHECK(t1 == TY_ELECTRICO && t2 == TY_ACERO);  // v4.0: y el acero
   encMapTypes(8, t1, t2);
   CHECK(t1 == TY_VOLADOR && t2 == TY_NONE);
   encMapTypes(9, t1, t2);
-  CHECK(t1 == TY_VENENO && t2 == TY_NONE);
+  CHECK(t1 == TY_VENENO && t2 == TY_SINIESTRO);  // v4.0: y lo siniestro
   CHECK_EQ(encLineWeight(4, 6), (uint8_t)ENC_MAP_WEIGHT);    // Charmander en el volcan
   CHECK_EQ(encLineWeight(4, 1), (uint8_t)1);
   CHECK_EQ(encLineWeight(81, 7), (uint8_t)ENC_MAP_WEIGHT);   // Magnemite en la central

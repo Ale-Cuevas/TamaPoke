@@ -601,9 +601,9 @@ bool Pet::lineHasUnregistered(int16_t base) const {
   int16_t cur = base;
   for (int guard = 0; cur >= 1 && cur <= 151 && guard < 6; guard++) {
     if (!isRegistered(cur)) return true;
-    if (cur == DEX_EEVEE) {
-      for (int16_t b = 134; b <= 136; b++)
-        if (!isRegistered(b)) return true;
+    if (cur == DEX_EEVEE) {  // las ramas (v4.0: tambien Espeon y Umbreon)
+      for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
+        if (!isRegistered(EEVEE_EVOS[i])) return true;
       return false;
     }
     cur = DEX_TBL[cur].evolvesTo;
@@ -914,7 +914,7 @@ void Pet::startDying() {
   deathEgg = 0;
   drinkClear(focusSlot);  // v3.33: la Bebida energetica se acaba (un Revivir no la devuelve)
   if (level() >= DEATH_EGG_LEVEL && random(100) < DEATH_EGG_ODDS) {
-    uint8_t b = DEX_TBL[speciesId].base;
+    int16_t b = DEX_TBL[speciesId].base;
     deathEgg = b ? b : speciesId;  // la primera forma de su linea: nace bebe
   }
   sfxPlay(SFX_BYE);
@@ -1019,11 +1019,11 @@ void Pet::evolve() {
   int16_t next = d.evolvesTo;
   if (speciesId == DEX_EEVEE) {
     // rama de Eevee: prefiere la evolucion que falte en la pokedex
-    int16_t opts[3];
+    int16_t opts[EEVEE_EVO_COUNT];
     int n = 0;
-    for (int16_t b = 134; b <= 136; b++)
-      if (!isRegistered(b)) opts[n++] = b;
-    next = n > 0 ? opts[random(n)] : (int16_t)(134 + random(3));
+    for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
+      if (!isRegistered(EEVEE_EVOS[i])) opts[n++] = EEVEE_EVOS[i];
+    next = n > 0 ? opts[random(n)] : EEVEE_EVOS[random(EEVEE_EVO_COUNT)];
   }
   speciesId = next;  // la baya favorita sale de la forma base (v3.2): no cambia al evolucionar
   registerSpecies(speciesId, shiny);
