@@ -38,8 +38,8 @@ inline uint32_t orbitStepAt(uint32_t ms) { return ms / ORBIT_STEP_MS; }
 // --- salvapantallas
 #define SAVER_CX 233
 #define SAVER_CY 233
-#define SAVER_RX 50           // recorrido horizontal a cada lado del centro (v1.29: era 112, con
-#define SAVER_RY 50           // la hora tres veces mas grande el bloque es mucho mas ancho)
+#define SAVER_RX 40           // recorrido horizontal a cada lado del centro (v1.29: era 112, con la hora tres
+#define SAVER_RY 36           // veces mas grande el bloque es mucho mas ancho; v4.1: 50 y 50, con dos bichos y los pasos)
 #define SAVER_PERIOD_X_MS 251000UL  // periodos distintos y sin divisor comun: una figura de
 #define SAVER_PERIOD_Y_MS 337000UL  // Lissajous que tarda horas en repetirse
 // el bloque alrededor de la posicion (x, y): el bicho encima, con los pies en y - SAVER_PET_GAP,
@@ -51,6 +51,14 @@ inline uint32_t orbitStepAt(uint32_t ms) { return ms / ORBIT_STEP_MS; }
 #define SAVER_PET_GAP 10
 #define SAVER_PET_H 100       // lo mas alto que sale el bicho (PMD x2) sobre sus pies
 #define SAVER_PET_HALF_W 60
+// v4.1: con dos bichos van lado a lado, el hueco 0 a la izquierda: sus centros a x -/+ SAVER_PET_PITCH. Con uno solo,
+// en x. Debajo de la hora, los pasos de hoy ("12345 pasos", hasta 6 cifras) en texto de tamano SAVER_STEPS_SIZE.
+#define SAVER_PET_PITCH 66
+#define SAVER_STEPS_SIZE 3
+#define SAVER_STEPS_GAP 10
+#define SAVER_STEPS_Y (SAVER_CLOCK_H + SAVER_STEPS_GAP)         // de y + SAVER_STEPS_Y ...
+#define SAVER_STEPS_H (8 * SAVER_STEPS_SIZE)                    // ... a y + SAVER_STEPS_Y + SAVER_STEPS_H
+#define SAVER_STEPS_HALF_W (12 * 6 * SAVER_STEPS_SIZE / 2)      // 108: "100000 pasos"
 #define SAVER_INNER_R 228     // lo que se ve dentro del marco redondo, con margen
 
 // seno * 127 con 1024 pasos por vuelta, interpolando la tabla de 64

@@ -1217,6 +1217,9 @@ static const std::vector<Scene> &scenes() {
     // burn-in (v1.28): the screensaver after 2 min idle, and the picture moved by the orbit
     { "saver", [] { pokemon(25, 13); dimStage = DIM_OFF; }, 2 },
     // v1.31: asleep the clock keeps its usual gray (it was a darker one)
+    // v4.1: both home pets side by side, the clock and today's steps under them (one asleep in the ES one)
+    { "saver-two", [] { pokemon(25, 13); secondPet(133, 20); dimStage = DIM_OFF; }, 2 },
+    { "saver-two-es", [] { pokemon(25, 13); secondPet(4, 14); pet.slotRef(1).sleeping = true; dimStage = DIM_OFF; es(); }, 2 },
     { "saver-sleep", [] { pokemon(25, 2); pet.sleeping = true; dimStage = DIM_OFF; }, 2 },
     { "saver-egg-night", [] {
        resetUi();

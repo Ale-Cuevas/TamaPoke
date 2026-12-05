@@ -45,9 +45,18 @@ TEST(burnin, el_salvapantallas_no_se_sale_del_circulo) {
     for (int sx : { -1, 1 }) {
       CHECK(inside(x + sx * SAVER_CLOCK_HALF_W, y));                  // hora: arriba
       CHECK(inside(x + sx * SAVER_CLOCK_HALF_W, y + SAVER_CLOCK_H));  // y abajo
-      CHECK(inside(x + sx * SAVER_PET_HALF_W, y - SAVER_PET_GAP - SAVER_PET_H));  // cabeza del bicho
+      CHECK(inside(x + sx * SAVER_PET_HALF_W, y - SAVER_PET_GAP - SAVER_PET_H));  // cabeza de un bicho solo
+      // v4.1: la pareja, lado a lado, y los pasos debajo de la hora
+      CHECK(inside(x + sx * (SAVER_PET_PITCH + SAVER_PET_HALF_W), y - SAVER_PET_GAP - SAVER_PET_H));  // cabezas
+      CHECK(inside(x + sx * (SAVER_PET_PITCH + SAVER_PET_HALF_W), y - SAVER_PET_GAP));                // pies
+      CHECK(inside(x + sx * SAVER_STEPS_HALF_W, y + SAVER_STEPS_Y + SAVER_STEPS_H));
     }
   }
+}
+
+// los dos bichos no se pisan: sus recuadros (centro a -/+ PITCH, ancho 2 * HALF_W) no se solapan
+TEST(burnin, los_dos_bichos_del_salvapantallas_no_se_solapan) {
+  CHECK(2 * SAVER_PET_PITCH >= 2 * SAVER_PET_HALF_W);
 }
 
 TEST(burnin, el_salvapantallas_va_despacio_y_recorre_la_pantalla) {

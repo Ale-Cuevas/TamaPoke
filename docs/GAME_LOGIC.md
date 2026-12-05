@@ -322,7 +322,7 @@ stateDiagram-v2
 ```
 
 Independently of the screen, the display has its own views: **game → screensaver → screen off → game** (short PWR
-press), and an idle ladder: dim at 90 s, saver at 120 s.
+press), and an idle ladder: dim at 4.5 min, saver at 5 min (`POWER_DIM1_MS` / `POWER_DIM2_MS`, `tuning.h`).
 
 ### Screen map
 
@@ -1427,8 +1427,8 @@ stateDiagram-v2
 
 ## 14. Power, screen, celebrations, audio
 
-- **Idle ladder** (`power.h` `dimStageFor` `:52`): at 90 s the screen dims (DIM_LOW); at 120 s the **screensaver**
-  starts (pet and clock on a Lissajous path). Face-down drops the brightness to 8, with no saver.
+- **Idle ladder** (`power.h` `dimStageFor` `:52`): at `POWER_DIM1_MS` 4.5 min the screen dims (DIM_LOW); at `POWER_DIM2_MS` 5 min the **screensaver**
+  starts (v4.1: it was 90 s / 2 min; both numbers live in `tuning.h`). `renderScreensaver` draws both home pets side by side (slot 0 left, `SAVER_PET_PITCH`; a lone pet is centred; an egg or a sleeping pet keeps its own picture, `saverDrawSlot`), the clock and today's walked steps (`S_SAVER_STEPS_FMT`, `walkStepsToday`) on a Lissajous path (`saverPos`, `SAVER_RX/RY` 40/36, so the whole block stays inside the round frame; `test_burnin.cpp` checks every corner). Face-down drops the brightness to 8, with no saver.
 - **Brightness** (`brightnessFor` `:86`): the user level (4 levels, BOOT key) is the ceiling. On battery it is
   capped at 100 below 20 % and at 60 below 10 %.
 - **Frame interval** (`frameIntervalMs` `:102`), checked top to bottom, first match wins:
@@ -1437,9 +1437,9 @@ stateDiagram-v2
   |---|---|
   | Screen off | 0 (no frames) |
   | A game or battle open | `GAME_FRAME_MS` 60 ms (v3.23, was 85; `tuning.h`; never doubled). Game physics runs on real time: `gametime.h` scales the per-frame bits by `dt / GAME_PHYS_REF_MS` (85) |
-  | Saver, idle 2 min (`DIM_OFF`, `POWER_DIM2_MS`) | 1000 ms |
+  | Saver, idle 5 min (`DIM_OFF`, `POWER_DIM2_MS`) | 1000 ms |
   | Pet asleep and idle 60 s (`POWER_CALM_MS`) | 500 ms |
-  | Dimmed, idle 90 s (`DIM_LOW`, `POWER_DIM1_MS`) | 250 ms |
+  | Dimmed, idle 4.5 min (`DIM_LOW`, `POWER_DIM1_MS`) | 250 ms |
   | Idle 60 s (`POWER_CALM_MS`) | 150 ms |
   | Default | 100 ms |
   | Low battery | the above doubled (not in a game) |

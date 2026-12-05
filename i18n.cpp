@@ -133,6 +133,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE llena y tarda en cansarse", "Pon la hora primero", "Dormido no puede beber",
     "Tienes: %u/%u",
+    "%u pasos",
   },
   // ---------------- EN ----------------
   {
@@ -260,6 +261,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "Full ENE and slow to tire", "Set the clock first", "Can't drink while asleep",
     "Owned: %u/%u",
+    "%u steps",
   },
   // ---------------- FR ----------------
   {
@@ -387,6 +389,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE pleine, se fatigue moins", "Regle l'heure d'abord", "Ne boit pas en dormant",
     "Possede: %u/%u",
+    "%u pas",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -519,6 +522,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "Volle ENE, wird langsam mude", "Stell zuerst die Uhr", "Schlafend trinkt er nicht",
     "Besitz: %u/%u",
+    "%u Schritte",
   },
   // ---------------- IT ----------------
   {
@@ -646,6 +650,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE piena, si stanca meno", "Imposta prima l'ora", "Dorme: non puo bere",
     "Hai: %u/%u",
+    "%u passi",
   },
   // ---------------- PT ----------------
   {
@@ -773,6 +778,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE cheia, cansa devagar", "Ajuste a hora antes", "Dormindo nao bebe",
     "Tem: %u/%u",
+    "%u passos",
   },
   // ---------------- JA ----------------
   {
@@ -922,6 +928,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "エネルギー まんタン、つかれにくい", "さきに じこくを あわせて", "ねていると のめない",
     "もっている: %u/%u",
+    "%uぽ",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1054,6 +1061,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "에너지 가득, 덜 지쳐요", "먼저 시계를 맞춰요", "자는 중엔 못 마셔요",
     "보유: %u/%u",
+    "%u걸음",
   },
 };
 

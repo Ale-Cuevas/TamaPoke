@@ -867,7 +867,7 @@ void onFaceDown(bool down) {
   if (pet.awaitingStarter() || pet.ceremony || pet.evolving() || gameOpen || sackOpen || comboOpen || zenOpen || dashOpen || battleOpen()) return;
   int h = sceneHour();
   if (h >= 20 || h < 6) pet.sleepDeferred();  // v3.0: los dos de casa (los que esten despiertos)
-  lastInteract = millis() - POWER_DIM2_MS - 1;  // casi apagada, como tras 2 min sin tocar
+  lastInteract = millis() - POWER_DIM2_MS - 1;  // casi apagada, como tras 5 min sin tocar
   gFaceDown = true;  // y sin salvapantallas: nadie la mira
 }
 
@@ -901,7 +901,7 @@ void wakeUI() {
 }
 
 // Pulsacion corta del PWR (v1.32, power.h): pasa a la siguiente vista y la devuelve.
-//  - salvapantallas: el mismo truco que el comando SAVER (como tras 2 min sin tocar), asi que
+//  - salvapantallas: el mismo truco que el comando SAVER (como tras 5 min sin tocar), asi que
 //    su brillo, su ritmo, el light sleep y el amplificador apagado salen solos; y fijado, para
 //    que comer o el corazon no lo quiten al instante (updateBrightness).
 //  - apagada: como siempre.
@@ -958,7 +958,7 @@ void updateBrightness(uint32_t now) {
 }
 
 // Pausa de un pase del bucle que no ha dibujado. Con la pantalla apagada, o encendida pero casi
-// apagada (2 min sin tocar), y sin USB se duerme la CPU (light sleep) hasta el proximo frame o
+// apagada (5 min sin tocar), y sin USB se duerme la CPU (light sleep) hasta el proximo frame o
 // 200 ms: despierta por el temporizador o por un toque (el INT del tactil baja). Con USB no, para
 // no perder el puerto serie de la tarjeta SD: se mira sin cache, por si se acaba de enchufar.
 void idleWait(PowerCtx c) {
@@ -1215,7 +1215,7 @@ void handleSerial() {
     Serial.printf("pwr view=%s off=%d saver=%d pinned=%d bri=%u\n", PWR_VIEW_NAME[v], screenOff ? 1 : 0,
                   saverOn() ? 1 : 0, saverPinned ? 1 : 0, brightnessFor(powerCtx(millis())));
     Serial.println("DONE");
-  } else if (line == "SAVER") {  // como tras 2 min sin tocar: salvapantallas
+  } else if (line == "SAVER") {  // como tras 5 min sin tocar: salvapantallas
     lastInteract = millis() - POWER_DIM2_MS - 1;
     gFaceDown = false;
     Serial.println("DONE");
@@ -2409,7 +2409,7 @@ uint8_t homeBiome() {
   return pet.isEgg() ? 0 : DEX_TBL[pet.speciesId].biome;
 }
 
-// salvapantallas (v1.28): a los 2 min sin tocar, salvo boca abajo o apagada con PWR
+// salvapantallas (v1.28): a los 5 min sin tocar, salvo boca abajo o apagada con PWR
 bool saverOn() { return !screenOff && !gFaceDown && dimStage == DIM_OFF; }
 
 void perfNote(uint32_t us) {
@@ -3005,7 +3005,7 @@ bool render() {
   if (boxAwayUntil && !timeLeft(boxAwayUntil)) boxAwayUntil = 0;     // (y el aviso de "de viaje")
   returnBannerShown = false;  // lo vuelve a poner render() si el aviso de vuelta sigue en pantalla
   foundShown = false;  // lo vuelve a poner drawWalkNews() si el hallazgo sigue en pantalla
-  if (saverOn()) {  // 2 min sin tocar: salvapantallas, encima de cualquier pantalla
+  if (saverOn()) {  // 5 min sin tocar: salvapantallas, encima de cualquier pantalla
     screenKeyValid = false;  // al despertar, la pantalla de debajo se vuelve a pintar entera
     renderScreensaver();
     return true;
@@ -12609,26 +12609,39 @@ void drawFighter(uint8_t side, uint8_t act, int x, int ground, uint32_t t, bool 
   printT("?");
 }
 
-// Fondo negro con el bicho pequeno y la hora, recorriendo la pantalla despacio (burnin.h):
-// casi todos los pixeles apagados, y nada se queda quieto en el mismo sitio.
+// un hueco de casa en el salvapantallas: su huevo, su sprite PMD (dormido, la pose de dormir), su miniatura o el
+// mapa de bits de respaldo, con los pies en (x, ground)
+static void saverDrawSlot(uint8_t s, int x, int ground, uint32_t now) {
+  const PetLife &l = pet.home(s);
+  PmdMon &m = homeMon[s];
+  if (l.isEgg()) {
+    drawEggAt(x, ground - 32, 2, 0, l.eggSpecies());
+  } else if (m.loaded) {
+    uint8_t act = l.sleeping && m.has(PMD_SLEEP) ? PMD_SLEEP : PMD_IDLE;
+    drawPmdActM(m, act, x, ground, now, true, false, 2);
+  } else if (const uint8_t *th = thumbs.get(l.speciesId)) {
+    drawThumb(th, x - GAL_CELL / 2, ground - GAL_CELL, 2, false);
+  } else {
+    int fi = flashIdxForDex(l.speciesId);
+    if (fi >= 0) drawMap(SPECIES[fi].sprite, SPRITE_H, x - 32, ground - 64, 2, false);
+  }
+}
+
+// Fondo negro con los bichos pequenos, la hora y los pasos de hoy, recorriendo la pantalla despacio (burnin.h):
+// casi todos los pixeles apagados, y nada se queda quieto en el mismo sitio. v4.1: los dos bichos de casa lado a
+// lado (el hueco 0 a la izquierda; uno solo, centrado) y los pasos de hoy bajo la hora.
 void renderScreensaver() {
   uint32_t now = millis();
   gfx->fillScreen(RGB565_BLACK);
   int x, y;
   saverPos(now, &x, &y);
-  int ground = y - SAVER_PET_GAP;  // los pies del bicho; la hora, debajo (burnin.h)
-  if (pet.awaitingStarter() || pet.isVacant()) {
-    // nada que mostrar (aun): solo la hora
-  } else if (pet.isEgg()) {
-    drawEggAt(x, ground - 32, 2, 0, pet.eggSpecies());
-  } else if (pmd.loaded) {
-    uint8_t act = pet.sleeping && pmd.has(PMD_SLEEP) ? PMD_SLEEP : PMD_IDLE;
-    drawPmdAct(act, x, ground, now, true, false, 2);
-  } else if (const uint8_t *th = thumbs.get(pet.speciesId)) {
-    drawThumb(th, x - GAL_CELL / 2, ground - GAL_CELL, 2, false);
-  } else {
-    int fi = flashIdxForDex(pet.speciesId);
-    if (fi >= 0) drawMap(SPECIES[fi].sprite, SPRITE_H, x - 32, ground - 64, 2, false);
+  int ground = y - SAVER_PET_GAP;  // los pies de los bichos; la hora, debajo (burnin.h)
+  if (!pet.awaitingStarter()) {    // (sin elegir inicial o con la casa vacia: solo la hora)
+    bool has[HOME_SLOTS];
+    uint8_t n = 0;
+    for (uint8_t s = 0; s < HOME_SLOTS; s++) n += has[s] = !pet.home(s).isVacant();
+    for (uint8_t s = 0; s < HOME_SLOTS; s++)
+      if (has[s]) saverDrawSlot(s, n > 1 ? x + (s ? SAVER_PET_PITCH : -SAVER_PET_PITCH) : x, ground, now);
   }
   uint32_t e = pet.lastSeenEpoch;
   if (e) {
@@ -12638,6 +12651,11 @@ void renderScreensaver() {
     setSize(SAVER_CLOCK_SIZE);
     setCur(x - textW(t, SAVER_CLOCK_SIZE) / 2, y);
     printT(t);
+    char st[24];
+    snprintf(st, sizeof(st), T(S_SAVER_STEPS_FMT), (unsigned)walkStepsToday());
+    setSize(SAVER_STEPS_SIZE);
+    setCur(x - textW(st, SAVER_STEPS_SIZE) / 2, y + SAVER_STEPS_Y);
+    printT(st);
   }
   gfx->flush();
 }

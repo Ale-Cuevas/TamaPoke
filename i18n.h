@@ -169,6 +169,8 @@ enum StrId : uint16_t {
   S_DRINK_HINT, S_DRINK_NOCLOCK, S_DRINK_ASLEEP,
   // tienda: "Tienes: n/tope" en la tarjeta de compra
   S_OWNED_FMT,
+  // v4.1: los pasos de hoy bajo la hora del salvapantallas
+  S_SAVER_STEPS_FMT,
   STR_COUNT
 };
 

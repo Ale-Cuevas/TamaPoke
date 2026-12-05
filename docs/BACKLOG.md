@@ -53,8 +53,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 10. [feat] Increase the size of the 3 the menus, around 10% and put letters above them indicating what it is,
     Games / juegos, bag / mochila, tienda / shop, also should be a little bit more separated following the the
     curvature of the screen. M. Model: Sonnet (check the EN and ES renders). Depends on #3.
-11. [feat] Make it so the screen saver appears after 5 minutes instead of 2, show the two current pets instead of
-    one, and show the total number of walked steps today. M. Model: Sonnet.
 
 ## Later
 
