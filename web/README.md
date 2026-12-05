@@ -13,16 +13,17 @@ same one as `tools/send_sd.py`).
 - `manifest.json` — ESP Web Tools config (points at the firmware).
 - `firmware/tamapoke.bin` — combined firmware for the AMOLED-2.16, flashable at
   `0x0` (bootloader, partition table, boot_app0 and app in one image).
-- `sprites.pak` — all the sprites in one bundle (TPAK), so the page sends them in
-  one click. **Generated** by `tools/pack_bundle.py` (gitignored by default — see
-  *Hosting the sprites* below).
+- `sprites-kanto.pak`, `sprites-johto.pak`, `sprites-hoenn.pak` — the sprites of
+  each region in one bundle (TPAK; each also carries `thumbs.bin`), plus
+  `sprites.json`, the list the page reads. **Generated** by `tools/pack_bundle.py`
+  (since v4.0; one pack per region keeps every file under GitHub's limits).
 
 ## Regenerate
 
 After changing the firmware or the sprites:
 
 ```bash
-bash tools/build_web.sh        # recompiles -> firmware/tamapoke.bin AND rebuilds sprites.pak
+bash tools/build_web.sh        # recompiles -> firmware/tamapoke.bin AND rebuilds the sprites-*.pak packs
 ```
 
 It builds with PlatformIO (`pio run -e tamapoke`, versions pinned in
@@ -43,8 +44,9 @@ cd web && python3 -m http.server 8000
 
 1. **Install TamaPoke** → flashes the firmware (pick the USB port; tick "Erase
    device" for a fresh board).
-2. **Connect board** + **Load sprites** → downloads `sprites.pak` and copies it to
-   the microSD over USB (progress bar, ~8–10 min). Close the step-1 install tab
+2. **Connect board** + **Load sprites** → downloads the ticked region packs
+   (all three by default, about 120 MB) and copies them to the microSD over USB
+   (progress bar, roughly 10–15 min for all three). Close the step-1 install tab
    first: only one program can use the port at a time.
 3. Restart (PWR button) → choose your starter and play.
 
@@ -52,14 +54,9 @@ A hidden "pick them manually" option lets advanced users send their own `.bin`.
 
 ## Hosting the sprites
 
-`sprites.pak` is ~58 MB and **gitignored** so it doesn't bloat the repo. To make
-the one-click sprite loader work on a real deployment, pick one:
-
-- **Commit it** — add `web/sprites.pak` to git and serve it from Pages. Simple,
-  but doubles the repo's sprite size.
-- **Release asset** — attach `sprites.pak` to a GitHub Release and change the
-  `fetch('sprites.pak')` URL in `index.html` to the release URL (keeps the repo
-  small; watch out for CORS on the asset host).
+The three packs (about 45, 30 and 44 MB) are **committed** and served from Pages
+next to `index.html`, because the page needs them on the same origin (GitHub
+Release assets send no CORS headers). They are only rebuilt on major updates.
 
 All sprites are from PMD SpriteCollab, CC BY-NC (non-commercial sharing with
 attribution is allowed); see [`../CREDITS.md`](../CREDITS.md).

@@ -431,7 +431,7 @@ pre-selected. **Start** begins; tap the title to go back to the list.
 - Fights go to a **knockout**: no 15-attack cap and no draws. Every hit takes **2–60 %** of the target's
   max HP (70 % for a special), so one fight is never over in fewer than 3 attacks.
 - **Who wins** is as in any battle: real **Gen 1 base stats** × genes + level + training, and the **Gen 1
-  type chart** (15 types, dual types multiply, and each attack uses the attacker's stronger type, e.g. Electric is ×4 on Gyarados and does nothing to Diglett). The
+  type chart** (18 types with Dark, Steel and Fairy, modern rules, dual types multiply, and each attack uses the attacker's stronger type, e.g. Electric is ×4 on Gyarados and does nothing to Diglett). The
   faster pet attacks first each round; 1 hit in 16 is a critical (×1.5).
 - On screen: one pip per team pet in your HP box (grey once fainted), the foe's HP box has "1/3", "2/3" or
   **BOSS** under it, and a caption ("Next rival" / "Go, X!") shows while the next fighter walks in.
@@ -885,7 +885,7 @@ bars at zero: the bond fades in 30 min, then 30 more; a Revive saves it, v1.60).
 (normal and shiny separately).
 
 The egg rolls rarity over the ~79 base forms (47 common / 27 rare / 5 legendary),
-**biased towards the lines you're missing** (all 151 are completable), blessed by
+**biased towards the lines you're missing** (all 386 are completable), blessed by
 a farewell and punished by a death. Legendaries only with 25+ registered.
 **Shiny** 1/48 (better with streak/bond/farewell).
 
@@ -935,7 +935,7 @@ the HUD, the dock and the round edge clear. Serial `YARDBG <n>` previews a map w
 - `board_amoled_216.h` — every pin and I2C address of the board, with sources
 - `rtcbat.h` / `rtcbat.cpp` — PCF85063 RTC + AXP2101 PMU (battery, brightness, PWR button)
 - `imu.h` / `imu.cpp` — QMI8658 accelerometer: configuration and its own chunked FIFO reader
-- `battle.h` — the battle engine: Gen 1 type chart, damage, special meter (pure code, tested on the PC)
+- `battle.h` — the battle engine: modern 18-type chart (generated into dex.h), damage, special meter (pure code, tested on the PC)
 - `stage.h` — the 8 battle stages: the table of foes and the run (team, HP carried over, rewards' rules)
   (pure code, tested on the PC)
 - `steps.h` / `motion.h` — the software step counter and the shake / face-down / tilt detectors
