@@ -34,7 +34,7 @@
 #define TEAM_MAX 4
 #endif
 #define STAGE_FOES 3      // 2 esbirros y el jefe
-#define STAGE_POOL_MAX 7  // especies de esbirro por fase, como mucho
+#define STAGE_POOL_MAX 12  // especies de esbirro por fase, como mucho (tamano de la tabla en flash, no se guarda)
 
 struct StageDef {
   uint8_t lvMin, lvMax;     // nivel de los esbirros; el jefe, siempre lvMax
@@ -47,22 +47,32 @@ struct StageDef {
 };
 
 static const StageDef STAGES[STAGE_COUNT] = {
-  // planta: Oddish, Bellsprout, Paras, Exeggcute, Bulbasaur; jefe Ivysaur
-  { 15, 20, 20, 35, 40, 2, TY_PLANTA, TY_NONE, 5, { 43, 69, 46, 102, 1 } },
-  // agua: Psyduck, Poliwhirl, Staryu, Horsea, Krabby, Goldeen, Shellder; jefe Wartortle
-  { 25, 30, 30, 40, 50, 8, TY_AGUA, TY_NONE, 7, { 54, 61, 120, 116, 98, 118, 90 } },
-  // roca/tierra: Graveler, Sandslash, Dugtrio, Marowak, Onix; jefe Golem
-  { 35, 40, 50, 55, 60, 76, TY_ROCA, TY_TIERRA, 5, { 75, 28, 51, 105, 95 } },
-  // fuego: Ninetales, Rapidash, Magmar, Flareon, Charmeleon; jefe Arcanine
-  { 40, 45, 60, 65, 65, 59, TY_FUEGO, TY_NONE, 5, { 38, 78, 126, 136, 5 } },
-  // electrico: Raichu, Magneton, Electrode, Jolteon; jefe Electabuzz
-  { 50, 55, 60, 65, 65, 125, TY_ELECTRICO, TY_NONE, 4, { 26, 82, 101, 135 } },
-  // fantasma/psiquico: Haunter, Kadabra, Hypno, Mr. Mime, Jynx, Slowbro; jefe Gengar
-  { 60, 65, 60, 65, 70, 94, TY_FANTASMA, TY_PSIQUICO, 6, { 93, 64, 97, 122, 124, 80 } },
-  // veneno/bicho: Arbok, Weezing, Golbat, Venomoth, Beedrill, Pinsir, Scyther; jefe Nidoking
-  { 65, 70, 60, 65, 70, 34, TY_VENENO, TY_BICHO, 7, { 24, 110, 42, 49, 15, 127, 123 } },
-  // dragon: Dragonair, y de relleno Gyarados, Aerodactyl y Charizard; jefe Dragonite
-  { 70, 80, 70, 75, 80, 149, TY_DRAGON, TY_NONE, 4, { 148, 130, 142, 6 } },
+  // Los pools mezclan gen 1 con gen 2/3 del tema, en la forma que pega con el nivel de la fase
+  // (sin legendarios ni las exclusivas de encuentro ENC_EXCL)
+  // planta: Oddish, Bellsprout, Paras, Exeggcute, Bulbasaur, Bayleef, Grovyle, Hoppip, Shroomish, Cacnea;
+  // jefe Ivysaur
+  { 15, 20, 20, 35, 40, 2, TY_PLANTA, TY_NONE, 10, { 43, 69, 46, 102, 1, 153, 253, 187, 285, 331 } },
+  // agua: Psyduck, Poliwhirl, Staryu, Horsea, Krabby, Goldeen, Shellder, Croconaw, Marshtomp, Azumarill,
+  // Corphish, Chinchou; jefe Wartortle
+  { 25, 30, 30, 40, 50, 8, TY_AGUA, TY_NONE, 12, { 54, 61, 120, 116, 98, 118, 90, 159, 259, 184, 341, 170 } },
+  // roca/tierra: Graveler, Sandslash, Dugtrio, Marowak, Onix, Sudowoodo, Donphan, Pupitar, Lairon, Claydol;
+  // jefe Golem
+  { 35, 40, 50, 55, 60, 76, TY_ROCA, TY_TIERRA, 10, { 75, 28, 51, 105, 95, 185, 232, 247, 305, 344 } },
+  // fuego: Ninetales, Rapidash, Magmar, Flareon, Charmeleon, Typhlosion, Houndoom, Magcargo, Torkoal, Blaziken;
+  // jefe Arcanine
+  { 40, 45, 60, 65, 65, 59, TY_FUEGO, TY_NONE, 10, { 38, 78, 126, 136, 5, 157, 229, 219, 324, 257 } },
+  // electrico: Raichu, Magneton, Electrode, Jolteon, Ampharos, Lanturn, Manectric, Plusle, Minun;
+  // jefe Electabuzz
+  { 50, 55, 60, 65, 65, 125, TY_ELECTRICO, TY_NONE, 9, { 26, 82, 101, 135, 181, 171, 310, 311, 312 } },
+  // fantasma/psiquico: Haunter, Kadabra, Hypno, Mr. Mime, Jynx, Slowbro, Misdreavus, Banette, Dusclops,
+  // Gardevoir, Espeon, Sableye; jefe Gengar
+  { 60, 65, 60, 65, 70, 94, TY_FANTASMA, TY_PSIQUICO, 12, { 93, 64, 97, 122, 124, 80, 200, 354, 356, 282, 196, 302 } },
+  // veneno/bicho: Arbok, Weezing, Golbat, Venomoth, Beedrill, Pinsir, Scyther, Ariados, Scizor, Heracross,
+  // Swalot, Seviper; jefe Nidoking
+  { 65, 70, 60, 65, 70, 34, TY_VENENO, TY_BICHO, 12, { 24, 110, 42, 49, 15, 127, 123, 168, 212, 214, 317, 336 } },
+  // dragon: Dragonair, Kingdra, Flygon, Altaria, Salamence, y de relleno Gyarados y Charizard; jefe Dragonite
+  // (Aerodactyl ya no: es exclusiva de encuentro)
+  { 70, 80, 70, 75, 80, 149, TY_DRAGON, TY_NONE, 7, { 148, 230, 330, 334, 373, 130, 6 } },
 };
 
 // un rival de la fase, tal cual sale de la tirada

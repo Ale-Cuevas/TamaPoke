@@ -5,6 +5,7 @@
 #include "framework.h"
 #include "shim/Arduino.h"
 #include "../stage.h"
+#include "../encounter.h"  // ENC_EXCL, speciesHasArt
 #include <cstdio>
 #include <vector>
 
@@ -146,7 +147,7 @@ TEST(stage, la_tabla_de_fases_cuadra_con_la_dex) {
     for (int i = -1; i < d.poolN; i++) {
       int16_t dex = i < 0 ? d.bossDex : d.pool[i];
       CHECK_RANGE(dex, (int16_t)1, (int16_t)DEX_COUNT);
-      bool pad = s == 7 && (dex == 130 || dex == 142 || dex == 6);  // Gyarados, Aerodactyl, Charizard
+      bool pad = s == 7 && (dex == 130 || dex == 6);  // Gyarados, Charizard
       const DexEntry &e = DEX_TBL[dex];
       bool theme = e.type1 == d.theme1 || e.type2 == d.theme1 ||
                    (d.theme2 != TY_NONE && (e.type1 == d.theme2 || e.type2 == d.theme2));
@@ -154,6 +155,10 @@ TEST(stage, la_tabla_de_fases_cuadra_con_la_dex) {
       snprintf(msg, sizeof(msg), "fase %d: #%d %s no es del tema", s, dex, e.name);
       CHECK_MSG(theme || pad, msg);
       for (int j = 0; j < i; j++) CHECK(d.pool[j] != dex);  // sin repetidos
+      // ni legendarios ni exclusivas de encuentro, y con arte
+      snprintf(msg, sizeof(msg), "fase %d: #%d %s no puede salir en una fase", s, dex, e.name);
+      CHECK_MSG(e.rarity != R_LEGENDARIO && e.rarity != R_ENCUENTRO && speciesHasArt(dex), msg);
+      for (const auto &x : ENC_EXCL) CHECK_MSG(x.dex != dex, msg);
     }
   }
 }

@@ -66,7 +66,7 @@ To tune the game, change it there (see §17, "Tuning").
 | A minigame's rules | `ballgame.h`, `zengame.h`, `dashgame.h`, `swinggame.h` (the swinging bag), `combogame.h` (combos) (pure); their screens in `TamaPoke.ino` (`startSack` `:3372`, `startCombo` `:3554`) |
 | A minigame's reward | `Pet::playResult` `pet.cpp:1079`, `trainStrength` `:1101` (both STR games), `zenResult` `:1132`, `dashResult` `:1153` |
 | Battle damage / types / special | `battle.h` (`hitDamage` `:94`, `typeHalves` `:39`, `SpecialMeter` `:226`); the chart `TYPE_CHART` is generated in `dex.h` |
-| Stages, foes, team | `stage.h` (`STAGES` `:49`, `stageRollFoes` `:88`, `StageRun` `:115`) |
+| Stages, foes, team | `stage.h` (`STAGES` `:49`, `stageRollFoes` `:98`, `StageRun` `:125`) |
 | Stage rewards / loot | `Pet::stageDone` `pet.cpp:2378`, `rollBattleItem` `:1725`, `BDROP_*` in `tuning.h` |
 | Wild encounters | `encounter.h` (rolls, level, species), `Pet::encCheck` `pet.cpp:2488`, `encounterDone` `:2604`, `captureWild` `:2660` |
 | Coins, prices, daily cap | `economy.h`; `Pet::addCoins` `pet.cpp:1804`, `spendCoins` `:1823`, `buyItem` `:1830` |
@@ -162,7 +162,7 @@ flowchart TB
 | `eggcolor.h` | 91 | Egg colours by type (v2.4): per-type body/shade table, the ( / ) two-type blend |
 | `box.h` | – | `PetRecord` (55 B packed + CRC), slot states |
 | `battle.h` | 277 | Battle engine: stats, gen-1 type chart, damage, special meter |
-| `stage.h` | 222 | 8 stages, foe rolls, `StageRun` (team carry-over), wild runs |
+| `stage.h` | 232 | 8 stages, foe rolls, `StageRun` (team carry-over), wild runs |
 | `encounter.h` | 165 | Wild encounters: daily rolls, species, level, lifetime |
 | `ballgame.h` / `zengame.h` / `dashgame.h` / `gametime.h` | 107 / 160 / 251 / 21 | Ball (SPD), waterfall (DEF) and sled (SPD) logic and physics |
 | `swinggame.h` / `combogame.h` | 107 / 147 | The two STR games (v3.29): swinging bag (pendulum, grades, combo) and combos (Simon series, rounds, zones) |
@@ -1088,9 +1088,24 @@ skipped while cake-full.
   "Gyms" / "Gym N"; back from it returns to the Battle panel (the panel stays under it; starting a fight clears it).
   With nobody able to play, the Play button still goes straight to the list.
 
-- **Definitions.** `STAGES[8]` (`:49-66`) holds each stage's level and training ranges, boss and minion pool. The
-  table with values is in the README.
-- **Foes.** `stageRollFoes` (`:88`) makes 2 minions of different species with a random level and training each,
+- **Definitions.** `STAGES[8]` (`:49-76`) holds each stage's level and training ranges, boss and minion pool. The
+  table with levels and training is in the README. `STAGE_POOL_MAX` (12) only sizes this const flash table; it is
+  not saved data.
+- **Pools** (since the Gen 2/3 update): Gen 1 favourites mixed with Gen 2/3 species of the theme, in the form that
+  fits the stage's level range. No legendaries and nothing from `ENC_EXCL` (`test_stage.cpp` checks both, plus the
+  theme). Bosses are unchanged.
+
+  | # | Theme | Minion pool |
+  |---|---|---|
+  | 1 | Grass | Oddish, Bellsprout, Paras, Exeggcute, Bulbasaur, Bayleef, Grovyle, Hoppip, Shroomish, Cacnea |
+  | 2 | Water | Psyduck, Poliwhirl, Staryu, Horsea, Krabby, Goldeen, Shellder, Croconaw, Marshtomp, Azumarill, Corphish, Chinchou |
+  | 3 | Rock / Ground | Graveler, Sandslash, Dugtrio, Marowak, Onix, Sudowoodo, Donphan, Pupitar, Lairon, Claydol |
+  | 4 | Fire | Ninetales, Rapidash, Magmar, Flareon, Charmeleon, Typhlosion, Houndoom, Magcargo, Torkoal, Blaziken |
+  | 5 | Electric | Raichu, Magneton, Electrode, Jolteon, Ampharos, Lanturn, Manectric, Plusle, Minun |
+  | 6 | Ghost / Psychic | Haunter, Kadabra, Hypno, Mr. Mime, Jynx, Slowbro, Misdreavus, Banette, Dusclops, Gardevoir, Espeon, Sableye |
+  | 7 | Poison / Bug | Arbok, Weezing, Golbat, Venomoth, Beedrill, Pinsir, Scyther, Ariados, Scizor, Heracross, Swalot, Seviper |
+  | 8 | Dragon | Dragonair, Kingdra, Flygon, Altaria, Salamence; padding Gyarados, Charizard (Aerodactyl left: it is in `ENC_EXCL`) |
+- **Foes.** `stageRollFoes` (`:98`) makes 2 minions of different species with a random level and training each,
   plus the fixed boss at the top level. Foes have genes 100 and are never shiny.
 - **Unlocking.** `stageUnlocked(s)` = `s == 0 || hasBadge(s−1)`. `badges` is an 8-bit mask, NVS `"bdg"`, and
   belongs to the player.
