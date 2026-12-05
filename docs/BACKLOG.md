@@ -50,8 +50,6 @@ One list for new features and fixes. Ordered by priority, not by type.
    mean a save migration). Depends on #1 (v4.0 adds a migration; stack this one after it), #4, #5, #6.
 8. [feat] Add a second defense training game, so now there is 2 games for each stat. L. Model: Opus (new game,
    open design). Spec first, see `docs/NEW_GAMES.md`.
-9. [feat] In the window to accept the purchase of items, it should show how much of that item is currently owned.
-   S. Model: Sonnet.
 10. [feat] Increase the size of the 3 the menus, around 10% and put letters above them indicating what it is,
     Games / juegos, bag / mochila, tienda / shop, also should be a little bit more separated following the the
     curvature of the screen. M. Model: Sonnet (check the EN and ES renders). Depends on #3.

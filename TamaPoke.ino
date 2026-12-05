@@ -5750,6 +5750,7 @@ void renderUserWalk() {
 #define BAG_ASK_H (BAG_ROWS * BAG_SLOT_H + (BAG_ROWS - 1) * BAG_GAP + 8)
 #define BAG_ASK_PILL_Y (BAG_ASK_Y + 170)
 #define BAG_ASK_PILL_GAP 24
+#define BAG_ASK_OWNED_DY 216  // "Tienes: n/tope" de la tarjeta de compra, bajo las pastillas
 // orden en pantalla: lo que se come, las vitaminas, el caramelo, lo que no se usa a mano, el Cebo (v3.14, junto a
 // la Poke Ball: los dos son de los salvajes) y la Bebida energetica (v3.33, la ultima casilla de la 1.a pagina)
 static const uint8_t BAG_ORDER[] = { IT_GOLDEN, IT_CAKE, IT_RARECANDY, IT_PROTEIN, IT_IRON, IT_CARBOS,
@@ -6044,6 +6045,14 @@ static void renderShop() {
     shopAskPills(T(S_BUY), xy, wy, xn, wn);
     yPill(xy, BAG_ASK_PILL_Y, T(S_BUY), can ? Y_ACCENT_GO : SHOP_PRICE_OFF);
     yPill(xn, BAG_ASK_PILL_Y, T(S_NO), Y_ACCENT_BAD);
+    {  // v4.1: cuantos tienes ya, bajo las pastillas (los huevos cuentan los que lleva el bicho)
+      char ow[32];
+      snprintf(ow, sizeof(ow), T(S_OWNED_FMT), (unsigned)(it == IT_EGG ? pet.eggsOwned() : pet.items[it]), (unsigned)itemCap(it));
+      setSize(2);
+      gfx->setTextColor(Y_TEXT_DIM);
+      setCur(centerX(ow, 2), BAG_ASK_Y + BAG_ASK_OWNED_DY);
+      printT(ow);
+    }
   }
 }
 

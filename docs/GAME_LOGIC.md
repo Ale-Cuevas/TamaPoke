@@ -1233,7 +1233,7 @@ flowchart TD
 - **Prices** (`ECO_ITEM_PRICE` `economy.h:40`, values in `tuning.h`): Golden Berry 30, coloured berries 25 for a pack of `BERRY_PACK` 5 (v3.11, `shopPackOf`), Energy Drink 50 for a pack of `ENERGY_DRINK_PACK` 3 (v3.33), cake 40, vitamins 60, Revive 80, Poké Ball 100, Rare
   Candy 150. Maps 2-9 cost 150, 150, 200, 250, 250, 300, 350, 400 (owned mask NVS `"ybgO"`, u16: 9 maps fit). Purchases check, in order: not sold, then
   full (`have + pack > itemCap`), then not enough coins (`shopCheckItem`). Each Shop card (`shopCell`) shows
-  the amount a purchase gives (x5 berries, x3 drinks, x1 the rest; a "Buy X x3?" too wide for the card goes on two lines), not how many you own; it turns warning-yellow when a
+  the amount a purchase gives (x5 berries, x3 drinks, x1 the rest; a "Buy X x3?" too wide for the card goes on two lines), not how many you own (the confirm card shows that, `S_OWNED_FMT` "Owned: n/cap" under the pills, `BAG_ASK_OWNED_DY`); it turns warning-yellow when a
   purchase would not fit. Every successful purchase (item, map or home upgrade) shows the "Purchased!" toast and
   plays `SFX_BUY` (v3.21, a rising coin "cha-ching"; it was the level-up jingle before); a refused one plays `SFX_DENY`.
 - **Home page (v3.20, HOME).** The Shop pager has a third page, `Home` (`SHOP_PAGES` 3, `shopPageIsHome`, `shop.h`), reached by
