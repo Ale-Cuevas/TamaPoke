@@ -9,6 +9,11 @@
   any pointers that moved, and the version + commit line at the top. If line numbers drift, prefer fixing them to
   leaving them stale.
 
+## Backlog: `docs/BACKLOG.md`
+
+- Read `docs/BACKLOG.md` when choosing what to work on next. New ideas go in Later as one line. When a change
+  ships, delete its line (the CHANGELOG records it). Items marked `Needs decision` wait for the user.
+
 ## Balance numbers: `tuning.h`
 
 - Every balance number (drain rates, timers, odds, rewards, prices) lives in `tuning.h`. New ones go there too, not
