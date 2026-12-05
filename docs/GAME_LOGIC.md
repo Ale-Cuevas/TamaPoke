@@ -871,8 +871,8 @@ bubble, food fx → `yardDrawHud` (`:8589`)
     runs and the pet is free: no menu open, food, hold, sad, bed task, scene or tilt). When the session stops it
     lets go of the gesture. `yardPetFree` is false for it (no autonomous visits) and `palsCtxNow` marks it busy (no
     scenes). Once a session ended with points and the yard is on screen with no toast up, it shows "<name>
-    trained!" / "+N STR +N DEF +N SPD". Tapping the pet still opens its menu: the first row becomes `PM_GYMSTOP`
-    ("Stop" over the minutes left, gym sprite; `pmGymStopRow` `:8979`) in place of Sleep; it stops the session and
+    trained!" / "+N ATK +N DEF +N SPD". Tapping the pet still opens its menu: the first row becomes `PM_GYMSTOP`
+    ("Stop" over the minutes left, gym sprite; `pmGymStopRow` `:8970`) in place of Sleep; it stops the session and
     closes the menu.
 - **Pals scenes (v3.22, `docs/HOME_AND_PALS.md` FR-PALS.1-7).** `pals.h` is a pure scene director for the two home
   pets (host tests `test/test_pals.cpp`). `yardTick` (`:10588`) builds a `PalsCtx` from Pet (`palsCtxNow` `:10460`:
@@ -1539,7 +1539,7 @@ flowchart LR
   single-char `PALETTE`; `validate()` rejects unknown chars and non-square sprites. Besides the 9 fallback species,
   they are the 16×16 icons (`ICON_*`, `BADGE_*`, gift, star) and the 32×32 yard things: `EGG`, `POOP`, `HEART`,
   `WILD_BUSH/ROCK/SAND` and (v3.20) the home furniture `BED1-3` (straw, cushion, royal), `GYM1-3` (log weights,
-  dumbbell + punching bag, full gym) and `TOY1-3` (rubber ball, ball + tug rope, swing set), drawn at scale 2 in the
+  dumbbell + punching bag, full training set) and `TOY1-3` (rubber ball, ball + tug rope, swing set), drawn at scale 2 in the
   yard (§7). Their palette chars `h H a j J x X e` were added for them.
   - **PALS emotes (v3.22).** 16×16 icons `ICON_NOTE`, `ICON_DOTS`, `ICON_POUT`, `ICON_GRUMPY`, `ICON_SPARK` (with
     `SPR_HEART` and the drawn "!" they are the `PalEmote` set) and 8×8 white type particles `PART_FLAME`,

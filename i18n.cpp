@@ -16,13 +16,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/%u",
     "%s%s Nv.%u",
     "Soltar a %s?", "SI", "NO",
-    "%u GOLPES", "FUERZA +%u", "NUEVO RECORD!", "RECORD: %u",
+    "%u GOLPES", "ATK +%u", "NUEVO RECORD!", "RECORD: %u",
     "PUNTOS: %u", "Qu\202 felicidad!", "+felicidad",
     "AJUSTAR HORA", "HORA", "MIN", "desliza arriba: cancelar", "Idioma",
     "MEDALLA!", "GENIAL!", "RACHA %u DIAS!",
     "RACHA %u  rec %u", "VIN", "BAYA ???",
     "%s   EDAD %lud", "toca el nombre: renombrar",
-    "COMBATE", "FUE", "DEF", "VEL", "PES",
+    "COMBATE", "ATK", "DEF", "SPD", "PES",
     "MEDALLAS %d/%d", "toca: volver",
     "NOMBRE:", "toca para volver",
     "COM", "FEL", "ENE", "LIM",
@@ -56,11 +56,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // huevos al acabar una crianza (v1.40/v1.41)
     "Abrir un huevo (%u)", "Llegar\240 un huevo nuevo", "Tus huevos esperan!", "REGALO!",
     // la cascada (v1.43)
-    "Manten la barra en el verde!", "MANTEN PULSADO", "FOCO %u.%us", "RECORD %u.%us", "DEFENSA +%u", "Sin cacas!",
+    "Manten la barra en el verde!", "MANTEN PULSADO", "FOCO %u.%us", "RECORD %u.%us", "DEF +%u", "Sin cacas!",
     // la carrera en trineo (v1.44)
-    "Sujetala como vas a jugar", "Quieta un momento...", "INCLINA PARA GIRAR", "ESQUIVADOS: %u", "VELOCIDAD +%u",
+    "Sujetala como vas a jugar", "Quieta un momento...", "INCLINA PARA GIRAR", "ESQUIVADOS: %u", "SPD +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "EXTRA +%u", "FUERZA MAX", "DEFENSA MAX", "VELOCIDAD MAX",
+    "EXTRA +%u", "ATK MAX", "DEF MAX", "SPD MAX",
     // v1.49: la barra fina de la ficha de combate
     "barra fina: entreno",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -122,8 +122,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Hace salir a un salvaje", "Ya hay un salvaje en el patio", "Ahora nadie puede pelear",
     "Toca la bola!",
     // v3.20 HOME: la pagina Casa de la tienda (titulo, 3 lineas, 9 niveles, 3 efectos, MAX, comprar)
-    "Casa", "Camas", "Gimnasio", "Juguete",
-    "Cama de paja", "Cama de cojin", "Cama real", "Pesas de tronco", "Mancuernas", "Gimnasio entero", "Pelota de goma", "Cuerda", "Columpio",
+    "Casa", "Camas", "Entrenamiento", "Juguete",
+    "Cama de paja", "Cama de cojin", "Cama real", "Pesas de tronco", "Mancuernas", "Equipo completo", "Pelota de goma", "Cuerda", "Columpio",
     "Duerme: ENE +%u/min", "Entrena hasta %u", "Juega: Alegria +%u", "MAX", "Comprar %s por %u?",
     "Soltar", "Mant\202n para soltar", "Ahora no se puede soltar",
     // usar los muebles a mano (furn_use.h)
@@ -144,7 +144,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/%u",
     "%s%s Lv.%u",
     "Release %s?", "YES", "NO",
-    "%u HITS", "STR +%u", "NEW RECORD!", "BEST: %u",
+    "%u HITS", "ATK +%u", "NEW RECORD!", "BEST: %u",
     "SCORE: %u", "So much fun!", "+happiness",
     "SET TIME", "HOUR", "MIN", "swipe up: cancel", "Lang",
     "MEDAL!", "AWESOME!", "%u DAY STREAK!",
@@ -188,7 +188,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "Hold it the way you'll play", "Hold still...", "TILT TO STEER", "DODGED: %u", "SPD +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "BONUS +%u", "STR MAX", "DEF MAX", "SPD MAX",
+    "BONUS +%u", "ATK MAX", "DEF MAX", "SPD MAX",
     // v1.49: la barra fina de la ficha de combate
     "thin bar: training",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -250,8 +250,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Draws out a wild one", "A wild one is already out", "No one can fight now",
     "Tap the ball!",
     // v3.20 HOME: la pagina Casa de la tienda (titulo, 3 lineas, 9 niveles, 3 efectos, MAX, comprar)
-    "Home", "Beds", "Gym set", "Toy",
-    "Straw bed", "Cushion bed", "Royal bed", "Log weights", "Dumbbells", "Full gym", "Rubber ball", "Tug rope", "Swing set",
+    "Home", "Beds", "Training set", "Toy",
+    "Straw bed", "Cushion bed", "Royal bed", "Log weights", "Dumbbells", "Full training set", "Rubber ball", "Tug rope", "Swing set",
     "Energy +%u/min asleep", "Trains up to %u", "Plays: JOY +%u", "MAX", "Buy %s for %u?",
     "Release", "Hold to release", "Can't release right now",
     // usar los muebles a mano (furn_use.h)
