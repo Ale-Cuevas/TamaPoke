@@ -856,3 +856,68 @@ TEST(encounter, dos_salvajes_con_el_mismo_reloj_cuentan_cada_uno_para_la_medalla
   CHECK(p.captureWild());
   CHECK_EQ(p.medalValue(MD_CATCH), (uint32_t)2);
 }
+
+// v4.0: los huevos de captura pasan de "cegg" (el dex en un byte) a "cegg2" (int16). Una partida de antes carga
+// los mismos huevos, en el mismo orden y con su shiny; la carga escribe "cegg2" y borra "cegg"; otra carga no
+// cambia nada. Y un huevo de una especie de mas de 8 bits (Rayquaza, 384) sobrevive a un reinicio
+TEST(encounter, migracion_de_cegg_a_cegg2) {
+  Pet p;
+  eBorn(p);
+  p.items[IT_EGG] = 3;
+  p.setBalls(BALL_START);  // (guarda la mochila)
+  Preferences nv;
+  nv.begin("tamapoke", false);
+  nv.remove("cegg2");
+  const uint8_t old[1 + 2 * CAP_EGG_MAX] = { 3, 147, 0, 1, 1, 133, 0, 0, 0 };  // como lo dejaba la v3.34
+  nv.putBytes("cegg", old, sizeof(old));
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.captureEggs(), (uint8_t)3);
+  CHECK_EQ(q.captureEggSpecies(0), (int16_t)147);
+  CHECK_EQ(q.captureEggSpecies(1), (int16_t)1);
+  CHECK_EQ(q.captureEggSpecies(2), (int16_t)133);
+  CHECK(!q.captureEggShiny(0));
+  CHECK(q.captureEggShiny(1));
+  CHECK(!q.captureEggShiny(2));
+  CHECK(!nv.isKey("cegg"));
+  CHECK_EQ(nv.getBytesLength("cegg2"), (size_t)CEGG2_LEN);
+  uint8_t after[CEGG2_LEN];
+  CHECK_EQ(nv.getBytes("cegg2", after, sizeof(after)), (size_t)CEGG2_LEN);
+  // una segunda carga lo deja igual
+  Pet r;
+  r.begin();
+  CHECK_EQ(r.captureEggs(), (uint8_t)3);
+  CHECK_EQ(r.captureEggSpecies(2), (int16_t)133);
+  CHECK(r.captureEggShiny(1));
+  uint8_t again[CEGG2_LEN];
+  CHECK_EQ(nv.getBytes("cegg2", again, sizeof(again)), (size_t)CEGG2_LEN);
+  CHECK(memcmp(after, again, sizeof(after)) == 0);
+  CHECK(!nv.isKey("cegg"));
+  // un corte entre "cegg2" y el borrado de "cegg" deja los dos: manda "cegg2" y el viejo se borra
+  const uint8_t stale[1 + 2 * CAP_EGG_MAX] = { 1, 25, 0, 0, 0, 0, 0, 0, 0 };
+  nv.putBytes("cegg", stale, sizeof(stale));
+  Pet s;
+  s.begin();
+  CHECK_EQ(s.captureEggs(), (uint8_t)3);
+  CHECK_EQ(s.captureEggSpecies(0), (int16_t)147);
+  CHECK(!nv.isKey("cegg"));
+  nv.end();
+}
+
+TEST(encounter, un_huevo_de_captura_de_gen_3_sobrevive_a_un_reinicio) {
+  Pet p;
+  eBorn(p);
+  p.lastSeenEpoch = at(EDAY, 12);
+  eSpawn(p, 384);  // Rayquaza (de encuentro): su huevo es el mismo, 384 > 255
+  p.encounterDone(true, p.uid);
+  CHECK(p.captureWild());
+  CHECK_EQ(p.captureEggSpecies(p.captureEggs() - 1), (int16_t)384);
+  Pet b;
+  b.begin();
+  CHECK_EQ(b.captureEggSpecies(b.captureEggs() - 1), (int16_t)384);
+  Preferences nv;
+  nv.begin("tamapoke", true);
+  CHECK(nv.isKey("cegg2"));
+  CHECK(!nv.isKey("cegg"));
+  nv.end();
+}

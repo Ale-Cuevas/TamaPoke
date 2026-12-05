@@ -49,8 +49,8 @@ inline uint8_t trvTierHours(uint8_t tier) { return (uint8_t)(TRV_MIN[tier < TRV_
 inline uint8_t trvVisibleEvents(uint32_t seed, uint8_t dest, uint8_t tier, uint16_t elapsedMin, uint8_t *idx) {
   uint8_t n = travelEventCount(tier), c = 0;
   for (uint8_t i = 0; i < n && c < TRV_EVENTS_MAX; i++) {
-    uint16_t off;
-    uint8_t tpl, arg;
+    uint16_t off, arg;
+    uint8_t tpl;
     travelEvent(seed, dest, tier, i, &off, &tpl, &arg);
     if (off <= elapsedMin) idx[c++] = i;
   }

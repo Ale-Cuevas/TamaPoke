@@ -202,13 +202,13 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "DRAGONITE", 0, 0, R_EVO, 0x5A98, 91, 134, 95, 80, 1, TY_DRAGON, TY_VOLADOR, 147 },  // 149 dragon/volador
   { "MEWTWO", 0, 0, R_LEGENDARIO, 0xD28F, 106, 110, 90, 130, 8, TY_PSIQUICO, TY_NONE, 150 },  // 150 psiquico
   { "MEW", 0, 0, R_ENCUENTRO, 0xD28F, 100, 100, 100, 100, 8, TY_PSIQUICO, TY_NONE, 151 },  // 151 psiquico
-  { "CHIKORITA", 153, 16, R_RARO, 0x3C49, 45, 49, 65, 45, 2, TY_PLANTA, TY_NONE, 152 },  // 152 planta
+  { "CHIKORITA", 153, 16, R_COMUN, 0x3C49, 45, 49, 65, 45, 2, TY_PLANTA, TY_NONE, 152 },  // 152 planta
   { "BAYLEEF", 154, 32, R_EVO, 0x3C49, 60, 62, 80, 60, 2, TY_PLANTA, TY_NONE, 152 },  // 153 planta
   { "MEGANIUM", 0, 0, R_EVO, 0x3C49, 80, 82, 100, 80, 2, TY_PLANTA, TY_NONE, 152 },  // 154 planta
-  { "CYNDAQUIL", 156, 14, R_RARO, 0xEA87, 39, 52, 43, 65, 3, TY_FUEGO, TY_NONE, 155 },  // 155 fuego
+  { "CYNDAQUIL", 156, 14, R_COMUN, 0xEA87, 39, 52, 43, 65, 3, TY_FUEGO, TY_NONE, 155 },  // 155 fuego
   { "QUILAVA", 157, 36, R_EVO, 0xEA87, 58, 64, 58, 80, 3, TY_FUEGO, TY_NONE, 155 },  // 156 fuego
   { "TYPHLOSION", 0, 0, R_EVO, 0xEA87, 78, 84, 78, 100, 3, TY_FUEGO, TY_NONE, 155 },  // 157 fuego
-  { "TOTODILE", 159, 18, R_RARO, 0x4C98, 50, 65, 64, 43, 1, TY_AGUA, TY_NONE, 158 },  // 158 agua
+  { "TOTODILE", 159, 18, R_COMUN, 0x4C98, 50, 65, 64, 43, 1, TY_AGUA, TY_NONE, 158 },  // 158 agua
   { "CROCONAW", 160, 30, R_EVO, 0x4C98, 65, 80, 80, 58, 1, TY_AGUA, TY_NONE, 158 },  // 159 agua
   { "FERALIGATR", 0, 0, R_EVO, 0x4C98, 85, 105, 100, 78, 1, TY_AGUA, TY_NONE, 158 },  // 160 agua
   { "SENTRET", 162, 15, R_COMUN, 0x8C4D, 35, 46, 34, 20, 0, TY_NORMAL, TY_NONE, 161 },  // 161 normal
@@ -302,13 +302,13 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "LUGIA", 0, 0, R_ENCUENTRO, 0xD28F, 106, 90, 130, 110, 8, TY_PSIQUICO, TY_VOLADOR, 249 },  // 249 psiquico/volador
   { "HO-OH", 0, 0, R_ENCUENTRO, 0xEA87, 106, 130, 90, 90, 3, TY_FUEGO, TY_VOLADOR, 250 },  // 250 fuego/volador
   { "CELEBI", 0, 0, R_ENCUENTRO, 0xD28F, 100, 100, 100, 100, 8, TY_PSIQUICO, TY_PLANTA, 251 },  // 251 psiquico/planta
-  { "TREECKO", 253, 16, R_RARO, 0x3C49, 40, 45, 35, 70, 2, TY_PLANTA, TY_NONE, 252 },  // 252 planta
+  { "TREECKO", 253, 16, R_COMUN, 0x3C49, 40, 45, 35, 70, 2, TY_PLANTA, TY_NONE, 252 },  // 252 planta
   { "GROVYLE", 254, 36, R_EVO, 0x3C49, 50, 65, 45, 95, 2, TY_PLANTA, TY_NONE, 252 },  // 253 planta
   { "SCEPTILE", 0, 0, R_EVO, 0x3C49, 70, 85, 65, 120, 2, TY_PLANTA, TY_NONE, 252 },  // 254 planta
-  { "TORCHIC", 256, 16, R_RARO, 0xEA87, 45, 60, 40, 45, 3, TY_FUEGO, TY_NONE, 255 },  // 255 fuego
+  { "TORCHIC", 256, 16, R_COMUN, 0xEA87, 45, 60, 40, 45, 3, TY_FUEGO, TY_NONE, 255 },  // 255 fuego
   { "COMBUSKEN", 257, 36, R_EVO, 0xEA87, 60, 85, 60, 55, 3, TY_FUEGO, TY_LUCHA, 255 },  // 256 fuego/lucha
   { "BLAZIKEN", 0, 0, R_EVO, 0xEA87, 80, 120, 70, 80, 3, TY_FUEGO, TY_LUCHA, 255 },  // 257 fuego/lucha
-  { "MUDKIP", 259, 16, R_RARO, 0x4C98, 50, 70, 50, 40, 1, TY_AGUA, TY_NONE, 258 },  // 258 agua
+  { "MUDKIP", 259, 16, R_COMUN, 0x4C98, 50, 70, 50, 40, 1, TY_AGUA, TY_NONE, 258 },  // 258 agua
   { "MARSHTOMP", 260, 36, R_EVO, 0x4C98, 70, 85, 70, 50, 1, TY_AGUA, TY_TIERRA, 258 },  // 259 agua/tierra
   { "SWAMPERT", 0, 0, R_EVO, 0x4C98, 100, 110, 90, 60, 1, TY_AGUA, TY_TIERRA, 258 },  // 260 agua/tierra
   { "POOCHYENA", 262, 18, R_COMUN, 0x5A47, 35, 55, 35, 35, 2, TY_SINIESTRO, TY_NONE, 261 },  // 261 siniestro

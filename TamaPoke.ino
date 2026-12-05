@@ -27,6 +27,7 @@
 #include "round_display.h"
 #include "species.h"
 #include "dex.h"
+#include "dexpage.h"  // v4.0: las paginas de la galeria, una region tras otra (logica pura)
 #include "pet.h"
 #include "sdmon.h"
 #include "rtcbat.h"
@@ -161,7 +162,7 @@ PmdMon galleryPmd;  // sprite grande de la vista detalle de la galeria (PMD/TPK2
 // galeria pokedex
 bool galleryOpen = false;
 bool galleryDirty = false;
-int galleryPage = 0;        // 10 paginas de 16
+int galleryPage = 0;        // pagina de la rejilla (v4.0: 26, por regiones; dexpage.h)
 int16_t galleryDetail = 0;  // dex en vista detalle, 0 = rejilla
 
 // la caja (v1.37, docs/NEXT_FEATURES.md BOX): deslizar a la derecha desde casa
@@ -659,7 +660,7 @@ void ensureMon() {
     monFor[s] = l.speciesId;
     monShinyFor[s] = l.shiny;
     homeMon[s].unload();
-    if (l.speciesId >= 1 && l.speciesId <= DEX_COUNT) homeMon[s].load((uint8_t)l.speciesId, l.shiny);  // principal: PMD
+    if (l.speciesId >= 1 && l.speciesId <= DEX_COUNT) homeMon[s].load(l.speciesId, l.shiny);  // principal: PMD
   }
   int16_t bw = (!pmd.loaded && pet.speciesId >= 1 && pet.speciesId <= DEX_COUNT) ? pet.speciesId : -1;
   if (bw != monBwFor || (bw >= 0 && pet.shiny != monBwShiny)) {
@@ -1131,8 +1132,8 @@ void handleSerial() {
     delay(100);
     ESP.restart();
   } else if (line == "REG") {
-    Serial.printf("pokedex %u/151:", pet.registeredCount());
-    for (int i = 1; i <= 151; i++)
+    Serial.printf("pokedex %u/%u:", pet.registeredCount(), (unsigned)DEX_COUNT);
+    for (int i = 1; i <= DEX_COUNT; i++)
       if (pet.isRegistered(i)) Serial.printf(" %d", i);
     Serial.println();
     Serial.println("DONE");
@@ -2105,7 +2106,7 @@ void onSwipe(int dir) {
     galleryPmd.unload();
     return;
   }
-  if (np > 9) np = 9;
+  if (np > galPageCount() - 1) np = galPageCount() - 1;
   if (np != galleryPage) {
     galleryPage = np;
     galleryDirty = true;
@@ -6904,11 +6905,16 @@ void keyboardTap(int16_t x, int16_t y) {
 
 #define GAL_CELL 80  // celda de drawThumb (la usan tambien el combate y el selector de equipo)
 // rejilla de la Pokedex en el panel del patio (v2.0, Y1): 4x4 celdas de 72 px, entre las flechas
-// (zonas hasta x 64 y desde x 402) y por encima del contador "1/10" y del boton de volver
+// (zonas hasta x 64 y desde x 402) y por encima del rotulo "KANTO 1/10" y del boton de volver
 #define GAL_X 89
 #define GAL_Y 82
 #define GAL_GC 72
 #define GAL_PAGER_Y 374
+// v4.0: el rotulo de la region (debajo de la rejilla) es un boton: salta a la region siguiente. Su zona va de
+// la rejilla (y 370) 48 px hacia abajo; el boton de volver, que se mira antes, gana donde se cruzan
+#define GAL_GEN_HIT_Y (GAL_Y + 4 * GAL_GC)
+#define GAL_GEN_HIT_H 48
+#define GAL_GEN_HIT_W 200
 #define GAL_SIL C565(0x50, 0x55, 0x70)  // silueta de un no registrado, sobre la tarjeta oscura
 
 // dibuja una miniatura centrada en su celda; sil=true la pinta en tinta
@@ -7007,13 +7013,13 @@ void renderGallery() {
 
   yPanelBg();
   char head[24];
-  snprintf(head, sizeof(head), T(S_POKEDEX_FMT), pet.registeredCount());
+  snprintf(head, sizeof(head), T(S_POKEDEX_FMT), pet.registeredCount(), (unsigned)DEX_COUNT);
   yTitle(head, nullptr);
 
   for (int r = 0; r < 4; r++) {
     for (int c = 0; c < 4; c++) {
-      int16_t dex = galleryPage * 16 + r * 4 + c + 1;
-      if (dex > 151) break;
+      int16_t dex = galCellDex(galleryPage, r * 4 + c);
+      if (!dex) break;
       int x = GAL_X + c * GAL_GC, y = GAL_Y + r * GAL_GC;
       bool reg = pet.isRegistered(dex);
       yCard(x + 3, y + 3, GAL_GC - 6, GAL_GC - 6, false);
@@ -7036,8 +7042,18 @@ void renderGallery() {
       }
     }
   }
-  yChevrons(galleryPage > 0, galleryPage < 9);
-  yPager(galleryPage, 10, GAL_PAGER_Y);
+  yChevrons(galleryPage > 0, galleryPage < galPageCount() - 1);
+  {  // v4.0: "JOHTO 2/7", la region y su pagina, en una pastilla que salta a la region siguiente
+    uint8_t g = galPageGen(galleryPage);
+    char s[20];
+    snprintf(s, sizeof(s), "%s %d/%d", GAL_GEN_NAME[g], galleryPage - galGenFirstPage(g) + 1, galGenPages(g));
+    int w = textW(s, 2) + 24;
+    gfx->drawRoundRect(CX - w / 2, GAL_PAGER_Y - 4, w, 24, 12, Y_TEXT_DIM);
+    gfx->setTextColor(Y_TEXT_DIM);
+    setSize(2);
+    setCur(centerX(s, 2), GAL_PAGER_Y);
+    printT(s);
+  }
   yBackBtn();
   gfx->flush();
 }
@@ -7057,18 +7073,24 @@ void galleryTap(int16_t x, int16_t y) {
   int ch = yChevronHit(x, y);  // las flechas: como deslizar (sin salir por la izquierda de la 1)
   if (ch) {
     int np = galleryPage + ch;
-    if (np >= 0 && np <= 9 && np != galleryPage) {
+    if (np >= 0 && np < galPageCount() && np != galleryPage) {
       galleryPage = np;
       galleryDirty = true;
     }
+    return;
+  }
+  // v4.0: el rotulo de la region, debajo de la rejilla: el principio de la region siguiente
+  if (yInRect(x, y, CX - GAL_GEN_HIT_W / 2, GAL_GEN_HIT_Y, GAL_GEN_HIT_W, GAL_GEN_HIT_H)) {
+    galleryPage = galNextGenPage(galleryPage);
+    galleryDirty = true;
     return;
   }
   // mismo motivo que en el teclado: filtrar antes de dividir
   if (x < GAL_X || y < GAL_Y) return;
   int c = (x - GAL_X) / GAL_GC, r = (y - GAL_Y) / GAL_GC;
   if (c > 3 || r > 3) return;
-  int16_t dex = galleryPage * 16 + r * 4 + c + 1;
-  if (dex > 151) return;
+  int16_t dex = galCellDex(galleryPage, r * 4 + c);
+  if (!dex) return;
   galleryDetail = dex;
   galleryPmd.load(dex, pet.isShinyRegistered(dex));
 }
@@ -7693,8 +7715,8 @@ void travelReport() {
                   pet.travelDest(), pet.travelTier(), (unsigned long)pet.travelStartEpoch(), (unsigned long)pet.travelSeed(),
                   (unsigned long)pet.travelSecondsLeft(), pet.travelMinutesElapsed());
     for (uint8_t i = 0; i < travelEventCount(pet.travelTier()); i++) {
-      uint16_t off;
-      uint8_t tpl, arg;
+      uint16_t off, arg;
+      uint8_t tpl;
       travelEvent(pet.travelSeed(), pet.travelDest(), pet.travelTier(), i, &off, &tpl, &arg);
       Serial.printf("  event %u at %02u:%02u tpl=%u arg=%u %s\n", i, off / 60, off % 60, tpl, arg,
                     off <= pet.travelMinutesElapsed() ? "(seen)" : "");
@@ -7741,7 +7763,7 @@ void boxFill() {
     if (pet.boxState(k) != BOX_EMPTY) continue;
     PetRecord r;
     memset(&r, 0, sizeof(r));
-    r.speciesId = (int16_t)(1 + random(151));
+    r.speciesId = (int16_t)(1 + random(DEX_COUNT));
     r.growMin = levelStart((uint16_t)(2 + random(58))) + (uint32_t)random(20);
     r.ageMinutes = r.growMin + (uint32_t)random(600);
     r.flags = (random(8) == 0 ? REC_SHINY : 0) | (random(2) ? REC_SLEEP : 0);
@@ -9383,8 +9405,8 @@ static void renderTravelTrip() {
   }
   int y = TRV_LOG_Y;
   for (uint8_t k = 0; k < n; k++) {
-    uint16_t off;
-    uint8_t tpl, arg;
+    uint16_t off, arg;
+    uint8_t tpl;
     travelEvent(pet.travelSeed(), dest, pet.travelTier(), idx[k], &off, &tpl, &arg);
     char tm[8];
     char text[96];
@@ -10028,7 +10050,7 @@ void yardSyncPets() {
     yardBoxShiny = sh;
     yardBoxEpoch = sdEpoch;
     yardBoxPmd.unload();
-    if (r.speciesId >= 1 && r.speciesId <= DEX_COUNT) yardBoxPmd.load((uint8_t)r.speciesId, sh);
+    if (r.speciesId >= 1 && r.speciesId <= DEX_COUNT) yardBoxPmd.load(r.speciesId, sh);
   }
   if (slot != yardBoxSlot) b.on = false;  // otro bicho: a un sitio nuevo
   yardBoxSlot = slot;
@@ -12078,7 +12100,7 @@ void drawVacantHome() {
     snprintf(line, sizeof(line), T(S_STEPS_FMT), (unsigned long)walkStepsToday());
     setCur(centerX(line, 2), 326);
     printT(line);
-    snprintf(line, sizeof(line), T(S_POKEDEX_FMT), pet.registeredCount());
+    snprintf(line, sizeof(line), T(S_POKEDEX_FMT), pet.registeredCount(), (unsigned)DEX_COUNT);
     setCur(centerX(line, 2), 352);
     printT(line);
   }
@@ -12227,12 +12249,12 @@ PmdMon &battleMon(uint8_t side) {
 // sprites (bloquean el loop: solo al empezar y en el relevo)
 void battleLoadFoe() {
   foePmd.unload();
-  foePmd.load((uint8_t)battleDex(1), bt.wild && encShowShiny);  // v2.2: un salvaje puede ser shiny
+  foePmd.load(battleDex(1), bt.wild && encShowShiny);  // v2.2: un salvaje puede ser shiny
 }
 void battleLoadAlly() {
   allyPmd.unload();
   uint8_t a = bt.run.ally;
-  if (!bt.home[a]) allyPmd.load((uint8_t)bt.dex[a], bt.shiny[a]);
+  if (!bt.home[a]) allyPmd.load(bt.dex[a], bt.shiny[a]);
 }
 
 // el bicho uid como el aliado m del combate (bt.dex/shiny/home/name/uid y su Fighter). false: no esta, no puede
@@ -13045,7 +13067,7 @@ void drawBattleResult(uint32_t now) {
 
 void encLoadWild() {
   foePmd.unload();
-  if (encShowDex >= 1 && encShowDex <= DEX_COUNT) foePmd.load((uint8_t)encShowDex, encShowShiny);
+  if (encShowDex >= 1 && encShowDex <= DEX_COUNT) foePmd.load(encShowDex, encShowShiny);
 }
 
 void closeEncUi() {

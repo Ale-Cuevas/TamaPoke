@@ -523,5 +523,7 @@ RARE |= {152, 155, 158, 182, 186, 190, 198, 199, 200, 211, 214, 225, 227, 234, 2
 # (encounter.h ENC_EXCL), asi que LEGENDARY no gana ninguno
 ENCOUNTER_ONLY |= {243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386}
 # --- fin de lo generado por tools/import_gen23.py
+# los iniciales de gen 2/3 son comunes, como Bulbasaur, Charmander y Squirtle (el clon los tenia raros)
+RARE -= {152, 155, 158, 252, 255, 258}
 
 SLUGS = {n: s for n, s, *_ in DEX}

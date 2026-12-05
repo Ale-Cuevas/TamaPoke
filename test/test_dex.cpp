@@ -4,6 +4,7 @@
 #include "../dex.h"
 #include "../i18n.h"
 #include "../pet.h"
+#include "../dexpage.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -11,7 +12,7 @@
 
 static const int N = DEX_COUNT;
 
-TEST(dex, la_tabla_tiene_152_entradas) {
+TEST(dex, la_tabla_tiene_DEX_COUNT_mas_1_entradas) {
   CHECK_EQ((int)(sizeof(DEX_TBL) / sizeof(DEX_TBL[0])), N + 1);
   CHECK_EQ((int)(sizeof(DEX_NAME_FR) / sizeof(DEX_NAME_FR[0])), N + 1);
   CHECK_EQ((int)(sizeof(DEX_NAME_DE) / sizeof(DEX_NAME_DE[0])), N + 1);
@@ -243,16 +244,29 @@ TEST(dex, hay_al_menos_una_especie_de_cada_rareza) {
     CHECK_MSG(count[r] > 0, "hay una rareza sin especies: el sorteo del huevo se quedaria sin candidatos");
 }
 
-// pickEggSpecies mete los candidatos de un tier en un array de 80: si algun
-// tier tuviera mas, se sortearia solo entre los 80 primeros. (Fase B de gen 2/3: el sorteo aun recorre
-// solo 1-151; al abrirlo a DEX_COUNT el array crece y este test tambien)
-TEST(dex, ningun_tier_desborda_el_array_de_candidatos) {
+// pickEggSpecies recorre 1..DEX_COUNT y mete los candidatos de un tier en un array de DEX_COUNT (v4.0: antes
+// eran 80 y solo 1-151): ningun tier se recorta
+TEST(dex, ningun_tier_se_recorta_en_el_sorteo) {
   for (int r = R_COMUN; r <= R_LEGENDARIO; r++) {
     int n = 0;
-    for (int d = 1; d <= 151; d++)
+    for (int d = 1; d <= DEX_COUNT; d++)
       if (DEX_TBL[d].rarity == r) n++;
-    CHECK_MSG(n <= 80, "mas de 80 candidatos en un tier: pickEggSpecies los recorta");
+    CHECK(n <= DEX_COUNT);
   }
+  // hay comunes de las tres regiones (mas de 80: el array de antes los habria cortado)
+  int comunes = 0, despues = 0;
+  for (int d = 1; d <= DEX_COUNT; d++)
+    if (DEX_TBL[d].rarity == R_COMUN) {
+      comunes++;
+      if (d > 300) despues++;
+    }
+  CHECK(comunes > 80);
+  CHECK(despues > 0);
+}
+
+// v4.0: los iniciales de gen 2/3 son comunes, como los de gen 1 (decision de diseno)
+TEST(dex, los_iniciales_de_todas_las_regiones_son_comunes) {
+  for (int16_t d : { 1, 4, 7, 152, 155, 158, 252, 255, 258 }) CHECK_EQ((int)DEX_TBL[d].rarity, (int)R_COMUN);
 }
 
 TEST(dex, dexName_cae_al_nombre_base_si_no_hay_traduccion) {
@@ -280,4 +294,47 @@ TEST(dex, dexName_fuera_de_rango_no_revienta) {
     CHECK_STREQ(dexName(30000), DEX_TBL[0].name);
   }
   gLang = LANG_DEFAULT;
+}
+
+// ---------------------------------------------------------------- las paginas de la galeria (v4.0, dexpage.h)
+// cada especie sale en exactamente una celda, en orden; cada region empieza en su pagina
+TEST(dexpage, cada_especie_tiene_una_celda_y_en_orden) {
+  CHECK_EQ(galPageCount(), galGenPages(0) + galGenPages(1) + galGenPages(2));
+  CHECK_EQ(galGenPages(0), 10);  // Kanto 1-151
+  CHECK_EQ(galGenPages(1), 7);   // Johto 152-251
+  CHECK_EQ(galGenPages(2), (DEX_COUNT - 251 + 15) / 16);
+  int16_t prev = 0;
+  int seen = 0;
+  for (int p = 0; p < galPageCount(); p++) {
+    int cells = 0;
+    for (int c = 0; c < GAL_PER_PAGE; c++) {
+      int16_t d = galCellDex(p, c);
+      if (!d) {
+        for (int c2 = c; c2 < GAL_PER_PAGE; c2++) CHECK_EQ(galCellDex(p, c2), (int16_t)0);  // vacias al final
+        break;
+      }
+      CHECK_EQ(d, (int16_t)(prev + 1));
+      CHECK_EQ(galPageOfDex(d), p);
+      prev = d;
+      seen++;
+      cells++;
+    }
+    CHECK(cells > 0);  // ninguna pagina vacia
+  }
+  CHECK_EQ(seen, DEX_COUNT);
+  CHECK_EQ(galCellDex(galPageCount(), 0), (int16_t)0);
+  CHECK_EQ(galCellDex(-1, 0), (int16_t)0);
+  // la region empieza arriba a la izquierda de su pagina
+  CHECK_EQ(galCellDex(galGenFirstPage(1), 0), (int16_t)152);
+  CHECK_EQ(galCellDex(galGenFirstPage(2), 0), (int16_t)252);
+  CHECK_EQ(galCellDex(galGenFirstPage(1) - 1, 6), (int16_t)151);  // Kanto acaba con 7 celdas
+  CHECK_EQ(galPageGen(galGenFirstPage(1) - 1), (uint8_t)0);
+  CHECK_EQ(galPageGen(galPageCount() - 1), (uint8_t)2);
+}
+
+TEST(dexpage, el_rotulo_salta_a_la_region_siguiente) {
+  CHECK_EQ(galNextGenPage(0), galGenFirstPage(1));
+  CHECK_EQ(galNextGenPage(galGenFirstPage(1) - 1), galGenFirstPage(1));
+  CHECK_EQ(galNextGenPage(galGenFirstPage(1) + 3), galGenFirstPage(2));
+  CHECK_EQ(galNextGenPage(galPageCount() - 1), 0);  // de Hoenn, a Kanto
 }

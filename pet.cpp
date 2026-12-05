@@ -248,10 +248,10 @@ void Pet::capPush(int16_t dex, bool sh, bool front) {
       capDex[i] = capDex[i - 1];
       capShiny[i] = capShiny[i - 1];
     }
-    capDex[0] = (uint8_t)dex;
+    capDex[0] = dex;
     capShiny[0] = sh;
   } else {
-    capDex[capN] = (uint8_t)dex;
+    capDex[capN] = dex;
     capShiny[capN] = sh;
   }
   capN++;
@@ -599,7 +599,7 @@ void Pet::flushSave() {
 // quedan miembros sin registrar en la linea evolutiva de esta base?
 bool Pet::lineHasUnregistered(int16_t base) const {
   int16_t cur = base;
-  for (int guard = 0; cur >= 1 && cur <= 151 && guard < 6; guard++) {
+  for (int guard = 0; cur >= 1 && cur <= DEX_COUNT && guard < 6; guard++) {
     if (!isRegistered(cur)) return true;
     if (cur == DEX_EEVEE) {  // las ramas (v4.0: tambien Espeon y Umbreon)
       for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
@@ -612,7 +612,7 @@ bool Pet::lineHasUnregistered(int16_t base) const {
 }
 
 uint8_t PetLife::eggRarity() const {
-  return (eggTarget >= 1 && eggTarget <= 151) ? DEX_TBL[eggTarget].rarity : R_COMUN;
+  return (eggTarget >= 1 && eggTarget <= DEX_COUNT) ? DEX_TBL[eggTarget].rarity : R_COMUN;
 }
 
 // elige la especie del huevo: tirada de rareza (mejorada por una despedida
@@ -637,9 +637,9 @@ int16_t Pet::pickEggSpecies() {
   // si la pokedex del tier esta completa, vale cualquiera del tier
   for (int pass = 0; pass < 2; pass++) {
     for (int t = tier; t >= R_COMUN; t--) {
-      int16_t cand[80];
+      static int16_t cand[DEX_COUNT];  // v4.0: cabe la Pokedex entera (ningun tier se recorta); fuera de la pila
       int n = 0;
-      for (int16_t d = 1; d <= 151 && n < 80; d++) {
+      for (int16_t d = 1; d <= DEX_COUNT; d++) {
         if (DEX_TBL[d].rarity != t) continue;
         if (pass == 0 && !lineHasUnregistered(d)) continue;
         cand[n++] = d;
@@ -651,7 +651,7 @@ int16_t Pet::pickEggSpecies() {
 }
 
 void Pet::registerSpecies(int16_t dex, bool sh) {
-  if (dex < 1 || dex > 151) return;
+  if (dex < 1 || dex > DEX_COUNT) return;
   dexReg[(dex - 1) >> 3] |= (1 << ((dex - 1) & 7));
   if (sh) dexShinyReg[(dex - 1) >> 3] |= (1 << ((dex - 1) & 7));
 }
@@ -719,7 +719,7 @@ void Pet::addBond(uint8_t amt) {
 
 // a que medallas de bicho llega un individuo ahora
 static uint8_t petReach(const PetLife &l) {
-  if (!l.hatched() || l.speciesId > 151) return 0;
+  if (!l.hatched() || l.speciesId > DEX_COUNT) return 0;
   return medalPetBits(l.level(), l.bond, DEX_TBL[l.speciesId].evolvesTo == 0, l.weight, l.careMistakes, l.berryKnown);
 }
 static uint8_t recReach(const PetRecord &r) {
@@ -880,7 +880,7 @@ uint16_t PetLife::speStat() const {
 
 uint16_t Pet::registeredCount() const {
   uint16_t n = 0;
-  for (int i = 1; i <= 151; i++)
+  for (int i = 1; i <= DEX_COUNT; i++)
     if (isRegistered(i)) n++;
   return n;
 }
@@ -2651,7 +2651,7 @@ uint8_t Pet::captureBlock() const {
 }
 
 // la Poke Ball: el salvaje (en su forma base) a la cola de los huevos de captura y un huevo mas en la mochila.
-// Todo en un save(): la mochila (bola gastada, huevo nuevo) antes que "cegg" y "enc"
+// Todo en un save(): la mochila (bola gastada, huevo nuevo) antes que "cegg2" y "enc"
 bool Pet::captureWild() {
   if (captureBlock() != CAP_OK) return false;
   int16_t base = DEX_TBL[encDexV].base;
@@ -2726,7 +2726,6 @@ void Pet::save() {
   prefs.putBool("shy", h.shiny);
   prefs.putBool("eshy", h.eggShiny);
   prefs.putBool("stpk", starterPick);
-  prefs.putBytes("dexsh", dexShinyReg, sizeof(dexShinyReg));
   prefs.putUInt("age", h.ageMinutes);
   prefs.putUInt("grow", h.growMin);
   prefs.putShort("dexn", h.speciesId);
@@ -2746,7 +2745,7 @@ void Pet::save() {
   prefs.putUChar("dym", h.dyingMin);  // v1.64: la hora del Revivir
   prefs.putShort("degg", h.deathEgg);
   if (lastSeenEpoch) prefs.putUInt("seen", lastSeenEpoch);
-  prefs.putBytes("dexreg", dexReg, sizeof(dexReg));
+  saveDexBits();  // v4.0: "dexs2" y "dexr2" (los de 19 bytes de antes se borran)
   prefs.putUShort("strk", streak);
   prefs.putUShort("bstrk", bestStreak);
   prefs.putUInt("cday", lastCareDay);
@@ -2870,14 +2869,82 @@ void Pet::save() {
   else if (prefs.isKey("trvR")) prefs.remove("trvR");
 }
 
-// "cegg": los huevos de captura ([n, dex, shiny] x CAP_EGG_MAX)
+// "cegg2" (v4.0): los huevos de captura, [n, (dex int16 little-endian, shiny) x CAP_EGG_MAX]. El "cegg" de antes
+// ([n, dex u8, shiny] x CAP_EGG_MAX) se borra una vez escrito el nuevo: un corte entre los dos deja ambos y la
+// carga prefiere "cegg2"
 void Pet::saveCapEggs() {
-  uint8_t c[1 + 2 * CAP_EGG_MAX] = { capN };
-  for (uint8_t i = 0; i < capN; i++) {
-    c[1 + 2 * i] = capDex[i];
-    c[2 + 2 * i] = capShiny[i] ? 1 : 0;
+  uint8_t c[CEGG2_LEN] = { capN };
+  for (uint8_t i = 0; i < capN && i < CAP_EGG_MAX; i++) {
+    c[1 + 3 * i] = (uint8_t)(capDex[i] & 0xFF);
+    c[2 + 3 * i] = (uint8_t)((uint16_t)capDex[i] >> 8);
+    c[3 + 3 * i] = capShiny[i] ? 1 : 0;
   }
-  prefs.putBytes("cegg", c, sizeof(c));
+  if (prefs.putBytes("cegg2", c, sizeof(c)) == sizeof(c) && prefs.isKey("cegg")) prefs.remove("cegg");
+}
+
+// los huevos de captura: "cegg2" manda; sin ella (una partida de v2.2-v3.x), el "cegg" de antes con el dex en un
+// byte. Una especie fuera de 1..DEX_COUNT se salta. Si quedaba el viejo se reescribe ya como "cegg2" (y se borra)
+void Pet::loadCapEggs() {
+  capN = 0;
+  bool old = prefs.isKey("cegg");
+  if (prefs.isKey("cegg2")) {
+    uint8_t c[CEGG2_LEN] = { 0 };
+    if (prefs.getBytes("cegg2", c, sizeof(c)) == sizeof(c))
+      for (uint8_t i = 0; i < c[0] && i < CAP_EGG_MAX; i++) {
+        int16_t d = (int16_t)(c[1 + 3 * i] | (c[2 + 3 * i] << 8));
+        if (d < 1 || d > DEX_COUNT) continue;
+        capDex[capN] = d;
+        capShiny[capN++] = c[3 + 3 * i] != 0;
+      }
+  } else if (old) {
+    uint8_t c[CEGG_OLD_LEN] = { 0 };
+    if (prefs.getBytes("cegg", c, sizeof(c)) == sizeof(c))
+      for (uint8_t i = 0; i < c[0] && i < CAP_EGG_MAX; i++) {
+        uint8_t d = c[1 + 2 * i];
+        if (d < 1 || d > DEX_COUNT) continue;
+        capDex[capN] = d;
+        capShiny[capN++] = c[2 + 2 * i] != 0;
+      }
+  }
+  if (capN > items[IT_EGG]) capN = items[IT_EGG];
+  if (old) saveCapEggs();  // migracion (o limpieza tras un corte): "cegg2" y fuera el viejo
+}
+
+// la Pokedex (v4.0): "dexr2" (criados) y "dexs2" (shinies), DEX_BYTES cada una. Sin la nueva (una partida de antes
+// de v4.0) se copian los bits del blob viejo de 19 bytes ("dexreg" / "dexsh", los 151 primeros). Cada par se migra
+// por separado y el viejo solo se borra una vez escrita la nueva (saveDexBits): un corte entre las dos deja ambas y
+// manda la nueva. Una partida nueva empieza vacia y no escribe nada aqui (lo hace el primer save())
+static const char *const DEXK_NEW[2] = { "dexr2", "dexs2" };
+static const char *const DEXK_OLD[2] = { "dexreg", "dexsh" };
+
+void Pet::loadDexBits() {
+  uint8_t *bits[2] = { dexReg, dexShinyReg };
+  bool old = false;
+  for (uint8_t k = 0; k < 2; k++) {
+    memset(bits[k], 0, DEX_BYTES);
+    if (prefs.isKey(DEXK_OLD[k])) old = true;
+    if (prefs.isKey(DEXK_NEW[k])) {
+      // uno mas largo (un firmware futuro con mas especies) se lee recortado a las de este
+      uint8_t tmp[128] = { 0 };
+      size_t n = prefs.getBytesLength(DEXK_NEW[k]);
+      if (n > sizeof(tmp)) n = 0;
+      if (n && prefs.getBytes(DEXK_NEW[k], tmp, n) == n) memcpy(bits[k], tmp, n < DEX_BYTES ? n : DEX_BYTES);
+    } else if (old && prefs.isKey(DEXK_OLD[k])) {
+      uint8_t tmp[DEX_OLD_BYTES] = { 0 };
+      if (prefs.getBytes(DEXK_OLD[k], tmp, sizeof(tmp))) memcpy(bits[k], tmp, sizeof(tmp));
+      bits[k][DEX_OLD_BYTES - 1] &= 0x7F;  // el bit 152 no existia: el de antes solo llegaba a 151
+    }
+    // nada por encima de DEX_COUNT en el ultimo byte
+    if (DEX_COUNT % 8) bits[k][DEX_BYTES - 1] &= (uint8_t)((1u << (DEX_COUNT % 8)) - 1);
+  }
+  if (old) saveDexBits();  // migracion (o limpieza tras un corte): las nuevas y fuera las viejas
+}
+
+void Pet::saveDexBits() {
+  const uint8_t *bits[2] = { dexReg, dexShinyReg };
+  for (int k = 1; k >= 0; k--)  // la de shinies primero, como antes "dexsh" antes que "dexreg"
+    if (prefs.putBytes(DEXK_NEW[k], bits[k], DEX_BYTES) == DEX_BYTES && prefs.isKey(DEXK_OLD[k]))
+      prefs.remove(DEXK_OLD[k]);
 }
 
 // la mochila (y sus huevos de captura) ya, antes que el hueco: un huevo que pasa de casa a la mochila
@@ -2920,7 +2987,6 @@ void Pet::load() {
   h.shiny = prefs.getBool("shy", false);
   h.eggShiny = prefs.getBool("eshy", false);
   starterPick = prefs.getBool("stpk", false);
-  prefs.getBytes("dexsh", dexShinyReg, sizeof(dexShinyReg));
   h.ageMinutes = prefs.getUInt("age", 0);
   // v3.1: la edad de las cacas. Sin la clave (un guardado anterior) o mal: recien hechas
   h.poopMask = (1 << (h.poops > POOP_MAX ? POOP_MAX : h.poops)) - 1;
@@ -2958,8 +3024,8 @@ void Pet::load() {
   h.dyingMin = prefs.getUChar("dym", 0);
   if (h.dyingMin > REVIVE_LIMIT_MIN) h.dyingMin = REVIVE_LIMIT_MIN;
   h.deathEgg = prefs.getShort("degg", 0);
-  if (h.deathEgg < 0 || h.deathEgg > 151) h.deathEgg = 0;
-  prefs.getBytes("dexreg", dexReg, sizeof(dexReg));
+  if (h.deathEgg < 0 || h.deathEgg > DEX_COUNT) h.deathEgg = 0;
+  loadDexBits();  // v4.0: "dexr2"/"dexs2" (migra los "dexreg"/"dexsh" de 19 bytes)
   streak = prefs.getUShort("strk", 0);
   bestStreak = prefs.getUShort("bstrk", 0);
   lastCareDay = prefs.getUInt("cday", 0);
@@ -3033,18 +3099,7 @@ void Pet::load() {
     prefs.putBool("ballg", true);
   }
   // encuentros (v2.2): un guardado anterior no trae las claves (sin encuentro, sin huevos de captura)
-  capN = 0;
-  if (prefs.isKey("cegg")) {
-    uint8_t c[1 + 2 * CAP_EGG_MAX] = { 0 };
-    if (prefs.getBytes("cegg", c, sizeof(c)) == sizeof(c))
-      for (uint8_t i = 0; i < c[0] && i < CAP_EGG_MAX; i++) {
-        uint8_t d = c[1 + 2 * i];
-        if (d < 1 || d > DEX_COUNT) continue;
-        capDex[capN] = d;
-        capShiny[capN++] = c[2 + 2 * i] != 0;
-      }
-  }
-  if (capN > items[IT_EGG]) capN = items[IT_EGG];
+  loadCapEggs();  // v4.0: "cegg2" (migra el "cegg" con el dex en un byte)
   h.eggCap = prefs.getBool("ecap", false);
   encDay = 0;
   encRolled = 0;
@@ -3507,7 +3562,8 @@ bool Pet::store(uint8_t k, uint8_t s) {
   medalsUpdate();  // v3.4: lo pendiente, contado antes de la foto (asi deshacer no pierde nada del otro hueco)
   PetLife before = *this;
   MedalSnap medB = medalSnap();  // v3.4: y lo que contaron las medallas en ese save()
-  uint8_t itemsB[IT_COUNT], giftsB[GIFT_MAX], giftNB = giftN, capNB = capN, capDexB[CAP_EGG_MAX];
+  uint8_t itemsB[IT_COUNT], giftsB[GIFT_MAX], giftNB = giftN, capNB = capN;
+  int16_t capDexB[CAP_EGG_MAX];
   bool capShinyB[CAP_EGG_MAX];
   memcpy(itemsB, items, sizeof(items));
   memcpy(giftsB, gifts, sizeof(gifts));
@@ -3611,7 +3667,7 @@ bool Pet::boxClear(uint8_t k) {
 }
 
 bool Pet::boxPut(uint8_t k, PetRecord r) {
-  if (k >= BOX_SLOTS || boxSt[k] != BOX_EMPTY || r.speciesId < 1 || r.speciesId > 151) return false;
+  if (k >= BOX_SLOTS || boxSt[k] != BOX_EMPTY || r.speciesId < 1 || r.speciesId > DEX_COUNT) return false;
   r.uid = newUid();
   return writeSlot(k, r);
 }

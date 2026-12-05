@@ -1482,11 +1482,37 @@ static const std::vector<Scene> &scenes() {
        galleryTap(GAL_X + GAL_GC + 10, GAL_Y + 10);  // cell 2, Ivysaur (not registered)
      } },
     { "gallery-chev-tap", [] { pokemon(25, 13); galleryOpen = true; galleryDirty = true; onTap(Y_CHEV_RX, Y_CY); } },
-    { "gallery-last", [] {  // page 10: 7 cells, no right chevron
+    { "gallery-last", [] {  // v4.0: the last page (Hoenn 9/9, 385-386 + empty cells), no right chevron
        pokemon(25, 13);
+       for (int16_t d = 370; d <= DEX_COUNT; d += 3) pet.dbgRegister(d, d == 376);
        galleryOpen = true;
        galleryDirty = true;
-       for (int i = 0; i < 12; i++) onTap(Y_CHEV_RX, Y_CY);
+       for (int i = 0; i < 30; i++) onTap(Y_CHEV_RX, Y_CY);
+     } },
+    { "gallery-last-es", [] {
+       pokemon(25, 13);
+       es();
+       for (int16_t d = 370; d <= DEX_COUNT; d += 3) pet.dbgRegister(d, d == 376);
+       galleryOpen = true;
+       galleryDirty = true;
+       galleryPage = galPageCount() - 1;
+     } },
+    // v4.0: Kanto's last page (145-151 only), then a tap on the region label jumps to Johto's first page
+    { "gallery-kanto-end", [] { pokemon(25, 13); galleryOpen = true; galleryDirty = true; galleryPage = 9; } },
+    { "gallery-gen-tap", [] {
+       pokemon(25, 13);
+       for (int16_t d = 152; d <= 167; d += 2) pet.dbgRegister(d);
+       galleryOpen = true;
+       galleryDirty = true;
+       onTap(CX, GAL_GEN_HIT_Y + 10);
+     } },
+    { "gallery-gen-tap-es", [] {
+       pokemon(25, 13);
+       es();
+       for (int16_t d = 152; d <= 167; d += 2) pet.dbgRegister(d);
+       galleryOpen = true;
+       galleryDirty = true;
+       onTap(CX, GAL_GEN_HIT_Y + 10);
      } },
     { "gallery-back-tap", [] { pokemon(25, 13); galleryOpen = true; galleryDirty = true; onTap(Y_BACK_X, Y_BACK_Y); } },
     { "minigame", [] { pokemon(25, 13); startGame(); gameScore = 7; }, 9 },

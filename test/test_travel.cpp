@@ -203,8 +203,8 @@ TEST(travel, los_sucesos) {
         uint16_t prev = 0;
         uint8_t used[3] = { 255, 255, 255 };
         for (uint8_t i = 0; i < travelEventCount(t); i++) {
-          uint16_t off, off2;
-          uint8_t tpl, arg, tpl2, arg2;
+          uint16_t off, off2, arg, arg2;
+          uint8_t tpl, tpl2;
           travelEvent(s * 31u, d, t, i, &off, &tpl, &arg);
           travelEvent(s * 31u, d, t, i, &off2, &tpl2, &arg2);
           CHECK(off == off2 && tpl == tpl2 && arg == arg2);  // determinista
@@ -221,7 +221,7 @@ TEST(travel, los_sucesos) {
             for (int k = 0; k < 5; k++) inBiome |= TRV_SPECIES[d - 1][k] == arg;
             CHECK(inBiome);
           } else {
-            CHECK_EQ(arg, (uint8_t)0);
+            CHECK_EQ(arg, (uint16_t)0);
           }
         }
       }

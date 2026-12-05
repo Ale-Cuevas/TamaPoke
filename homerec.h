@@ -105,7 +105,7 @@ inline void homeRecApply(const HomeRec &h, PetLife &l) {
   l.dyingMin = h.dyingMin > REVIVE_LIMIT_MIN ? REVIVE_LIMIT_MIN : h.dyingMin;
   l.neglectMin = h.neglectMin;
   l.deathMin = h.deathMin > DEATH_MIN ? DEATH_MIN : h.deathMin;
-  l.deathEgg = (h.deathEgg < 0 || h.deathEgg > 151) ? 0 : h.deathEgg;
+  l.deathEgg = (h.deathEgg < 0 || h.deathEgg > DEX_COUNT) ? 0 : h.deathEgg;
   l.nightSleep = l.sleeping && (h.flags & HRF_NIGHT);
   l.bedNight = h.bedNight;
   l.careDay = h.careDay;

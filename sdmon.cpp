@@ -7,7 +7,7 @@ bool sdReady = false;
 bool sdDirty = false;
 SdThumbs thumbs;
 
-bool PmdMon::load(uint8_t dexNum, bool shiny) {
+bool PmdMon::load(int16_t dexNum, bool shiny) {
   unload();
   if (!sdReady) return false;
 
@@ -178,7 +178,7 @@ uint8_t *sdReadYardMap(uint8_t n, size_t maxLen, size_t *len) {
   return buf;
 }
 
-bool SdMon::load(uint8_t dexNum, bool shiny) {
+bool SdMon::load(int16_t dexNum, bool shiny) {
   unload();
   if (!sdReady) return false;
 
