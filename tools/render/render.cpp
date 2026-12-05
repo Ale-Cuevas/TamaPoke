@@ -629,7 +629,7 @@ static void stageResult(uint8_t ally, uint8_t foe, uint8_t allyPct, uint8_t foeP
 
 // el de casa andando en el patio (Y3): desde la celda libre mas cercana a (CX, fromY) hasta la mas cercana
 // a (CX, toY); los frames de la escena lo llevan un trecho por el camino
-static void yardWalkScene(uint8_t dex, int fromY, int toY) {
+static void yardWalkScene(int16_t dex, int fromY, int toY) {
   pokemon(dex, 13);
   yardForceMap(1);
   render();  // mete al bicho en el patio

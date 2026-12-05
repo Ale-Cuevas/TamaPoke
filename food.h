@@ -31,11 +31,23 @@ inline uint8_t foodOfItem(uint8_t item) {
 }
 inline bool foodIsBerry(uint8_t f) { return f >= FOOD_BERRY0 && f < FOOD_BERRY0 + BERRY_COLORS; }
 
-// la baya favorita (0..5) de la linea de la especie dex: sale de su forma base. Algo mezclado para que lineas
-// seguidas no den colores seguidos
+// la base "de la baya" de una especie: la primera forma de su linea, pero si la linea tiene algun bicho de gen 1
+// (los bebes de v4.0 -Pichu, Cleffa, Tyrogue...- le cambiaron la base a la linea de Kanto), el MENOR de gen 1 de
+// la linea: asi la baya favorita de un bicho que ya la habia descubierto no cambia de color. Sale de DEX_TBL
+#define DEX_KANTO 151  // las especies 1..151 son las de antes de v4.0
+inline uint16_t berryBaseOf(uint16_t dex) {
+  if (dex < 1 || dex > DEX_COUNT) return 0;
+  uint16_t b = (uint16_t)DEX_TBL[dex].base;
+  if (b <= DEX_KANTO) return b;
+  for (uint16_t d = 1; d <= DEX_KANTO; d++)
+    if ((uint16_t)DEX_TBL[d].base == b) return d;
+  return b;
+}
+
+// la baya favorita (0..5) de la linea de la especie dex: sale de su forma base (ver berryBaseOf). Algo mezclado
+// para que lineas seguidas no den colores seguidos
 inline uint8_t favBerryOf(uint16_t dex) {
-  uint16_t b = dex <= DEX_COUNT ? DEX_TBL[dex].base : 0;
-  uint32_t h = (uint32_t)b * 2654435761u;
+  uint32_t h = (uint32_t)berryBaseOf(dex) * 2654435761u;
   return (uint8_t)((h >> 16) % BERRY_COLORS);
 }
 

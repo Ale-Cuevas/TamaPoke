@@ -2927,13 +2927,17 @@ void Pet::loadDexBits() {
   bool old = false;
   for (uint8_t k = 0; k < 2; k++) {
     memset(bits[k], 0, DEX_BYTES);
+    dexKeep[k] = false;
     if (prefs.isKey(DEXK_OLD[k])) old = true;
     if (prefs.isKey(DEXK_NEW[k])) {
       // uno mas largo (un firmware futuro con mas especies) se lee recortado a las de este
       uint8_t tmp[128] = { 0 };
       size_t n = prefs.getBytesLength(DEXK_NEW[k]);
-      if (n > sizeof(tmp)) n = 0;
-      if (n && prefs.getBytes(DEXK_NEW[k], tmp, n) == n) memcpy(bits[k], tmp, n < DEX_BYTES ? n : DEX_BYTES);
+      bool ok = n && n <= sizeof(tmp) && prefs.getBytes(DEXK_NEW[k], tmp, n) == n;
+      if (ok) memcpy(bits[k], tmp, n < DEX_BYTES ? n : DEX_BYTES);
+      // una lectura fallida o corta (menos de DEX_BYTES): lo guardado vale mas que los ceros de aqui, asi que
+      // saveDexBits no lo pisa en esta sesion
+      dexKeep[k] = !ok || n < DEX_BYTES;
     } else if (old && prefs.isKey(DEXK_OLD[k])) {
       uint8_t tmp[DEX_OLD_BYTES] = { 0 };
       if (prefs.getBytes(DEXK_OLD[k], tmp, sizeof(tmp))) memcpy(bits[k], tmp, sizeof(tmp));
@@ -2948,7 +2952,7 @@ void Pet::loadDexBits() {
 void Pet::saveDexBits() {
   const uint8_t *bits[2] = { dexReg, dexShinyReg };
   for (int k = 1; k >= 0; k--)  // la de shinies primero, como antes "dexsh" antes que "dexreg"
-    if (prefs.putBytes(DEXK_NEW[k], bits[k], DEX_BYTES) == DEX_BYTES && prefs.isKey(DEXK_OLD[k]))
+    if (!dexKeep[k] && prefs.putBytes(DEXK_NEW[k], bits[k], DEX_BYTES) == DEX_BYTES && prefs.isKey(DEXK_OLD[k]))
       prefs.remove(DEXK_OLD[k]);
 }
 

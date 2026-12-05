@@ -1026,6 +1026,28 @@ TEST(dexreg, fuera_de_rango_no_esta_registrado) {
   CHECK_EQ(p.registeredCount(), (uint16_t)DEX_COUNT);
 }
 
+// una lectura corta o fallida de "dexr2" no deja que el guardado la pise con ceros: lo guardado se queda como estaba
+TEST(dexreg, una_lectura_corta_no_pisa_la_pokedex_guardada) {
+  Pet p;
+  makePet(p, 4);
+  p.setBadges(0);
+  p.flushSave();
+  Preferences raw;
+  raw.begin("tamapoke", false);
+  uint8_t shortBlob[5] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };  // menos de DEX_BYTES: no se puede fiar
+  raw.putBytes("dexr2", shortBlob, sizeof(shortBlob));
+  Pet q;
+  q.begin();
+  q.dbgRegister(386, false);
+  q.setBadges(0);
+  q.flushSave();
+  CHECK_EQ(raw.getBytesLength("dexr2"), sizeof(shortBlob));  // intacto
+  uint8_t back[5] = { 0 };
+  raw.getBytes("dexr2", back, sizeof(back));
+  CHECK(memcmp(back, shortBlob, sizeof(back)) == 0);
+  CHECK_EQ(raw.getBytesLength("dexs2"), (size_t)DEX_BYTES);  // la otra clave si se leyo bien y sigue guardandose
+}
+
 // v4.0: la Pokedex pasa de "dexreg"/"dexsh" (19 bytes, 151 bits) a "dexr2"/"dexs2" (DEX_BYTES). Una partida de
 // antes carga todos sus bits; la carga escribe las nuevas y borra las viejas; otra carga no cambia nada
 TEST(dexreg, migracion_de_los_bitmaps_de_19_bytes) {

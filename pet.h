@@ -766,6 +766,7 @@ private:
   void loadCapEggs();               // "cegg2", o el "cegg" de antes de v4.0 (migracion)
   void loadDexBits();               // "dexr2"/"dexs2", o los "dexreg"/"dexsh" de 19 bytes de antes (migracion)
   void saveDexBits();               // "dexr2"/"dexs2" (y borra los de 19 bytes si quedaban)
+  bool dexKeep[2] = { false, false };  // la clave existia pero no se leyo entera: no se pisa en esta sesion
   // medallas del jugador (v3.4): "pm" (medals.h) y la copia de lo ultimo escrito; pmReady = cargado o creado
   // (sin el, aun falta migrar). Los banners esperan en medalNewsQ
   PlayerMedals pm = {};

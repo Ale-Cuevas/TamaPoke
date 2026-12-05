@@ -667,7 +667,7 @@ void ensureMon() {
     monBwFor = bw;
     monBwShiny = pet.shiny;
     mon.unload();
-    if (bw >= 0) mon.load((uint8_t)bw, pet.shiny);  // respaldo: B/N
+    if (bw >= 0) mon.load(bw, pet.shiny);  // respaldo: B/N
   }
 }
 

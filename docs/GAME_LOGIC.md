@@ -62,7 +62,7 @@ To tune the game, change it there (see §17, "Tuning").
 | Egg odds, shiny odds, genes | `pickEggSpecies` `pet.cpp:621`, `shinyOdds` `:358`, `hatch` `:979`, `newEgg` `:147` |
 | Evolution rules | `canEvolveNow` `pet.cpp:1010`, `evolve` `:1017` |
 | Farewell / release / death / Revive | `canFarewellNow` `pet.cpp:892`, `release` `:968`, `startDying` `:910`, `revive` `:928`, `letGo` `:945`, `endLife` `:272` |
-| Box store/wake and power-cut safety | `Pet::store` `pet.cpp:3562`, `wake` `:3601`, `boxBoot` `:3683`, `box.h` |
+| Box store/wake and power-cut safety | `Pet::store` `pet.cpp:3566`, `wake` `:3605`, `boxBoot` `:3687`, `box.h` |
 | A minigame's rules | `ballgame.h`, `zengame.h`, `dashgame.h`, `swinggame.h` (the swinging bag), `combogame.h` (combos) (pure); their screens in `TamaPoke.ino` (`startSack` `:3371`, `startCombo` `:3553`) |
 | A minigame's reward | `Pet::playResult` `pet.cpp:1079`, `trainStrength` `:1101` (both STR games), `zenResult` `:1132`, `dashResult` `:1153` |
 | Battle damage / types / special | `battle.h` (`hitDamage` `:94`, `typeHalves` `:39`, `SpecialMeter` `:226`); the chart `TYPE_CHART` is generated in `dex.h` |
@@ -82,7 +82,7 @@ To tune the game, change it there (see §17, "Tuning").
 | A screen's drawing or taps | §3 table; everything UI is in `TamaPoke.ino` |
 | A string / translation | `i18n.h` (`StrId`), `i18n.cpp` (8 rows), `tools/test_i18n_formats.py` |
 | Species data | `tools/dex_data.py` + `tools/gen_dex.py` → `dex.h` (generated) |
-| Save format / NVS keys | `Pet::save` `pet.cpp:2695`, `Pet::load` `:2971` |
+| Save format / NVS keys | `Pet::save` `pet.cpp:2695`, `Pet::load` `:2975` |
 | Brightness, dim, saver, PWR | `power.h`, `burnin.h`, `pwrPress` `TamaPoke.ino:~724`, `updateBrightness` `:~754` |
 | Celebrations / "+N" floaters | `fx.h`, `fxCollect` `TamaPoke.ino:4915`, `fxFrame` `:5004` |
 | Sounds | `audio.h` (`Sfx` enum), `sfxPlay` |
@@ -564,7 +564,7 @@ and not already in a gym session. It is not care: no streak, bond, coins or meda
 | Action | Code | Effect |
 |---|---|---|
 | Plain berry | `feedFood(FOOD_PLAIN)` `pet.cpp:1054` | Free and unlimited: +20 FOOD (`PLAIN_BERRY_FOOD`) |
-| Coloured berry (6, v3.2) | `feedFood(FOOD_BERRY0..5)` | Spends one `IT_BERRY_*`: +30 FOOD, +3 JOY. The line's favourite (`favBerryOf(dex)` in `food.h`, from the **base form**, so it survives evolution) gives +35 FOOD, +12 JOY, bond +2 and reveals it (`berryKnown`) |
+| Coloured berry (6, v3.2) | `feedFood(FOOD_BERRY0..5)` | Spends one `IT_BERRY_*`: +30 FOOD, +3 JOY. The line's favourite (`favBerryOf(dex)` in `food.h`, from the **base form**, so it survives evolution; `berryBaseOf` uses the lowest gen 1 species of the line when it has one, so the v4.0 babies Pichu/Cleffa/Tyrogue... did not change the berry of existing Kanto pets, pinned by a test) gives +35 FOOD, +12 JOY, bond +2 and reveals it (`berryKnown`) |
 | Cake | `eatCake` `:910` (= `feedFood(FOOD_CAKE)`) | FOOD 100 and kept full for 180 min (`satedUntil`), +12 JOY, +12 weight |
 | Tap a poop | `cleanPoop` `:1103` | Removes that poop (the only way, besides the waterfall); counts as the day's care; works asleep |
 | Pet it (heart) | `caress` `:1125` | +20 JOY (`CARESS_JOY`); bond +1 at most every 15 min; awake only |
@@ -628,7 +628,7 @@ changes (`palRoll`); stored in NVS `pal`. Tests: `test/test_pal_perks.cpp`.
   (20 → 120 min, log curve), and 120 min from 90.
 - **Jumps:** `addLevels` keeps the bar fill. It is used by Rare Candy, walk goals (+1/+1/+2) and, via growth
   minutes, by stage bosses and wild wins (+60 min).
-- **Migration:** `gcv` is the curve version. `migrateGrowthCurve` (`pet.cpp:3356`) converts the home pet, every Box
+- **Migration:** `gcv` is the curve version. `migrateGrowthCurve` (`pet.cpp:3360`) converts the home pet, every Box
   slot and `boxT`, staged through `gmig` so it survives a power cut.
 - **Level-up detection lives in the UI, not in `Pet`.** `fxLevelW` watches the level, `fxCollect` plays the jingle
   at once, and queues the banner for when the screen is visible.
@@ -783,7 +783,7 @@ free.
 
 A failed commit keeps `boxT`/`boxTs`, so the next boot finishes or undoes the move.
 
-`boxBoot()` (`pet.cpp:3683`, per slot in `boxBootSlot` `:3710`) reconciles at boot. It reads `boxTs`, finishes or
+`boxBoot()` (`pet.cpp:3687`, per slot in `boxBootSlot` `:3714`) reconciles at boot. It reads `boxTs`, finishes or
 undoes a cut move in that slot, makes a Box copy win over a duplicate in either home slot, vacates slot 1 if it
 duplicates slot 0 (bringing a waiting egg home), and clears stray keys and egg-held flags per slot.
 
@@ -1143,7 +1143,8 @@ flowchart TD
   set and someone able to fight.
 - **Species.** `encPickBase` takes a common or rare base form (×3 weight if its type fits the map) or, 5 % of the
   time, an exclusive (`ENC_EXCL`, in sync with the `R_ENCUENTRO` species): Omanyte, Kabuto, Aerodactyl, Dratini (24
-  each), Mew (4) and, from v4.0, the 16 gen 2/3 legendaries (2 each). The normal draw runs over all `DEX_COUNT`
+  each, `ENC_EXCL_W_COMMON`), Mew (4, `ENC_EXCL_W_MEW`) and, from v4.0, the 16 gen 2/3 legendaries (2 each,
+  `ENC_EXCL_W_LEGEND`); the weights live in `tuning.h`. The normal draw runs over all `DEX_COUNT`
   species, so gen 2/3 bases already show up in the wild.
 - **Level.** The centre is the boss level of the highest stage cleared (10 with none). The species is evolved to
   fit the level (`evolveForLevel`).
@@ -1340,7 +1341,7 @@ stateDiagram-v2
 ## 13. Persistence and offline catch-up
 
 - **NVS namespace `"tamapoke"`** holds one key per field, not a single struct. See `Pet::save` (`pet.cpp:2695`) and
-  `Pet::load` (`:2971`) for the full list. Common keys:
+  `Pet::load` (`:2975`) for the full list. Common keys:
   - Needs: `full`, `joy`, `ene`, `poop`, `poopA` (slot 0's poop stamps, v3.1; missing = fresh). `hyg` is still written (100) but ignored.
   - Growth and time: `age`, `grow`, `seen`.
   - Care: `bond`, `strk`.
@@ -1354,7 +1355,9 @@ stateDiagram-v2
     `saveDexBits` runs at once: it writes `dexs2` then `dexr2` and removes each old key only after its new one was
     written, so a power cut leaves both and the new one wins next boot. Each pair migrates on its own. A fresh
     save writes nothing here until its first `save()`. `save()` writes only the new keys (where `dexreg` was).
-    A `dexr2` longer than `DEX_BYTES` (a later firmware with more species) is read cut down.
+    A `dexr2` longer than `DEX_BYTES` (a later firmware with more species) is read cut down. A key that exists but
+    reads short or fails sets `dexKeep[k]`: `saveDexBits` then leaves that key alone for the session, so a read
+    error cannot overwrite the stored Pokédex with zeros.
   - Coins and yard: `cn`, `ybg`, `ybgO`.
   - Pals perks (v3.22): `pal`, one `PalSave` blob (`pal_perks.h`, 23 B: `ver`, per home slot
     `{uid u32, day u32, playsPaid u8, cheersPaid u8}`, CRC-16), written right after `upg`, only when it changed

@@ -34,12 +34,16 @@ struct EncExclusive {
   int16_t dex;
   uint8_t w;
 };
-// v4.0: los legendarios de gen 2 y gen 3 (peso 2 cada uno, la mitad que Mew: son 16)
+// v4.0: los legendarios de gen 2 y gen 3. Los pesos salen de tuning.h (ENC_EXCL_W_*)
+#define ENC_L ENC_EXCL_W_LEGEND
 static const EncExclusive ENC_EXCL[] = {
-  { 138, 24 }, { 140, 24 }, { 142, 24 }, { 147, 24 }, { 151, 4 },
-  { 243, 2 }, { 244, 2 }, { 245, 2 }, { 249, 2 }, { 250, 2 }, { 251, 2 },
-  { 377, 2 }, { 378, 2 }, { 379, 2 }, { 380, 2 }, { 381, 2 }, { 382, 2 }, { 383, 2 }, { 384, 2 }, { 385, 2 }, { 386, 2 },
+  { 138, ENC_EXCL_W_COMMON }, { 140, ENC_EXCL_W_COMMON }, { 142, ENC_EXCL_W_COMMON }, { 147, ENC_EXCL_W_COMMON },
+  { 151, ENC_EXCL_W_MEW },
+  { 243, ENC_L }, { 244, ENC_L }, { 245, ENC_L }, { 249, ENC_L }, { 250, ENC_L }, { 251, ENC_L },
+  { 377, ENC_L }, { 378, ENC_L }, { 379, ENC_L }, { 380, ENC_L }, { 381, ENC_L }, { 382, ENC_L }, { 383, ENC_L },
+  { 384, ENC_L }, { 385, ENC_L }, { 386, ENC_L },
 };
+#undef ENC_L
 #define ENC_EXCL_N (sizeof(ENC_EXCL) / sizeof(ENC_EXCL[0]))
 
 // el bicho salvaje tal cual sale de la tirada
