@@ -20,7 +20,6 @@
 static I2SClass i2s;
 static bool gReady = false;
 static uint8_t gVol = VOL_DEFAULT;  // nivel de volumen (volume.h); 0 = sonido apagado
-static bool gSleeping = false;
 static bool gIdle = false;          // sin interaccion reciente (ver power.h): el amplificador consume en reposo
 static uint32_t gAmpHoldUntil = 0;  // un efecto pedido en reposo mantiene el amplificador encendido hasta aqui
 static bool gAmpHold = false;       // (indicador aparte: asi la comparacion no falla al dar la vuelta millis())
@@ -30,15 +29,15 @@ static QueueHandle_t gQ = nullptr;
 // El NS4150B tarda bastante mas de 8 ms en estabilizarse tras cada apagado, asi
 // que encenderlo justo antes de cada efecto se comia los cortos: el jingle de
 // arranque (440 ms) se oia y los pitidos de 35 ms no. Se deja encendido mientras
-// haya sonido y la mascota este despierta, como en el ejemplo verificado de
-// Waveshare, y solo se apaga al dormir o al silenciar.
+// haya sonido, como en el ejemplo verificado de Waveshare, y solo se apaga en
+// reposo o al silenciar (v3.34: tambien suena con las mascotas dormidas).
 static void updateAmplifierPower() {
   // gReady evita encenderlo en una placa donde el codec no arranco: ahi el
   // amplificador solo aportaria siseo, porque no va a sonar nada.
   if (gAmpHold && (int32_t)(gAmpHoldUntil - millis()) <= 0) gAmpHold = false;
   bool idleOff = gIdle && !gAmpHold;
   static int last = -1;  // solo se escribe el pin si cambia
-  int want = (gReady && gVol && !gSleeping && !idleOff) ? HIGH : LOW;
+  int want = (gReady && gVol && !idleOff) ? HIGH : LOW;
   if (want != last) {
     last = want;
     if (want == HIGH) gAmpOnAt = millis();
@@ -203,7 +202,7 @@ static void playTone(uint16_t f, uint16_t ms) {
 static void audioTask(void *) {
   uint8_t id;
   for (;;) {
-    if (xQueueReceive(gQ, &id, portMAX_DELAY) && gVol && !gSleeping && gReady &&
+    if (xQueueReceive(gQ, &id, portMAX_DELAY) && gVol && gReady &&
         id < SFX_COUNT) {
       const SfxDef &d = SFX[id];
       // el NS4150B tarda mas de 8 ms en estabilizarse: si se acaba de encender, el efecto espera
@@ -271,12 +270,6 @@ void audioSetLevel(uint8_t level) {
 }
 uint8_t audioLevel() { return gVol; }
 bool audioEnabled() { return gVol > 0; }
-
-void audioSetSleeping(bool sleeping) {
-  if (gSleeping == sleeping) return;
-  gSleeping = sleeping;
-  updateAmplifierPower();  // durmiendo no hay efectos: amp apagado, sin consumo
-}
 
 void audioSetIdle(bool idle) {
   gIdle = idle;
