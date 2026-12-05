@@ -34,6 +34,12 @@
 // iba "por frame" se escala por dt / GAME_PHYS_REF_MS. No lo cambies sin retocar esas constantes.
 #define GAME_PHYS_REF_MS 85
 
+// Escalones de inactividad de la pantalla (power.h): ms desde el ultimo toque. Atenuada poco antes de que salga el
+// salvapantallas (v4.1: 90 s y 2 min hasta la v4.0; ahora 4,5 y 5 min). Entre medias, a partir de POWER_CALM_MS
+// (60 s, power.h) se dibuja algo menos.
+#define POWER_DIM1_MS 270000UL  // pantalla atenuada (DIM_LOW)
+#define POWER_DIM2_MS 300000UL  // salvapantallas (o casi apagada boca abajo)
+
 // 1 tick = 1 minuto de juego. Baja este valor para probar mas rapido
 // (p. ej. 5000UL = las estadisticas caen 12x mas rapido).
 #define PET_TICK_MS 60000UL

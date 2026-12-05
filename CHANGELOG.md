@@ -6,6 +6,16 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.1] - 2026-12-05
+
+### Changed
+
+- **The Shop's buy window shows how many you already have** ("Owned: 3/30", "Tienes: 3/30"), so you can see
+  whether the item is worth buying before you pay.
+- **The screen saver now waits 5 minutes** instead of 2 (the screen dims 30 s before it), and it shows **both home
+  pets** side by side plus **today's steps** under the clock. Two very wide pets are drawn at half size so they
+  never overlap.
+
 ## [4.0] - 2026-12-05
 
 ### Added

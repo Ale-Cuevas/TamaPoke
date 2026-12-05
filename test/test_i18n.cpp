@@ -97,6 +97,8 @@ static const ExpectedFmt EXPECTED[] = {
   { S_BUY_UPG_FMT,     "%s,%u" },
   // usar los muebles a mano (furn_use.h): las horas y su energia, el resumen, la sesion empezada, los minutos
   { S_GYM_H_FMT,       "%u" },
+  { S_OWNED_FMT,       "%u,%u" },
+  { S_SAVER_STEPS_FMT, "%u" },
   { S_GYM_ENE_FMT,     "%u" },
   { S_GYM_DONE_FMT,    "%s" },
   { S_GYM_GO_FMT,      "%u" },

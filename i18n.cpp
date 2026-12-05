@@ -132,6 +132,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "\255Golp\202alo en la luz!", "\255PERFECTO!", "\255BIEN!", "FALLO", "\255Mira!", "\255Tu turno!", "Ronda %u", "\255Combo completo!", "\255Muy lento!", "\255Repite la secuencia!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE llena y tarda en cansarse", "Pon la hora primero", "Dormido no puede beber",
+    "Tienes: %u/%u",
+    "%u pasos",
   },
   // ---------------- EN ----------------
   {
@@ -258,6 +260,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Hit it in the glow!", "PERFECT!", "GOOD!", "MISS", "Watch!", "Your turn!", "Round %u", "Combo complete!", "Too slow!", "Match the sequence!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "Full ENE and slow to tire", "Set the clock first", "Can't drink while asleep",
+    "Owned: %u/%u",
+    "%u steps",
   },
   // ---------------- FR ----------------
   {
@@ -384,6 +388,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Frappe dans la lueur!", "PARFAIT!", "BIEN!", "RATE", "Regarde!", "A toi!", "Manche %u", "Combo complet!", "Trop lent!", "Repete la serie!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE pleine, se fatigue moins", "Regle l'heure d'abord", "Ne boit pas en dormant",
+    "Possede: %u/%u",
+    "%u pas",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -515,6 +521,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Schlag im Licht!", "PERFEKT!", "GUT!", "DANEBEN", "Schau!", "Du bist dran!", "Runde %u", "Combo komplett!", "Zu langsam!", "Wiederhole die Folge!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "Volle ENE, wird langsam mude", "Stell zuerst die Uhr", "Schlafend trinkt er nicht",
+    "Besitz: %u/%u",
+    "%u Schritte",
   },
   // ---------------- IT ----------------
   {
@@ -641,6 +649,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Colpisci nella luce!", "PERFETTO!", "BENE!", "MANCATO", "Guarda!", "Tocca a te!", "Round %u", "Combo completa!", "Troppo lento!", "Ripeti la sequenza!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE piena, si stanca meno", "Imposta prima l'ora", "Dorme: non puo bere",
+    "Hai: %u/%u",
+    "%u passi",
   },
   // ---------------- PT ----------------
   {
@@ -767,6 +777,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Bata na luz!", "PERFEITO!", "BOM!", "ERROU", "Olhe!", "Sua vez!", "Rodada %u", "Combo completo!", "Muito lento!", "Repita a sequencia!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE cheia, cansa devagar", "Ajuste a hora antes", "Dormindo nao bebe",
+    "Tem: %u/%u",
+    "%u passos",
   },
   // ---------------- JA ----------------
   {
@@ -915,6 +927,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ひかりで たたけ！", "パーフェクト！", "グッド！", "ミス", "みて！", "きみの ばん！", "ラウンド %u", "コンボ かんせい！", "おそすぎ！", "おなじ じゅんばんで！",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "エネルギー まんタン、つかれにくい", "さきに じこくを あわせて", "ねていると のめない",
+    "もっている: %u/%u",
+    "%uぽ",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1046,6 +1060,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "빛 속에서 쳐요!", "퍼펙트!", "굿!", "미스", "잘 봐요!", "네 차례!", "라운드 %u", "콤보 완성!", "너무 느려요!", "순서대로 따라 해요!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "에너지 가득, 덜 지쳐요", "먼저 시계를 맞춰요", "자는 중엔 못 마셔요",
+    "보유: %u/%u",
+    "%u걸음",
   },
 };
 
