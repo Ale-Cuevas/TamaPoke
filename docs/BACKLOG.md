@@ -37,6 +37,7 @@ One list for new features and fixes. Ordered by priority, not by type.
 7. [feat] Add new gyms, this time using combinations like fire/electric, ice/water. This will be the "hard mode"
    with 4 enemies instead of 3, all with 80% trained stats onwards. L. Model: Opus (new badges and clear flags
    mean a save migration). Depends on #1 (v4.0 adds a migration; stack this one after it), #4.
+   Design draft for approval: `docs/HARD_GYMS.md`.
 8. [feat] Add a second defense training game, so now there is 2 games for each stat. L. Model: Opus (new game,
    open design). Spec first, see `docs/NEW_GAMES.md`.
 
