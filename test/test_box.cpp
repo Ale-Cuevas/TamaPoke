@@ -571,7 +571,7 @@ TEST(box, un_intercambio_no_toca_nada_del_jugador) {
   uint8_t medTiers[MEDAL_COUNT];
   for (uint8_t i = 0; i < MEDAL_COUNT; i++) medTiers[i] = p.medalTierPaid(i);
   uint32_t careDay = p.lastCareDay;
-  uint8_t dex[19], dexS[19];
+  uint8_t dex[DEX_BYTES], dexS[DEX_BYTES];
   memcpy(dex, p.dexReg, sizeof(dex));
   memcpy(dexS, p.dexShinyReg, sizeof(dexS));
   uint32_t steps = p.stepsToday, total = p.stepsTotal, goalD = p.goalDay;

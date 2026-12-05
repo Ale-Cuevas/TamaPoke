@@ -66,7 +66,14 @@ enum : uint8_t { IT_GOLDEN = 0, IT_PROTEIN, IT_IRON, IT_CARBOS, IT_CHARM, IT_RAR
 // --- encuentros salvajes (v2.2, encounter.h). Ganar da al que peleo crecimiento, al de casa felicidad y a
 // veces un objeto (nunca monedas ni Poke Balls): los numeros en tuning.h. Despues, una Poke Ball lo captura
 // seguro: un huevo de su forma base a la mochila, que nace a nivel 1. Perder: se escapa.
-#define CAP_EGG_MAX 4   // huevos de captura esperando en la mochila (tamano del blob "cegg" en la NVS)
+#define CAP_EGG_MAX 4   // huevos de captura esperando en la mochila (tamano del blob "cegg2" en la NVS)
+// v4.0: "cegg2" = [n, (dex int16 LE, shiny) x CAP_EGG_MAX]; el "cegg" de antes llevaba el dex en un byte
+#define CEGG2_LEN (1 + 3 * CAP_EGG_MAX)
+#define CEGG_OLD_LEN (1 + 2 * CAP_EGG_MAX)
+// v4.0: la Pokedex de criados (y la de shinies) es un bitmap de DEX_BYTES bytes ("dexr2" / "dexs2"); antes de
+// v4.0 eran 19 bytes (151 bits) en "dexreg" / "dexsh". Fija el tamano de lo guardado: no va en tuning.h
+#define DEX_BYTES ((DEX_COUNT + 8) / 8)
+#define DEX_OLD_BYTES 19
 // el estado del encuentro de hoy (flags de "enc")
 enum : uint8_t { ENCF_SHINY = 1, ENCF_EXCL = 2, ENCF_WON = 4 };
 // por que no se puede lanzar la Poke Ball
@@ -172,8 +179,8 @@ public:
 
   uint32_t lastSeenEpoch = 0;   // ultima hora RTC vista (para progresion offline)
   uint8_t lastEnd = CER_NONE;   // como acabo la anterior (afecta al huevo)
-  uint8_t dexReg[19] = { 0 };       // pokedex de criados (bitmap 151 bits)
-  uint8_t dexShinyReg[19] = { 0 };  // criados en version shiny
+  uint8_t dexReg[DEX_BYTES] = { 0 };       // pokedex de criados (bitmap de DEX_COUNT bits, "dexr2")
+  uint8_t dexShinyReg[DEX_BYTES] = { 0 };  // criados en version shiny ("dexs2")
   // racha de cuidado diario (del jugador: persiste entre crianzas)
   uint16_t streak = 0, bestStreak = 0;
   uint32_t lastCareDay = 0;
@@ -300,10 +307,10 @@ public:
   // apagandose; por encima, vinculo 0 y m - BOND_FADE_MIN minutos hacia la muerte
   void dbgNeglect(uint16_t m);
   bool isRegistered(int16_t dex) const {
-    return dex >= 1 && dex <= 151 && (dexReg[(dex - 1) >> 3] & (1 << ((dex - 1) & 7)));
+    return dex >= 1 && dex <= DEX_COUNT && (dexReg[(dex - 1) >> 3] & (1 << ((dex - 1) & 7)));
   }
   bool isShinyRegistered(int16_t dex) const {
-    return dex >= 1 && dex <= 151 && (dexShinyReg[(dex - 1) >> 3] & (1 << ((dex - 1) & 7)));
+    return dex >= 1 && dex <= DEX_COUNT && (dexShinyReg[(dex - 1) >> 3] & (1 << ((dex - 1) & 7)));
   }
   uint16_t registeredCount() const;
   bool lineHasUnregistered(int16_t base) const;
@@ -573,6 +580,7 @@ public:
   uint8_t rollWildItem();              // lo que suelta (publica para las pruebas)
   uint8_t captureEggs() const { return capN; }
   int16_t captureEggSpecies(uint8_t i) const { return i < capN ? capDex[i] : 0; }
+  bool captureEggShiny(uint8_t i) const { return i < capN && capShiny[i]; }
   void setBalls(uint8_t n) { items[IT_BALL] = n > ITEM_MAX ? ITEM_MAX : n; save(); }  // serie BALLS
   void setLures(uint8_t n) { items[IT_LURE] = n > ITEM_MAX ? ITEM_MAX : n; save(); }  // serie LURE <n> (v3.14)
   void setBadges(uint8_t mask) { badges = mask; pendingSave = true; }    // serie y renderizador
@@ -690,7 +698,7 @@ private:
   uint8_t stageMask = 0;
   uint32_t team[TEAM_MAX] = { 0 };
   bool payStageDay(uint8_t stage);  // marca el premio de hoy en la NVS; false = no se pudo (no se paga)
-  // encuentros salvajes (v2.2): "enc" (16 bytes) y "cegg" ([n, dex, shiny] x CAP_EGG_MAX)
+  // encuentros salvajes (v2.2): "enc" (16 bytes) y "cegg2" (v4.0: [n, dex int16, shiny] x CAP_EGG_MAX)
   uint32_t encDay = 0;       // dia de encRolled
   uint8_t encRolled = 0;     // tiradas hechas ese dia (ENC_ROLL_*) y si ya salio uno
   uint32_t encSpawnAt = 0;   // cuando salio (epoch); 0 = no hay
@@ -700,7 +708,7 @@ private:
   uint8_t encTr[3] = { 0, 0, 0 };
   bool encSound = false;     // solo RAM: acaba de salir y aun no sono
   uint8_t capN = 0;
-  uint8_t capDex[CAP_EGG_MAX] = { 0 };
+  int16_t capDex[CAP_EGG_MAX] = { 0 };
   bool capShiny[CAP_EGG_MAX] = { false };
   void encStart(int16_t dex, uint32_t rng, bool countsAsDaily = true);
   void encEnd();
@@ -753,8 +761,12 @@ private:
   // "bpk3" tal como se leyo: los bytes de objetos que este firmware no conoce (de uno mas nuevo) se vuelven a
   // escribir tal cual, asi volver a una version anterior y despues a la nueva no los pierde
   uint8_t pack3Raw[PACK3_LEN] = { 0 };
-  void saveBag();                   // "bpack" y "cegg" ya (endLife: un huevo de casa a la mochila)
-  void saveCapEggs();               // "cegg"
+  void saveBag();                   // "bpack" y "cegg2" ya (endLife: un huevo de casa a la mochila)
+  void saveCapEggs();               // "cegg2" (y borra el "cegg" de antes de v4.0 si quedaba)
+  void loadCapEggs();               // "cegg2", o el "cegg" de antes de v4.0 (migracion)
+  void loadDexBits();               // "dexr2"/"dexs2", o los "dexreg"/"dexsh" de 19 bytes de antes (migracion)
+  void saveDexBits();               // "dexr2"/"dexs2" (y borra los de 19 bytes si quedaban)
+  bool dexKeep[2] = { false, false };  // la clave existia pero no se leyo entera: no se pisa en esta sesion
   // medallas del jugador (v3.4): "pm" (medals.h) y la copia de lo ultimo escrito; pmReady = cargado o creado
   // (sin el, aun falta migrar). Los banners esperan en medalNewsQ
   PlayerMedals pm = {};

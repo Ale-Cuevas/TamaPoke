@@ -1,0 +1,28 @@
+{
+  "paks": [
+    {
+      "id": "kanto",
+      "label": "Kanto (Gen 1)",
+      "file": "sprites-kanto.pak",
+      "lo": 1,
+      "hi": 151,
+      "bytes": 47164385
+    },
+    {
+      "id": "johto",
+      "label": "Johto (Gen 2)",
+      "file": "sprites-johto.pak",
+      "lo": 152,
+      "hi": 251,
+      "bytes": 31906236
+    },
+    {
+      "id": "hoenn",
+      "label": "Hoenn (Gen 3)",
+      "file": "sprites-hoenn.pak",
+      "lo": 252,
+      "hi": 386,
+      "bytes": 46307819
+    }
+  ]
+}

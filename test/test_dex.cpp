@@ -4,6 +4,7 @@
 #include "../dex.h"
 #include "../i18n.h"
 #include "../pet.h"
+#include "../dexpage.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -11,7 +12,7 @@
 
 static const int N = DEX_COUNT;
 
-TEST(dex, la_tabla_tiene_152_entradas) {
+TEST(dex, la_tabla_tiene_DEX_COUNT_mas_1_entradas) {
   CHECK_EQ((int)(sizeof(DEX_TBL) / sizeof(DEX_TBL[0])), N + 1);
   CHECK_EQ((int)(sizeof(DEX_NAME_FR) / sizeof(DEX_NAME_FR[0])), N + 1);
   CHECK_EQ((int)(sizeof(DEX_NAME_DE) / sizeof(DEX_NAME_DE[0])), N + 1);
@@ -62,7 +63,7 @@ TEST(dex, ningun_nombre_desborda_la_cabecera) {
 
 TEST(dex, las_evoluciones_apuntan_a_entradas_validas) {
   for (int d = 1; d <= N; d++) {
-    uint8_t to = DEX_TBL[d].evolvesTo;
+    int to = DEX_TBL[d].evolvesTo;
     CHECK_MSG(to <= N, std::string("evolvesTo fuera de rango en ") + DEX_TBL[d].name);
     CHECK_MSG(to != d, std::string("se evoluciona a si mismo: ") + DEX_TBL[d].name);
   }
@@ -113,7 +114,7 @@ TEST(dex, toda_especie_es_alcanzable) {
     while (cur >= 1 && cur <= N && guard++ < 6) {
       reach[cur] = true;
       if (cur == DEX_EEVEE) {  // rama especial del codigo del juego
-        reach[134] = reach[135] = reach[136] = true;
+        for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) reach[EEVEE_EVOS[i]] = true;
         break;
       }
       if (DEX_TBL[cur].evolvesTo == 0) break;
@@ -165,13 +166,32 @@ TEST(dex, cada_especie_tiene_uno_o_dos_tipos_validos) {
     CHECK_MSG(e.type2 == TY_NONE || e.type2 < TY_COUNT, std::string("segundo tipo desconocido en ") + e.name);
     CHECK_MSG(e.type2 != e.type1, std::string("el mismo tipo dos veces en ") + e.name);
     CHECK_MSG(e.type1 != TY_VOLADOR, std::string("volador como tipo principal en ") + e.name);
-    if (e.type2 != TY_NONE) duales++;
+    if (e.type2 != TY_NONE && d <= 151) duales++;
   }
-  CHECK_RANGE(duales, 55, 75);
+  CHECK_RANGE(duales, 55, 75);  // los de gen 1 (v4.0: tipos actuales, +5 con el acero y el hada)
   CHECK_EQ((int)DEX_TBL[6].type2, (int)TY_VOLADOR);    // Charizard
   CHECK_EQ((int)DEX_TBL[94].type1, (int)TY_FANTASMA);  // Gengar
   CHECK_EQ((int)DEX_TBL[94].type2, (int)TY_VENENO);
   CHECK_EQ((int)DEX_TBL[25].type2, (int)TY_NONE);      // Pikachu
+  // v4.0: tipos actuales (gen 6+)
+  CHECK_EQ((int)DEX_TBL[35].type1, (int)TY_HADA);      // Clefairy: hada puro
+  CHECK_EQ((int)DEX_TBL[35].type2, (int)TY_NONE);
+  CHECK_EQ((int)DEX_TBL[81].type2, (int)TY_ACERO);     // Magnemite
+  CHECK_EQ((int)DEX_TBL[197].type1, (int)TY_SINIESTRO);  // Umbreon
+}
+
+// v4.0: los enlaces entre generaciones (Golbat -> Crobat, los bebes) y ninguna evolucion fuera de la tabla
+TEST(dex, las_evoluciones_entre_generaciones) {
+  for (int d = 1; d <= N; d++)
+    CHECK_MSG(DEX_TBL[d].evolvesTo <= DEX_COUNT, std::string("evolvesTo fuera de la tabla en ") + DEX_TBL[d].name);
+  CHECK_EQ((int)DEX_TBL[42].evolvesTo, 169);   // Golbat -> Crobat
+  CHECK_EQ((int)DEX_TBL[95].evolvesTo, 208);   // Onix -> Steelix
+  CHECK_EQ((int)DEX_TBL[172].evolvesTo, 25);   // Pichu -> Pikachu
+  CHECK_EQ((int)DEX_TBL[26].base, 172);        // Raichu: su linea empieza en Pichu
+  CHECK_EQ((int)DEX_TBL[169].base, 41);        // Crobat -> Zubat
+  CHECK_EQ((int)DEX_TBL[82].evolvesTo, 0);     // Magneton: Magnezone es de gen 4
+  CHECK_EQ((int)DEX_TBL[79].evolvesTo, 80);    // Slowpoke -> Slowbro (Slowking es una base suelta)
+  CHECK_EQ((int)DEX_TBL[176].evolvesTo, 0);    // Togetic: Togekiss es de gen 4
 }
 
 TEST(dex, la_forma_base_es_la_primera_de_la_linea) {
@@ -183,18 +203,24 @@ TEST(dex, la_forma_base_es_la_primera_de_la_linea) {
     // seguir las evoluciones desde la base llega a la especie (Eevee: cualquier rama)
     bool llega = false;
     for (int cur = b, guard = 0; cur && guard < 4; guard++) {
-      if (cur == d || (cur == DEX_EEVEE && d >= 134 && d <= 136)) { llega = true; break; }
+      bool rama = false;
+      for (uint8_t i = 0; cur == DEX_EEVEE && i < EEVEE_EVO_COUNT; i++) rama |= d == EEVEE_EVOS[i];
+      if (cur == d || rama) { llega = true; break; }
       cur = DEX_TBL[cur].evolvesTo;
     }
     CHECK_MSG(llega, std::string(DEX_TBL[d].name) + " no esta en la linea de su base");
   }
   CHECK_EQ((int)DEX_TBL[136].base, DEX_EEVEE);  // Flareon, sin predecesor en la tabla
+  CHECK_EQ((int)DEX_TBL[197].base, DEX_EEVEE);  // Umbreon (v4.0)
 }
 
 TEST(dex, la_rama_de_eevee_cuadra_con_el_codigo) {
   CHECK_EQ((int)DEX_TBL[DEX_EEVEE].rarity, (int)R_COMUN);
-  CHECK_RANGE((int)DEX_TBL[DEX_EEVEE].evolvesTo, 134, 136);
-  for (int d = 134; d <= 136; d++) {
+  CHECK_EQ((int)DEX_TBL[DEX_EEVEE].evolvesTo, (int)EEVEE_EVOS[0]);
+  CHECK_EQ(EEVEE_EVO_COUNT, 5);  // v4.0: Vaporeon, Jolteon, Flareon, Espeon y Umbreon
+  for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) {
+    int d = EEVEE_EVOS[i];
+    CHECK_RANGE(d, 2, N);
     CHECK_EQ((int)DEX_TBL[d].rarity, (int)R_EVO);
     CHECK_EQ((int)DEX_TBL[d].evolvesTo, 0);
   }
@@ -204,7 +230,9 @@ TEST(dex, los_iniciales_clasicos_son_validos) {
   CHECK_EQ((int)(sizeof(CLASSIC_DEX) / sizeof(CLASSIC_DEX[0])), NUM_CLASSIC_DEX);
   for (int i = 0; i < NUM_CLASSIC_DEX; i++) {
     int16_t d = CLASSIC_DEX[i];
-    CHECK_RANGE(d, (int16_t)1, (int16_t)151);
+    CHECK_RANGE(d, (int16_t)1, (int16_t)DEX_COUNT);
+    // promesa de diseno: Pikachu sigue en el primer huevo aunque desde v4.0 nazca de Pichu
+    if (d == 25) continue;
     CHECK_MSG(DEX_TBL[d].rarity != R_EVO, "un inicial no puede ser una forma evolucionada");
   }
 }
@@ -216,15 +244,29 @@ TEST(dex, hay_al_menos_una_especie_de_cada_rareza) {
     CHECK_MSG(count[r] > 0, "hay una rareza sin especies: el sorteo del huevo se quedaria sin candidatos");
 }
 
-// pickEggSpecies mete los candidatos de un tier en un array de 80: si algun
-// tier tuviera mas, se sortearia solo entre los 80 primeros
-TEST(dex, ningun_tier_desborda_el_array_de_candidatos) {
+// pickEggSpecies recorre 1..DEX_COUNT y mete los candidatos de un tier en un array de DEX_COUNT (v4.0: antes
+// eran 80 y solo 1-151): ningun tier se recorta
+TEST(dex, ningun_tier_se_recorta_en_el_sorteo) {
   for (int r = R_COMUN; r <= R_LEGENDARIO; r++) {
     int n = 0;
-    for (int d = 1; d <= N; d++)
+    for (int d = 1; d <= DEX_COUNT; d++)
       if (DEX_TBL[d].rarity == r) n++;
-    CHECK_MSG(n <= 80, "mas de 80 candidatos en un tier: pickEggSpecies los recorta");
+    CHECK(n <= DEX_COUNT);
   }
+  // hay comunes de las tres regiones (mas de 80: el array de antes los habria cortado)
+  int comunes = 0, despues = 0;
+  for (int d = 1; d <= DEX_COUNT; d++)
+    if (DEX_TBL[d].rarity == R_COMUN) {
+      comunes++;
+      if (d > 300) despues++;
+    }
+  CHECK(comunes > 80);
+  CHECK(despues > 0);
+}
+
+// v4.0: los iniciales de gen 2/3 son comunes, como los de gen 1 (decision de diseno)
+TEST(dex, los_iniciales_de_todas_las_regiones_son_comunes) {
+  for (int16_t d : { 1, 4, 7, 152, 155, 158, 252, 255, 258 }) CHECK_EQ((int)DEX_TBL[d].rarity, (int)R_COMUN);
 }
 
 TEST(dex, dexName_cae_al_nombre_base_si_no_hay_traduccion) {
@@ -248,8 +290,51 @@ TEST(dex, dexName_fuera_de_rango_no_revienta) {
     gLang = (Lang)lang;
     CHECK_STREQ(dexName(0), DEX_TBL[0].name);
     CHECK_STREQ(dexName(-1), DEX_TBL[0].name);
-    CHECK_STREQ(dexName(152), DEX_TBL[0].name);
+    CHECK_STREQ(dexName(DEX_COUNT + 1), DEX_TBL[0].name);
     CHECK_STREQ(dexName(30000), DEX_TBL[0].name);
   }
   gLang = LANG_DEFAULT;
+}
+
+// ---------------------------------------------------------------- las paginas de la galeria (v4.0, dexpage.h)
+// cada especie sale en exactamente una celda, en orden; cada region empieza en su pagina
+TEST(dexpage, cada_especie_tiene_una_celda_y_en_orden) {
+  CHECK_EQ(galPageCount(), galGenPages(0) + galGenPages(1) + galGenPages(2));
+  CHECK_EQ(galGenPages(0), 10);  // Kanto 1-151
+  CHECK_EQ(galGenPages(1), 7);   // Johto 152-251
+  CHECK_EQ(galGenPages(2), (DEX_COUNT - 251 + 15) / 16);
+  int16_t prev = 0;
+  int seen = 0;
+  for (int p = 0; p < galPageCount(); p++) {
+    int cells = 0;
+    for (int c = 0; c < GAL_PER_PAGE; c++) {
+      int16_t d = galCellDex(p, c);
+      if (!d) {
+        for (int c2 = c; c2 < GAL_PER_PAGE; c2++) CHECK_EQ(galCellDex(p, c2), (int16_t)0);  // vacias al final
+        break;
+      }
+      CHECK_EQ(d, (int16_t)(prev + 1));
+      CHECK_EQ(galPageOfDex(d), p);
+      prev = d;
+      seen++;
+      cells++;
+    }
+    CHECK(cells > 0);  // ninguna pagina vacia
+  }
+  CHECK_EQ(seen, DEX_COUNT);
+  CHECK_EQ(galCellDex(galPageCount(), 0), (int16_t)0);
+  CHECK_EQ(galCellDex(-1, 0), (int16_t)0);
+  // la region empieza arriba a la izquierda de su pagina
+  CHECK_EQ(galCellDex(galGenFirstPage(1), 0), (int16_t)152);
+  CHECK_EQ(galCellDex(galGenFirstPage(2), 0), (int16_t)252);
+  CHECK_EQ(galCellDex(galGenFirstPage(1) - 1, 6), (int16_t)151);  // Kanto acaba con 7 celdas
+  CHECK_EQ(galPageGen(galGenFirstPage(1) - 1), (uint8_t)0);
+  CHECK_EQ(galPageGen(galPageCount() - 1), (uint8_t)2);
+}
+
+TEST(dexpage, el_rotulo_salta_a_la_region_siguiente) {
+  CHECK_EQ(galNextGenPage(0), galGenFirstPage(1));
+  CHECK_EQ(galNextGenPage(galGenFirstPage(1) - 1), galGenFirstPage(1));
+  CHECK_EQ(galNextGenPage(galGenFirstPage(1) + 3), galGenFirstPage(2));
+  CHECK_EQ(galNextGenPage(galPageCount() - 1), 0);  // de Hoenn, a Kanto
 }

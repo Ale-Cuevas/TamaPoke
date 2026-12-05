@@ -61,7 +61,13 @@ static void hDress(PetLife &l, uint8_t seed) {
   snprintf(l.nick, sizeof(l.nick), "H%u", seed);
 }
 
-static bool sameLife(const PetLife &a, const PetLife &b) { return memcmp(&a, &b, sizeof(PetLife)) == 0; }
+// Compara hasta el final del ULTIMO miembro de PetLife (offsetof + sizeof), no sizeof(PetLife): el relleno de cola
+// del struct guarda basura de la pila. Al anadir un miembro nuevo al final de PetLife, cambia LAST_LIFE_MEMBER;
+// el static_assert falla si el relleno de cola ya cabe otro miembro o si cambia sizeof(PetLife) sin tocar esto.
+#define LAST_LIFE_MEMBER dizzyPenalized
+static const size_t LIFE_CMP_LEN = offsetof(PetLife, LAST_LIFE_MEMBER) + sizeof(PetLife::LAST_LIFE_MEMBER);
+static_assert(sizeof(PetLife) - LIFE_CMP_LEN < alignof(PetLife), "PetLife tiene un miembro despues de LAST_LIFE_MEMBER");
+static bool sameLife(const PetLife &a, const PetLife &b) { return memcmp(&a, &b, LIFE_CMP_LEN) == 0; }
 
 // ---------------------------------------------------------------- el foco
 TEST(home2, una_partida_nueva_empieza_con_el_hueco_2_vacio) {

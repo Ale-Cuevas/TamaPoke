@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "dex.h"  // DEX_COUNT: el ultimo numero de especie valido
 
 // La caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37). Logica pura, sin hardware, probada en el
 // PC (test/test_box.cpp): el registro de un bicho guardado, su CRC y las constantes. Los
@@ -36,7 +37,7 @@ struct __attribute__((packed)) PetRecord {
   uint8_t ver;          // PET_RECORD_VER
   uint8_t flags;        // REC_*
   uint32_t uid;         // identidad del individuo (se sortea al nacer; nunca 0)
-  int16_t speciesId;    // 1..151
+  int16_t speciesId;    // 1..DEX_COUNT
   char nick[12];        // apodo (vacio = nombre de la especie), como Pet::nick
   uint32_t ageMinutes;
   uint32_t growMin;     // crecimiento (v1.35): de el sale el nivel
@@ -73,5 +74,5 @@ inline void recordSeal(PetRecord &r) {
 // no lo es nunca se carga ni se sobrescribe (se ve como "?"); solo WIPE o BOXCLR lo borran.
 inline bool recordValid(const PetRecord &r) {
   return r.ver == PET_RECORD_VER && r.crc == recordCrc(r) && r.uid != 0 && r.speciesId >= 1 &&
-         r.speciesId <= 151;
+         r.speciesId <= DEX_COUNT;
 }

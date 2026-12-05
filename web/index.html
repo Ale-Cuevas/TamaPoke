@@ -61,7 +61,12 @@
   <div class="step">
     <p>Put a microSD into the board (it formats itself). Press <b>Connect board</b>
        and then <b>Load sprites</b>: they download and copy over USB automatically
-       (~40 MB, a few minutes). Don't remove the card.</p>
+       over USB, one pack per generation (Kanto ~50 MB, Johto and Hoenn each add
+       about as much; ~10 min per 40 MB). Tick only the generations you want.
+       Don't remove the card.</p>
+    <p class="note">In a hurry? Copying <code>tools/sdcard/mons/</code> onto the card with a
+       card reader is much faster than USB (see the repo README).</p>
+    <div id="paks" class="note"></div>
     <p class="note">Close the step-1 install tab first (only one program can use
        the port at a time).</p>
     <div class="row">
@@ -166,7 +171,7 @@ const loadResumeSet = () => { try { return new Set(JSON.parse(localStorage.getIt
 const saveResumeSet = (s) => { try { localStorage.setItem(RESUME_KEY, JSON.stringify([...s])); } catch {} };
 const clearResumeSet = () => { try { localStorage.removeItem(RESUME_KEY); } catch {} };
 
-async function sendAll(items) {
+async function sendAll(items, label = '') {
   const bar = document.getElementById('bar'); bar.style.display = 'block';
   const fill = bar.firstElementChild;
   const sent = loadResumeSet();
@@ -184,10 +189,12 @@ async function sendAll(items) {
     }
     done++;
     fill.style.width = (done / items.length * 100) + '%';
+    if (done % 50 === 0 && done < items.length) log(`  ${label} ${done}/${items.length} files`);
   }
   if (skipped) log(`Resumed: skipped ${skipped} already-sent file(s) from an earlier attempt.`);
-  if (fail === 0) clearResumeSet();  // todo confirmado: la proxima vez no se salta nada
-  log(`Done (${done - fail}/${items.length}). Restart the board (PWR button).`);
+  // (el set de reanudacion se limpia al acabar TODOS los packs, no entre uno y otro)
+  log(`${label ? label + ': ' : ''}done (${done - fail}/${items.length}).`);
+  return fail === 0;
 }
 
 document.getElementById('connect').onclick = async () => {
@@ -204,19 +211,50 @@ document.getElementById('connect').onclick = async () => {
   } catch (e) { log('Could not connect: ' + e.message); }
 };
 
+// the packs, one per generation (tools/pack_bundle.py writes web/sprites.json next to them)
+const FALLBACK_PAKS = [
+  { id: 'kanto', label: 'Kanto (Gen 1)', file: 'sprites-kanto.pak' },
+  { id: 'johto', label: 'Johto (Gen 2)', file: 'sprites-johto.pak' },
+  { id: 'hoenn', label: 'Hoenn (Gen 3)', file: 'sprites-hoenn.pak' },
+];
+let paks = FALLBACK_PAKS;
+(async () => {
+  try {
+    const r = await fetch('sprites.json');
+    if (r.ok) paks = (await r.json()).paks;
+  } catch {}
+  const box = document.getElementById('paks');
+  for (const p of paks) {
+    const mb = p.bytes ? ` (${(p.bytes / 1048576).toFixed(0)} MB)` : '';
+    const l = document.createElement('label');
+    l.style.display = 'block';
+    l.innerHTML = `<input type="checkbox" data-pak="${p.file}" checked> ${p.label}${mb}`;
+    box.appendChild(l);
+  }
+})();
+
 document.getElementById('auto').onclick = async () => {
   if (!writer) { log('Connect the board first.'); return; }
+  const chosen = paks.filter(p => document.querySelector(`input[data-pak="${p.file}"]`)?.checked);
+  if (!chosen.length) { log('Tick at least one generation.'); return; }
   document.getElementById('auto').disabled = true;
-  log('Downloading sprite bundle (~58 MB)...');
-  let items;
-  try {
-    // sprites.pak servido desde el mismo origen (GitHub Pages) -> sin lios de CORS
-    const resp = await fetch('sprites.pak');
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    items = parsePak(await resp.arrayBuffer());
-  } catch (e) { log('Could not download sprites.pak: ' + e.message); return; }
-  log(`${items.length} sprites. Sending over USB...`);
-  await sendAll(items);
+  // one pack at a time: download, PUT every file (sendAll skips what an earlier pack or attempt
+  // already sent, e.g. thumbs.bin, which rides in every pack), then the next
+  let ok = true;
+  for (let i = 0; i < chosen.length; i++) {
+    const p = chosen[i];
+    log(`[${i + 1}/${chosen.length}] Downloading ${p.label}...`);
+    let items;
+    try {
+      // served from the same origin (GitHub Pages) -> no CORS trouble
+      const resp = await fetch(p.file);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      items = parsePak(await resp.arrayBuffer());
+    } catch (e) { log(`Could not download ${p.file}: ${e.message}`); ok = false; break; }
+    log(`${items.length} files. Sending over USB...`);
+    if (!await sendAll(items, `[${i + 1}/${chosen.length}] ${p.label}`)) ok = false;
+  }
+  if (ok) { clearResumeSet(); log('All packs done. Restart the board (PWR button).'); }
 };
 
 document.getElementById('files').onchange = async (ev) => {
@@ -224,7 +262,7 @@ document.getElementById('files').onchange = async (ev) => {
   const items = [];
   for (const f of files) items.push({ name: 'mons/' + f.name, data: new Uint8Array(await f.arrayBuffer()) });
   log(`${items.length} files. Sending...`);
-  await sendAll(items);
+  if (await sendAll(items)) { clearResumeSet(); log('Restart the board (PWR button).'); }
 };
 </script>
 </body>

@@ -7,7 +7,7 @@ bool sdReady = false;
 bool sdDirty = false;
 SdThumbs thumbs;
 
-bool PmdMon::load(uint8_t dexNum, bool shiny) {
+bool PmdMon::load(int16_t dexNum, bool shiny) {
   unload();
   if (!sdReady) return false;
 
@@ -141,6 +141,7 @@ const uint8_t *SdThumbs::get(int16_t dex) const {
   memcpy(&off, data + 6 + 4 * (dex - 1), 4);
   // el offset viene del fichero sin comprobar: sin esto, un thumbs.bin truncado
   // o corrupto hacia leer fuera de la reserva de PSRAM
+  if (off == 0) return nullptr;  // make_thumbs.py: especie sin sprite (noart.h) -> sin miniatura, el firmware pinta el numero
   if (off > size - 3) return nullptr;  // la cabecera w,h,palCount debe caber (size >= 10 siempre)
   uint32_t need = 3 + (uint32_t)data[off + 2] * 2 + (uint32_t)data[off] * data[off + 1];
   if (need > size || off > size - need) return nullptr;  // y el blob entero tambien
@@ -178,7 +179,7 @@ uint8_t *sdReadYardMap(uint8_t n, size_t maxLen, size_t *len) {
   return buf;
 }
 
-bool SdMon::load(uint8_t dexNum, bool shiny) {
+bool SdMon::load(int16_t dexNum, bool shiny) {
   unload();
   if (!sdReady) return false;
 

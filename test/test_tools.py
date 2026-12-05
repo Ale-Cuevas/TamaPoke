@@ -45,20 +45,24 @@ class TestDexData(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from dex_data import DEX, TYPE_ACCENTS, TYPE_ORDER, TYPE2, CLASSIC, RARE, LEGENDARY, ENCOUNTER_ONLY, SLUGS
+        from dex_data import (DEX, TYPE_ACCENTS, TYPE_ORDER, TYPE2, CLASSIC, RARE, LEGENDARY, ENCOUNTER_ONLY, SLUGS,
+                              EEVEE_BRANCHES)
+        from dex_chart import TYPE_CHART
         from dex_stats import BASE_STATS
         from dex_names import LOCAL_NAMES
         cls.DEX, cls.ACCENTS, cls.CLASSIC = DEX, TYPE_ACCENTS, CLASSIC
         cls.ORDER, cls.TYPE2 = TYPE_ORDER, TYPE2
         cls.RARE, cls.LEGENDARY, cls.SLUGS = RARE, LEGENDARY, SLUGS
         cls.ENCOUNTER_ONLY = ENCOUNTER_ONLY
+        cls.EEVEE, cls.CHART = EEVEE_BRANCHES, TYPE_CHART
         cls.STATS, cls.NAMES = BASE_STATS, LOCAL_NAMES
         cls.byNum = {row[0]: row for row in DEX}
 
-    def test_estan_las_151_especies_sin_huecos_ni_repetidos(self):
+    def test_estan_todas_las_especies_sin_huecos_ni_repetidos(self):
         nums = [row[0] for row in self.DEX]
-        self.assertEqual(len(nums), 151)
-        self.assertEqual(sorted(nums), list(range(1, 152)))
+        self.assertEqual(nums, list(range(1, len(nums) + 1)))
+        # promesa de diseno (v4.0): la Pokedex llega hasta gen 3, ni mas ni menos
+        self.assertEqual(len(nums), 386)
 
     def test_los_slugs_son_unicos_y_en_minusculas(self):
         slugs = [row[1] for row in self.DEX]
@@ -96,11 +100,32 @@ class TestDexData(unittest.TestCase):
         for num, slug, display, tipo, *_ in self.DEX:
             self.assertIn(tipo, self.ACCENTS, f'{display}: tipo "{tipo}" sin color')
 
-    def test_los_15_tipos_de_gen_1_tienen_orden_y_color(self):
-        # el orden es el de la tabla de eficacias de battle.h: 15 tipos, sin repetir
-        self.assertEqual(len(self.ORDER), 15)
-        self.assertEqual(len(set(self.ORDER)), 15)
+    def test_los_18_tipos_tienen_orden_y_color(self):
+        # el orden es el de la tabla de eficacias (TYPE_CHART de dex.h): 18 tipos, sin repetir, y los 15 de
+        # gen 1 primero en su orden de siempre (los ids TY_* de antes no se mueven)
+        self.assertEqual(len(self.ORDER), 18)
+        self.assertEqual(len(set(self.ORDER)), 18)
+        self.assertEqual(self.ORDER[-3:], ['siniestro', 'acero', 'hada'])
         self.assertEqual(set(self.ORDER), set(self.ACCENTS), 'cada tipo con su color y su sitio en la tabla')
+
+    def test_la_tabla_de_eficacias_es_la_moderna(self):
+        for atk, row in self.CHART.items():
+            self.assertIn(atk, self.ORDER)
+            for dfn, m in row.items():
+                self.assertIn(dfn, self.ORDER)
+                self.assertIn(m, (0, 0.5, 2), f'{atk} -> {dfn}: x{m} no cabe en la codificacion + - 0 .')
+        self.assertEqual(self.CHART['dragon']['hada'], 0)
+        self.assertEqual(self.CHART['fantasma']['psiquico'], 2)
+        self.assertEqual(self.CHART['hada']['acero'], 0.5)
+
+    def test_tipos_y_enlaces_de_gen_2(self):
+        self.assertEqual(self.byNum[35][3], 'hada')     # Clefairy: hada puro desde gen 6
+        self.assertEqual(self.TYPE2[81], 'acero')       # Magnemite
+        self.assertEqual(self.byNum[42][4], 169)        # Golbat -> Crobat
+        self.assertEqual(self.byNum[172][4], 25)        # Pichu -> Pikachu
+        self.assertEqual(self.byNum[79][4], 80)         # Slowpoke sigue yendo a Slowbro
+        self.assertEqual(self.byNum[82][4], 0)          # Magneton: Magnezone es de gen 4
+        self.assertEqual(self.EEVEE, [134, 135, 136, 196, 197])
 
     def test_los_segundos_tipos_son_validos(self):
         for num, t2 in self.TYPE2.items():
@@ -117,7 +142,7 @@ class TestDexData(unittest.TestCase):
     def test_la_forma_base_de_cada_linea(self):
         from gen_dex import line_bases
         base = line_bases()
-        evolucionadas = {row[4] for row in self.DEX if row[4]} | {135, 136}
+        evolucionadas = {row[4] for row in self.DEX if row[4]} | set(self.EEVEE)
         for num in self.byNum:
             b = base[num]
             self.assertNotIn(b, evolucionadas, f'{self.byNum[num][2]}: su base {b} es una evolucion')
@@ -125,6 +150,8 @@ class TestDexData(unittest.TestCase):
         self.assertEqual(base[6], 4)      # Charizard -> Charmander
         self.assertEqual(base[135], 133)  # Jolteon -> Eevee, aunque Eevee apunte a Vaporeon
         self.assertEqual(base[136], 133)
+        self.assertEqual(base[197], 133)  # Umbreon (v4.0)
+        self.assertEqual(base[26], 172)   # Raichu -> Pichu (v4.0)
         self.assertEqual(base[150], 150)
 
     def test_los_colores_son_hex_de_6_digitos(self):
@@ -132,7 +159,7 @@ class TestDexData(unittest.TestCase):
             self.assertRegex(col, r'^#[0-9a-fA-F]{6}$', f'color raro en {tipo}: {col}')
 
     def test_las_rarezas_apuntan_a_formas_base(self):
-        evolucionadas = {row[4] for row in self.DEX if row[4]}
+        evolucionadas = {row[4] for row in self.DEX if row[4]} | set(self.EEVEE)
         for num in sorted(self.RARE | self.LEGENDARY | self.ENCOUNTER_ONLY):
             self.assertIn(num, self.byNum, f'rareza para una especie inexistente: {num}')
             self.assertNotIn(num, evolucionadas,
@@ -145,9 +172,11 @@ class TestDexData(unittest.TestCase):
         evolucionadas = {row[4] for row in self.DEX if row[4]}
         for num in self.CLASSIC:
             self.assertIn(num, self.byNum, f'inicial inexistente: {num}')
+            if num == 25:
+                continue  # promesa de diseno: Pikachu sigue en el primer huevo aunque desde v4.0 venga de Pichu
             self.assertNotIn(num, evolucionadas, f'{self.byNum[num][2]} no puede ser inicial')
 
-    def test_hay_stats_base_de_las_151(self):
+    def test_hay_stats_base_de_todas(self):
         for num in self.byNum:
             self.assertIn(num, self.STATS, f'faltan stats de {self.byNum[num][2]}')
             hp, atk, dfn, spe = self.STATS[num]
@@ -216,10 +245,16 @@ def _tpk2_records(buf):
 class TestPmdSprites(unittest.TestCase):
     """Los sprites de la SD (tools/sdcard/mons) los lee sdmon.cpp, tambien el firmware viejo."""
 
+    @classmethod
+    def setUpClass(cls):
+        from dex_data import DEX
+        cls.DEX = DEX
+
     def test_los_bin_se_leen_hasta_el_final(self):
         mons = os.path.join(TOOLS, 'sdcard', 'mons')
         files = sorted(f for f in os.listdir(mons) if re.fullmatch(r'ps?\d{3}\.bin', f))
-        self.assertEqual(len(files), 302)
+        # normal + shiny de cada especie (tools/pack_pmd.py, sin noart.h hoy); DEX_COUNT, no un literal
+        self.assertEqual(len(files), 2 * len(self.DEX))
         for name in files:
             with self.subTest(sprite=name):
                 with open(os.path.join(mons, name), 'rb') as fh:

@@ -621,7 +621,7 @@ TEST(evolve, forma_final_no_evoluciona) {
   CHECK_EQ(p.speciesId, (int16_t)6);
 }
 
-TEST(evolve, eevee_se_ramifica_en_134_136) {
+TEST(evolve, eevee_se_ramifica_en_sus_ramas) {
   for (int seed = 1; seed <= 12; seed++) {
     randomSeed(seed);
     Pet p;
@@ -629,8 +629,10 @@ TEST(evolve, eevee_se_ramifica_en_134_136) {
     p.setLevel(41);
     CHECK(p.canEvolveNow());
     p.evolve();
-    CHECK_RANGE(p.speciesId, (int16_t)134, (int16_t)136);
-    CHECK(p.isRegistered(p.speciesId));
+    bool rama = false;
+    for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) rama |= p.speciesId == EEVEE_EVOS[i];
+    CHECK_MSG(rama, "Eevee evoluciona a una de EEVEE_EVOS");
+    CHECK(p.isRegistered(p.speciesId));  // Espeon y Umbreon (196, 197) tambien
   }
 }
 
@@ -982,16 +984,35 @@ TEST(mood, refleja_el_estado) {
 }
 
 // ---------------------------------------------------------------- pokedex
-TEST(dexreg, bitmap_cubre_1_a_151) {
+TEST(dexreg, bitmap_cubre_toda_la_pokedex) {
   Pet p;
   makePet(p, 4);
   memset(p.dexReg, 0, sizeof(p.dexReg));
   CHECK_EQ(p.registeredCount(), (uint16_t)0);
-  for (int16_t d = 1; d <= 151; d++) {
+  for (int16_t d = 1; d <= DEX_COUNT; d++) {
     p.dexReg[(d - 1) >> 3] |= (uint8_t)(1 << ((d - 1) & 7));
     CHECK(p.isRegistered(d));
   }
-  CHECK_EQ(p.registeredCount(), (uint16_t)151);
+  CHECK_EQ(p.registeredCount(), (uint16_t)DEX_COUNT);
+}
+
+// v4.0: registrar especies de gen 2/3 (las de mas de 8 bits tambien) y su shiny
+TEST(dexreg, registra_152_251_y_386) {
+  Pet p;
+  makePet(p, 4);
+  memset(p.dexReg, 0, sizeof(p.dexReg));
+  memset(p.dexShinyReg, 0, sizeof(p.dexShinyReg));
+  for (int16_t d : { 152, 251, 256, 386 }) {
+    CHECK(!p.isRegistered(d));
+    p.dbgRegister(d, d == 386);
+    CHECK(p.isRegistered(d));
+  }
+  CHECK(p.isShinyRegistered(386));
+  CHECK(!p.isShinyRegistered(251));
+  CHECK_EQ(p.registeredCount(), (uint16_t)4);
+  p.dbgRegister(DEX_COUNT + 1);  // fuera de la Pokedex: no hace nada
+  p.dbgRegister(0);
+  CHECK_EQ(p.registeredCount(), (uint16_t)4);
 }
 
 TEST(dexreg, fuera_de_rango_no_esta_registrado) {
@@ -1000,9 +1021,123 @@ TEST(dexreg, fuera_de_rango_no_esta_registrado) {
   memset(p.dexReg, 0xFF, sizeof(p.dexReg));
   CHECK(!p.isRegistered(0));
   CHECK(!p.isRegistered(-1));
-  CHECK(!p.isRegistered(152));
+  CHECK(!p.isRegistered(DEX_COUNT + 1));
   CHECK(!p.isRegistered(32767));
-  CHECK_EQ(p.registeredCount(), (uint16_t)151);
+  CHECK_EQ(p.registeredCount(), (uint16_t)DEX_COUNT);
+}
+
+// una lectura corta o fallida de "dexr2" no deja que el guardado la pise con ceros: lo guardado se queda como estaba
+TEST(dexreg, una_lectura_corta_no_pisa_la_pokedex_guardada) {
+  Pet p;
+  makePet(p, 4);
+  p.setBadges(0);
+  p.flushSave();
+  Preferences raw;
+  raw.begin("tamapoke", false);
+  uint8_t shortBlob[5] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };  // menos de DEX_BYTES: no se puede fiar
+  raw.putBytes("dexr2", shortBlob, sizeof(shortBlob));
+  Pet q;
+  q.begin();
+  q.dbgRegister(386, false);
+  q.setBadges(0);
+  q.flushSave();
+  CHECK_EQ(raw.getBytesLength("dexr2"), sizeof(shortBlob));  // intacto
+  uint8_t back[5] = { 0 };
+  raw.getBytes("dexr2", back, sizeof(back));
+  CHECK(memcmp(back, shortBlob, sizeof(back)) == 0);
+  CHECK_EQ(raw.getBytesLength("dexs2"), (size_t)DEX_BYTES);  // la otra clave si se leyo bien y sigue guardandose
+}
+
+// v4.0: la Pokedex pasa de "dexreg"/"dexsh" (19 bytes, 151 bits) a "dexr2"/"dexs2" (DEX_BYTES). Una partida de
+// antes carga todos sus bits; la carga escribe las nuevas y borra las viejas; otra carga no cambia nada
+TEST(dexreg, migracion_de_los_bitmaps_de_19_bytes) {
+  Pet p;
+  makePet(p, 4);
+  p.setBadges(0);
+  p.flushSave();
+  uint8_t oldReg[DEX_OLD_BYTES], oldSh[DEX_OLD_BYTES];
+  for (int i = 0; i < DEX_OLD_BYTES; i++) {
+    oldReg[i] = (uint8_t)(0xA5 ^ (i * 37));
+    oldSh[i] = (uint8_t)(i & 1 ? 0x11 : 0x80);
+  }
+  oldReg[0] |= 1 << 3;  // 4: el de casa (la carga lo vuelve a registrar)
+  oldReg[DEX_OLD_BYTES - 1] |= 0x40 | 0x80;  // 151 (Mew) registrado; el bit 8 del ultimo byte (152) no existia
+  oldSh[DEX_OLD_BYTES - 1] = 0x40;
+  Preferences raw;  // como la dejaba la v3.34: sin las claves nuevas
+  raw.begin("tamapoke", false);
+  raw.remove("dexr2");
+  raw.remove("dexs2");
+  raw.putBytes("dexreg", oldReg, sizeof(oldReg));
+  raw.putBytes("dexsh", oldSh, sizeof(oldSh));
+  Pet q;
+  q.begin();
+  uint16_t n = 0;
+  for (int16_t d = 1; d <= 151; d++) {  // los 151 de antes, uno a uno
+    bool want = oldReg[(d - 1) >> 3] & (1 << ((d - 1) & 7));
+    bool wantS = oldSh[(d - 1) >> 3] & (1 << ((d - 1) & 7));
+    CHECK_EQ(q.isRegistered(d), want);
+    CHECK_EQ(q.isShinyRegistered(d), wantS);
+    n += want;
+  }
+  CHECK(q.isRegistered(151));
+  CHECK(q.isShinyRegistered(151));
+  for (int16_t d = 152; d <= DEX_COUNT; d++) CHECK(!q.isRegistered(d) && !q.isShinyRegistered(d));
+  CHECK_EQ(q.registeredCount(), n);
+  CHECK(!raw.isKey("dexreg"));
+  CHECK(!raw.isKey("dexsh"));
+  CHECK_EQ(raw.getBytesLength("dexr2"), (size_t)DEX_BYTES);
+  CHECK_EQ(raw.getBytesLength("dexs2"), (size_t)DEX_BYTES);
+  uint8_t r2[DEX_BYTES], s2[DEX_BYTES];
+  raw.getBytes("dexr2", r2, sizeof(r2));
+  raw.getBytes("dexs2", s2, sizeof(s2));
+  CHECK(memcmp(r2, q.dexReg, DEX_BYTES) == 0);
+  CHECK(memcmp(s2, q.dexShinyReg, DEX_BYTES) == 0);
+  // una segunda carga: lo mismo
+  Pet r;
+  r.begin();
+  CHECK(memcmp(r.dexReg, q.dexReg, DEX_BYTES) == 0);
+  CHECK(memcmp(r.dexShinyReg, q.dexShinyReg, DEX_BYTES) == 0);
+  uint8_t r3[DEX_BYTES];
+  raw.getBytes("dexr2", r3, sizeof(r3));
+  CHECK(memcmp(r2, r3, DEX_BYTES) == 0);
+  // registrar una de gen 3 y guardar: sale en la siguiente carga
+  r.dbgRegister(386, true);
+  r.setBadges(0);
+  r.flushSave();
+  Pet t;
+  t.begin();
+  CHECK(t.isRegistered(386));
+  CHECK(t.isShinyRegistered(386));
+  CHECK_EQ(t.registeredCount(), (uint16_t)(n + 1));
+  // un corte entre "dexr2" y el borrado de "dexreg" deja las dos: manda la nueva y la vieja se borra
+  uint8_t zeros[DEX_OLD_BYTES] = { 0 };
+  raw.putBytes("dexreg", zeros, sizeof(zeros));
+  Pet u;
+  u.begin();
+  CHECK(u.isRegistered(386));
+  CHECK_EQ(u.registeredCount(), (uint16_t)(n + 1));
+  CHECK(!raw.isKey("dexreg"));
+  raw.end();
+}
+
+// una partida nueva empieza con la Pokedex vacia, y solo con las claves nuevas
+TEST(dexreg, partida_nueva_sin_claves_viejas) {
+  mockNvsReset();
+  Pet p;
+  p.begin();
+  CHECK_EQ(p.registeredCount(), (uint16_t)0);
+  if (p.awaitingStarter()) p.chooseStarter(4);
+  p.eggTap();
+  p.eggTap();
+  p.eggTap();
+  Pet q;
+  q.begin();
+  Preferences raw;
+  raw.begin("tamapoke", true);
+  CHECK(!raw.isKey("dexreg"));
+  CHECK(!raw.isKey("dexsh"));
+  CHECK(raw.isKey("dexr2"));
+  raw.end();
 }
 
 TEST(dexreg, linea_incompleta_se_detecta) {
@@ -1014,12 +1149,18 @@ TEST(dexreg, linea_incompleta_se_detecta) {
   CHECK_MSG(!p.lineHasUnregistered(1), "linea 1-2-3 completa");
 }
 
-TEST(dexreg, la_rama_de_eevee_cuenta_las_tres) {
+TEST(dexreg, la_rama_de_eevee_cuenta_todas) {
   Pet p;
   makePet(p, DEX_EEVEE);
   CHECK(p.lineHasUnregistered(DEX_EEVEE));
-  for (int16_t d = 134; d <= 136; d++)
+  bool todas = true;
+  for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) {
+    int16_t d = EEVEE_EVOS[i];
+    CHECK(p.lineHasUnregistered(DEX_EEVEE));  // falta esta rama (y las de despues)
     p.dexReg[(d - 1) >> 3] |= (uint8_t)(1 << ((d - 1) & 7));
+    todas &= p.isRegistered(d);
+  }
+  CHECK(todas);  // Espeon y Umbreon (196, 197) caben en el bitmap
   CHECK(!p.lineHasUnregistered(DEX_EEVEE));
 }
 
@@ -1029,7 +1170,7 @@ TEST(egg, el_sorteo_siempre_da_una_especie_valida) {
   for (int i = 0; i < 400; i++) {
     randomSeed(i * 7919 + 1);
     int16_t d = p.pickEggSpecies();
-    CHECK_RANGE(d, (int16_t)1, (int16_t)151);
+    CHECK_RANGE(d, (int16_t)1, (int16_t)DEX_COUNT);
     CHECK_MSG(DEX_TBL[d].rarity != R_EVO, "de un huevo nunca sale una forma evolucionada");
   }
 }
@@ -1725,7 +1866,7 @@ TEST(offline, el_huevo_eclosiona_en_tu_ausencia) {
   p.setClock(1000u * 86400);
   p.syncClock(1000u * 86400 + 600);  // 10 minutos
   CHECK(!p.isEgg());
-  CHECK_RANGE(p.speciesId, (int16_t)1, (int16_t)151);
+  CHECK_RANGE(p.speciesId, (int16_t)1, (int16_t)DEX_COUNT);
 }
 
 TEST(offline, durmiendo_se_descansa_tambien_apagado) {

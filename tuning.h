@@ -375,6 +375,10 @@ static const uint16_t ENC_WALK_AT[ENC_WALK_TIERS] = { 3000, 6000, 10000 };
 #define ENC_LAST_MIN (20 * 60)    // ...a las 20:00
 #define ENC_LIFETIME_MIN 360      // 6 h en el patio
 #define ENC_EXCL_PCT 5            // de cada 100 encuentros, 5 son de una especie exclusiva (encounter.h, ENC_EXCL)
+// peso de cada exclusiva dentro de ese 5 % (encounter.h, ENC_EXCL): fosiles y Dratini, Mew y los 16 legendarios de gen 2/3
+#define ENC_EXCL_W_COMMON 24
+#define ENC_EXCL_W_MEW 4
+#define ENC_EXCL_W_LEGEND 2       // la mitad que Mew: son 16
 #define ENC_MAP_WEIGHT 3          // las lineas del tipo del mapa salen 3 veces mas
 #define ENC_LV_CENTER_NONE 10     // sin ningun estadio vencido, el nivel ronda el 10
 #define ENC_LV_SPREAD 7           // nivel = centro +-SPREAD +-SPREAD +-1 (dos tiradas: casi siempre cerca)

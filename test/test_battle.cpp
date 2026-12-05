@@ -1,6 +1,6 @@
 // Motor de combate (battle.h): eficacias de gen 1, danyo con sus topes, el
 // especial y su medidor, el orden de turno, el tope de ataques y el rival de
-// practica. Incluye un Monte Carlo de los 151x151 a niveles 5, 30 y 100.
+// practica. Incluye un Monte Carlo de todos contra todos (DEX_COUNT x DEX_COUNT) a niveles 5, 30 y 100.
 #include "framework.h"
 #include "shim/Arduino.h"
 #include "../battle.h"
@@ -34,15 +34,24 @@ TEST(battle, la_tabla_de_tipos_esta_completa) {
   }
 }
 
-TEST(battle, eficacias_de_gen_1) {
+// v4.0: la tabla actual (gen 6+, 18 tipos con el hada), ya sin las rarezas de gen 1
+TEST(battle, eficacias_modernas) {
   CHECK_EQ(typeEff4(TY_AGUA, TY_FUEGO, TY_NONE), (uint8_t)8);       // agua -> fuego x2
   CHECK_EQ(typeEff4(TY_FUEGO, TY_AGUA, TY_NONE), (uint8_t)2);       // y al reves x0,5
   CHECK_EQ(typeEff4(TY_ELECTRICO, TY_TIERRA, TY_NONE), (uint8_t)0); // no le afecta
   CHECK_EQ(typeEff4(TY_NORMAL, TY_FANTASMA, TY_NONE), (uint8_t)0);
-  CHECK_EQ(typeEff4(TY_FANTASMA, TY_PSIQUICO, TY_NONE), (uint8_t)0);  // la rareza de gen 1
-  CHECK_EQ(typeEff4(TY_HIELO, TY_FUEGO, TY_NONE), (uint8_t)4);      // en gen 1, normal
-  CHECK_EQ(typeEff4(TY_BICHO, TY_VENENO, TY_NONE), (uint8_t)8);
-  CHECK_EQ(typeEff4(TY_VENENO, TY_BICHO, TY_NONE), (uint8_t)8);
+  CHECK_EQ(typeEff4(TY_FANTASMA, TY_PSIQUICO, TY_NONE), (uint8_t)8);  // en gen 1 era x0
+  CHECK_EQ(typeEff4(TY_HIELO, TY_FUEGO, TY_NONE), (uint8_t)2);      // en gen 1 era normal
+  CHECK_EQ(typeEff4(TY_BICHO, TY_VENENO, TY_NONE), (uint8_t)2);     // en gen 1 era x2
+  CHECK_EQ(typeEff4(TY_VENENO, TY_BICHO, TY_NONE), (uint8_t)4);
+  CHECK_EQ(typeEff4(TY_DRAGON, TY_HADA, TY_NONE), (uint8_t)0);      // el hada para al dragon
+  CHECK_EQ(typeEff4(TY_HADA, TY_DRAGON, TY_NONE), (uint8_t)8);
+  CHECK_EQ(typeEff4(TY_HADA, TY_ACERO, TY_NONE), (uint8_t)2);       // el acero resiste al hada
+  CHECK_EQ(typeEff4(TY_ACERO, TY_HADA, TY_NONE), (uint8_t)8);
+  CHECK_EQ(typeEff4(TY_VENENO, TY_ACERO, TY_NONE), (uint8_t)0);
+  CHECK_EQ(typeEff4(TY_PSIQUICO, TY_SINIESTRO, TY_NONE), (uint8_t)0);
+  CHECK_EQ(typeEff4(TY_SINIESTRO, TY_PSIQUICO, TY_NONE), (uint8_t)8);
+  CHECK_EQ(typeEff4(TY_FANTASMA, TY_ACERO, TY_NONE), (uint8_t)4);   // desde gen 6 el acero ya no lo resiste
   CHECK_EQ(typeEff4(TY_PSIQUICO, TY_LUCHA, TY_NONE), (uint8_t)8);
   CHECK_EQ(typeEff4(TY_DRAGON, TY_DRAGON, TY_NONE), (uint8_t)8);
   CHECK_EQ(typeEff4(TY_NORMAL, TY_NORMAL, TY_NONE), (uint8_t)4);
@@ -94,8 +103,8 @@ TEST(battle, stats_de_la_ficha_con_el_nivel_topado) {
 // ---------------------------------------------------------------- danyo
 TEST(battle, cada_golpe_entre_el_2_y_el_60_por_ciento) {
   for (int L : { 5, 30, 100 })
-    for (int a = 1; a <= 151; a += 7)
-      for (int b = 1; b <= 151; b += 5) {
+    for (int a = 1; a <= DEX_COUNT; a += 7)
+      for (int b = 1; b <= DEX_COUNT; b += 5) {
         Fighter A = plain(a, L), B = plain(b, L);
         Battle bt;
         bt.begin(A, B, a * 1000 + b);
@@ -274,11 +283,11 @@ TEST(battle, sin_cargar_el_ataque_es_normal) {
 // FR-3.3 / FR-3.4: todos los cruces a 3 niveles. Cada combate dura de 3 a 15
 // ataques (con topes del 60-70 % un KO puede caer en 2 golpes); el claramente mas fuerte (sin ventaja de tipo de por medio) gana casi
 // siempre, y la ventaja de tipo pesa entre bichos parecidos.
-TEST(battle, monte_carlo_151x151_duracion_y_justicia) {
+TEST(battle, monte_carlo_todos_contra_todos_duracion_y_justicia) {
   for (int L : { 5, 30, 100 }) {
     long fuerteN = 0, fuerteGana = 0, tipoN = 0, tipoGana = 0, cortos = 0, largos = 0;
-    for (int a = 1; a <= 151; a++)
-      for (int b = 1; b <= 151; b++) {
+    for (int a = 1; a <= DEX_COUNT; a++)
+      for (int b = 1; b <= DEX_COUNT; b++) {
         Fighter A = plain(a, L), B = plain(b, L);
         Battle bt;
         auto evs = fight(A, B, (uint32_t)(a * 389 + b * 7 + L), true, &bt);
@@ -331,13 +340,16 @@ TEST(battle, el_rival_evoluciona_segun_su_nivel) {
   CHECK_EQ(evolveForLevel(4, 16, rng), (int16_t)5);   // Charmeleon
   CHECK_EQ(evolveForLevel(4, 36, rng), (int16_t)6);   // Charizard
   CHECK_EQ(evolveForLevel(150, 100, rng), (int16_t)150);
-  bool ramas[3] = { false, false, false };
-  for (int i = 0; i < 60; i++) {
+  bool ramas[EEVEE_EVO_COUNT] = { false };
+  for (int i = 0; i < 100; i++) {
     int16_t e = evolveForLevel(DEX_EEVEE, 40, rng);
-    CHECK_RANGE(e, (int16_t)134, (int16_t)136);
-    ramas[e - 134] = true;
+    int k = -1;
+    for (int j = 0; j < EEVEE_EVO_COUNT; j++)
+      if (EEVEE_EVOS[j] == e) k = j;
+    CHECK_MSG(k >= 0, "Eevee evoluciona a una de EEVEE_EVOS");
+    if (k >= 0) ramas[k] = true;
   }
-  CHECK(ramas[0] && ramas[1] && ramas[2]);
+  for (int j = 0; j < EEVEE_EVO_COUNT; j++) CHECK(ramas[j]);
   CHECK_EQ(evolveForLevel(DEX_EEVEE, 20, rng), (int16_t)DEX_EEVEE);
 }
 

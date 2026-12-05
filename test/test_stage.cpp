@@ -94,11 +94,11 @@ TEST(stage, carry_nunca_empata_y_pasa_del_tope) {
   CHECK(bt.f[0].hp == 0 || bt.f[1].hp == 0);
   // y en todos los cruces (muestreados): KO siempre, en menos de 30 (muerte subita; antes 142)
   int maxAtk = 0;
-  for (int a = 1; a <= 151; a += 3)
-    for (int b = 1; b <= 151; b += 4)
+  for (int a = 1; a <= DEX_COUNT; a += 3)
+    for (int b = 1; b <= DEX_COUNT; b += 4)
       for (int L : { 5, 60 }) {
         Battle x;
-        x.beginCarry(plain(a, L), plain(b, L), a * 151 + b + L);
+        x.beginCarry(plain(a, L), plain(b, L), a * DEX_COUNT + b + L);
         while (!x.over() && x.attacks < 200) x.step(x.attacks % 3 == 2);
         CHECK(x.result == BR_WIN_A || x.result == BR_WIN_B);
         CHECK(x.f[0].hp == 0 || x.f[1].hp == 0);

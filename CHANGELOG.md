@@ -6,6 +6,33 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.0] - 2026-12-05
+
+### Added
+
+- **235 new pets: all of Gen 2 (Johto, 152–251) and Gen 3 (Hoenn, 252–386).** The Pokédex now has 386 species.
+  They hatch from eggs, appear in the wild and come as gifts alongside the Kanto ones. The Gen 2 and Gen 3
+  legendaries (Raikou, Entei, Suicune, Lugia, Ho-Oh, Celebi, the Regis, Latias, Latios, Kyogre, Groudon,
+  Rayquaza, Jirachi, Deoxys) only appear as rare wild pets, like Mewtwo and Mew. Species data and tooling come from
+  the community fork [DylanPDao/TamaPoke](https://github.com/DylanPDao/TamaPoke).
+- **New evolutions for Kanto pets.** Golbat → Crobat (Lv 25), Onix → Steelix, Scyther → Scizor, Seadra → Kingdra,
+  Porygon → Porygon2 (Lv 40) and Chansey → Blissey (Lv 25). A pet already past that level is offered the
+  evolution. Baby pets (Pichu, Cleffa, Igglybuff, Tyrogue, Smoochum, Elekid, Magby, Azurill, Wynaut) grow into
+  their older forms, and Eevee can also become Espeon or Umbreon.
+- **Pokédex pages by region.** The gallery shows Kanto (10 pages), Johto (7) and Hoenn (9); tap the region label
+  under the grid to jump to the next region. The title reads `POKEDEX n/386`.
+
+### Changed
+
+- **Modern type chart with 18 types.** Dark, Steel and Fairy join the 15 Kanto types, and the chart follows today's
+  rules (Ghost hits Psychic hard, Dragon does nothing to Fairy). Some Kanto pets changed type: Clefairy and Clefable
+  are Fairy, Magnemite and Magneton are Electric/Steel, Jigglypuff, Wigglytuff and Mr. Mime gain Fairy. The power
+  plant now favours Electric/Steel pets and the toxic district Poison/Dark.
+- **Your save is upgraded on first start.** The Pokédex and the captured-egg queue move to a bigger format; nothing
+  is lost. Flashing an older firmware afterwards shows an empty Pokédex.
+- **SD card:** the sprite set is now about 120 MB (Gen 1–3, normal and shiny). Copy `tools/sdcard/mons/` to the card
+  or use the web installer, which now loads one sprite pack per region (tick the ones you want).
+
 ## [3.34] - 2026-12-05
 
 ### Changed

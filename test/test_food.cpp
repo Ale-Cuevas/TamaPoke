@@ -48,6 +48,26 @@ TEST(food, los_objetos_de_las_bayas_van_al_final_de_la_mochila) {
   CHECK_EQ(foodOfItem(IT_BALL), (uint8_t)FOOD_COUNT);
 }
 
+// Pinea una PROMESA DE DISENO a proposito (no un mecanismo): la baya favorita que un bicho ya descubrio no cambia de
+// color al anadir especies. Valores de favBerryOf(1..151) en el commit 3fc1cc7 (antes de los bebes de v4.0)
+static const uint8_t FAV_GEN1[151] = {
+  3, 3, 3, 5, 5, 5, 2, 2, 2, 4, 4, 4, 1, 1, 1, 1, 1, 1, 4, 4, 0, 0, 5, 5, 2, 2, 5, 5, 2, 2,
+  2, 5, 5, 5, 1, 1, 4, 4, 3, 3, 0, 0, 3, 3, 3, 5, 5, 2, 2, 5, 5, 4, 4, 1, 1, 4, 4, 1, 1, 0,
+  0, 0, 0, 0, 0, 3, 3, 3, 5, 5, 5, 2, 2, 5, 5, 5, 1, 1, 4, 4, 3, 3, 0, 3, 3, 2, 2, 5, 5, 2,
+  2, 5, 5, 5, 2, 1, 1, 4, 4, 1, 1, 0, 0, 3, 3, 0, 5, 3, 2, 2, 5, 5, 2, 2, 1, 5, 5, 2, 2, 1,
+  1, 3, 3, 0, 0, 3, 3, 2, 0, 0, 3, 2, 2, 2, 2, 2, 2, 1, 1, 4, 4, 1, 0, 4, 3, 3, 0, 0, 0, 3,
+  2,
+};
+
+TEST(food, la_baya_favorita_de_gen1_no_cambia_con_los_bebes_de_v4) {
+  for (int d = 1; d <= 151; d++) CHECK_EQ((int)favBerryOf(d), (int)FAV_GEN1[d - 1]);
+  // los bebes comparten la baya de su linea de Kanto
+  CHECK_EQ(favBerryOf(172), favBerryOf(25));   // Pichu - Pikachu
+  CHECK_EQ(favBerryOf(173), favBerryOf(35));   // Cleffa - Clefairy
+  CHECK_EQ(favBerryOf(236), favBerryOf(106));  // Tyrogue - Hitmonlee
+  CHECK_EQ(berryBaseOf(0), (uint16_t)0);
+}
+
 TEST(food, la_favorita_sale_de_la_forma_base_y_no_cambia_al_evolucionar) {
   bool seen[BERRY_COLORS] = { false };
   for (int d = 1; d <= DEX_COUNT; d++) {

@@ -18,6 +18,7 @@
 #include "dex.h"
 #include "battle.h"  // battleRand, evolveForLevel
 #include "stage.h"   // STAGES: el nivel sale del ultimo estadio vencido
+#include "noart.h"   // v4.0: speciesHasArt()
 #include "tuning.h"  // las probabilidades, la hora, lo que dura y el nivel (ENC_*): se afinan alli
 
 // lo que se mueve en el patio, segun el mapa
@@ -33,7 +34,16 @@ struct EncExclusive {
   int16_t dex;
   uint8_t w;
 };
-static const EncExclusive ENC_EXCL[] = { { 138, 24 }, { 140, 24 }, { 142, 24 }, { 147, 24 }, { 151, 4 } };
+// v4.0: los legendarios de gen 2 y gen 3. Los pesos salen de tuning.h (ENC_EXCL_W_*)
+#define ENC_L ENC_EXCL_W_LEGEND
+static const EncExclusive ENC_EXCL[] = {
+  { 138, ENC_EXCL_W_COMMON }, { 140, ENC_EXCL_W_COMMON }, { 142, ENC_EXCL_W_COMMON }, { 147, ENC_EXCL_W_COMMON },
+  { 151, ENC_EXCL_W_MEW },
+  { 243, ENC_L }, { 244, ENC_L }, { 245, ENC_L }, { 249, ENC_L }, { 250, ENC_L }, { 251, ENC_L },
+  { 377, ENC_L }, { 378, ENC_L }, { 379, ENC_L }, { 380, ENC_L }, { 381, ENC_L }, { 382, ENC_L }, { 383, ENC_L },
+  { 384, ENC_L }, { 385, ENC_L }, { 386, ENC_L },
+};
+#undef ENC_L
 #define ENC_EXCL_N (sizeof(ENC_EXCL) / sizeof(ENC_EXCL[0]))
 
 // el bicho salvaje tal cual sale de la tirada
@@ -98,15 +108,15 @@ static inline void encMapTypes(uint8_t map, uint8_t &t1, uint8_t &t2) {
     case 4: t1 = TY_AGUA; break;                    // playa
     case 5: t1 = TY_ROCA; t2 = TY_TIERRA; break;    // ruinas
     case 6: t1 = TY_FUEGO; t2 = TY_ROCA; break;     // volcan (v3.15)
-    case 7: t1 = TY_ELECTRICO; break;               // central
-    case 8: t1 = TY_VOLADOR; break;                 // torre del cielo
-    case 9: t1 = TY_VENENO; break;                  // distrito toxico
+    case 7: t1 = TY_ELECTRICO; t2 = TY_ACERO; break;  // central (v4.0: y el acero)
+    case 8: t1 = TY_VOLADOR; break;                   // torre del cielo
+    case 9: t1 = TY_VENENO; t2 = TY_SINIESTRO; break; // distrito toxico (v4.0: y lo siniestro)
   }
 }
 
 // peso de una forma base en el sorteo normal: 0 = no sale (exclusivas, legendarias, evoluciones)
 static inline uint8_t encLineWeight(int16_t base, uint8_t map) {
-  if (base < 1 || base > DEX_COUNT) return 0;
+  if (base < 1 || base > DEX_COUNT || !speciesHasArt(base)) return 0;
   const DexEntry &d = DEX_TBL[base];
   if (d.rarity != R_COMUN && d.rarity != R_RARO) return 0;
   uint8_t t1, t2;
@@ -120,11 +130,12 @@ static inline int16_t encPickBase(uint8_t map, uint32_t &rng, bool &exclusive) {
   exclusive = (battleRand(rng) % 100) < ENC_EXCL_PCT;
   if (exclusive) {
     uint32_t tot = 0;
-    for (const auto &e : ENC_EXCL) tot += e.w;
+    for (const auto &e : ENC_EXCL) tot += speciesHasArt(e.dex) ? e.w : 0;
     uint32_t r = battleRand(rng) % tot;
     for (const auto &e : ENC_EXCL) {
-      if (r < e.w) return e.dex;
-      r -= e.w;
+      uint8_t w = speciesHasArt(e.dex) ? e.w : 0;  // sin arte (noart.h): peso 0
+      if (r < w) return e.dex;
+      r -= w;
     }
     return ENC_EXCL[0].dex;
   }

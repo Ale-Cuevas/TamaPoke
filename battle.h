@@ -1,11 +1,12 @@
 #pragma once
 #include <stdint.h>
 #include "dex.h"
+#include "noart.h"  // v4.0: speciesHasArt()
 
 // Motor de combate (docs/FEATURES.md, Tarea 3a). Logica pura y determinista para
 // una semilla dada: los estadios de una sola placa (stage.h) y, mas adelante, el
 // combate por radio (3d), donde el anfitrion lo ejecuta y manda cada ataque. Se
-// prueba en el PC (test/test_battle.cpp), incluido un Monte Carlo de los 151x151.
+// prueba en el PC (test/test_battle.cpp), incluido un Monte Carlo de todos contra todos.
 //
 // Un combate es automatico: los bichos se turnan para atacar hasta que uno cae.
 // La unica entrada es el especial: tocar la pantalla llena un medidor de 5 y el
@@ -31,28 +32,8 @@ static inline uint32_t battleRand(uint32_t &s) {
   return s;
 }
 
-// Tabla de eficacias de gen 1 (atacante en filas, defensor en columnas), en el
-// orden TY_* de dex.h: NOR FUE AGU ELE PLA HIE LUC VEN TIE VOL PSI BIC ROC FAN DRA.
-// '+' x2, '-' x0,5, '0' no le afecta, '.' normal. Con sus rarezas de gen 1: el
-// hielo no se resiste al fuego, el bicho y el veneno se pegan x2 entre si y lo
-// fantasma no afecta a lo psiquico.
-static const char *const TYPE_CHART[TY_COUNT] = {
-  "............-0.",  // normal
-  ".--.++.....+-.-",  // fuego
-  ".+-.-...+...+.-",  // agua
-  "..+--...0+....-",  // electrico
-  ".-+.-..-+-.-+.-",  // planta
-  "..-.+-..++....+",  // hielo
-  "+....+.-.---+0.",  // lucha
-  "....+..--..+--.",  // veneno
-  ".+.+-..+.0.-+..",  // tierra
-  "...-+.+....+-..",  // volador
-  "......++..-....",  // psiquico
-  ".-..+.-+.-+..-.",  // bicho
-  ".+...+-.-+.+...",  // roca
-  "0.........0..+.",  // fantasma
-  "..............+",  // dragon
-};
+// La tabla de eficacias (TYPE_CHART) es la actual, de 18 tipos con el hada (v4.0): la genera
+// tools/gen_dex.py en dex.h desde tools/dex_chart.py. '+' x2, '-' x0,5, '0' no le afecta, '.' normal.
 
 // eficacia de un tipo atacante contra uno defensor, en mitades: 0, 1 (x0,5), 2 (x1), 4 (x2)
 static inline uint8_t typeHalves(uint8_t atk, uint8_t def) {
@@ -271,7 +252,15 @@ static inline int16_t evolveForLevel(int16_t dex, uint16_t level, uint32_t &rng)
   for (int guard = 0; guard < 4 && dex >= 1 && dex <= DEX_COUNT; guard++) {
     const DexEntry &d = DEX_TBL[dex];
     if (!d.evolvesTo || level < d.evolveLevel) break;
-    dex = (dex == DEX_EEVEE) ? (int16_t)(134 + battleRand(rng) % 3) : (int16_t)d.evolvesTo;
+    if (dex == DEX_EEVEE) {  // solo las ramas con sprite (noart.h); si todas lo tienen, el mismo sorteo de siempre
+      int16_t opt[EEVEE_EVO_COUNT];
+      int n = 0;
+      for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
+        if (speciesHasArt(EEVEE_EVOS[i])) opt[n++] = EEVEE_EVOS[i];
+      dex = n > 0 ? opt[battleRand(rng) % n] : EEVEE_EVOS[battleRand(rng) % EEVEE_EVO_COUNT];
+    } else {
+      dex = (int16_t)d.evolvesTo;
+    }
   }
   return dex;
 }

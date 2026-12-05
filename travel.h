@@ -186,7 +186,7 @@ static const uint16_t TRV_TPL_MASK[TRV_TEMPLATES] = {
   TRV_B(9),                                    // 16 Held its breath in the smog
 };
 // especies (dex) de cada bioma para "Met a wild %s"
-static const uint8_t TRV_SPECIES[][5] = {
+static const uint16_t TRV_SPECIES[][5] = {  // v4.0: dex de 16 bits (hasta DEX_COUNT)
   { 19, 16, 10, 43, 69 },    // prado: Rattata, Pidgey, Caterpie, Oddish, Bellsprout
   { 74, 95, 66, 27, 111 },   // cantera: Geodude, Onix, Machop, Sandshrew, Rhyhorn
   { 13, 25, 46, 48, 102 },   // bosque: Weedle, Pikachu, Paras, Venonat, Exeggcute
@@ -208,7 +208,7 @@ inline uint8_t travelEventCount(uint8_t tier) { return TRV_EVENTS[tier < TRV_TIE
 // el suceso i (0..count-1): minuto del viaje en que pasa (dentro de el, creciente), plantilla y la
 // especie para el %s (dex; 0 si la plantilla no lo lleva). Sale solo de la semilla: sin repetir plantilla.
 inline void travelEvent(uint32_t seed, uint8_t dest, uint8_t tier, uint8_t i, uint16_t *minuteOffset, uint8_t *tpl,
-                        uint8_t *speciesArg) {
+                        uint16_t *speciesArg) {
   if (tier >= TRV_TIERS) tier = TRV_TIERS - 1;
   if (dest < 1) dest = 1;
   if (dest > TRV_DESTS) dest = TRV_DESTS;
@@ -216,7 +216,8 @@ inline void travelEvent(uint32_t seed, uint8_t dest, uint8_t tier, uint8_t i, ui
   if (i >= n) i = n - 1;
   uint32_t s = seed ^ 0x5EED1E55u;
   uint8_t used[TRV_EVENTS_MAX];
-  uint8_t chosen = 0, t = 0, arg = 0;
+  uint8_t chosen = 0, t = 0;
+  uint16_t arg = 0;
   uint16_t off = 0;
   uint16_t seg = TRV_MIN[tier] / n;
   for (uint8_t e = 0; e <= i; e++) {

@@ -136,10 +136,10 @@ TEST(encounter, el_nivel_ronda_el_ultimo_estadio_vencido) {
   for (int i = 0; i < 2000; i++) CHECK(encRollLevel(2, rng) >= ENC_LV_MIN);  // sin estadios no baja de 2
 }
 
-TEST(encounter, un_5_por_ciento_son_exclusivas_y_mew_es_la_mas_rara) {
+TEST(encounter, un_5_por_ciento_son_exclusivas_cada_una_a_su_peso) {
   uint32_t rng = 777;
-  const int N = 100000;
-  int excl = 0, mew = 0, per[DEX_COUNT + 1] = { 0 };
+  const int N = 200000;
+  int excl = 0, per[DEX_COUNT + 1] = { 0 };
   for (int i = 0; i < N; i++) {
     bool ex = false;
     int16_t b = encPickBase(1, rng, ex);
@@ -147,7 +147,6 @@ TEST(encounter, un_5_por_ciento_son_exclusivas_y_mew_es_la_mas_rara) {
     per[b]++;
     if (ex) {
       excl++;
-      mew += b == 151;
       CHECK_EQ((int)DEX_TBL[b].rarity, (int)R_ENCUENTRO);
     } else {
       // el sorteo normal: formas base comunes o raras; ni legendarias ni exclusivas
@@ -155,8 +154,23 @@ TEST(encounter, un_5_por_ciento_son_exclusivas_y_mew_es_la_mas_rara) {
     }
   }
   CHECK_RANGE(excl * 100.0 / N, 4.5, 5.5);
-  CHECK_RANGE(mew * 100.0 / excl, 2.5, 5.5);  // 4 de cada 100 exclusivas
-  for (int16_t d : { 138, 140, 142, 147 }) CHECK_RANGE(per[d] * 100.0 / excl, 21.0, 27.0);
+  // cada exclusiva sale en proporcion a su peso en ENC_EXCL
+  uint32_t tot = 0;
+  for (const auto &e : ENC_EXCL) tot += e.w;
+  for (const auto &e : ENC_EXCL) {
+    double want = e.w * 100.0 / tot, got = per[e.dex] * 100.0 / excl;
+    CHECK_RANGE(got, want * 0.75, want * 1.25);
+  }
+  // ENC_EXCL y las especies R_ENCUENTRO de dex.h son las mismas
+  int nEnc = 0;
+  for (int d = 1; d <= DEX_COUNT; d++) {
+    if (DEX_TBL[d].rarity != R_ENCUENTRO) continue;
+    nEnc++;
+    bool esta = false;
+    for (const auto &e : ENC_EXCL) esta |= e.dex == d;
+    CHECK_MSG(esta, std::string("falta en ENC_EXCL: ") + DEX_TBL[d].name);
+  }
+  CHECK_EQ(nEnc, (int)ENC_EXCL_N);
   CHECK_EQ(per[144] + per[145] + per[146] + per[150], 0);  // las legendarias no salen aqui
 }
 
@@ -186,11 +200,11 @@ TEST(encounter, el_mapa_hace_mas_probables_sus_tipos) {
   encMapTypes(6, t1, t2);
   CHECK(t1 == TY_FUEGO && t2 == TY_ROCA);
   encMapTypes(7, t1, t2);
-  CHECK(t1 == TY_ELECTRICO && t2 == TY_NONE);
+  CHECK(t1 == TY_ELECTRICO && t2 == TY_ACERO);  // v4.0: y el acero
   encMapTypes(8, t1, t2);
   CHECK(t1 == TY_VOLADOR && t2 == TY_NONE);
   encMapTypes(9, t1, t2);
-  CHECK(t1 == TY_VENENO && t2 == TY_NONE);
+  CHECK(t1 == TY_VENENO && t2 == TY_SINIESTRO);  // v4.0: y lo siniestro
   CHECK_EQ(encLineWeight(4, 6), (uint8_t)ENC_MAP_WEIGHT);    // Charmander en el volcan
   CHECK_EQ(encLineWeight(4, 1), (uint8_t)1);
   CHECK_EQ(encLineWeight(81, 7), (uint8_t)ENC_MAP_WEIGHT);   // Magnemite en la central
@@ -841,4 +855,94 @@ TEST(encounter, dos_salvajes_con_el_mismo_reloj_cuentan_cada_uno_para_la_medalla
   p.encounterDone(true, p.uid);
   CHECK(p.captureWild());
   CHECK_EQ(p.medalValue(MD_CATCH), (uint32_t)2);
+}
+
+// v4.0: los huevos de captura pasan de "cegg" (el dex en un byte) a "cegg2" (int16). Una partida de antes carga
+// los mismos huevos, en el mismo orden y con su shiny; la carga escribe "cegg2" y borra "cegg"; otra carga no
+// cambia nada. Y un huevo de una especie de mas de 8 bits (Rayquaza, 384) sobrevive a un reinicio
+TEST(encounter, migracion_de_cegg_a_cegg2) {
+  Pet p;
+  eBorn(p);
+  p.items[IT_EGG] = 3;
+  p.setBalls(BALL_START);  // (guarda la mochila)
+  Preferences nv;
+  nv.begin("tamapoke", false);
+  nv.remove("cegg2");
+  const uint8_t old[1 + 2 * CAP_EGG_MAX] = { 3, 147, 0, 1, 1, 133, 0, 0, 0 };  // como lo dejaba la v3.34
+  nv.putBytes("cegg", old, sizeof(old));
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.captureEggs(), (uint8_t)3);
+  CHECK_EQ(q.captureEggSpecies(0), (int16_t)147);
+  CHECK_EQ(q.captureEggSpecies(1), (int16_t)1);
+  CHECK_EQ(q.captureEggSpecies(2), (int16_t)133);
+  CHECK(!q.captureEggShiny(0));
+  CHECK(q.captureEggShiny(1));
+  CHECK(!q.captureEggShiny(2));
+  CHECK(!nv.isKey("cegg"));
+  CHECK_EQ(nv.getBytesLength("cegg2"), (size_t)CEGG2_LEN);
+  uint8_t after[CEGG2_LEN];
+  CHECK_EQ(nv.getBytes("cegg2", after, sizeof(after)), (size_t)CEGG2_LEN);
+  // una segunda carga lo deja igual
+  Pet r;
+  r.begin();
+  CHECK_EQ(r.captureEggs(), (uint8_t)3);
+  CHECK_EQ(r.captureEggSpecies(2), (int16_t)133);
+  CHECK(r.captureEggShiny(1));
+  uint8_t again[CEGG2_LEN];
+  CHECK_EQ(nv.getBytes("cegg2", again, sizeof(again)), (size_t)CEGG2_LEN);
+  CHECK(memcmp(after, again, sizeof(after)) == 0);
+  CHECK(!nv.isKey("cegg"));
+  // un corte entre "cegg2" y el borrado de "cegg" deja los dos: manda "cegg2" y el viejo se borra
+  const uint8_t stale[1 + 2 * CAP_EGG_MAX] = { 1, 25, 0, 0, 0, 0, 0, 0, 0 };
+  nv.putBytes("cegg", stale, sizeof(stale));
+  Pet s;
+  s.begin();
+  CHECK_EQ(s.captureEggs(), (uint8_t)3);
+  CHECK_EQ(s.captureEggSpecies(0), (int16_t)147);
+  CHECK(!nv.isKey("cegg"));
+  nv.end();
+}
+
+TEST(encounter, un_huevo_de_captura_de_gen_3_sobrevive_a_un_reinicio) {
+  Pet p;
+  eBorn(p);
+  p.lastSeenEpoch = at(EDAY, 12);
+  eSpawn(p, 384);  // Rayquaza (de encuentro): su huevo es el mismo, 384 > 255
+  p.encounterDone(true, p.uid);
+  CHECK(p.captureWild());
+  CHECK_EQ(p.captureEggSpecies(p.captureEggs() - 1), (int16_t)384);
+  Pet b;
+  b.begin();
+  CHECK_EQ(b.captureEggSpecies(b.captureEggs() - 1), (int16_t)384);
+  Preferences nv;
+  nv.begin("tamapoke", true);
+  CHECK(nv.isKey("cegg2"));
+  CHECK(!nv.isKey("cegg"));
+  nv.end();
+}
+
+// v4.0: las especies sin sprite en SpriteCollab (noart.h, generado por tools/check_sprites.py) conservan su
+// numero pero no salen de un huevo, de un encuentro salvaje ni de la rama de Eevee. Con la lista vacia (hoy
+// SpriteCollab cubre 1..386 entero) el test solo comprueba que la lista es coherente; si crece, vigila el sorteo.
+TEST(encounter, las_especies_sin_arte_no_salen_de_huevos_ni_de_salvajes) {
+  for (int i = 0; i < NO_ART_COUNT; i++) CHECK_RANGE(NO_ART[i], (int16_t)1, (int16_t)DEX_COUNT);
+  Pet p;
+  eBorn(p);
+  memset(p.dexReg, 0xFF, sizeof(p.dexReg));
+  randomSeed(11);
+  for (int i = 0; i < 20000; i++) CHECK(speciesHasArt(p.pickEggSpecies()));
+  for (uint8_t map = 0; map < 10; map++) {
+    uint32_t rng = 4242 + map;
+    for (int i = 0; i < 20000; i++) {
+      bool ex = false;
+      CHECK(speciesHasArt(encPickBase(map, rng, ex)));
+    }
+  }
+  for (int i = 0; i < 2000; i++) {
+    uint32_t rng = 99 + i;
+    CHECK(speciesHasArt(evolveForLevel(DEX_EEVEE, 100, rng)));
+  }
+  // la prueba de que el filtro muerde: las que no tienen arte no se cuentan como candidatas
+  for (int i = 0; i < NO_ART_COUNT; i++) CHECK_EQ((int)encLineWeight(NO_ART[i], 1), 0);
 }

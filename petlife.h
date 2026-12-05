@@ -67,7 +67,7 @@ struct PetLife {
   // minutos de crecimiento (v1.35, growth.h): de ellos sale el nivel. Avanzan con la edad
   // desde que nace, y los saltan el Caramelo Raro y las metas de pasos sin envejecerlo.
   uint32_t growMin = 0;
-  int16_t speciesId = -1;   // numero de Pokedex (1-151), -1 = huevo (o hueco vacio, ver vacant)
+  int16_t speciesId = -1;   // numero de Pokedex (1-DEX_COUNT), -1 = huevo (o hueco vacio, ver vacant)
   // hueco vacio (v1.39): ni bicho ni huevo. Va con speciesId = -1, asi que isEgg() tambien es true:
   // todo lo que exige un bicho nacido ya lo descarta. Lo propio del huevo (eclosionar, grietas,
   // tambalearse) mira vacant.

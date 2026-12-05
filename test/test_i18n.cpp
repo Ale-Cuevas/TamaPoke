@@ -39,7 +39,7 @@ static std::string joinSpecs(const std::vector<std::string> &v) {
 // firma esperada de cada cadena con formato, sacada de las llamadas del sketch
 struct ExpectedFmt { StrId id; const char *sig; };
 static const ExpectedFmt EXPECTED[] = {
-  { S_POKEDEX_FMT,     "%u" },
+  { S_POKEDEX_FMT,     "%u,%u" },
   { S_NAME_FMT,        "%s,%s,%u" },
   { S_RELEASE_FMT,     "%s" },
   { S_HITS_FMT,        "%u" },

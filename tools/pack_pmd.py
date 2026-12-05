@@ -24,9 +24,14 @@ lee nActs registros, asi que ignora la cola. El firmware nuevo lee tambien la
 cola hasta el final. La paleta solo crece por el final, asi que los indices de
 las acciones base no cambian al anadir acciones.
 
-  python3 tools/pack_pmd.py             # los 151, normal + shiny
-  python3 tools/pack_pmd.py 7 25        # dex concretos
-  python3 tools/pack_pmd.py normal 1 4  # solo normales
+  uv run tools/pack_pmd.py              # todos (1..DEX_COUNT), normal + shiny
+  uv run tools/pack_pmd.py 7 25         # dex concretos
+  uv run tools/pack_pmd.py 152-251      # un rango (Johto)
+  uv run tools/pack_pmd.py --gen 3      # una generacion (1 Kanto, 2 Johto, 3 Hoenn)
+  uv run tools/pack_pmd.py normal 1 4   # solo normales
+
+Los que SpriteCollab no tiene (noart.h, tools/check_sprites.py) fallan limpio y
+se listan al final; el firmware ya enseña su numero en su lugar.
 """
 import os
 import struct
@@ -34,6 +39,29 @@ import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dex_data import DEX  # noqa: E402  (DEX_COUNT = len(DEX); nunca un literal)
+
+DEX_COUNT = len(DEX)
+GENS = {1: (1, 151), 2: (152, 251), 3: (252, 386)}  # fronteras de las regiones de los juegos
+
+
+def parse_nums(args):
+    """Numeros sueltos, rangos 'A-B' y --gen N -> lista de dex (1..DEX_COUNT)."""
+    nums = []
+    it = iter(args)
+    for a in it:
+        if a == '--gen':
+            lo, hi = GENS[int(next(it))]
+            nums += range(lo, min(hi, DEX_COUNT) + 1)
+        elif a.isdigit():
+            nums.append(int(a))
+        elif '-' in a and all(p.isdigit() for p in a.split('-', 1)):
+            lo, hi = map(int, a.split('-', 1))
+            nums += range(lo, hi + 1)
+    nums = [n for n in nums if 1 <= n <= DEX_COUNT]
+    return nums or list(range(1, DEX_COUNT + 1))
 
 OUT = os.path.join(os.path.dirname(__file__), 'sdcard', 'mons')
 CACHE = os.path.join(os.path.dirname(__file__), 'pmd_cache')
@@ -169,7 +197,7 @@ def pack(dexnum, shiny=False):
 if __name__ == '__main__':
     args = sys.argv[1:]
     solo_normal = 'normal' in args
-    nums = [int(a) for a in args if a.isdigit()] or list(range(1, 152))
+    nums = parse_nums(args)
     fallos = []
     for n in nums:
         for sh in ([False] if solo_normal else [False, True]):
