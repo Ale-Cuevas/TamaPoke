@@ -80,9 +80,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v1.64: la hora del Revivir
     "Quedan %u min", "%s ha muerto...", "No lleg\242 el Revivir",
     // stages
-    "Fases", "Insignias", "Elige tu equipo", "Empezar", "JEFE", "Bloqueada", "Fase superada!", "Derrotado...",
+    "Gimnasios", "Insignias", "Elige tu equipo", "Empezar", "JEFE", "Bloqueada", "Gimnasio superado!", "Derrotado...",
     "Siguiente rival", "Adelante, %s!", "Nueva insignia!", "Nv.%u-%u", "Equipo: +1 h, +v\241nculo",
-    "Premio disponible", "Fase %u",
+    "Premio disponible", "Gimnasio %u",
     // el patio (v2.0)
     "TIENDA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jugar", "Mochila",
     // el huevo del patio (v2.0, Y3)
@@ -132,8 +132,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "\255Golp\202alo en la luz!", "\255PERFECTO!", "\255BIEN!", "FALLO", "\255Mira!", "\255Tu turno!", "Ronda %u", "\255Combo completo!", "\255Muy lento!", "\255Repite la secuencia!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE llena y tarda en cansarse", "Pon la hora primero", "Dormido no puede beber",
-    "Tienes: %u/%u",
-    "%u pasos",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Combate", "Gimnasio", "Multijugador", "Muy pronto",
   },
   // ---------------- EN ----------------
   {
@@ -208,9 +208,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v1.64: la hora del Revivir
     "%u min left", "%s has died...", "No Revive in time",
     // stages
-    "Stages", "Badges", "Pick your team", "Start", "BOSS", "Locked", "Stage clear!", "Defeated...",
+    "Gyms", "Badges", "Pick your team", "Start", "BOSS", "Locked", "Gym clear!", "Defeated...",
     "Next rival", "Go, %s!", "New badge!", "Lv.%u-%u", "Team: +1 h, +bond",
-    "Reward ready", "Stage %u",
+    "Reward ready", "Gym %u",
     // el patio (v2.0)
     "SHOP", "Buy", "Use", "Purchased!", "Care", "Play", "Bag",
     // el huevo del patio (v2.0, Y3)
@@ -260,8 +260,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Hit it in the glow!", "PERFECT!", "GOOD!", "MISS", "Watch!", "Your turn!", "Round %u", "Combo complete!", "Too slow!", "Match the sequence!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "Full ENE and slow to tire", "Set the clock first", "Can't drink while asleep",
-    "Owned: %u/%u",
-    "%u steps",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Battle", "Gym", "Multiplayer", "Coming soon",
   },
   // ---------------- FR ----------------
   {
@@ -388,8 +388,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Frappe dans la lueur!", "PARFAIT!", "BIEN!", "RATE", "Regarde!", "A toi!", "Manche %u", "Combo complet!", "Trop lent!", "Repete la serie!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE pleine, se fatigue moins", "Regle l'heure d'abord", "Ne boit pas en dormant",
-    "Possede: %u/%u",
-    "%u pas",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Combat", "Gym", "Multijoueur", "Bient\364t",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -521,8 +521,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Schlag im Licht!", "PERFEKT!", "GUT!", "DANEBEN", "Schau!", "Du bist dran!", "Runde %u", "Combo komplett!", "Zu langsam!", "Wiederhole die Folge!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "Volle ENE, wird langsam mude", "Stell zuerst die Uhr", "Schlafend trinkt er nicht",
-    "Besitz: %u/%u",
-    "%u Schritte",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Kampf", "Arena", "Mehrspieler", "Bald",
   },
   // ---------------- IT ----------------
   {
@@ -649,8 +649,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Colpisci nella luce!", "PERFETTO!", "BENE!", "MANCATO", "Guarda!", "Tocca a te!", "Round %u", "Combo completa!", "Troppo lento!", "Ripeti la sequenza!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE piena, si stanca meno", "Imposta prima l'ora", "Dorme: non puo bere",
-    "Hai: %u/%u",
-    "%u passi",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Battaglia", "Palestra", "Multigiocatore", "Presto",
   },
   // ---------------- PT ----------------
   {
@@ -777,8 +777,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Bata na luz!", "PERFEITO!", "BOM!", "ERROU", "Olhe!", "Sua vez!", "Rodada %u", "Combo completo!", "Muito lento!", "Repita a sequencia!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "ENE cheia, cansa devagar", "Ajuste a hora antes", "Dormindo nao bebe",
-    "Tem: %u/%u",
-    "%u passos",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Combate", "Gin\240sio", "Multijogador", "Em breve",
   },
   // ---------------- JA ----------------
   {
@@ -927,8 +927,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ひかりで たたけ！", "パーフェクト！", "グッド！", "ミス", "みて！", "きみの ばん！", "ラウンド %u", "コンボ かんせい！", "おそすぎ！", "おなじ じゅんばんで！",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "エネルギー まんタン、つかれにくい", "さきに じこくを あわせて", "ねていると のめない",
-    "もっている: %u/%u",
-    "%uぽ",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "バトル", "ジム", "マルチ", "もうすぐ",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1060,8 +1060,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "빛 속에서 쳐요!", "퍼펙트!", "굿!", "미스", "잘 봐요!", "네 차례!", "라운드 %u", "콤보 완성!", "너무 느려요!", "순서대로 따라 해요!",
     // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
     "에너지 가득, 덜 지쳐요", "먼저 시계를 맞춰요", "자는 중엔 못 마셔요",
-    "보유: %u/%u",
-    "%u걸음",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "배틀", "체육관", "멀티", "곧 만나요",
   },
 };
 
@@ -1069,7 +1069,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
 // el banner) y lo que mide (su tarjeta). Sin acentos (como las de antes).
 static const char *const MEDAL_NAME[LANG_COUNT][MEDAL_COUNT] = {
   { "Creciendo", "Veterano", "Gran criador", "Mejores amigos", "Adulto", "En forma", "Gourmet", "Evolucion", "Feliz adios", "Pokedex", "Shiny", "Cuidado diario", "Caminante", "Maraton", "Campeon", "Domador", "Cazador", "Trotamundos", "Coleccionista", "Companeros" },  // ES
-  { "Growing up", "Seasoned", "Master raiser", "Best friends", "Full grown", "In shape", "Gourmet", "Evolution", "Happy farewell", "Pokedex", "Shiny", "Daily care", "Walker", "Marathon", "Stage champion", "Wild tamer", "Catcher", "Globetrotter", "Collector", "Playmates" },  // EN
+  { "Growing up", "Seasoned", "Master raiser", "Best friends", "Full grown", "In shape", "Gourmet", "Evolution", "Happy farewell", "Pokedex", "Shiny", "Daily care", "Walker", "Marathon", "Gym champion", "Wild tamer", "Catcher", "Globetrotter", "Collector", "Playmates" },  // EN
   { "Grandir", "Aguerri", "Grand eleveur", "Meilleurs amis", "Adulte", "En forme", "Gourmet", "Evolution", "Doux adieu", "Pokedex", "Chromatique", "Soins du jour", "Marcheur", "Marathon", "Champion", "Dompteur", "Attrapeur", "Globe-trotter", "Collection", "Copains de jeu" },  // FR
   { "Aufwachsen", "Erfahren", "Meisterzucht", "Beste Freunde", "Ausgewachsen", "Fit", "Feinschmecker", "Entwicklung", "Abschied", "Pokedex", "Schillernd", "Pflege", "Wanderer", "Marathon", "Champion", "Wildbaendiger", "Faenger", "Weltenbummler", "Sammler", "Spielkameraden" },  // DE
   { "Crescere", "Esperto", "Allevatore", "Migliori amici", "Adulto", "In forma", "Buongustaio", "Evoluzione", "Addio felice", "Pokedex", "Cromatico", "Cura diaria", "Camminatore", "Maratona", "Campione", "Domatore", "Catturatore", "Giramondo", "Collezionista", "Compagni gioco" },  // IT
@@ -1080,8 +1080,8 @@ static const char *const MEDAL_NAME[LANG_COUNT][MEDAL_COUNT] = {
 
 
 static const char *const MEDAL_DESC[LANG_COUNT][MEDAL_COUNT] = {
-  { "Bichos al Nv.10", "Bichos al Nv.25", "Bichos al Nv.50", "Bichos con vinculo 100", "Bichos en forma final", "Nv.10 sin peso ni fallos", "Bayas favoritas halladas", "Evoluciones", "Despedidas", "Especies registradas", "Especies shiny", "Mejor racha (dias)", "Pasos en total", "Dias de 10000 pasos", "Estadios vencidos", "Salvajes vencidos", "Capturas", "Viajes completados", "Recuerdos", "Juegos y animos vistos" },  // ES
-  { "Pets to Lv.10", "Pets to Lv.25", "Pets to Lv.50", "Pets at bond 100", "Pets in a final form", "Fit at Lv.10, no slips", "Favourite berries found", "Evolutions", "Farewells", "Species registered", "Shiny species", "Best streak (days)", "Total steps", "10000-step days", "Stages beaten", "Wild wins", "Captures", "Trips completed", "Souvenirs", "Play and cheers seen" },  // EN
+  { "Bichos al Nv.10", "Bichos al Nv.25", "Bichos al Nv.50", "Bichos con vinculo 100", "Bichos en forma final", "Nv.10 sin peso ni fallos", "Bayas favoritas halladas", "Evoluciones", "Despedidas", "Especies registradas", "Especies shiny", "Mejor racha (dias)", "Pasos en total", "Dias de 10000 pasos", "Gimnasios vencidos", "Salvajes vencidos", "Capturas", "Viajes completados", "Recuerdos", "Juegos y animos vistos" },  // ES
+  { "Pets to Lv.10", "Pets to Lv.25", "Pets to Lv.50", "Pets at bond 100", "Pets in a final form", "Fit at Lv.10, no slips", "Favourite berries found", "Evolutions", "Farewells", "Species registered", "Shiny species", "Best streak (days)", "Total steps", "10000-step days", "Gyms beaten", "Wild wins", "Captures", "Trips completed", "Souvenirs", "Play and cheers seen" },  // EN
   { "Pokemon au Niv.10", "Pokemon au Niv.25", "Pokemon au Niv.50", "Lien a 100", "Forme finale", "Niv.10, poids 0, 0 faute", "Baies favorites", "Evolutions", "Adieux", "Especes vues", "Especes chromatiques", "Meilleure serie (j)", "Pas au total", "Jours a 10000 pas", "Arenes battues", "Sauvages battus", "Captures", "Voyages finis", "Souvenirs", "Jeux et reconforts vus" },  // FR
   { "Pokemon auf Lv.10", "Pokemon auf Lv.25", "Pokemon auf Lv.50", "Bindung 100", "Endform", "Fit auf Lv.10", "Lieblingsbeeren", "Entwicklungen", "Abschiede", "Arten registriert", "Schillernde Arten", "Beste Serie (Tage)", "Schritte gesamt", "Tage mit 10000", "Arenen besiegt", "Wilde besiegt", "Faenge", "Reisen beendet", "Andenken", "Spiele und Trost" },  // DE
   { "Pokemon al Lv.10", "Pokemon al Lv.25", "Pokemon al Lv.50", "Legame a 100", "Forma finale", "In forma al Lv.10", "Bacche preferite", "Evoluzioni", "Addii", "Specie registrate", "Specie cromatiche", "Serie migliore (gg)", "Passi totali", "Giorni da 10000 passi", "Palestre vinte", "Selvatici battuti", "Catture", "Viaggi completati", "Souvenir", "Giochi e conforti" },  // IT

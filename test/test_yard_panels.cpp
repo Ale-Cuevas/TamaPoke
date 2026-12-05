@@ -46,6 +46,13 @@ static void checkPanel(uint8_t kind) {
 
 TEST(yard_panels, jugar_tarjetas_tocables_y_dentro) { checkPanel(PANEL_PLAY); }
 
+// backlog #4: el panel Combate: Gimnasio y Multijugador
+TEST(yard_panels, combate_tarjetas_tocables_y_dentro) {
+  checkPanel(PANEL_BATTLE);
+  CHECK_EQ(panelCount(PANEL_BATTLE), (uint8_t)PB_COUNT);
+  CHECK_EQ(PB_COUNT, 2);
+}
+
 TEST(yard_panels, sin_panel_no_hay_tarjetas) {
   CHECK_EQ(panelCount(PANEL_NONE), (uint8_t)0);
   CHECK_EQ(panelHit(PANEL_NONE, Y_CX, Y_CY), -1);

@@ -1262,7 +1262,10 @@ static const std::vector<Scene> &scenes() {
     { "play-menu-no-imu-es", [] { pokemon(133, 12); gStubImuPresent = false; openPlayPanel(); setLang(LANG_ES); applyLangFont(); } },
     { "play-pressed", [] { pokemon(133, 12); openPlayPanel(); panelHold(PP_SACK); } },
     { "play-tap-ball", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BALL); }, 2 },
-    { "play-tap-stages", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); } },
+    { "play-tap-stages", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); panelTapCard(PB_GYM); } },
+    // backlog #4: the Battle panel (Gym / Multiplayer greyed) and the tap that goes on to the gym list
+    { "play-battle", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); } },
+    { "play-battle-es", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); setLang(LANG_ES); applyLangFont(); } },
     { "play-tap-sack", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_SACK); }, 2 },
     { "play-tap-combo", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_COMBO); }, 2 },
     { "play-tap-zen", [] { pokemon(7, 13); openPlayPanel(); panelTapCard(PP_ZEN); }, 2 },

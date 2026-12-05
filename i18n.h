@@ -167,10 +167,8 @@ enum StrId : uint16_t {
   S_CB_WATCH, S_CB_YOUR_TURN, S_CB_ROUND_FMT, S_CB_CLEAR, S_CB_SLOW, S_CB_MATCH,
   // v3.33: la Bebida energetica en la mochila: para que sirve, sin hora, dormido
   S_DRINK_HINT, S_DRINK_NOCLOCK, S_DRINK_ASLEEP,
-  // tienda: "Tienes: n/tope" en la tarjeta de compra
-  S_OWNED_FMT,
-  // v4.1: los pasos de hoy bajo la hora del salvapantallas
-  S_SAVER_STEPS_FMT,
+  // backlog #4: el panel Combate (Jugar): su nombre, Gimnasio, Multijugador (apagado) y el aviso
+  S_PLAY_BATTLE, S_GYM, S_MULTI, S_SOON,
   STR_COUNT
 };
 

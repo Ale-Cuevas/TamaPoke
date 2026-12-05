@@ -34,9 +34,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 
 2. [tech] Clear the pending touch / look rows on the board (about 30 rows, most from v1.2x to v3.x). The tester
    agent can do the serial halves; the rest need hands. M. Model: Sonnet (tester). `docs/PENDING_TESTS.md`.
-4. [feat] Change in the order of the menus, "stages" will be renamend to "battle", and inside will be two options:
-   (1) gym which is the current "stages" and "multiplayer" which is the pending battles between 2 boards, until
-   that menu is builded that option will do nothing. M. Model: Sonnet. Depends on #3.
 5. [tune] Update possible pets to appear in gyms (previously gym). M. Model: Opus (open design, check the
    encounter tables). Depends on #4 (uses the new gym naming). Don't run in parallel with #7: both change the gym
    data.
