@@ -1428,7 +1428,7 @@ stateDiagram-v2
 ## 14. Power, screen, celebrations, audio
 
 - **Idle ladder** (`power.h` `dimStageFor` `:52`): at `POWER_DIM1_MS` 4.5 min the screen dims (DIM_LOW); at `POWER_DIM2_MS` 5 min the **screensaver**
-  starts (v4.1: it was 90 s / 2 min; both numbers live in `tuning.h`). `renderScreensaver` draws both home pets side by side (slot 0 left, `SAVER_PET_PITCH`; a lone pet is centred; an egg or a sleeping pet keeps its own picture, `saverDrawSlot`), the clock and today's walked steps (`S_SAVER_STEPS_FMT`, `walkStepsToday`) on a Lissajous path (`saverPos`, `SAVER_RX/RY` 40/36, so the whole block stays inside the round frame; `test_burnin.cpp` checks every corner). Face-down drops the brightness to 8, with no saver.
+  starts (v4.1: it was 90 s / 2 min; both numbers live in `tuning.h`). `renderScreensaver` draws both home pets side by side (slot 0 left, placed by their real sprite widths: `saverPairScale` / `saverPairX` in `burnin.h`, x2 or x1 if the pair does not fit in `2 * SAVER_PAIR_HALF_W`; a lone pet is centred; an egg or a sleeping pet keeps its own picture, `saverDrawSlot`), the clock and today's walked steps (`S_SAVER_STEPS_FMT`, `walkStepsToday`) on a Lissajous path (`saverPos`, `SAVER_RX/RY` 40/36, so the whole block stays inside the round frame; `test_burnin.cpp` checks every corner). Face-down drops the brightness to 8, with no saver.
 - **Brightness** (`brightnessFor` `:86`): the user level (4 levels, BOOT key) is the ceiling. On battery it is
   capped at 100 below 20 % and at 60 below 10 %.
 - **Frame interval** (`frameIntervalMs` `:102`), checked top to bottom, first match wins:

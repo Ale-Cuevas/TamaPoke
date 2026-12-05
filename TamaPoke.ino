@@ -12610,15 +12610,26 @@ void drawFighter(uint8_t side, uint8_t act, int x, int ground, uint32_t t, bool 
 }
 
 // un hueco de casa en el salvapantallas: su huevo, su sprite PMD (dormido, la pose de dormir), su miniatura o el
-// mapa de bits de respaldo, con los pies en (x, ground)
-static void saverDrawSlot(uint8_t s, int x, int ground, uint32_t now) {
+// mapa de bits de respaldo. saverBodyOf da su ancho; saverDrawSlot lo dibuja con los pies en (x, ground), los PMD
+// a escala maxS (2 o 1: la que elige saverPairScale)
+static SaverBody saverBodyOf(uint8_t s) {
+  const PetLife &l = pet.home(s);
+  const PmdMon &m = homeMon[s];
+  if (l.isEgg()) return { 64, true };
+  if (m.loaded) {
+    uint8_t act = l.sleeping && m.has(PMD_SLEEP) ? PMD_SLEEP : PMD_IDLE;
+    return { m.acts[act].w, false };
+  }
+  return { thumbs.get(l.speciesId) ? GAL_CELL : 64, true };
+}
+static void saverDrawSlot(uint8_t s, int x, int ground, uint32_t now, uint8_t maxS) {
   const PetLife &l = pet.home(s);
   PmdMon &m = homeMon[s];
   if (l.isEgg()) {
     drawEggAt(x, ground - 32, 2, 0, l.eggSpecies());
   } else if (m.loaded) {
     uint8_t act = l.sleeping && m.has(PMD_SLEEP) ? PMD_SLEEP : PMD_IDLE;
-    drawPmdActM(m, act, x, ground, now, true, false, 2);
+    drawPmdActM(m, act, x, ground, now, true, false, maxS);
   } else if (const uint8_t *th = thumbs.get(l.speciesId)) {
     drawThumb(th, x - GAL_CELL / 2, ground - GAL_CELL, 2, false);
   } else {
@@ -12640,8 +12651,16 @@ void renderScreensaver() {
     bool has[HOME_SLOTS];
     uint8_t n = 0;
     for (uint8_t s = 0; s < HOME_SLOTS; s++) n += has[s] = !pet.home(s).isVacant();
-    for (uint8_t s = 0; s < HOME_SLOTS; s++)
-      if (has[s]) saverDrawSlot(s, n > 1 ? x + (s ? SAVER_PET_PITCH : -SAVER_PET_PITCH) : x, ground, now);
+    if (n > 1) {  // el par, colocado con sus anchos reales (burnin.h)
+      SaverBody b0 = saverBodyOf(0), b1 = saverBodyOf(1);
+      int sc = saverPairScale(b0, b1), x0, x1;
+      saverPairX(x, b0, b1, sc, &x0, &x1);
+      saverDrawSlot(0, x0, ground, now, (uint8_t)sc);
+      saverDrawSlot(1, x1, ground, now, (uint8_t)sc);
+    } else {
+      for (uint8_t s = 0; s < HOME_SLOTS; s++)
+        if (has[s]) saverDrawSlot(s, x, ground, now, 2);
+    }
   }
   uint32_t e = pet.lastSeenEpoch;
   if (e) {

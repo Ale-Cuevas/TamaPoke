@@ -47,16 +47,34 @@ TEST(burnin, el_salvapantallas_no_se_sale_del_circulo) {
       CHECK(inside(x + sx * SAVER_CLOCK_HALF_W, y + SAVER_CLOCK_H));  // y abajo
       CHECK(inside(x + sx * SAVER_PET_HALF_W, y - SAVER_PET_GAP - SAVER_PET_H));  // cabeza de un bicho solo
       // v4.1: la pareja, lado a lado, y los pasos debajo de la hora
-      CHECK(inside(x + sx * (SAVER_PET_PITCH + SAVER_PET_HALF_W), y - SAVER_PET_GAP - SAVER_PET_H));  // cabezas
-      CHECK(inside(x + sx * (SAVER_PET_PITCH + SAVER_PET_HALF_W), y - SAVER_PET_GAP));                // pies
+      CHECK(inside(x + sx * SAVER_PAIR_HALF_W, y - SAVER_PET_GAP - SAVER_PET_H));  // cabezas
+      CHECK(inside(x + sx * SAVER_PAIR_HALF_W, y - SAVER_PET_GAP));                // pies
       CHECK(inside(x + sx * SAVER_STEPS_HALF_W, y + SAVER_STEPS_Y + SAVER_STEPS_H));
     }
   }
 }
 
-// los dos bichos no se pisan: sus recuadros (centro a -/+ PITCH, ancho 2 * HALF_W) no se solapan
-TEST(burnin, los_dos_bichos_del_salvapantallas_no_se_solapan) {
-  CHECK(2 * SAVER_PET_PITCH >= 2 * SAVER_PET_HALF_W);
+// el par se coloca con los anchos reales: nunca se pisan ni se salen de +-SAVER_PAIR_HALF_W (que el test de arriba
+// ya mete dentro del circulo), con cualquier mezcla de anchos, desde el mas estrecho hasta el Onix (96)
+TEST(burnin, el_par_del_salvapantallas_no_se_pisa_ni_se_sale_con_cualquier_ancho) {
+  const int ws[] = { 16, 32, 60, 72, 88, 96 };
+  for (int wa : ws)
+    for (int wb : ws)
+      for (bool fa : { false, true })
+        for (bool fb : { false, true }) {
+          SaverBody a = { wa, fa }, b = { wb, fb };
+          int sc = saverPairScale(a, b);
+          CHECK(sc == 1 || sc == 2);
+          int xa, xb;
+          saverPairX(1000, a, b, sc, &xa, &xb);
+          int wA = saverBodyW(a, sc), wB = saverBodyW(b, sc);
+          CHECK(xa + wA / 2 + SAVER_PAIR_GAP <= xb - wB / 2 + 1);  // sin solaparse (1 px por el redondeo)
+          CHECK(1000 - (xa - wA / 2) <= SAVER_PAIR_HALF_W);
+          CHECK((xb + wB / 2) - 1000 <= SAVER_PAIR_HALF_W + 1);
+        }
+  // el peor caso, dos Onix: no cabe a x2 y baja a x1; dos estrechos siguen a x2
+  CHECK_EQ(saverPairScale({ 96, false }, { 96, false }), 1);
+  CHECK_EQ(saverPairScale({ 32, false }, { 32, false }), 2);
 }
 
 TEST(burnin, el_salvapantallas_va_despacio_y_recorre_la_pantalla) {

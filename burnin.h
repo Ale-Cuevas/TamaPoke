@@ -9,7 +9,7 @@
 //    3x3 posiciones alrededor de la de siempre, asi ningun borde fijo (la cabecera, las
 //    barras, los botones, el horizonte) cae siempre en los mismos pixeles. Los pasos son
 //    pares porque el CO5300 solo acepta ventanas que empiezan en pixel par (ui_frame.h).
-// 2. Salvapantallas: a los 2 min sin tocar (DIM_OFF, power.h) en vez de la escena entera a
+// 2. Salvapantallas: a los 5 min sin tocar (DIM_OFF, power.h; 2 min de la v1.50 a la v4.0) en vez de la escena entera a
 //    brillo 8 se pinta un fondo negro con el bicho pequeno y la hora, que van recorriendo
 //    la pantalla despacio (saverPos).
 
@@ -51,15 +51,37 @@ inline uint32_t orbitStepAt(uint32_t ms) { return ms / ORBIT_STEP_MS; }
 #define SAVER_PET_GAP 10
 #define SAVER_PET_H 100       // lo mas alto que sale el bicho (PMD x2) sobre sus pies
 #define SAVER_PET_HALF_W 60
-// v4.1: con dos bichos van lado a lado, el hueco 0 a la izquierda: sus centros a x -/+ SAVER_PET_PITCH. Con uno solo,
-// en x. Debajo de la hora, los pasos de hoy ("12345 pasos", hasta 6 cifras) en texto de tamano SAVER_STEPS_SIZE.
-#define SAVER_PET_PITCH 66
+// v4.1: con dos bichos van lado a lado, el hueco 0 a la izquierda, centrados en x; uno solo, en x. Los anchos son los
+// reales de cada sprite (un Onix PMD mide 96 px a x1): el par ocupa como mucho 2 * SAVER_PAIR_HALF_W, con
+// SAVER_PAIR_GAP entre los dos; si a x2 no cabe, se dibuja a x1. Debajo de la hora, los pasos de hoy ("12345 pasos",
+// hasta 6 cifras) en texto de tamano SAVER_STEPS_SIZE.
+#define SAVER_PAIR_HALF_W 135
+#define SAVER_PAIR_GAP 12
 #define SAVER_STEPS_SIZE 3
 #define SAVER_STEPS_GAP 10
 #define SAVER_STEPS_Y (SAVER_CLOCK_H + SAVER_STEPS_GAP)         // de y + SAVER_STEPS_Y ...
 #define SAVER_STEPS_H (8 * SAVER_STEPS_SIZE)                    // ... a y + SAVER_STEPS_Y + SAVER_STEPS_H
 #define SAVER_STEPS_HALF_W (12 * 6 * SAVER_STEPS_SIZE / 2)      // 108: "100000 pasos"
 #define SAVER_INNER_R 228     // lo que se ve dentro del marco redondo, con margen
+
+// un bicho del par: w1 = su ancho a x1 (PMD: el del lienzo de su accion) o, si fixed, el ancho ya fijo con que se
+// dibuja (huevo, miniatura, mapa de bits: no cambian con la escala)
+struct SaverBody {
+  int w1;
+  bool fixed;
+};
+inline int saverBodyW(const SaverBody &b, int scale) { return b.fixed ? b.w1 : b.w1 * scale; }
+// escala del par (2 o 1): x2 si los dos caben juntos dentro de 2 * SAVER_PAIR_HALF_W, si no x1
+inline int saverPairScale(const SaverBody &a, const SaverBody &b) {
+  return saverBodyW(a, 2) + saverBodyW(b, 2) + SAVER_PAIR_GAP <= 2 * SAVER_PAIR_HALF_W ? 2 : 1;
+}
+// centros x de los dos bichos del par centrado en x, a la escala dada
+inline void saverPairX(int x, const SaverBody &a, const SaverBody &b, int scale, int *xa, int *xb) {
+  int wa = saverBodyW(a, scale), wb = saverBodyW(b, scale);
+  int left = x - (wa + SAVER_PAIR_GAP + wb) / 2;
+  *xa = left + wa / 2;
+  *xb = left + wa + SAVER_PAIR_GAP + wb / 2;
+}
 
 // seno * 127 con 1024 pasos por vuelta, interpolando la tabla de 64
 inline int saverSin(uint32_t phase1024) {
