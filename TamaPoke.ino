@@ -65,7 +65,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.33"
+#define FW_VERSION "3.34"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -678,18 +678,14 @@ void loop() {
                   battleOpen() || boxMove != BOXMV_NONE || encOpen() || teamWild;
   pet.update(now);
 
-  // el amplificador sigue al estado de sueno (la llamada sale sola si no cambia).
-  // Aqui cubre todas las vias: el boton de luz, el sueno nocturno y el que llega
-  // aplicado desde la progresion offline. v3.0: con los dos de casa dormidos
-  audioSetSleeping(pet.homeAsleep());
-  // se desperto solo a las WAKE_HOUR: suena, tambien con la pantalla apagada (despues de audioSetSleeping,
-  // que dormido tiene el amplificador apagado)
+  // v3.34: el sonido ya no se corta con los dos de casa dormidos (antes audioSetSleeping apagaba el amplificador)
+  // se desperto solo a las WAKE_HOUR: suena, tambien con la pantalla apagada
   if (pet.morningWake) {
     pet.morningWake = false;
     sfxPlay(SFX_MORNING);
   }
   // v2.2: algo se mueve en el patio. Suena una vez, tambien con la pantalla apagada; dormido espera a que se
-  // despierte (el amplificador esta apagado), y en pleno combate, a que acabe
+  // despierte (para no sonar de noche), y en pleno combate, a que acabe
   if (pet.encSoundPending() && !pet.homeAsleep() && !battleOpen()) {
     pet.takeEncSound();
     sfxPlay(SFX_WILD);

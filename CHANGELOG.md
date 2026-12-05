@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [3.34] - 2026-12-05
+
+### Changed
+
+- **Sound keeps working while both pets sleep.** Taps, menus, games and alerts used to go silent as soon as both home
+  pets were asleep (the speaker amplifier was switched off). Now the board plays sounds as usual; the amplifier still
+  turns off when idle to save battery. A wild pet in the yard still waits for a pet to wake before it chirps.
+
 ## [3.33] - 2026-12-02
 
 ### Changed

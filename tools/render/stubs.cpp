@@ -29,7 +29,6 @@ void sfxPlay(uint8_t) {}
 void audioSetLevel(uint8_t l) { gStubVol = l; }
 uint8_t audioLevel() { return gStubVol; }
 bool audioEnabled() { return gStubVol > 0; }
-void audioSetSleeping(bool) {}
 bool audioBusy() { return false; }
 void audioSetIdle(bool) {}
 

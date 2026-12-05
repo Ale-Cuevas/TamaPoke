@@ -972,8 +972,8 @@ What the firmware does to save power (the policy is in `power.h`, covered by `te
 - **Light sleep when nobody is looking.** With the screen off, or on the screensaver (2 min), and on battery, the CPU
   sleeps until the next frame or 200 ms; a touch wakes it at once. With USB connected it never sleeps (the
   serial port for the SD card stays available), and USB is checked right before each sleep.
-- **Speaker amplifier only when it can be used.** It is off while the pet sleeps and while the screen is dimmed
-  or off; a sound requested meanwhile (e.g. "ready to evolve") switches it on for 4 s, and sounds wait 50 ms
+- **Speaker amplifier only when it can be used.** It is off while the screen is dimmed
+  or off (since v3.34 not while the pets sleep: sound works then too); a sound requested meanwhile (e.g. "ready to evolve") switches it on for 4 s, and sounds wait 50 ms
   after a power-up so the start is not cut.
 - **Brightness** is the level you picked (BOOT), 60 when dimmed (never above the level) and the same level on the screensaver, the same whether
   the pet is awake or asleep (until v1.30 a sleeping pet dropped it to 25 / 10 / 16, too dark to see).
