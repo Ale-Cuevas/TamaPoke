@@ -6,6 +6,13 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.7] - 2026-12-06
+
+### Added
+
+- **Type badges.** The Pokédex detail page and the Stats page of the pet card show the species' type(s) as coloured
+  pills (FIRE / FUEGO, WATER / AGUA, ...), one colour per type. Unregistered species still show nothing.
+
 ## [4.6] - 2026-12-06
 
 ### Changed

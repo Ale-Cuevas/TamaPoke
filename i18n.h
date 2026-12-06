@@ -183,6 +183,7 @@ const char *T(StrId id);       // texto en el idioma activo
 const char *medalName(int i);  // v3.4: nombre de la medalla del jugador i (MD_*, MEDAL_COUNT)
 const char *medalDesc(int i);  // v3.4: lo que mide (su tarjeta en la pagina de medallas)
 #define STAGE_NAME_COUNT 16    // las 8 fases y los 8 expertos (igual que STAGE_ALL de stage.h)
+const char *typeName(uint8_t t);   // backlog #23: nombre del tipo TY_* en MAYUSCULAS, para las insignias (typebadge.h)
 const char *stageName(uint8_t i); // nombre de la fase 0-7 (planta ... dragon) o del experto 8-15 (glaciar ... ciudadela)
 
 void loadLang();             // lee el idioma de NVS (llamar en setup)
