@@ -16,13 +16,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/%u",
     "%s%s Nv.%u",
     "Soltar a %s?", "SI", "NO",
-    "%u GOLPES", "FUERZA +%u", "NUEVO RECORD!", "RECORD: %u",
+    "%u GOLPES", "ATK +%u", "NUEVO RECORD!", "RECORD: %u",
     "PUNTOS: %u", "Qu\202 felicidad!", "+felicidad",
     "AJUSTAR HORA", "HORA", "MIN", "desliza arriba: cancelar", "Idioma",
     "MEDALLA!", "GENIAL!", "RACHA %u DIAS!",
     "RACHA %u  rec %u", "VIN", "BAYA ???",
     "%s   EDAD %lud", "toca el nombre: renombrar",
-    "COMBATE", "FUE", "DEF", "VEL", "PES",
+    "COMBATE", "ATK", "DEF", "SPD", "PES",
     "MEDALLAS %d/%d", "toca: volver",
     "NOMBRE:", "toca para volver",
     "COM", "FEL", "ENE", "LIM",
@@ -56,11 +56,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // huevos al acabar una crianza (v1.40/v1.41)
     "Abrir un huevo (%u)", "Llegar\240 un huevo nuevo", "Tus huevos esperan!", "REGALO!",
     // la cascada (v1.43)
-    "Manten la barra en el verde!", "MANTEN PULSADO", "FOCO %u.%us", "RECORD %u.%us", "DEFENSA +%u", "Sin cacas!",
+    "Manten la barra en el verde!", "MANTEN PULSADO", "FOCO %u.%us", "RECORD %u.%us", "DEF +%u", "Sin cacas!",
     // la carrera en trineo (v1.44)
-    "Sujetala como vas a jugar", "Quieta un momento...", "INCLINA PARA GIRAR", "ESQUIVADOS: %u", "VELOCIDAD +%u",
+    "Sujetala como vas a jugar", "Quieta un momento...", "INCLINA PARA GIRAR", "ESQUIVADOS: %u", "SPD +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "EXTRA +%u", "FUERZA MAX", "DEFENSA MAX", "VELOCIDAD MAX",
+    "EXTRA +%u", "ATK MAX", "DEF MAX", "SPD MAX",
     // v1.49: la barra fina de la ficha de combate
     "barra fina: entreno",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -80,11 +80,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v1.64: la hora del Revivir
     "Quedan %u min", "%s ha muerto...", "No lleg\242 el Revivir",
     // stages
-    "Fases", "Insignias", "Elige tu equipo", "Empezar", "JEFE", "Bloqueada", "Fase superada!", "Derrotado...",
+    "Gimnasios", "Insignias", "Elige tu equipo", "Empezar", "JEFE", "Bloqueada", "Gimnasio superado!", "Derrotado...",
     "Siguiente rival", "Adelante, %s!", "Nueva insignia!", "Nv.%u-%u", "Equipo: +1 h, +v\241nculo",
-    "Premio disponible", "Fase %u",
+    "Premio disponible", "Gimnasio %u",
     // el patio (v2.0)
-    "TIENDA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jugar", "Mochila",
+    "TIENDA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jugar", "Mochila", "Juegos", "Tienda",
     // el huevo del patio (v2.0, Y3)
     "Agitame!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -122,8 +122,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Hace salir a un salvaje", "Ya hay un salvaje en el patio", "Ahora nadie puede pelear",
     "Toca la bola!",
     // v3.20 HOME: la pagina Casa de la tienda (titulo, 3 lineas, 9 niveles, 3 efectos, MAX, comprar)
-    "Casa", "Camas", "Gimnasio", "Juguete",
-    "Cama de paja", "Cama de cojin", "Cama real", "Pesas de tronco", "Mancuernas", "Gimnasio entero", "Pelota de goma", "Cuerda", "Columpio",
+    "Casa", "Camas", "Entrenamiento", "Juguete",
+    "Cama de paja", "Cama de cojin", "Cama real", "Pesas de tronco", "Mancuernas", "Equipo completo", "Pelota de goma", "Cuerda", "Columpio",
     "Duerme: ENE +%u/min", "Entrena hasta %u", "Juega: Alegria +%u", "MAX", "Comprar %s por %u?",
     "Soltar", "Mant\202n para soltar", "Ahora no se puede soltar",
     // usar los muebles a mano (furn_use.h)
@@ -134,6 +134,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ENE llena y tarda en cansarse", "Pon la hora primero", "Dormido no puede beber",
     "Tienes: %u/%u",
     "%u pasos",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Combate", "Gimnasio", "Multijugador", "Muy pronto",
   },
   // ---------------- EN ----------------
   {
@@ -144,7 +146,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX %u/%u",
     "%s%s Lv.%u",
     "Release %s?", "YES", "NO",
-    "%u HITS", "STR +%u", "NEW RECORD!", "BEST: %u",
+    "%u HITS", "ATK +%u", "NEW RECORD!", "BEST: %u",
     "SCORE: %u", "So much fun!", "+happiness",
     "SET TIME", "HOUR", "MIN", "swipe up: cancel", "Lang",
     "MEDAL!", "AWESOME!", "%u DAY STREAK!",
@@ -188,7 +190,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "Hold it the way you'll play", "Hold still...", "TILT TO STEER", "DODGED: %u", "SPD +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "BONUS +%u", "STR MAX", "DEF MAX", "SPD MAX",
+    "BONUS +%u", "ATK MAX", "DEF MAX", "SPD MAX",
     // v1.49: la barra fina de la ficha de combate
     "thin bar: training",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -208,11 +210,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v1.64: la hora del Revivir
     "%u min left", "%s has died...", "No Revive in time",
     // stages
-    "Stages", "Badges", "Pick your team", "Start", "BOSS", "Locked", "Stage clear!", "Defeated...",
+    "Gyms", "Badges", "Pick your team", "Start", "BOSS", "Locked", "Gym clear!", "Defeated...",
     "Next rival", "Go, %s!", "New badge!", "Lv.%u-%u", "Team: +1 h, +bond",
-    "Reward ready", "Stage %u",
+    "Reward ready", "Gym %u",
     // el patio (v2.0)
-    "SHOP", "Buy", "Use", "Purchased!", "Care", "Play", "Bag",
+    "SHOP", "Buy", "Use", "Purchased!", "Care", "Play", "Bag", "Games", "Shop",
     // el huevo del patio (v2.0, Y3)
     "Shake me!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -250,8 +252,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Draws out a wild one", "A wild one is already out", "No one can fight now",
     "Tap the ball!",
     // v3.20 HOME: la pagina Casa de la tienda (titulo, 3 lineas, 9 niveles, 3 efectos, MAX, comprar)
-    "Home", "Beds", "Gym set", "Toy",
-    "Straw bed", "Cushion bed", "Royal bed", "Log weights", "Dumbbells", "Full gym", "Rubber ball", "Tug rope", "Swing set",
+    "Home", "Beds", "Training set", "Toy",
+    "Straw bed", "Cushion bed", "Royal bed", "Log weights", "Dumbbells", "Training rig", "Rubber ball", "Tug rope", "Swing set",
     "Energy +%u/min asleep", "Trains up to %u", "Plays: JOY +%u", "MAX", "Buy %s for %u?",
     "Release", "Hold to release", "Can't release right now",
     // usar los muebles a mano (furn_use.h)
@@ -262,6 +264,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Full ENE and slow to tire", "Set the clock first", "Can't drink while asleep",
     "Owned: %u/%u",
     "%u steps",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Battle", "Gym", "Multiplayer", "Coming soon",
   },
   // ---------------- FR ----------------
   {
@@ -340,7 +344,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Prochain rival", "Allez, %s!", "Nouvel insigne!", "Niv.%u-%u", "\220quipe: +1 h, +lien",
     "R\202compense pr\202te", "Phase %u",
     // el patio (v2.0)
-    "BOUTIQUE", "Acheter", "Utiliser", "Achet\202!", "Soins", "Jouer", "Sac",
+    "BOUTIQUE", "Acheter", "Utiliser", "Achet\202!", "Soins", "Jouer", "Sac", "Jeux", "Boutique",
     // el huevo del patio (v2.0, Y3)
     "Secoue-moi!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -390,6 +394,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ENE pleine, se fatigue moins", "Regle l'heure d'abord", "Ne boit pas en dormant",
     "Possede: %u/%u",
     "%u pas",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Combat", "Gym", "Multijoueur", "Bient\364t",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -473,7 +479,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "N\204chster Gegner", "Los, %s!", "Neues Abzeichen!", "Lv.%u-%u", "Team: +1 Std, +Bindung",
     "Belohnung bereit", "Stufe %u",
     // el patio (v2.0)
-    "LADEN", "Kaufen", "Nutzen", "Gekauft!", "Pflege", "Spielen", "Tasche",
+    "LADEN", "Kaufen", "Nutzen", "Gekauft!", "Pflege", "Spielen", "Tasche", "Spiele", "Laden",
     // el huevo del patio (v2.0, Y3)
     "Sch\201ttel mich!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -523,6 +529,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Volle ENE, wird langsam mude", "Stell zuerst die Uhr", "Schlafend trinkt er nicht",
     "Besitz: %u/%u",
     "%u Schritte",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Kampf", "Arena", "Mehrspieler", "Bald",
   },
   // ---------------- IT ----------------
   {
@@ -601,7 +609,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Prossimo rivale", "Vai, %s!", "Nuovo distintivo!", "Lv.%u-%u", "Squadra: +1 h, +legame",
     "Premio pronto", "Fase %u",
     // el patio (v2.0)
-    "NEGOZIO", "Compra", "Usa", "Comprato!", "Cura", "Gioca", "Zaino",
+    "NEGOZIO", "Compra", "Usa", "Comprato!", "Cura", "Gioca", "Zaino", "Giochi", "Negozio",
     // el huevo del patio (v2.0, Y3)
     "Scuotimi!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -651,6 +659,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ENE piena, si stanca meno", "Imposta prima l'ora", "Dorme: non puo bere",
     "Hai: %u/%u",
     "%u passi",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Battaglia", "Palestra", "Multigiocatore", "Presto",
   },
   // ---------------- PT ----------------
   {
@@ -729,7 +739,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Pr\242ximo rival", "Vai, %s!", "Nova ins\241gnia!", "Niv.%u-%u", "Equipa: +1 h, +la\207o",
     "Pr\202mio pronto", "Fase %u",
     // el patio (v2.0)
-    "LOJA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jogar", "Mochila",
+    "LOJA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jogar", "Mochila", "Jogos", "Loja",
     // el huevo del patio (v2.0, Y3)
     "Me sacode!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -779,6 +789,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ENE cheia, cansa devagar", "Ajuste a hora antes", "Dormindo nao bebe",
     "Tem: %u/%u",
     "%u passos",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "Combate", "Gin\240sio", "Multijogador", "Em breve",
   },
   // ---------------- JA ----------------
   {
@@ -879,7 +891,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "つぎのあいて", "いけ、%s!", "あたらしいバッジ!", "Lv.%u-%u", "チーム: +1じかん、+なかよし",
     "ごほうびあり", "ステージ%u",
     // el patio (v2.0)
-    "ショップ", "かう", "つかう", "かったよ!", "おせわ", "あそぶ", "バッグ",
+    "ショップ", "かう", "つかう", "かったよ!", "おせわ", "あそぶ", "バッグ", "ゲーム", "ショップ",
     // el huevo del patio (v2.0, Y3)
     "ゆらして!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -929,6 +941,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "エネルギー まんタン、つかれにくい", "さきに じこくを あわせて", "ねていると のめない",
     "もっている: %u/%u",
     "%uぽ",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "バトル", "ジム", "マルチ", "もうすぐ",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1012,7 +1026,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "다음 상대", "가자, %s!", "새 배지!", "Lv.%u-%u", "팀: +1시간, +유대",
     "보상 준비됨", "스테이지 %u",
     // el patio (v2.0)
-    "상점", "구매", "사용", "구매 완료!", "돌보기", "놀기", "가방",
+    "상점", "구매", "사용", "구매 완료!", "돌보기", "놀기", "가방", "게임", "상점",
     // el huevo del patio (v2.0, Y3)
     "흔들어 줘!",
     // la tienda de la mochila y los fondos (v2.0, Y4)
@@ -1062,6 +1076,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "에너지 가득, 덜 지쳐요", "먼저 시계를 맞춰요", "자는 중엔 못 마셔요",
     "보유: %u/%u",
     "%u걸음",
+    // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
+    "배틀", "체육관", "멀티", "곧 만나요",
   },
 };
 
@@ -1069,7 +1085,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
 // el banner) y lo que mide (su tarjeta). Sin acentos (como las de antes).
 static const char *const MEDAL_NAME[LANG_COUNT][MEDAL_COUNT] = {
   { "Creciendo", "Veterano", "Gran criador", "Mejores amigos", "Adulto", "En forma", "Gourmet", "Evolucion", "Feliz adios", "Pokedex", "Shiny", "Cuidado diario", "Caminante", "Maraton", "Campeon", "Domador", "Cazador", "Trotamundos", "Coleccionista", "Companeros" },  // ES
-  { "Growing up", "Seasoned", "Master raiser", "Best friends", "Full grown", "In shape", "Gourmet", "Evolution", "Happy farewell", "Pokedex", "Shiny", "Daily care", "Walker", "Marathon", "Stage champion", "Wild tamer", "Catcher", "Globetrotter", "Collector", "Playmates" },  // EN
+  { "Growing up", "Seasoned", "Master raiser", "Best friends", "Full grown", "In shape", "Gourmet", "Evolution", "Happy farewell", "Pokedex", "Shiny", "Daily care", "Walker", "Marathon", "Gym champion", "Wild tamer", "Catcher", "Globetrotter", "Collector", "Playmates" },  // EN
   { "Grandir", "Aguerri", "Grand eleveur", "Meilleurs amis", "Adulte", "En forme", "Gourmet", "Evolution", "Doux adieu", "Pokedex", "Chromatique", "Soins du jour", "Marcheur", "Marathon", "Champion", "Dompteur", "Attrapeur", "Globe-trotter", "Collection", "Copains de jeu" },  // FR
   { "Aufwachsen", "Erfahren", "Meisterzucht", "Beste Freunde", "Ausgewachsen", "Fit", "Feinschmecker", "Entwicklung", "Abschied", "Pokedex", "Schillernd", "Pflege", "Wanderer", "Marathon", "Champion", "Wildbaendiger", "Faenger", "Weltenbummler", "Sammler", "Spielkameraden" },  // DE
   { "Crescere", "Esperto", "Allevatore", "Migliori amici", "Adulto", "In forma", "Buongustaio", "Evoluzione", "Addio felice", "Pokedex", "Cromatico", "Cura diaria", "Camminatore", "Maratona", "Campione", "Domatore", "Catturatore", "Giramondo", "Collezionista", "Compagni gioco" },  // IT
@@ -1080,8 +1096,8 @@ static const char *const MEDAL_NAME[LANG_COUNT][MEDAL_COUNT] = {
 
 
 static const char *const MEDAL_DESC[LANG_COUNT][MEDAL_COUNT] = {
-  { "Bichos al Nv.10", "Bichos al Nv.25", "Bichos al Nv.50", "Bichos con vinculo 100", "Bichos en forma final", "Nv.10 sin peso ni fallos", "Bayas favoritas halladas", "Evoluciones", "Despedidas", "Especies registradas", "Especies shiny", "Mejor racha (dias)", "Pasos en total", "Dias de 10000 pasos", "Estadios vencidos", "Salvajes vencidos", "Capturas", "Viajes completados", "Recuerdos", "Juegos y animos vistos" },  // ES
-  { "Pets to Lv.10", "Pets to Lv.25", "Pets to Lv.50", "Pets at bond 100", "Pets in a final form", "Fit at Lv.10, no slips", "Favourite berries found", "Evolutions", "Farewells", "Species registered", "Shiny species", "Best streak (days)", "Total steps", "10000-step days", "Stages beaten", "Wild wins", "Captures", "Trips completed", "Souvenirs", "Play and cheers seen" },  // EN
+  { "Bichos al Nv.10", "Bichos al Nv.25", "Bichos al Nv.50", "Bichos con vinculo 100", "Bichos en forma final", "Nv.10 sin peso ni fallos", "Bayas favoritas halladas", "Evoluciones", "Despedidas", "Especies registradas", "Especies shiny", "Mejor racha (dias)", "Pasos en total", "Dias de 10000 pasos", "Gimnasios vencidos", "Salvajes vencidos", "Capturas", "Viajes completados", "Recuerdos", "Juegos y animos vistos" },  // ES
+  { "Pets to Lv.10", "Pets to Lv.25", "Pets to Lv.50", "Pets at bond 100", "Pets in a final form", "Fit at Lv.10, no slips", "Favourite berries found", "Evolutions", "Farewells", "Species registered", "Shiny species", "Best streak (days)", "Total steps", "10000-step days", "Gyms beaten", "Wild wins", "Captures", "Trips completed", "Souvenirs", "Play and cheers seen" },  // EN
   { "Pokemon au Niv.10", "Pokemon au Niv.25", "Pokemon au Niv.50", "Lien a 100", "Forme finale", "Niv.10, poids 0, 0 faute", "Baies favorites", "Evolutions", "Adieux", "Especes vues", "Especes chromatiques", "Meilleure serie (j)", "Pas au total", "Jours a 10000 pas", "Arenes battues", "Sauvages battus", "Captures", "Voyages finis", "Souvenirs", "Jeux et reconforts vus" },  // FR
   { "Pokemon auf Lv.10", "Pokemon auf Lv.25", "Pokemon auf Lv.50", "Bindung 100", "Endform", "Fit auf Lv.10", "Lieblingsbeeren", "Entwicklungen", "Abschiede", "Arten registriert", "Schillernde Arten", "Beste Serie (Tage)", "Schritte gesamt", "Tage mit 10000", "Arenen besiegt", "Wilde besiegt", "Faenge", "Reisen beendet", "Andenken", "Spiele und Trost" },  // DE
   { "Pokemon al Lv.10", "Pokemon al Lv.25", "Pokemon al Lv.50", "Legame a 100", "Forma finale", "In forma al Lv.10", "Bacche preferite", "Evoluzioni", "Addii", "Specie registrate", "Specie cromatiche", "Serie migliore (gg)", "Passi totali", "Giorni da 10000 passi", "Palestre vinte", "Selvatici battuti", "Catture", "Viaggi completati", "Souvenir", "Giochi e conforti" },  // IT

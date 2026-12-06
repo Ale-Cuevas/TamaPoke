@@ -10,7 +10,8 @@
 #include "yard_ui.h"
 
 // PANEL_TRAVEL (Y5b): la pantalla de los viajes, un nivel por encima de Jugar (no usa las tarjetas de aqui)
-enum : uint8_t { PANEL_NONE = 0, PANEL_PLAY, PANEL_TRAVEL };
+// PANEL_BATTLE (backlog #4): el panel Combate, un nivel por encima de Jugar: Gimnasio (las fases) y Multijugador (apagado)
+enum : uint8_t { PANEL_NONE = 0, PANEL_PLAY, PANEL_TRAVEL, PANEL_BATTLE };
 
 // ---- Jugar ----
 enum : uint8_t { PP_BALL = 0, PP_BATTLE, PP_SACK, PP_COMBO, PP_DASH, PP_ZEN, PP_TRAVEL, PP_COUNT };
@@ -31,13 +32,24 @@ inline void playPanelCard(uint8_t i, int &x, int &y, int &w, int &h) {
   y = top ? PP_ROW1_Y : PP_ROW2_Y;
 }
 
+// ---- Combate (backlog #4): dos tarjetas centradas en la fila de arriba ----
+enum : uint8_t { PB_GYM = 0, PB_MULTI, PB_COUNT };
+
+inline void battlePanelCard(uint8_t i, int &x, int &y, int &w, int &h) {
+  w = PP_W;
+  h = PP_H;
+  x = Y_CX - (PB_COUNT * PP_W + (PB_COUNT - 1) * PP_GAP) / 2 + i * (PP_W + PP_GAP);
+  y = PP_ROW1_Y;
+}
+
 // tarjeta i del panel kind, o false si no existe
 inline bool panelCard(uint8_t kind, uint8_t i, int &x, int &y, int &w, int &h) {
   if (kind == PANEL_PLAY && i < PP_COUNT) { playPanelCard(i, x, y, w, h); return true; }
+  if (kind == PANEL_BATTLE && i < PB_COUNT) { battlePanelCard(i, x, y, w, h); return true; }
   return false;
 }
 
-inline uint8_t panelCount(uint8_t kind) { return kind == PANEL_PLAY ? PP_COUNT : 0; }
+inline uint8_t panelCount(uint8_t kind) { return kind == PANEL_PLAY ? PP_COUNT : kind == PANEL_BATTLE ? PB_COUNT : 0; }
 
 // tarjeta tocada (0..n-1) o -1
 inline int panelHit(uint8_t kind, int px, int py) {
@@ -88,7 +100,7 @@ inline bool petMenuNameBeside(uint8_t n) { return n >= 5; }
 #define PM_TOP (PM_HUD_BOTTOM + PM_NEED_H)               // 122: con el nombre al lado
 #define PM_TOP_NAMED (PM_TOP + PM_NAME_H)                 // 140: con el nombre encima
 inline int petMenuMinTop(uint8_t n) { return petMenuNameBeside(n) ? PM_TOP : PM_TOP_NAMED; }
-#define PM_BOTTOM (Y_DOCK_Y - Y_DOCK_HIT_R - 2)  // 374: encima de los circulos tocables del dock
+#define PM_BOTTOM (yDockY(0) - Y_DOCK_HIT_R - 2)  // 363: encima de los circulos tocables de los botones de los lados del dock
 
 // el hueco entre filas: PM_GAP, o menos si n filas no caben entre PM_TOP y PM_BOTTOM
 inline int petMenuGap(uint8_t n) {

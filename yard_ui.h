@@ -50,15 +50,25 @@ constexpr uint16_t yRgb(uint32_t hex) {
 #define Y_BACK_R 20
 #define Y_BACK_HIT_R 28
 
-// dock de la casa: 3 circulos de r 22 en y 404, cada 72 px; se tocan en r 28.
-// Sin etiquetas: a tamano 1 no se leen y a tamano 2 "Mochila" (84 px) pisa al vecino;
-// los nombres (S_DOCK_*) son el titulo del panel que abre cada uno.
+// dock de la casa (backlog #10): 3 circulos de r 24 sobre un arco que sigue el borde redondo (radio 179 desde el
+// centro, el del medio abajo del todo y los de los lados ~25 grados mas arriba); se tocan en r 30. Cada uno lleva
+// su etiqueta (S_DOCK_GAMES / BAG / SHOP, tamano 2) encima; con el menu de un bicho abierto no se dibujan (el
+// dock no responde y la columna de 5 filas baja hasta los botones).
 #define Y_DOCK_N 3
-#define Y_DOCK_Y 404
-#define Y_DOCK_R 22
-#define Y_DOCK_HIT_R 28
-#define Y_DOCK_STEP 72  // v2.0: 56 -> 72, 16 px muertos entre zonas de toque (se tocaba el vecino)
-inline int yDockX(int i) { return Y_CX + (i - 1) * Y_DOCK_STEP; }
+#define Y_DOCK_R 24
+#define Y_DOCK_HIT_R 30
+#define Y_DOCK_ARC_R 179      // radio del arco de centros
+#define Y_DOCK_SIDE_DX 76     // desplazamiento en x de los de los lados (179 * sen 25)
+#define Y_DOCK_SIDE_DY 162    // y bajan 179 * cos 25 desde el centro: 233 + 162 = 395
+#define Y_DOCK_Y (Y_CY + Y_DOCK_ARC_R)  // 412: el del medio, el mas bajo
+#define Y_DOCK_LABEL_GAP 6    // entre el circulo y el texto de la etiqueta
+#define Y_DOCK_LABEL_H 14     // alto del texto de tamano 2
+inline int yDockX(int i) { return Y_CX + (i - 1) * Y_DOCK_SIDE_DX; }
+inline int yDockY(int i) { return i == 1 ? Y_DOCK_Y : Y_CY + Y_DOCK_SIDE_DY; }
+// centro en x de la etiqueta: la de los lados se corre 8 px hacia fuera para no tocar a la del medio
+inline int yDockLabelX(int i) { return yDockX(i) + (i - 1) * 8; }
+// borde superior de la etiqueta del boton i
+inline int yDockLabelY(int i) { return yDockY(i) - Y_DOCK_R - Y_DOCK_LABEL_GAP - Y_DOCK_LABEL_H; }
 
 // flechas < > a los lados, a media altura; zonas de 60x120
 #define Y_CHEV_LX 34
@@ -103,7 +113,7 @@ inline bool yBackHit(int x, int y) { return yInCircle(x, y, Y_BACK_X, Y_BACK_Y, 
 // boton del dock tocado (0..2) o -1
 inline int yDockHit(int x, int y) {
   for (int i = 0; i < Y_DOCK_N; i++)
-    if (yInCircle(x, y, yDockX(i), Y_DOCK_Y, Y_DOCK_HIT_R)) return i;
+    if (yInCircle(x, y, yDockX(i), yDockY(i), Y_DOCK_HIT_R)) return i;
   return -1;
 }
 

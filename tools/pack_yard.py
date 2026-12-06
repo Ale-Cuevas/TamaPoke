@@ -61,7 +61,9 @@ WALK_BYTES = (GRID * GRID + 7) // 8  # 29
 FRAME_INSET = 12             # nada se pisa a menos de 12 px del borde redondo
 # zonas del HUD en coordenadas del lienzo (x0, y0, x1, y1): hora + monedas, y el dock
 CLOCK_ZONE = (140, 20, 326, 110)
-DOCK_ZONE = (130, 376, 336, 440)   # = yard.h; el dock va cada 72 px (yard_ui.h)
+DOCK_ZONE = (130, 376, 336, 440)   # = yard.h; los botones del dock van sobre un arco (yard_ui.h)
+# etiquetas de los botones de los lados del dock (backlog #10), mas arriba: = yard.h
+DOCK_LABEL_ZONES = ((108, 342, 190, 368), (276, 342, 358, 368))
 # colores del dock (yard_ui.h, v3.3: Y_DOCK_PLAY / BAG / SHOP)
 DOCK_COLS = ((0xF0, 0xA8, 0x30), (0x5E, 0x8F, 0xE0), (0xD8, 0x60, 0x9A))
 
@@ -643,7 +645,7 @@ def outside_or_hud(cx, cy):
     px, py = src_to_canvas(cx), src_to_canvas(cy)
     if (px - CANVAS / 2) ** 2 + (py - CANVAS / 2) ** 2 > (CANVAS / 2 - FRAME_INSET) ** 2:
         return True
-    for x0, y0, x1, y1 in (CLOCK_ZONE, DOCK_ZONE):
+    for x0, y0, x1, y1 in (CLOCK_ZONE, DOCK_ZONE) + DOCK_LABEL_ZONES:
         if x0 <= px <= x1 and y0 <= py <= y1:
             return True
     return False
@@ -755,7 +757,7 @@ def debug_image(canvas, blocked, spots=None):
                 d.rectangle(cell_box(x, y), fill=(255, 0, 0, 70))
             elif outside_or_hud(x * TILE + TILE // 2, y * TILE + TILE // 2):
                 d.rectangle(cell_box(x, y), fill=(0, 0, 255, 40))
-    for z in (CLOCK_ZONE, DOCK_ZONE):
+    for z in (CLOCK_ZONE, DOCK_ZONE) + DOCK_LABEL_ZONES:
         d.rectangle(z, outline=(255, 255, 0, 255), width=2)
     for i in range(GRID + 1):
         e = src_to_canvas(i * TILE)

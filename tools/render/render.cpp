@@ -1087,11 +1087,11 @@ static const std::vector<Scene> &scenes() {
     { "yard-evolve-mark", [] { pokemon(4, 11); pet.setLevel(18); pet.trAtk = pet.trDef = pet.trSpe = 40; } },
     { "yard-mark-two", [] { pokemon(4, 11); pet.setLevel(18); pet.trAtk = pet.trDef = pet.trSpe = 40; yardForceMap(1); secondPet(25, 12); }, 20 },
     // v3.3: the dock is Play, Bag, Shop
-    { "yard-dock-play", [] { pokemon(25, 13); yardForceMap(1); render(); onTap(yDockX(0), Y_DOCK_Y); } },
-    { "yard-dock-bag", [] { pokemon(25, 13); yardForceMap(1); walker(0, 0, 0, { 2, 1, 0, 3, 1, 1, 2, 3, 3 }); render(); onTap(yDockX(1), Y_DOCK_Y); } },
-    { "yard-dock-bag-es", [] { pokemon(25, 13); yardForceMap(1); walker(0, 0, 0, { 2, 1, 0, 3, 1, 1, 2, 3, 3 }); lang(LANG_ES); render(); onTap(yDockX(1), Y_DOCK_Y); } },
-    { "yard-dock-shop", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 245; render(); onTap(yDockX(2), Y_DOCK_Y); } },
-    { "yard-dock-shop-es", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 245; lang(LANG_ES); render(); onTap(yDockX(2), Y_DOCK_Y); } },
+    { "yard-dock-play", [] { pokemon(25, 13); yardForceMap(1); render(); onTap(yDockX(0), yDockY(0)); } },
+    { "yard-dock-bag", [] { pokemon(25, 13); yardForceMap(1); walker(0, 0, 0, { 2, 1, 0, 3, 1, 1, 2, 3, 3 }); render(); onTap(yDockX(1), yDockY(1)); } },
+    { "yard-dock-bag-es", [] { pokemon(25, 13); yardForceMap(1); walker(0, 0, 0, { 2, 1, 0, 3, 1, 1, 2, 3, 3 }); lang(LANG_ES); render(); onTap(yDockX(1), yDockY(1)); } },
+    { "yard-dock-shop", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 245; render(); onTap(yDockX(2), yDockY(2)); } },
+    { "yard-dock-shop-es", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 245; lang(LANG_ES); render(); onTap(yDockX(2), yDockY(2)); } },
     // v3.3: the pet menu (tap a pet): Sleep, Food, Care, Status (+ Evolve / Farewell); the pet stays still with a ring
     { "yard-menu", [] { menuScene(); }, 3 },
     { "yard-menu-later", [] { menuScene(); }, 45 },  // the other pet has walked out from under the menu
@@ -1262,7 +1262,10 @@ static const std::vector<Scene> &scenes() {
     { "play-menu-no-imu-es", [] { pokemon(133, 12); gStubImuPresent = false; openPlayPanel(); setLang(LANG_ES); applyLangFont(); } },
     { "play-pressed", [] { pokemon(133, 12); openPlayPanel(); panelHold(PP_SACK); } },
     { "play-tap-ball", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BALL); }, 2 },
-    { "play-tap-stages", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); } },
+    { "play-tap-stages", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); panelTapCard(PB_GYM); } },
+    // backlog #4: the Battle panel (Gym / Multiplayer greyed) and the tap that goes on to the gym list
+    { "play-battle", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); } },
+    { "play-battle-es", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); setLang(LANG_ES); applyLangFont(); } },
     { "play-tap-sack", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_SACK); }, 2 },
     { "play-tap-combo", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_COMBO); }, 2 },
     { "play-tap-zen", [] { pokemon(7, 13); openPlayPanel(); panelTapCard(PP_ZEN); }, 2 },
@@ -1645,6 +1648,8 @@ static const std::vector<Scene> &scenes() {
     { "shop-home-es", [] { homeOpen(2000); es(); } },
     { "shop-home-broke", [] { homeOpen(550); } },
     { "shop-home-broke-es", [] { homeOpen(550); es(); } },
+    { "shop-home-gym2", [] { homeOpen(2000, 0, 2, 0); } },
+    { "shop-home-gym2-es", [] { homeOpen(2000, 0, 2, 0); es(); } },
     { "shop-home-mixed", [] { homeOpen(1000, 1, 3, 0); } },
     { "shop-home-mixed-es", [] { homeOpen(1000, 1, 3, 0); es(); } },
     { "shop-home-confirm", [] { homeOpen(2000, 1, 0, 0); upgAskNow(UPG_BED); } },

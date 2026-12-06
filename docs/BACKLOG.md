@@ -34,11 +34,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 
 2. [tech] Clear the pending touch / look rows on the board (about 30 rows, most from v1.2x to v3.x). The tester
    agent can do the serial halves; the rest need hands. M. Model: Sonnet (tester). `docs/PENDING_TESTS.md`.
-3. [fix] Change some terms in the spanish language, gym, spd, str, def should be the same in both spanish and
-   english. S. Model: Sonnet. Goes first so the new menu labels (#4, #10) use the final words.
-4. [feat] Change in the order of the menus, "stages" will be renamend to "battle", and inside will be two options:
-   (1) gym which is the current "stages" and "multiplayer" which is the pending battles between 2 boards, until
-   that menu is builded that option will do nothing. M. Model: Sonnet. Depends on #3.
 5. [tune] Update possible pets to appear in gyms (previously gym). M. Model: Opus (open design, check the
    encounter tables). Depends on #4 (uses the new gym naming). Don't run in parallel with #7: both change the gym
    data.
@@ -50,9 +45,6 @@ One list for new features and fixes. Ordered by priority, not by type.
    mean a save migration). Depends on #1 (v4.0 adds a migration; stack this one after it), #4, #5, #6.
 8. [feat] Add a second defense training game, so now there is 2 games for each stat. L. Model: Opus (new game,
    open design). Spec first, see `docs/NEW_GAMES.md`.
-10. [feat] Increase the size of the 3 the menus, around 10% and put letters above them indicating what it is,
-    Games / juegos, bag / mochila, tienda / shop, also should be a little bit more separated following the the
-    curvature of the screen. M. Model: Sonnet (check the EN and ES renders). Depends on #3.
 
 ## Later
 

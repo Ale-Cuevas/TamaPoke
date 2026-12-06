@@ -66,7 +66,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.1"
+#define FW_VERSION "4.2"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -2221,6 +2221,7 @@ void onBack() {
     else closePetMenu();
     return;
   }
+  if (panelKind == PANEL_BATTLE) { panelKind = PANEL_PLAY; return; }  // Combate: un nivel atras, a Jugar
   if (panelKind == PANEL_TRAVEL) { panelKind = PANEL_PLAY; return; }  // viajes: un nivel atras, al panel Jugar
   if (panelKind) { panelKind = PANEL_NONE; return; }  // panel Jugar: a casa
   if (foundShown) { pet.popFound(); foundShown = false; return; }  // cierra el hallazgo
@@ -8128,6 +8129,7 @@ void teamTap(int16_t x, int16_t y) {
     memcpy(uids, teamPick, sizeof(uids));
     sfxPlay(SFX_TAP);
     closeStages();
+    panelKind = PANEL_NONE;  // la pelea empieza: al acabar, a casa (no al panel Combate)
     if (wild) {
       if (pet.encActive()) startWild(uids[0]);  // v2.2 (se pudo ir mientras se elegia: 6 h)
       return;
@@ -8333,14 +8335,19 @@ void yBackBtn() {
   gfx->fillTriangle(Y_BACK_X - 1, Y_BACK_Y - 12, Y_BACK_X - 1, Y_BACK_Y - 1, Y_BACK_X - 8, Y_BACK_Y - 6, Y_TEXT);
 }
 
-// dock de la casa: 3 circulos de color con su icono y una sombra debajo
+// dock de la casa: 3 circulos de color con su icono y una sombra debajo, y su nombre encima
 void yDock(const YDockItem *items, int pressed) {
+  static const StrId names[Y_DOCK_N] = { S_DOCK_GAMES, S_DOCK_BAG, S_DOCK_SHOP };
   for (int i = 0; i < Y_DOCK_N; i++) {
-    int cx = yDockX(i), cy = Y_DOCK_Y + (i == pressed ? 2 : 0);
-    gfx->fillCircle(cx + 2, Y_DOCK_Y + 3, Y_DOCK_R, Y_SHADOW);
+    int by = yDockY(i);
+    int cx = yDockX(i), cy = by + (i == pressed ? 2 : 0);
+    gfx->fillCircle(cx + 2, by + 3, Y_DOCK_R, Y_SHADOW);
     gfx->fillCircle(cx, cy, Y_DOCK_R, items[i].off ? (uint16_t)0x8410 : items[i].col);
     gfx->drawCircle(cx, cy, Y_DOCK_R, Y_TEXT);
     drawMap(items[i].icon, 16, cx - 16, cy - 16, 2, false);
+    if (petMenuOpen) continue;  // la columna del menu llega hasta aqui y el dock no responde
+    const char *nm = T(names[i]);
+    yShadowText(yDockLabelX(i) - (int)textW(nm, 2) / 2, yDockLabelY(i), nm, 2, items[i].off ? (uint16_t)Y_TEXT_DIM : (uint16_t)Y_TEXT);
   }
 }
 
@@ -8421,6 +8428,7 @@ void openPlayPanel() {
 
 // que tarjeta se puede usar ahora (las que no, con contorno e icono apagado)
 static bool panelItemOn(uint8_t kind, uint8_t i) {
+  if (kind == PANEL_BATTLE) return i == PB_GYM && stagesCanOpen();  // Multijugador: apagado (aun no hay enlace)
   if (i == PP_BATTLE) return stagesCanOpen();
   if (i == PP_TRAVEL) return playSlotsMask(PP_BALL) != 0;  // (como antes: con alguien despierto en casa)
   return playSlotsMask(i) != 0;
@@ -8480,10 +8488,10 @@ static int panelCardDraw(uint8_t i, const char *const *icon, const char *label) 
 }
 
 static void renderPlayPanel() {
-  yTitle(T(S_DOCK_PLAY), nullptr);
+  yTitle(T(S_DOCK_GAMES), nullptr);
   // bajo cada juego, la estadistica que entrena; el combate lleva a las fases
   panelCardDraw(PP_BALL, SPR_ICON_PLAY, T(S_STAT_SPE));
-  panelCardDraw(PP_BATTLE, SPR_ICON_BATTLE, T(S_STAGES));
+  panelCardDraw(PP_BATTLE, SPR_ICON_BATTLE, T(S_PLAY_BATTLE));
   panelCardDraw(PP_SACK, SPR_ICON_SACK, T(S_STAT_ATK));
   panelCardDraw(PP_COMBO, SPR_ICON_GLOVE, T(S_STAT_ATK));  // v3.29: los combos
   panelCardDraw(PP_DASH, SPR_ICON_DASH, T(S_STAT_SPE));
@@ -8491,12 +8499,19 @@ static void renderPlayPanel() {
   panelCardDraw(PP_TRAVEL, SPR_ICON_TRAVEL, T(S_TRV_TITLE));  // Y5b: los viajes
 }
 
+static void renderBattlePanel() {
+  yTitle(T(S_PLAY_BATTLE), nullptr);
+  panelCardDraw(PB_GYM, SPR_ICON_BATTLE, T(S_GYM));
+  panelCardDraw(PB_MULTI, SPR_ICON_FLAG, T(S_MULTI));  // apagada: aun no hay enlace entre consolas
+}
+
 void renderPanel() {
   if (panelKind == PANEL_TRAVEL) {
     renderTravel();  // pinta su propio fondo (la ventana del mapa)
   } else {
     yPanelBg();
-    renderPlayPanel();
+    if (panelKind == PANEL_BATTLE) renderBattlePanel();
+    else renderPlayPanel();
   }
   yBackBtn();
   furnToastDraw(millis());  // muebles a mano: "<nombre> esta entrenando"
@@ -8524,6 +8539,19 @@ static void startPlayFor(uint8_t s, uint8_t i) {
   else startZen();
 }
 
+// el panel Combate: Gimnasio abre la lista de fases (el panel queda debajo: volver regresa aqui);
+// Multijugador esta apagado y solo avisa
+static void battlePanelTap(int i) {
+  if (!panelItemOn(PANEL_BATTLE, i)) {
+    panelDeny(i);
+    if (i == PB_MULTI) furnToast(T(S_MULTI), T(S_SOON), false);
+    else furnTrainingToast(-1);  // el Gimnasio apagado: si es porque entrena, lo dice (como el panel Jugar)
+    return;
+  }
+  sfxPlay(SFX_TAP);
+  openStages();  // v1.65: las fases; el selector de equipo elige
+}
+
 static void playPanelTap(int i) {
   if (!panelItemOn(PANEL_PLAY, i)) {
     panelDeny(i);
@@ -8535,9 +8563,10 @@ static void playPanelTap(int i) {
     openTravel();
     return;
   }
-  if (i == PP_BATTLE) {  // v1.65: las fases (antes un combate suelto); el selector de equipo elige
-    panelKind = PANEL_NONE;
-    openStages();
+  if (i == PP_BATTLE) {  // backlog #4: el panel Combate (Gimnasio / Multijugador), un nivel por encima de Jugar
+    panelKind = PANEL_BATTLE;
+    panelShakeIdx = -1;
+    panelShakeUntil = 0;
     return;
   }
   uint8_t m = playSlotsMask((uint8_t)i);
@@ -8553,14 +8582,15 @@ void panelTap(int16_t x, int16_t y) {
     travelTap(x, y);
     return;
   }
-  if (yBackHit(x, y)) {  // volver: a casa, como USER
+  if (yBackHit(x, y)) {  // volver: a casa, como USER (Combate: un nivel atras, a Jugar)
     sfxPlay(SFX_TAP);
-    panelKind = PANEL_NONE;
+    panelKind = panelKind == PANEL_BATTLE ? PANEL_PLAY : PANEL_NONE;
     return;
   }
   int i = panelHit(panelKind, x, y);
   if (i < 0) return;  // fuera de las tarjetas: nada (es una pantalla, no un menu que se cierra)
-  playPanelTap(i);
+  if (panelKind == PANEL_BATTLE) battlePanelTap(i);
+  else playPanelTap(i);
 }
 
 // ---- usar los muebles a mano (furn_use.h): lo que comparten el selector, el menu y el patio ----

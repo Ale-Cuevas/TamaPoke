@@ -26,23 +26,38 @@ TEST(yard_ui, las_zonas_de_toque_miden_al_menos_48) {
 TEST(yard_ui, lo_tocable_cae_dentro_del_circulo) {
   CHECK(yInsideSafe(Y_BACK_X, Y_BACK_Y, Y_BACK_HIT_R));
   for (int i = 0; i < Y_DOCK_N; i++) {
-    CHECK(yInsideSafe(yDockX(i), Y_DOCK_Y, Y_DOCK_HIT_R));
+    CHECK(yInsideSafe(yDockX(i), yDockY(i), Y_DOCK_HIT_R));
   }
   CHECK(yInsideSafe(Y_CHEV_LX, Y_CY, Y_CHEV_HALF));
   CHECK(yInsideSafe(Y_CHEV_RX, Y_CY, Y_CHEV_HALF));
 }
 
 TEST(yard_ui, el_dock_y_el_volver_no_se_pisan) {
-  // los circulos de toque vecinos del dock no se solapan
-  CHECK(Y_DOCK_STEP >= 2 * Y_DOCK_HIT_R);
-  CHECK_EQ(yDockHit(yDockX(0), Y_DOCK_Y), 0);
-  CHECK_EQ(yDockHit(yDockX(1), Y_DOCK_Y), 1);
-  CHECK_EQ(yDockHit(yDockX(2), Y_DOCK_Y), 2);
+  // los circulos de toque vecinos del dock no se solapan, con 16 px muertos entre ellos
+  for (int i = 0; i + 1 < Y_DOCK_N; i++) {
+    int dx = yDockX(i + 1) - yDockX(i), dy = yDockY(i + 1) - yDockY(i);
+    CHECK(dx * dx + dy * dy >= (2 * Y_DOCK_HIT_R + 16) * (2 * Y_DOCK_HIT_R + 16));
+  }
+  for (int i = 0; i < Y_DOCK_N; i++) CHECK_EQ(yDockHit(yDockX(i), yDockY(i)), i);
   CHECK_EQ(yDockHit(Y_CX, 233), -1);
-  // el dock queda en la franja reservada del mapa (y 380-440, x 150-316 del diseno)
-  CHECK(Y_DOCK_Y - Y_DOCK_R >= 380 - 10 && Y_DOCK_Y + Y_DOCK_R <= 440);
-  CHECK(yDockX(0) - Y_DOCK_HIT_R >= 130 && yDockX(2) + Y_DOCK_HIT_R <= 336);
-  CHECK(Y_DOCK_STEP - 2 * Y_DOCK_HIT_R >= 16);  // hueco muerto entre botones: sin toques al vecino
+  // el dock sigue un arco: el del medio es el mas bajo, los de los lados mas arriba y simetricos
+  CHECK(yDockY(1) > yDockY(0) && yDockY(0) == yDockY(2));
+  CHECK_EQ(yDockX(1) - yDockX(0), yDockX(2) - yDockX(1));
+  // ... sobre la circunferencia de radio Y_DOCK_ARC_R (1 px de redondeo)
+  for (int i = 0; i < Y_DOCK_N; i++) {
+    int dx = yDockX(i) - Y_CX, dy = yDockY(i) - Y_CY;
+    int d2 = dx * dx + dy * dy, r2 = Y_DOCK_ARC_R * Y_DOCK_ARC_R;
+    CHECK(d2 >= r2 - 2 * Y_DOCK_ARC_R && d2 <= r2 + 2 * Y_DOCK_ARC_R);
+    CHECK(yDockY(i) + Y_DOCK_R <= 440);
+  }
+  // la etiqueta (tamano 2, hasta 84 px) cae dentro del circulo util y no pisa a la del vecino
+  for (int i = 0; i < Y_DOCK_N; i++) {
+    CHECK(yInsideSafe(yDockLabelX(i) - 42, yDockLabelY(i), 0));
+    CHECK(yInsideSafe(yDockLabelX(i) + 42, yDockLabelY(i) + Y_DOCK_LABEL_H, 0));
+    CHECK(yDockLabelY(i) + Y_DOCK_LABEL_H + 2 <= yDockY(i) - Y_DOCK_R);
+  }
+  // Mochila al medio (84 px) y Juegos al lado (72): si no caben uno junto al otro, uno va encima del otro
+  CHECK(yDockLabelX(1) - yDockLabelX(0) >= 42 + 36 + 4 || yDockLabelY(1) - yDockLabelY(0) >= Y_DOCK_LABEL_H + 2);
   CHECK(yBackHit(Y_BACK_X, Y_BACK_Y));
   CHECK(!yBackHit(Y_BACK_X, Y_BACK_Y - Y_BACK_HIT_R - 1));
 }
