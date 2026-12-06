@@ -970,3 +970,42 @@ TEST(encounter, las_especies_sin_arte_no_salen_de_huevos_ni_de_salvajes) {
   // la prueba de que el filtro muerde: las que no tienen arte no se cuentan como candidatas
   for (int i = 0; i < NO_ART_COUNT; i++) CHECK_EQ((int)encLineWeight(NO_ART[i], 1), 0);
 }
+
+// backlog #18: el salvaje que acaba de salir y la tirada del dia sobreviven a un reinicio ANTES del guardado
+// diferido: se recarga un Pet nuevo de la NVS sin llamar a save()
+TEST(encounter, un_salvaje_recien_salido_sobrevive_a_un_reinicio_sin_guardado_diferido) {
+  Pet p;
+  eBorn(p);
+  p.lastSeenEpoch = at(EDAY, 12);
+  forceEncAll();
+  p.encCheck();
+  mockClearForcedRandom();
+  CHECK(p.encActive());
+  uint32_t spawn = p.encSpawnEpoch();
+  int16_t dex = p.encDex();
+  Pet b;  // reinicio: nada de save() entre medias
+  b.begin();
+  b.lastSeenEpoch = at(EDAY, 12, 1);
+  CHECK(b.encActive());
+  CHECK_EQ(b.encSpawnEpoch(), spawn);
+  CHECK_EQ(b.encDex(), dex);
+  b.encCheck();  // la tirada base de hoy ya esta hecha
+  CHECK_EQ(b.encSpawnEpoch(), spawn);
+}
+
+// una tirada base fallada tambien queda marcada: tras el reinicio no se vuelve a tirar
+TEST(encounter, una_tirada_fallada_no_se_repite_tras_un_reinicio) {
+  Pet p;
+  eBorn(p);
+  p.lastSeenEpoch = at(EDAY, 12);
+  forceEncMiss();
+  p.encCheck();
+  CHECK(!p.encActive());
+  forceEncAll();  // si se repitiera la tirada, ahora saldria
+  Pet b;
+  b.begin();
+  b.lastSeenEpoch = at(EDAY, 12, 1);
+  b.encCheck();
+  mockClearForcedRandom();
+  CHECK(!b.encActive());
+}

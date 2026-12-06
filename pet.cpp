@@ -2457,7 +2457,10 @@ StageReward Pet::stageDone(uint8_t stage, bool cleared, const uint32_t *uids, ui
 // "enc" (16 bytes, una entrada: o esta o no): dia de las tiradas, cuando salio, el salvaje (especie, nivel,
 // entrenamiento), la mascara de tiradas del dia y sus flags (shiny, exclusivo, ganado). Las tiradas solo
 // marcan el guardado (pasan en el tick o al contar pasos: save() congela ~1 s); pelear y lanzar la Poke Ball
-// son toques y guardan al momento.
+// son toques y guardan al momento. Backlog #18: al salir un salvaje (encStart) y al fallar una tirada se escribe
+// solo "enc" al momento (16 bytes, unas pocas veces al dia): un reinicio antes del guardado diferido no lo pierde
+// ni repite la tirada base (las de pasear fallidas no escriben: pasan al contar pasos, que no escribe nunca). "enc" lleva a la vez el salvaje y la mascara de tiradas: una escritura, sin orden que cuidar.
+// El fin (se fue a las 6 h) se recalcula del reloj al arrancar, y ganar/huir/capturar ya guardan al momento.
 
 void Pet::encPersist() {
   uint8_t e[16] = { 0 };
@@ -2499,6 +2502,7 @@ void Pet::encStart(int16_t dex, uint32_t rng, bool countsAsDaily) {
   if (countsAsDaily) encRolled |= ENC_ROLL_SPAWNED;
   encSound = true;
   pendingSave = true;
+  encPersist();  // backlog #18: el salvaje y la tirada del dia (ENC_ROLL_SPAWNED) en una sola escritura, ya
   Serial.printf("enc: sale #%d nv.%u%s%s ent.%u/%u/%u\n", encDexV, encLv, encShiny() ? " shiny" : "",
                 encExclusive() ? " exclusivo" : "", encTr[0], encTr[1], encTr[2]);
 }
@@ -2534,6 +2538,7 @@ void Pet::encCheck() {
       encStart(0, rng);
       return;
     }
+    encPersist();  // backlog #18: la tirada fallada tampoco se repite tras un reinicio
   }
   // v3.11: una tirada por umbral de pasos (el bit solo se marca al tirar de verdad)
   for (uint8_t i = 0; i < ENC_WALK_TIERS; i++) {
@@ -2600,8 +2605,7 @@ bool Pet::useLure() {
   }
   uint32_t rng = ((uint32_t)random(0x10000) << 16) | (uint32_t)random(0x10000);
   encStart(0, rng, false);  // como los de pasear: no cierra las tiradas del dia
-  encSound = false;         // la UI abre su pantalla ya, con su sonido
-  encPersist();
+  encSound = false;         // la UI abre su pantalla ya, con su sonido (encStart ya escribio "enc")
   items[IT_LURE]--;
   save();
   Serial.printf("enc: cebo -> sale #%d (quedan %u)\n", encDexV, items[IT_LURE]);
