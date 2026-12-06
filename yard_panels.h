@@ -4,8 +4,8 @@
 // y las pruebas de toque (logica pura, comprobada en el test del host); el dibujo y las acciones estan en
 // TamaPoke.ino.
 //
-// Jugar: pelota | fases | saco | combos arriba, carrera | cascada | viajes debajo (v3.29: 4 + 3, eran 3 + 3), cada
-// uno con la estadistica que entrena (o "Fases") en gris bajo el icono.
+// Jugar: pelota | fases | saco | combos arriba, carrera | cascada | bloqueo | viajes debajo (v3.29: 4 + 3, eran 3 + 3;
+// v4.10: 4 + 4, el bloqueo), cada uno con la estadistica que entrena (o "Fases") en gris bajo el icono.
 // v3.3: el panel Cuidar ya no existe: dormir, comer, el mimo y la ficha estan en el menu de cada bicho.
 #include "yard_ui.h"
 
@@ -14,7 +14,7 @@
 enum : uint8_t { PANEL_NONE = 0, PANEL_PLAY, PANEL_TRAVEL, PANEL_BATTLE };
 
 // ---- Jugar ----
-enum : uint8_t { PP_BALL = 0, PP_BATTLE, PP_SACK, PP_COMBO, PP_DASH, PP_ZEN, PP_TRAVEL, PP_COUNT };
+enum : uint8_t { PP_BALL = 0, PP_BATTLE, PP_SACK, PP_COMBO, PP_DASH, PP_ZEN, PP_GUARD, PP_TRAVEL, PP_COUNT };
 #define PP_W 88   // icono a 3x arriba y la etiqueta debajo, dentro de la tarjeta (v3.29: 88, eran 100, para 4 en fila)
 #define PP_H 100
 #define PP_GAP 8
@@ -25,7 +25,7 @@ enum : uint8_t { PP_BALL = 0, PP_BATTLE, PP_SACK, PP_COMBO, PP_DASH, PP_ZEN, PP_
 inline void playPanelCard(uint8_t i, int &x, int &y, int &w, int &h) {
   w = PP_W;
   h = PP_H;
-  // dos filas: cuatro arriba y tres debajo (la ultima, el viaje, Y5b), cada una centrada
+  // dos filas: cuatro arriba y cuatro debajo (v4.10; la ultima, el viaje, Y5b), cada una centrada
   bool top = i < PP_ROW1_N;
   int n = top ? PP_ROW1_N : PP_COUNT - PP_ROW1_N, k = top ? i : i - PP_ROW1_N;
   x = Y_CX - (n * PP_W + (n - 1) * PP_GAP) / 2 + k * (PP_W + PP_GAP);

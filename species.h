@@ -832,6 +832,25 @@ static const char* const SPR_ICON_ZEN[16] = {  // 16x16: cascada sobre la poza (
   ".NNNNNNNNNNNNNN.",
 };
 
+static const char* const SPR_ICON_GUARD[16] = {  // 16x16: escudo redondo con una chispa que choca (v4.10, el bloqueo)
+  "...........f..f.",
+  "............ff..",
+  ".....kkkkk.fwwf.",
+  "...kkBBBBBkkff..",
+  "..kBBbbbbbBBk.f.",
+  "..kBbbwwwbbBk...",
+  ".kBbbwbbbwbbBk..",
+  ".kBbwbbNbbwbBk..",
+  ".kBbwbNNNbwbBk..",
+  ".kBbwbbNbbwbBk..",
+  ".kBbbwbbbwbbBk..",
+  "..kBbbwwwbbBk...",
+  "..kBBbbbbbBBk...",
+  "...kkBBBBBkk....",
+  ".....kkkkk......",
+  "................",
+};
+
 static const char* const SPR_ICON_BAG[16] = {  // 16x16
   "................",
   "......kkkk......",

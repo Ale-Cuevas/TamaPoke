@@ -10,10 +10,10 @@
 // hacia abajo. Logica pura, con tests en test/test_zengame.cpp: el sketch solo dibuja y lee el
 // dedo.
 
-#include "tuning.h"  // lo que dura la sesion (ZEN_SESSION_MS) y lo que da (ZEN_GAIN_MAX...): alli. Una sesion completa limpia las cacas del que juega (v3.1)
+#include "tuning.h"  // lo que dura la sesion (ZEN_SESSION_MS) y lo que da (ZEN_TENTHS_PER_DEF, DEF_GAIN_MAX): alli. Una sesion completa limpia las cacas del que juega (v3.1)
 
-#define ZEN_DRIFT_FROM_MS 30000u  // desde aqui la franja sube y baja despacio, y su concentracion da DEF de
-                                  // bonificacion (v1.47)
+#define ZEN_DRIFT_FROM_MS 30000u  // desde aqui la franja sube y baja despacio, y su concentracion vale mas DEF
+                                  // (v1.47; v4.10: ZEN_DRIFT_WEIGHT en la misma cifra)
 #define ZEN_DRIFT_AMP 22.0f       // cuanto se aleja el centro de la franja del 50 (en % de la barra)
 #define ZEN_DRIFT_PERIOD_MS 12000u  // un vaiven entero (arriba y abajo) tarda esto: maximo ~11,5 %/s
 #define ZEN_RAMP_MS 60000u        // la dificultad (franja, golpes) sube al ritmo de 60 s (v1.46): en una
@@ -39,7 +39,7 @@ struct ZenState {
   float c = 50, vc = 0;        // concentracion (0-100) y su velocidad (%/s)
   uint32_t t = 0;              // ms de juego
   uint32_t inBandMs = 0;       // tiempo dentro de la franja (toda la sesion)
-  uint32_t driftInBandMs = 0;  // ...de ello, con la franja moviendose (bonificacion)
+  uint32_t driftInBandMs = 0;  // ...de ello, con la franja moviendose (vale ZEN_DRIFT_WEIGHT)
   int8_t driftDir = 1;         // la franja empieza subiendo (+1) o bajando (-1)
   uint32_t nextSurge = ZEN_SURGE_FROM_MS;
   uint32_t rng = 1;
@@ -141,20 +141,11 @@ inline void zenAdvance(ZenState &z, bool hold, uint32_t dtMs) {
 inline uint16_t zenFocusTenths(const ZenState &z) { return (uint16_t)(z.inBandMs / 100); }
 inline uint16_t zenDriftTenths(const ZenState &z) { return (uint16_t)(z.driftInBandMs / 100); }
 
-// puntos de DEF de la parte normal: `tenths` decimas de segundo en la franja quieta
-inline uint8_t zenGain(uint16_t tenths) {
-  uint16_t g = tenths / ZEN_TENTHS_PER_POINT;
-  return g > ZEN_GAIN_MAX ? ZEN_GAIN_MAX : (uint8_t)g;
-}
-
-// bonificacion: `driftTenths` decimas de segundo en la franja mientras se mueve
-inline uint8_t zenBonus(uint16_t driftTenths) {
-  uint16_t g = driftTenths / ZEN_BONUS_TENTHS_PER_POINT;
-  return g > ZEN_BONUS_MAX ? ZEN_BONUS_MAX : (uint8_t)g;
-}
-
-// DEF de la sesion entera: `focusTenths` en total, de ellas `driftTenths` con la franja moviendose
+// DEF de la sesion entera (v4.10: una sola cifra, tope DEF_GAIN_MAX): `focusTenths` decimas en la franja en total, de
+// ellas `driftTenths` con la franja moviendose, que valen ZEN_DRIFT_WEIGHT cada una
 inline uint8_t zenTotalGain(uint16_t focusTenths, uint16_t driftTenths) {
   if (driftTenths > focusTenths) driftTenths = focusTenths;
-  return zenGain(focusTenths - driftTenths) + zenBonus(driftTenths);
+  uint32_t pts = (uint32_t)(focusTenths - driftTenths) + (uint32_t)driftTenths * ZEN_DRIFT_WEIGHT;
+  uint32_t g = pts / ZEN_TENTHS_PER_DEF;
+  return g > DEF_GAIN_MAX ? DEF_GAIN_MAX : (uint8_t)g;
 }

@@ -531,7 +531,9 @@ commands. A real run that gives stats is the user's choice, or use the NVS backu
 
 ## Second DEF game (backlog #8) — proposal
 
-Written 2026-12-06 on top of v4.5 (main `2397e6e`). **Spec only, nothing built.** SPD has two games (ball
+Written 2026-12-06 on top of v4.5 (main `2397e6e`). **Built as concept A (GUARD) for v4.10** on branch
+`feature/guard-game`; the user's answers are in "Decisions (2026-12-06)" at the end of this section and override
+the text above them. SPD has two games (ball
 `ballgame.h`, sled `dashgame.h`) and ATK has two (swinging bag `swinggame.h`, combos `combogame.h`), but DEF has only
 the waterfall (`zengame.h`). Three concepts follow; **the user picks one** (`Needs decision`).
 
@@ -699,3 +701,25 @@ stumbles (1.5 s wobble, no score) but stays on the ledge: nothing is dodged, the
    A's rule?
 4. **Backdrop:** the pet's habitat scene (dimmed) or a generic arena like the combos' gym backdrop?
 5. **Name:** "Guard" / "Escudo", or another?
+
+### Decisions (2026-12-06)
+
+The user's answers to the open questions; where they differ from the proposal above, they win.
+
+1. **Concept A, GUARD**, as proposed: shots from the rim along 4 → 6 → 8 sectors, tap the wedge to raise the shield
+   arc, PERFECT in the last window before impact, else GOOD; one arc at a time; an arc that blocks nothing breaks the
+   combo; 40 shots or 3 misses.
+2. **DEF per session max 18, like the ATK games, for both DEF games** (`DEF_GAIN_MAX` in `tuning.h`). Each game pays
+   **one DEF number**: no separate bonus.
+   - Waterfall: DEF = (tenths in the still band + tenths in the drifting band × `ZEN_DRIFT_WEIGHT` 2) /
+     `ZEN_TENTHS_PER_DEF` 30, cap 18. A full-band session sums 600 (cap from 540, 90 %), the still 30 s alone give 10,
+     a ~28 s + ~12 s session 17. The result screen shows one `DEF +N`; while the band drifts the HUD shows the live DEF
+     in gold. Coins on the DEF with `ECO_DIV_ZEN` 3 (was 2 on 0..11).
+   - GUARD: score = 3 per PERFECT, 2 per GOOD, +1 from the 5th block in a row (the swing's shape); DEF = score /
+     `GUARD_PTS_PER_DEF` 6, cap 18 (108 points; a flawless PERFECT run makes 156, a flawless all-GOOD run 116). Coins
+     on the score with `ECO_DIV_GUARD` 15 (like the swing). The record `guardHi` is the best **score** (not blocks),
+     NVS key `"gdh"`.
+3. **Losing all 3 lives early pays what was earned** (the STR games' rule); a 0-score session gives no JOY, heart, bond
+   or care, only the ENE/FOOD cost. USER quits with nothing.
+4. **Backdrop:** the combos' gym arena (`drawComboBackdrop`). **Name:** "GUARD" in English, "BLOQUEO" in Spanish
+   (`S_GUARD_TITLE`, shown with the hint until the first shot resolves).

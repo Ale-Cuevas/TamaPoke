@@ -6,6 +6,7 @@
 #include "../dashgame.h"
 #include "../swinggame.h"
 #include "../combogame.h"
+#include "../guardgame.h"
 #include "../dex.h"
 #include "../audio.h"
 #include <string.h>
@@ -770,15 +771,15 @@ TEST(train, cascada_da_def_quita_las_cacas_y_guarda_record) {
   p.energy = 80;
   p.fullness = 80;
   p.weight = 40;
-  CHECK_EQ(p.zenResult(150), (uint8_t)4);  // 15 s en la franja: 1 punto cada 3,5 s
-  CHECK_EQ(p.trDef, (uint8_t)14);
+  CHECK_EQ(p.zenResult(150), (uint8_t)(150 / ZEN_TENTHS_PER_DEF));  // 15 s en la franja quieta (v4.10: 1 cada 3 s)
+  CHECK_EQ(p.trDef, (uint8_t)(10 + 150 / ZEN_TENTHS_PER_DEF));
   CHECK_EQ(p.poops, (uint8_t)0);  // v3.1: la sesion entera lava (sin cacas)
   CHECK_EQ(p.poopSlots(), (uint8_t)0);
   CHECK_EQ(p.energy, (uint8_t)72);
   CHECK_EQ(p.fullness, (uint8_t)77);
   CHECK_EQ(p.weight, (uint8_t)40);  // sentado no quema peso
   CHECK_EQ(p.zenHi, (uint16_t)150);
-  CHECK_MSG(p.zenResult(300) == ZEN_GAIN_MAX, "30 s perfectos: tope de 8");
+  CHECK_MSG(p.zenResult(300) == zenTotalGain(300, 0), "30 s quietos perfectos");
   CHECK_EQ(p.zenHi, (uint16_t)300);
   p.zenResult(100);
   CHECK_EQ(p.zenHi, (uint16_t)300);  // un peor resultado no baja el record
@@ -788,8 +789,8 @@ TEST(train, la_cascada_suma_la_bonificacion_de_la_franja_en_movimiento) {
   Pet p;
   makePet(p, 4);
   p.trDef = 10;
-  CHECK_EQ(p.zenResult(450, 150), (uint8_t)11);  // 30 s normales (8) + 15 s moviendose (3)
-  CHECK_EQ(p.trDef, (uint8_t)21);
+  CHECK_EQ(p.zenResult(450, 150), (uint8_t)DEF_GAIN_MAX);  // v4.10: la sesion entera en la franja, una cifra con tope 18
+  CHECK_EQ(p.trDef, (uint8_t)(10 + DEF_GAIN_MAX));
   CHECK_EQ(p.zenHi, (uint16_t)450);
 }
 
@@ -820,6 +821,71 @@ TEST(train, el_record_de_la_cascada_sobrevive_a_un_reinicio) {
   Pet q;
   q.begin();
   CHECK_EQ(q.zenHi, (uint16_t)123);
+}
+
+// v4.10: el bloqueo (guardgame.h): DEF por puntos con el tope DEF_GAIN_MAX, cansa sin quemar peso, record propio
+TEST(train, bloqueo_da_def_por_puntos_con_tope_y_guarda_record) {
+  Pet p;
+  makePet(p, 4);
+  p.trDef = 10;
+  p.energy = 80;
+  p.fullness = 80;
+  p.weight = 40;
+  p.dbgSetPoops(2);
+  CHECK_EQ(p.guardResult(7 * GUARD_PTS_PER_DEF), (uint8_t)7);
+  CHECK_EQ(p.trDef, (uint8_t)17);
+  CHECK_EQ(p.energy, (uint8_t)(80 - GUARD_ENE_COST));
+  CHECK_EQ(p.fullness, (uint8_t)(80 - GUARD_FOOD_COST));
+  CHECK_EQ(p.weight, (uint8_t)40);  // quieto no quema peso
+  CHECK_EQ(p.poops, (uint8_t)2);    // lavar es cosa de la cascada
+  CHECK_EQ(p.guardHi, (uint16_t)(7 * GUARD_PTS_PER_DEF));
+  CHECK_MSG(p.guardResult(1000) == DEF_GAIN_MAX, "tope por sesion");
+  CHECK_EQ(p.guardHi, (uint16_t)1000);
+  p.guardResult(3);  // un peor resultado no baja el record
+  CHECK_EQ(p.guardHi, (uint16_t)1000);
+  CHECK_EQ(p.zenHi, (uint16_t)0);  // cada juego, su record
+}
+
+TEST(train, bloqueo_en_blanco_no_da_alegria_ni_vinculo) {
+  Pet p;
+  makePet(p, 4);
+  p.joy = 50;
+  uint8_t bond = p.bond, ene = p.energy;
+  uint16_t coins = p.coins;
+  p.guardResult(0);
+  CHECK_EQ(p.joy, (uint8_t)50);
+  CHECK_EQ(p.bond, bond);
+  CHECK_EQ(p.coins, coins);
+  CHECK_MSG(p.energy < ene, "con puntuacion 0 sigue costando energia");
+  p.guardResult(2);  // con algo de puntos, si
+  CHECK_EQ(p.joy, (uint8_t)(50 + GUARD_JOY));
+  CHECK_EQ(p.coins, (uint16_t)(coins + coinsForGame(ECO_GUARD, 2)));
+}
+
+TEST(train, el_bloqueo_anuncia_lo_que_de_verdad_sube_y_topa) {
+  Pet p;
+  makePet(p, 4);
+  p.trDef = 95;
+  CHECK_EQ(p.guardResult(18 * GUARD_PTS_PER_DEF), (uint8_t)5);
+  CHECK_EQ(p.trDef, (uint8_t)100);
+  CHECK_EQ(p.guardResult(18 * GUARD_PTS_PER_DEF), (uint8_t)0);
+}
+
+TEST(train, el_bloqueo_no_vale_con_huevo_y_su_record_sobrevive_a_un_reinicio) {
+  mockNvsReset();
+  Pet e;
+  e.begin();
+  CHECK(e.isEgg());
+  CHECK_EQ(e.guardResult(60), (uint8_t)0);
+  CHECK_EQ(e.guardHi, (uint16_t)0);
+  mockNvsReset();
+  Pet p;
+  makePet(p, 4);
+  p.guardResult(88);
+  p.flushSave();
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.guardHi, (uint16_t)88);
 }
 
 TEST(train, carrera_da_vel_cansa_quema_peso_y_guarda_record) {

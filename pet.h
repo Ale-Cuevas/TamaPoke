@@ -201,6 +201,7 @@ public:
   uint16_t swingHi = 0;    // v3.29: record de puntos del saco que se balancea ("swh")
   uint16_t comboHi = 0;    // v3.29: record de golpes acertados de los combos ("cbh")
   uint16_t zenHi = 0;      // record de la cascada: decimas de segundo en la franja (v1.43)
+  uint16_t guardHi = 0;    // v4.10: record de puntos del bloqueo ("gdh")
   uint16_t dashHi = 0;     // record de la carrera: filas esquivadas (v1.44)
   // pasos (del jugador: sobreviven a un huevo nuevo y a un reinicio)
   uint32_t stepsToday = 0;   // desde la medianoche local (el mismo dia que la racha)
@@ -228,8 +229,9 @@ public:
   enum : uint8_t { STR_SWING = 0, STR_COMBO };
   uint8_t trainStrength(uint8_t game, uint16_t score);
   // cascada completa (entrena DEF y lava), v1.43; driftTenths: la parte con la franja moviendose,
-  // que da DEF de bonificacion (v1.47)
+  // que vale mas DEF (v1.47; v4.10: en la misma cifra, ZEN_DRIFT_WEIGHT)
   uint8_t zenResult(uint16_t focusTenths, uint16_t driftTenths = 0);
+  uint8_t guardResult(uint16_t score);      // bloqueo (entrena DEF), v4.10; devuelve lo que subio DEF
   uint8_t dashResult(uint16_t dodged);      // carrera en trineo (entrena VEL), v1.44
 
   void evolve();              // dispara la transformacion del del foco (la llama un toque del usuario)

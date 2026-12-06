@@ -61,7 +61,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "Sujetala como vas a jugar", "Quieta un momento...", "INCLINA PARA GIRAR", "ESQUIVADOS: %u", "SPD +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "EXTRA +%u", "ATK MAX", "DEF MAX", "SPD MAX",
+    "ATK MAX", "DEF MAX", "SPD MAX",
     // v1.49: la barra fina de la ficha de combate
     "barra fina: entreno",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -139,6 +139,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Combate", "Gimnasio", "Multijugador", "Muy pronto",
     "Gimnasios expertos", "Insignias expertas", "\255Gimnasios expertos abiertos!",
     "Equipo: +1,5 h, +v\241nculo",
+    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    "BLOQUEO", "\255Bloquea por donde viene!", "%u paradas, %u perfectas",
   },
   // ---------------- EN ----------------
   {
@@ -193,7 +195,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "Hold it the way you'll play", "Hold still...", "TILT TO STEER", "DODGED: %u", "SPD +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "BONUS +%u", "ATK MAX", "DEF MAX", "SPD MAX",
+    "ATK MAX", "DEF MAX", "SPD MAX",
     // v1.49: la barra fina de la ficha de combate
     "thin bar: training",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -271,6 +273,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Battle", "Gym", "Multiplayer", "Coming soon",
     "Hard gyms", "Hard badges", "Hard gyms are open!",
     "Team: +1.5 h, +bond",
+    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    "GUARD", "Block where it comes from!", "%u blocked, %u perfect",
   },
   // ---------------- FR ----------------
   {
@@ -325,7 +329,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "Tiens-la comme pour jouer", "Ne bouge plus...", "PENCHE POUR TOURNER", "ESQUIVES: %u", "VITESSE +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "BONUS +%u", "FORCE MAX", "DEFENSE MAX", "VITESSE MAX",
+    "FORCE MAX", "DEFENSE MAX", "VITESSE MAX",
     // v1.49: la barra fina de la ficha de combate
     "barre fine: entra\214nement",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -403,6 +407,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Combat", "Gym", "Multijoueur", "Bient\364t",
     "Ar\212nes expertes", "Badges experts", "Ar\212nes expertes ouvertes!",
     "\220quipe: +1,5 h, +lien",
+    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    "GARDE", "Bloque d'o\227 \207a vient!", "%u bloqu\202s, %u parfaits",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -462,7 +468,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "Halte es wie beim Spielen", "Still halten...", "NEIGEN ZUM LENKEN", "AUSGEWICHEN: %u", "INIT +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "BONUS +%u", "KRAFT MAX", "VERT MAX", "INIT MAX",
+    "KRAFT MAX", "VERT MAX", "INIT MAX",
     // v1.49: la barra fina de la ficha de combate
     "d\201nner Balken: Training",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -540,6 +546,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Kampf", "Arena", "Mehrspieler", "Bald",
     "Expertenarenen", "Expertenorden", "Expertenarenen offen!",
     "Team: +1,5 Std, +Bindung",
+    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    "ABWEHR", "Blocke, woher es kommt!", "%u geblockt, %u perfekt",
   },
   // ---------------- IT ----------------
   {
@@ -594,7 +602,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "Tienila come per giocare", "Fermo un attimo...", "INCLINA PER STERZARE", "SCHIVATI: %u", "VELOCITA +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "BONUS +%u", "FORZA MAX", "DIFESA MAX", "VELOCITA MAX",
+    "FORZA MAX", "DIFESA MAX", "VELOCITA MAX",
     // v1.49: la barra fina de la ficha de combate
     "barra sottile: allenamento",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -672,6 +680,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Battaglia", "Palestra", "Multigiocatore", "Presto",
     "Palestre esperte", "Medaglie esperte", "Palestre esperte aperte!",
     "Squadra: +1,5 h, +legame",
+    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    "PARATA", "Para da dove arriva!", "%u parate, %u perfette",
   },
   // ---------------- PT ----------------
   {
@@ -726,7 +736,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "Segure como vai jogar", "Parado um pouco...", "INCLINE PARA VIRAR", "DESVIOS: %u", "VELOCIDADE +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "EXTRA +%u", "FOR\200A MAX", "DEFESA MAX", "VELOCIDADE MAX",
+    "FOR\200A MAX", "DEFESA MAX", "VELOCIDADE MAX",
     // v1.49: la barra fina de la ficha de combate
     "barra fina: treino",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -804,6 +814,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Combate", "Gin\240sio", "Multijogador", "Em breve",
     "Gin\240sios dif\241ceis", "Ins\241gnias dif\241ceis", "Gin\240sios dif\241ceis abertos!",
     "Equipa: +1,5 h, +la\207o",
+    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    "BLOQUEIO", "Bloqueia de onde vem!", "%u bloqueios, %u perfeitos",
   },
   // ---------------- JA ----------------
   {
@@ -880,7 +892,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "あそぶ ときの もちかたで", "うごかさないで...", "かたむけて よけよう", "よけた: %u", "すばやさ +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "ボーナス +%u", "ちから MAX", "ぼうぎょ MAX", "すばやさ MAX",
+    "ちから MAX", "ぼうぎょ MAX", "すばやさ MAX",
     // v1.49: la barra fina de la ficha de combate
     "ほそい バー: とっくん",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -958,6 +970,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "バトル", "ジム", "マルチ", "もうすぐ",
     "エキスパートジム", "エキスパートバッジ", "エキスパートジム オープン!",
     "チーム: +1.5じかん、+なかよし",
+    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    "ガード", "くる ほうこうを ガード!", "ガード %u、パーフェクト %u",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1017,7 +1031,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // la carrera en trineo (v1.44)
     "플레이할 때처럼 잡아요", "잠깐 가만히...", "기울여서 피하기", "피한 수: %u", "속도 +%u",
     // v1.47: bonificacion de la cascada, entrenamiento al tope
-    "보너스 +%u", "힘 MAX", "방어 MAX", "속도 MAX",
+    "힘 MAX", "방어 MAX", "속도 MAX",
     // v1.49: la barra fina de la ficha de combate
     "얇은 막대: 훈련",
     // v1.53: la mochila con su boton: como se usa y dormido solo se mira
@@ -1095,6 +1109,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "배틀", "체육관", "멀티", "곧 만나요",
     "전문가 체육관", "전문가 배지", "전문가 체육관 오픈!",
     "팀: +1.5시간, +유대",
+    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    "가드", "오는 쪽을 막아!", "막기 %u, 퍼펙트 %u",
   },
 };
 
