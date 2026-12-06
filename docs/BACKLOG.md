@@ -57,6 +57,9 @@ One list for new features and fixes. Ordered by priority, not by type.
     L. Model: Opus. Depends on #4 (the Multiplayer entry it fills in). `docs/FEATURES.md#task-3-link-playdates-and-battles`.
 15. [feat] More ideas from `docs/FEATURES.md` "Later, and prior art". M. Model: Opus once one is picked.
 
+18. [fix] A wild encounter (from `ENC` or the daily base roll) is lost if the board restarts within ~2 min, before the
+    deferred save flushes; the daily roll then re-runs. Found on the board 2026-12-05, PENDING_TESTS row 91. S. Model: Sonnet.
+
 ## Icebox
 
 16. [tech] The 4.4x scrolling yard (v3.6) was rolled back as too big; the code is kept in commit 5f7df6c. Revisit
