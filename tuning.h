@@ -314,15 +314,47 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define COMBO_FAIL_MS 600u         // la cruz roja se ve esto y la entrada se ignora
 #define COMBO_INPUT_MS 3000u       // tiempo para cada golpe del jugador; si pasa, se acaba
 #define COMBO_WEIGHT_DIV 8         // peso: -golpes/8
-// cascada (DEF): solo paga la sesion entera
+// defensa (DEF, v4.11): los dos juegos (la cascada y el bloqueo) pagan una sola cifra de DEF, con este tope por sesion
+// (el mismo que los de FUE)
+#define DEF_GAIN_MAX 18            // tope de DEF por sesion
+// cascada (DEF): solo paga la sesion entera. v4.11: una sola cifra, sin bonificacion aparte: el tiempo en la franja
+// cuenta en decimas de segundo y, mientras la franja se mueve (desde los 30 s), cada decima vale ZEN_DRIFT_WEIGHT
 #define ZEN_SESSION_MS 45000u      // lo que dura (sin la intro de 1,5 s)
-#define ZEN_TENTHS_PER_POINT 35    // 1 punto cada 3,5 s dentro de la franja...
-#define ZEN_GAIN_MAX 8             // ...hasta 8
-#define ZEN_BONUS_TENTHS_PER_POINT 40  // bonificacion: 1 DEF cada 4 s en la franja mientras se mueve...
-#define ZEN_BONUS_MAX 3            // ...hasta 3
+#define ZEN_TENTHS_PER_DEF 30      // DEF = (decimas quietas + decimas moviendose * PESO) / 30, tope DEF_GAIN_MAX: la
+                                   // sesion perfecta suma 300 + 150 * 2 = 600 (20), el tope llega con 540 (90 %)
+#define ZEN_DRIFT_WEIGHT 2         // la franja en movimiento cuenta doble (los 30 s quietos solos dan 10)
 #define ZEN_ENE_COST 8
 #define ZEN_FOOD_COST 3
 #define ZEN_JOY 6
+// bloqueo (DEF, v4.11, guardgame.h): disparos desde el borde hacia el bicho por sectores (4 -> 6 -> 8); tocar el
+// sector levanta el escudo ahi. Bloquear en la ultima ventana antes del impacto es PERFECTO, antes BIEN
+#define GUARD_LIVES 3              // disparos que llegan al bicho y acaban la sesion
+#define GUARD_MAX_SHOTS 40         // disparos por sesion
+#define GUARD_FIRST_SPAWN_MS 1500u // el primer aviso llega tras esto (la pista se lee antes)
+#define GUARD_SECTORS_6_AT 12      // desde el disparo 12 (contando desde 0), 6 sectores...
+#define GUARD_SECTORS_8_AT 26      // ...y desde el 26, 8 (antes, 4)
+#define GUARD_FLIGHT_START_MS 1600u  // del borde al escudo al empezar...
+#define GUARD_FLIGHT_MIN_MS 750u     // ...y lo mas rapido
+#define GUARD_GAP_START_MS 1400u     // entre dos disparos al empezar...
+#define GUARD_GAP_MIN_MS 600u        // ...y lo mas juntos
+#define GUARD_SPEED_TOP_AT 30      // disparo en el que vuelo y hueco llegan a su minimo (en linea recta)
+#define GUARD_DOUBLE_FROM 20       // desde este disparo, algunos vienen de dos en dos...
+#define GUARD_DOUBLE_PCT 25        // ...con esta probabilidad (%), nunca del mismo sector...
+#define GUARD_DOUBLE_STAGGER_MS 250u  // ...y el segundo, esto despues
+#define GUARD_WARN_MS 250u         // el borde parpadea esto antes de que salga el disparo
+#define GUARD_SHIELD_MS 350u       // el escudo esta levantado esto tras el toque
+#define GUARD_PERFECT_MS 120u      // levantado a menos de esto del impacto: PERFECTO
+#define GUARD_PTS_PERFECT 3
+#define GUARD_PTS_GOOD 2
+#define GUARD_COMBO_FROM 5         // desde el 5.o bloqueo seguido, cada uno suma...
+#define GUARD_COMBO_BONUS 1        // ...esto de mas
+#define GUARD_PTS_PER_DEF 6        // DEF = puntos / 6, tope DEF_GAIN_MAX: 108 puntos (32 bloqueos con combo) llegan a 18;
+                                   // una sesion normal (~22 bloqueos, ~5 perfectos) ~55 puntos, 9
+#define GUARD_ENE_COST 8           // como la cascada
+#define GUARD_FOOD_COST 3
+#define GUARD_JOY 6                // solo con puntos (como los juegos de FUE)
+#define GUARD_HEART_GAIN 5         // con al menos esta DEF (antes del tope de 100), corazon
+#define GUARD_LATE_MAX_MS 250u     // un frame tardio cuenta como mucho esto
 // trineo (VEL)
 #define DASH_LIVES 3               // golpes que acaban la carrera
 #define DASH_GAIN_NUM 3            // VEL = filas * NUM / DEN: 3/8 -> 40 filas = 15...
@@ -429,7 +461,8 @@ static_assert(WDROP_CAKE + WDROP_GOLDEN + WDROP_VITAMIN + WDROP_RARECANDY + WDRO
 #define ECO_DIV_SWING 15          // saco que se balancea: +1 cada 15 puntos (54 -> 6, 75 o mas -> 8)
 #define ECO_DIV_COMBO 5           // combos: +1 cada 5 golpes (18 -> 6, 25 o mas -> 8)
 #define ECO_DIV_SLED 10           // trineo: +1 cada 10 filas (50 -> 8)
-#define ECO_DIV_ZEN 2             // cascada: +1 cada 2 puntos de DEF (11 -> 8)
+#define ECO_DIV_ZEN 3             // cascada: +1 cada 3 puntos de DEF (v4.11: tope 18; 15 o mas -> 8)
+#define ECO_DIV_GUARD 15          // bloqueo: +1 cada 15 puntos (como el saco: 54 -> 6, 75 o mas -> 8)
 #define ECO_STAGE_FIRST 50        // vencer un estadio la primera vez (fuera del tope diario)
 #define ECO_STAGE_REPEAT 10       // repetirlo, una vez por estadio y dia (dentro del tope)
 #define ECO_HARD_FIRST 100        // backlog #7: un gimnasio experto la primera vez (fuera del tope diario)

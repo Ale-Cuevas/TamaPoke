@@ -6,6 +6,21 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.11] - 2026-12-06
+
+### Added
+
+- **GUARD (BLOQUEO in Spanish), a second DEF game.** Shots fly in from the edge of the screen toward your
+  Pokémon; tap the part of the ring they come from to raise a shield. Block in the last moment for a PERFECT.
+  4 directions at first, then 6 and 8, and later two shots at once. 40 shots or 3 misses; the DEF you earned is
+  paid even if you run out of lives. Up to 18 DEF per session, plus coins. Serial `GUARD`.
+
+### Changed
+
+- **The waterfall gives one DEF number, up to 18.** Its separate bonus is folded into the main score (time in the
+  drifting band counts double), so a great session now gives up to 18 DEF instead of 8 + 3.
+- **The Games menu has 8 cards**: two for each stat, plus Battle and Travel.
+
 ## [4.10] - 2026-12-06
 
 ### Changed

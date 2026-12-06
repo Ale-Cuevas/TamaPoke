@@ -53,6 +53,7 @@
 #include "dashgame.h" // carrera en trineo (v1.44): direccion, velocidad, filas de obstaculos y choques (logica pura)
 #include "swinggame.h" // saco que se balancea (v3.29): el vaiven, la zona y las notas (logica pura)
 #include "combogame.h" // combos (v3.29): la serie de golpes, las rondas y las zonas (logica pura)
+#include "guardgame.h" // bloqueo (v4.11): los disparos por sectores, el escudo y las notas (logica pura)
 #include "yard_panels.h"  // el patio (v2.0, Y2): paneles Cuidar y Jugar (geometria)
 #include "yard_ui.h"  // el patio (v2.0): paleta, geometria y toques del kit de interfaz nuevo (logica pura)
 #include "yardbg.h"   // fondos del patio (v2.0): lector de TPY1, mascara de paso y tinte (logica pura)
@@ -67,7 +68,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.10"
+#define FW_VERSION "4.11"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -350,6 +351,18 @@ int8_t comboHitZone = -1;     // la zona que el jugador acaba de golpear (se ilu
 uint32_t comboHitAt = 0;
 #define COMBO_HIT_FLASH_MS 220  // lo que se ilumina el golpe del jugador (interfaz)
 
+// bloqueo (v4.11, entrena la defensa): tocar el sector por donde llega el disparo levanta el escudo (guardgame.h)
+bool guardOpen = false;
+GuardState guard;
+uint32_t guardOverUntil = 0, guardLastTick = 0, guardLastFrame = 0;
+uint8_t guardGainShown = 0;
+bool guardNewHi = false;
+bool guardNoSave = false;     // sesion del comando GUARD: ni premio ni record
+uint32_t guardGradeSeen = 0;  // lastGradeT de la ultima nota que ya sono (cada una suena una vez)
+float guardShake = 0;         // el golpe sacude al bicho (decae por tiempo real, solo se ve)
+uint8_t guardGrade = 0;       // la ultima nota (GG_*) y cuando (millis), para el texto que flota (SACK_GRADE_MS)
+uint32_t guardGradeAt = 0;
+
 // cascada (v1.43, entrena la defensa): el dedo puesto sube la concentracion (zengame.h)
 bool zenOpen = false;
 ZenState zen;
@@ -359,7 +372,7 @@ bool zenTouched = false;     // ya se toco una vez: se quita la explicacion
 bool zenNoSave = false;      // sesion del comando ZEN: ni premio ni record
 bool zenNewHi = false;
 int8_t zenSerialHold = -1;   // comando HOLD: 1 dedo puesto, 0 quitado, -1 el dedo de verdad
-uint8_t zenGainShown = 0, zenBonusShown = 0;
+uint8_t zenGainShown = 0;  // v4.11: una sola cifra de DEF (sin la bonificacion aparte)
 bool zenDriftAnnounced = false;  // ya sono el aviso de que la franja empieza a moverse
 uint16_t zenSurgesHeard = 0;
 uint32_t zenDrawUs = 0, zenDrawMaxUs = 0, zenFlushUs = 0;  // lo que tarda un frame de la cascada (ZEN?), sin el volcado
@@ -616,7 +629,7 @@ void monReset() { monFor[0] = monFor[1] = monBwFor = -2; }
 // un menu, el teclado, un dialogo, un movimiento de la caja, el Revivir o una despedida; v3.3: el menu del
 // bicho y el selector de bicho)
 bool uiModalOpen() {
-  return gameOpen || sackOpen || comboOpen || zenOpen || dashOpen || battleOpen() || encOpen() || teamOpen || stagesOpen ||
+  return gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || teamOpen || stagesOpen ||
          cardOpen || userOpen || kbOpen || clockOpen || bagOpen || panelKind || boxOpen || boxMove != BOXMV_NONE || galleryOpen ||
          confirmUntil || choiceKind || itemConfirm || petMenuOpen || petPick || pet.isDying() || pet.ceremony || pet.evolving() ||
          pet.home(0).isDying() || pet.home(1).isDying() || pet.home(0).ceremony || pet.home(1).ceremony;
@@ -682,7 +695,7 @@ void loop() {
   uint32_t now = millis();
   // la noche (v1.63): con un juego, combate, evolucion o movimiento de la caja en marcha no se duerme
   // solo a las 23 (lo hace al acabar)
-  pet.nightHold = pet.home(0).evolving() || pet.home(1).evolving() || gameOpen || sackOpen || comboOpen || zenOpen || dashOpen ||
+  pet.nightHold = pet.home(0).evolving() || pet.home(1).evolving() || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen ||
                   battleOpen() || boxMove != BOXMV_NONE || encOpen() || teamWild;
   pet.update(now);
 
@@ -737,6 +750,7 @@ void loop() {
   zenTick(millis());  // cascada: fisica con el dedo de ahora, en cada vuelta
   sackTick(millis());   // saco que se balancea y combos (v3.29): el vaiven y la demostracion, en cada vuelta
   comboTick(millis());
+  guardTick(millis());  // bloqueo (v4.11): los disparos y el escudo, en cada vuelta
   static KeyDebounce backKey;  // tecla USER = atras
   if (backKey.update(digitalRead(BOARD_BTN_USER) == BOARD_BTN_PRESSED_LEVEL, millis())) onBack();
   static KeyDebounce bootKey;  // tecla BOOT = brillo
@@ -858,7 +872,7 @@ void onShake() {
   if (screenOff) return;  // apagada con PWR: se respeta
   if (dimStage > 0) { wakeUI(); return; }
   wakeUI();
-  if (pet.awaitingStarter() || pet.ceremony || pet.evolving() || gameOpen || sackOpen || comboOpen || zenOpen || dashOpen || battleOpen()) return;
+  if (pet.awaitingStarter() || pet.ceremony || pet.evolving() || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen()) return;
   if (galleryOpen || boxOpen || stagesOpen || teamOpen || cardOpen || userOpen || bagOpen || kbOpen || clockOpen || panelKind || encOpen()) return;  // el bicho no esta en pantalla
   // v3.0: a los dos de casa: los despiertos se marean (y los huevos se tambalean; el del patio dice lo que le
   // queda) y despues los dormidos se despiertan de mal humor
@@ -871,7 +885,7 @@ void onShake() {
 void onFaceDown(bool down) {
   if (screenOff) return;
   if (!down) { wakeUI(); return; }
-  if (pet.awaitingStarter() || pet.ceremony || pet.evolving() || gameOpen || sackOpen || comboOpen || zenOpen || dashOpen || battleOpen()) return;
+  if (pet.awaitingStarter() || pet.ceremony || pet.evolving() || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen()) return;
   int h = sceneHour();
   if (h >= 20 || h < 6) pet.sleepDeferred();  // v3.0: los dos de casa (los que esten despiertos)
   lastInteract = millis() - POWER_DIM2_MS - 1;  // casi apagada, como tras 5 min sin tocar
@@ -884,7 +898,7 @@ PowerCtx powerCtx(uint32_t now) {
   c.idleMs = idleSince(now, lastInteract);
   c.screenOff = screenOff;
   c.sleeping = pet.homeAsleep();  // v3.0: los dos de casa
-  c.gameOpen = gameOpen || sackOpen || comboOpen || zenOpen || dashOpen || battleOpen() || boxMove || encOpen();  // combate, luz de la caja y encuentro (v2.2), a GAME_FRAME_MS
+  c.gameOpen = gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || boxMove || encOpen();  // combate, luz de la caja y encuentro (v2.2), a GAME_FRAME_MS
   c.usb = usbPresent();
   c.charging = batCharging();
   c.batPct = batPercent();
@@ -926,6 +940,7 @@ PwrView pwrPress() {
   if (battleOpen()) closeBattle();
   if (encOpen()) closeEncUi();  // v2.2: el encuentro sigue en el patio (o esperando la Poke Ball)
   zenOpen = false;  // la cascada tambien se abandona (sin premio)
+  guardOpen = false;  // y el bloqueo (v4.11)
   sackOpen = false;  // y los juegos de fuerza (v3.29)
   comboOpen = false;
   if (dashOpen) closeDash();  // y la carrera
@@ -1384,6 +1399,37 @@ void handleSerial() {
     for (uint8_t i = 0; i < comboLen(combo.round) && i < COMBO_SEQ_MAX; i++) Serial.print(combo.seq[i]);
     Serial.println();
     Serial.println("DONE");
+  } else if (line == "GUARD" || line.startsWith("GUARD ")) {  // GUARD [n]: el bloqueo sin premio, desde el disparo n
+    long n = line.length() > 6 ? line.substring(6).toInt() : 0;
+    if (n < 0) n = 0;
+    if (n > GUARD_MAX_SHOTS - 1) n = GUARD_MAX_SHOTS - 1;
+    wakeUI();
+    panelKind = PANEL_NONE;
+    startGuard();
+    if (!guardOpen) {
+      Serial.println("guard: no puede (huevo, dormido, despedida u otro juego abierto)");
+    } else {
+      guard.spawned = (uint16_t)n;  // los sectores, el vuelo y el hueco de ese disparo
+      guardNoSave = true;  // ni record ni premio: el guardado del bicho no cambia
+      Serial.printf("guard: shot=%ld sectors=%u flight=%lums gap=%lums\n", n, guardSectors((uint16_t)n),
+                    (unsigned long)guardFlightMs((uint16_t)n), (unsigned long)guardGapMs((uint16_t)n));
+    }
+    Serial.println("DONE");
+  } else if (line == "GUARD?") {  // estado del bloqueo: los disparos vivos (angulo, sectores, ms al impacto) y el escudo
+    Serial.printf("guard: open=%d over=%d t=%lu shot=%u/%u sectors=%u flight=%lums gap=%lums next=%lu lives=%u/%u score=%u blocks=%u perfect=%u whiffs=%u combo=%u best=%u shield=%s ang=%d n=%u age=%lu nosave=%d\n",
+                  guardOpen, guardOverUntil ? 1 : 0, (unsigned long)guard.t, guard.spawned, GUARD_MAX_SHOTS, guardCurSectors(guard),
+                  (unsigned long)guardFlightMs(guard.spawned), (unsigned long)guardGapMs(guard.spawned), (unsigned long)guard.nextSpawn,
+                  (unsigned)(GUARD_LIVES - guard.misses), GUARD_LIVES, guard.score, guard.blocks, guard.perfects, guard.whiffs,
+                  guard.combo, guard.bestCombo, guard.shieldUp ? (guard.shieldHit ? "hit" : "up") : "down", guard.shieldAng,
+                  guard.shieldN, (unsigned long)(guard.t - guard.shieldAt), guardNoSave);
+    for (uint8_t k = 0; k < GUARD_SLOTS; k++) {
+      const GuardShot &s = guard.shots[k];
+      if (!s.live) continue;
+      uint32_t imp = guardImpactAt(s);
+      Serial.printf("  shot #%u ang=%d n=%u %s impact_in=%ldms\n", s.idx, s.ang, s.n,
+                    guard.t < s.t0 ? "queued" : guard.t < s.t0 + GUARD_WARN_MS ? "warn" : "fly", (long)imp - (long)guard.t);
+    }
+    Serial.println("DONE");
   } else if (line == "DASH?") {  // estado de la carrera
     Serial.printf("dash: open=%d cal=%d retries=%u over=%d t=%lu speed=%.2f dist=%.0f px=%.1f steer=%.2f roll=%+.1f base=%+.1f dodged=%u hits=%u invuln=%d sled=%d draw=%luus max=%luus\n",
                   dashOpen, dashCalibrating, dashCalRetries, dashOverUntil ? 1 : 0, (unsigned long)dash.t, dashSpeed(dash.t),
@@ -1419,12 +1465,12 @@ void handleSerial() {
     Serial.printf("steer=%s %.1f -> %.2f\n", dashSerialSteerOn ? "on" : "off", dashSerialSteer, dashSteer(dashSerialSteer));
     Serial.println("DONE");
   } else if (line == "ZEN?") {  // estado de la cascada
-    Serial.printf("zen: open=%d intro=%d over=%d t=%lu c=%.1f vc=%.1f band=%.1f-%.1f dir=%d next=%lu surges=%u focus=%u.%u drift=%u.%u bonus=%u hold=%d serial=%d nosave=%d draw=%luus max=%luus flush=%luus\n",
+    Serial.printf("zen: open=%d intro=%d over=%d t=%lu c=%.1f vc=%.1f band=%.1f-%.1f dir=%d next=%lu surges=%u focus=%u.%u drift=%u.%u def=%u hold=%d serial=%d nosave=%d draw=%luus max=%luus flush=%luus\n",
                   zenOpen, timeLeft(zenIntroUntil) ? 1 : 0, zenOverUntil ? 1 : 0, (unsigned long)zen.t, zen.c, zen.vc,
                   zenCenter(zen.t, zen.driftDir) - zenBandHalf(zen.t), zenCenter(zen.t, zen.driftDir) + zenBandHalf(zen.t),
                   zen.driftDir, (unsigned long)zen.nextSurge, zen.surges,
                   zenFocusTenths(zen) / 10, zenFocusTenths(zen) % 10, zenDriftTenths(zen) / 10, zenDriftTenths(zen) % 10,
-                  zenBonus(zenDriftTenths(zen)), zenHold, zenSerialHold, zenNoSave,
+                  zenTotalGain(zenFocusTenths(zen), zenDriftTenths(zen)), zenHold, zenSerialHold, zenNoSave,
                   (unsigned long)zenDrawUs, (unsigned long)zenDrawMaxUs, (unsigned long)zenFlushUs);
     zenDrawMaxUs = 0;
     Serial.println("DONE");
@@ -1492,6 +1538,7 @@ void handleSerial() {
     else if (zenOpen) zenTouched = true;  // la cascada: un toque corto
     else if (sackOpen) sackTap();
     else if (comboOpen) comboTap(x, y);
+    else if (guardOpen) guardTap(x, y);  // v4.11: sin la guarda de STR_TAP_REARM_MS (como el saco)
     else onTap(x, y);
     Serial.printf("tap %d %d battle=%d phase=%u %s\n", x, y, battleOpen() ? 1 : 0, battlePhase(), battlePhaseName());
     Serial.println("DONE");
@@ -1864,8 +1911,8 @@ void handleSerial() {
                   pet.travelling() ? "away" : "none", pet.travelling() ? (int)pet.travelSlot() : -1, pet.travelDest(),
                   pet.travelTier(), (unsigned long)pet.travelSecondsLeft(), pet.souvenirCount(), SOUV_COUNT,
                   (unsigned long long)pet.souvenirMask(), pet.travelResultPending() ? 1 : 0);
-    Serial.printf("rec ball=%u bag=%u combo=%u zen=%u.%u dash=%u oldbag=%u\n", pet.gameHi, pet.swingHi, pet.comboHi,
-                  pet.zenHi / 10, pet.zenHi % 10, pet.dashHi, pet.strHi);
+    Serial.printf("rec ball=%u bag=%u combo=%u zen=%u.%u guard=%u dash=%u oldbag=%u\n", pet.gameHi, pet.swingHi, pet.comboHi,
+                  pet.zenHi / 10, pet.zenHi % 10, pet.guardHi, pet.dashHi, pet.strHi);
     // crecimiento (v1.35, growth.h): de el sale el nivel; la edad va aparte
     Serial.printf("grow=%lu lv=%u into=%u/%u age=%lu\n", (unsigned long)pet.growMin, pet.level(),
                   pet.levelMinutesInto(), pet.levelMinutesCost(), (unsigned long)pet.ageMinutes);
@@ -1937,13 +1984,15 @@ void handleTouch() {
 
   // juegos de fuerza (v3.29): cada toque cuenta al instante (la nota sale de donde esta el saco al tocar);
   // salir: solo con la tecla USER (onBack)
-  if (sackOpen || comboOpen) {
+  if (sackOpen || comboOpen || guardOpen) {  // v4.11: el bloqueo, igual (cada toque levanta el escudo)
     static uint32_t strReleaseAt = 0;  // ultima suelta: un hueco de una lectura del chip no es un toque nuevo
     if (!pressed && wasPressed) strReleaseAt = millis();
     if (pressed && !wasPressed && millis() - strReleaseAt >= STR_TAP_REARM_MS) {
       wakeUI();
       if (sackOpen) {
         sackTap();
+      } else if (guardOpen) {
+        guardTap(x, y);
       } else {
         comboTap(x, y);
       }
@@ -2031,7 +2080,7 @@ void onSwipeV(int dir) {
   if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
   if (petPick) return;                // v3.3: el selector de bicho se cierra con volver o USER
   if (petMenuOpen) closePetMenu();    // v3.3: deslizar cierra el menu del bicho (y sigue con lo suyo)
-  if (gameOpen || galleryOpen || boxOpen || stagesOpen || teamOpen || bagOpen || panelKind || kbOpen || sackOpen || comboOpen || zenOpen || dashOpen || battleOpen() || encOpen() || pet.busyEnding()) return;
+  if (gameOpen || galleryOpen || boxOpen || stagesOpen || teamOpen || bagOpen || panelKind || kbOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || pet.busyEnding()) return;
   if (clockOpen) { clockOpen = false; return; }
   if (cardOpen) {
     if (dir < 0) cardOpen = false;  // arriba cierra la ficha
@@ -2061,7 +2110,7 @@ void onSwipe(int dir) {
     return;
   }
   if (petMenuOpen) closePetMenu();  // v3.3: deslizar cierra el menu del bicho (y sigue con lo suyo)
-  if (gameOpen || sackOpen || comboOpen || zenOpen || dashOpen || panelKind || kbOpen || clockOpen || battleOpen() || encOpen()) return;
+  if (gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || panelKind || kbOpen || clockOpen || battleOpen() || encOpen()) return;
   if (pet.isDying()) return;  // v1.60: el dialogo del Revivir no se esquiva
   if (cardOpen) {  // dentro de la ficha: cambiar entre las CARD_PAGES paginas
     int p = (int)cardPage + (dir > 0 ? -1 : 1);  // izquierda avanza
@@ -2165,6 +2214,10 @@ void onBack() {
   }
   if (zenOpen) {                      // abandona la cascada (sin premio si no habia acabado)
     zenOpen = false;
+    return;
+  }
+  if (guardOpen) {                    // v4.11: abandona el bloqueo (sin premio si no habia acabado)
+    guardOpen = false;
     return;
   }
   if (dashOpen) {                     // abandona la carrera (sin premio si no habia acabado)
@@ -2952,7 +3005,7 @@ void mixPanelKey(uint32_t &h);
 void mixTravelKey(uint32_t &h);
 static bool staticScreen() {
   if (pet.awaitingStarter()) return true;
-  if (galleryOpen || gameOpen || sackOpen || comboOpen || zenOpen || dashOpen || battleOpen() || encOpen()) return false;  // la galeria gestiona su propio repintado
+  if (galleryOpen || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen()) return false;  // la galeria gestiona su propio repintado
   if (stagesOpen || teamOpen) return !timeLeft(stShakeUntil);  // menus quietos, salvo la casilla que tiembla
   if (petPick) return true;  // v3.3: el selector de bicho (miniaturas quietas)
   if (panelKind) return !timeLeft(panelShakeUntil);  // el panel Jugar (v2.0, Y2): quieto salvo una tarjeta que tiembla
@@ -3102,6 +3155,10 @@ bool render() {
   }
   if (comboOpen) {
     renderCombo();
+    return true;
+  }
+  if (guardOpen) {
+    renderGuard();
     return true;
   }
   if (dashOpen) {
@@ -3371,16 +3428,17 @@ static void drawStrPet(int x, int footY, uint32_t at, uint32_t ms, uint8_t idle)
   else drawGamePet(at && now - at < ms ? PMD_HOP : idle, x, footY);
 }
 
-// el resultado de un juego de fuerza: puntos, FUE ganada (o MAX), record y monedas
-static void drawStrResult(const char *score, uint8_t gain, bool newHi, uint16_t hi, uint16_t ink) {
+// el resultado de un juego de fuerza: puntos, FUE ganada (o MAX), record y monedas. v4.11: def = el bloqueo, que da
+// DEF (en azul, como la cascada) con la misma pantalla
+static void drawStrResult(const char *score, uint8_t gain, bool newHi, uint16_t hi, uint16_t ink, bool def) {
   gfx->setTextColor(ink);
   setSize(4);
   setCur(centerX(score, 4), 150);
   printT(score);
   char g[18];
-  if (gain == 0 && pet.trAtk >= 100) snprintf(g, sizeof(g), "%s", T(S_ATK_MAX));  // ya al tope: no "+0"
-  else snprintf(g, sizeof(g), T(S_STR_GAIN_FMT), gain);
-  gfx->setTextColor(UI_BAR_BAD);
+  if (gain == 0 && (def ? pet.trDef : pet.trAtk) >= 100) snprintf(g, sizeof(g), "%s", T(def ? S_DEF_MAX : S_ATK_MAX));  // ya al tope: no "+0"
+  else snprintf(g, sizeof(g), T(def ? S_DEF_GAIN_FMT : S_STR_GAIN_FMT), gain);
+  gfx->setTextColor(def ? C565(0x4f, 0x93, 0xc4) : UI_BAR_BAD);
   setSize(3);
   setCur(centerX(g, 3), 210);
   printT(g);
@@ -3480,7 +3538,7 @@ void renderSack() {
     if (!timeLeft(sackOverUntil)) { sackOpen = false; return; }
     char b[22];
     snprintf(b, sizeof(b), T(S_SCORE_FMT), swing.score);
-    drawStrResult(b, sackGain, sackNewHi, pet.swingHi, ink);
+    drawStrResult(b, sackGain, sackNewHi, pet.swingHi, ink, false);
     gfx->flush();
     return;
   }
@@ -3706,7 +3764,7 @@ void renderCombo() {
   if (over && (!combo.cleared || now + 3500 - comboOverUntil > 900)) {
     char b[22];
     snprintf(b, sizeof(b), T(S_HITS_FMT), combo.score);
-    drawStrResult(b, comboGainShown, comboNewHi, pet.comboHi, ink);
+    drawStrResult(b, comboGainShown, comboNewHi, pet.comboHi, ink, false);
     const char *note = combo.cleared ? T(S_CB_CLEAR) : combo.timedOut ? T(S_CB_SLOW) : nullptr;
     if (note) {
       gfx->setTextColor(ink);
@@ -3767,6 +3825,247 @@ void renderCombo() {
   gfx->flush();
 }
 
+// ---------- bloqueo: parar los disparos con el escudo (entrena la defensa), v4.11 ----------
+// docs/NEW_GAMES.md "Second DEF game", concepto A. Las reglas estan en guardgame.h; aqui el dibujo, el dedo, el sonido
+// y el premio. Fondo: el gimnasio de los combos. Las notas, como el saco (texto, estrella, sacudida y sonidos).
+
+void startGuard() {
+  if (pet.isEgg() || pet.sleeping || pet.ceremony || anyGameOpen()) return;
+  guardOpen = true;
+  guardStart(guard, (uint32_t)random(1, 0x7fffffff));
+  guardOverUntil = 0;
+  guardLastTick = millis();
+  guardLastFrame = 0;
+  guardGainShown = 0;
+  guardNewHi = false;
+  guardNoSave = false;
+  guardGradeSeen = 0;
+  guardGrade = GG_NONE;
+  guardGradeAt = 0;
+  guardShake = 0;
+}
+
+// la sesion acabo (tres fallos o los disparos): premio (salvo la del comando GUARD) y resultado. Perder las vidas
+// tambien paga lo ganado
+static void finishGuard(uint32_t now) {
+  if (guardNoSave) {
+    guardNewHi = false;
+    guardGainShown = guardGain(guard.score);  // lo que daria, para verlo; no se aplica
+    pet.lastCoins = 0;
+    sfxPlay(SFX_LEVEL);
+  } else {
+    guardNewHi = guard.score > pet.guardHi && guard.score > 0;
+    pet.lastCoins = 0;  // guardResult lo pone si paga (un huevo o un final no)
+    FxNeedSnap ns = fxSnap();
+    guardGainShown = pet.guardResult(guard.score);
+    fxNeeds(ns);  // los "+N" salen al volver a la pantalla principal
+    sfxPlay(guardNewHi ? SFX_MEDAL : SFX_PLAY);
+  }
+  guardOverUntil = now + 3500;
+}
+
+// los disparos y el escudo en cada vuelta del loop (y justo antes de cada toque); cada nota suena una vez
+void guardTick(uint32_t now) {
+  if (!guardOpen || guardOverUntil) return;
+  lastInteract = now;  // sin atenuar a mitad de sesion
+  guardAdvance(guard, now - guardLastTick);
+  guardLastTick = now;
+  if (guard.lastGrade != GG_NONE && guard.lastGradeT != guardGradeSeen) {
+    guardGradeSeen = guard.lastGradeT;
+    guardGrade = guard.lastGrade;
+    guardGradeAt = now;
+    if (guardGrade == GG_MISS) {
+      sfxPlay(SFX_MISS);
+      guardShake = 16;  // el golpe sacude al bicho
+    } else {
+      sfxPlay(guardGrade == GG_PERFECT ? SFX_STAR : SFX_PLAY);  // PERFECTO suena mas brillante que BIEN
+    }
+  }
+  if (guardDone(guard)) finishGuard(now);
+}
+
+void guardTap(int16_t x, int16_t y) {
+  if (!guardOpen || guardOverUntil) return;
+  uint32_t now = millis();
+  guardTick(now);
+  if (guardOverUntil) return;
+  guardTapAt(guard, x, y);  // levanta el arco en ese sector (el centro no cuenta); sin sonido: el arco se ve
+}
+
+// punto del lienzo a `r` px del centro del escudo en el angulo `a` (grados, 0 arriba, en el sentido del reloj)
+static void guardPt(float a, float r, int &x, int &y) {
+  float rad = a * 0.017453293f;
+  x = GUARD_CX + (int)lroundf(r * sinf(rad));
+  y = GUARD_CY - (int)lroundf(r * cosf(rad));
+}
+
+// un trozo de anillo: el sector de centro `ang` con n sectores, de r0 a r1, menos `trim` grados a cada lado
+static void guardArc(int16_t ang, uint8_t n, int r0, int r1, uint16_t col, float trim) {
+  float half = 180.0f / n - trim, a0 = ang - half, a1 = ang + half;
+  for (float a = a0; a < a1; a += 4.0f) {
+    float b = a + 4.0f > a1 ? a1 : a + 4.0f;
+    int x0, y0, x1, y1, x2, y2, x3, y3;
+    guardPt(a, r0, x0, y0);
+    guardPt(a, r1, x1, y1);
+    guardPt(b, r1, x2, y2);
+    guardPt(b, r0, x3, y3);
+    gfx->fillTriangle(x0, y0, x1, y1, x2, y2, col);
+    gfx->fillTriangle(x0, y0, x2, y2, x3, y3, col);
+  }
+}
+
+void renderGuard() {
+  uint32_t now = millis();
+  bool night = sceneHour() < 6 || sceneHour() >= 20;
+  drawComboBackdrop(night);  // el gimnasio de los combos
+  uint16_t ink = night ? UI_INK_NIGHT : UI_INK;
+
+  if (guardOverUntil) {  // pantalla de resultado
+    if (!timeLeft(guardOverUntil)) { guardOpen = false; return; }
+    char b[22];
+    snprintf(b, sizeof(b), T(S_SCORE_FMT), guard.score);
+    drawStrResult(b, guardGainShown, guardNewHi, pet.guardHi, ink, true);
+    char st[48];
+    snprintf(st, sizeof(st), T(S_GUARD_STATS_FMT), guard.blocks, guard.perfects);
+    gfx->setTextColor(ink);
+    setSize(2);
+    setCur(centerX(st, 2), 104);
+    printT(st);
+    gfx->flush();
+    return;
+  }
+
+  uint32_t gt = now - guardGradeAt;
+  bool graded = guardGradeAt && gt < SACK_GRADE_MS;
+  uint8_t n = guardCurSectors(guard);
+  uint16_t guide = night ? C565(0x3a, 0x40, 0x60) : C565(0x9a, 0xa6, 0xbc);
+
+  // los sectores: el anillo del escudo y las rayas entre sectores, tenues
+  for (int k = 0; k < 3; k++) gfx->drawCircle(GUARD_CX, GUARD_CY, GUARD_SHIELD_R - 1 + k, guide);
+  for (uint8_t k = 0; k < n; k++) {
+    int x0, y0, x1, y1;
+    float a = k * (360.0f / n) + 180.0f / n;
+    guardPt(a, GUARD_SHIELD_R + 14, x0, y0);
+    guardPt(a, GUARD_RIM_R - 4, x1, y1);
+    gfx->drawLine(x0, y0, x1, y1, guide);
+  }
+
+  // la pista (y el nombre) hasta el primer disparo resuelto, debajo del bicho; los disparos pasan por encima
+  if (guard.blocks == 0 && guard.misses == 0 && !graded) {
+    gfx->setTextColor(ink);
+    setSize(3);
+    setCur(centerX(T(S_GUARD_TITLE), 3), 348);
+    printT(T(S_GUARD_TITLE));
+    if ((now / 600) % 4 != 3) {
+      setSize(2);
+      setCur(centerX(T(S_GUARD_HINT), 2), 384);
+      printT(T(S_GUARD_HINT));
+    }
+  }
+
+  // el bicho en el centro: para el golpe al bloquear, dolido y sacudido al fallar (0,84 por cada 85 ms de reloj)
+  guardShake *= gameDecay(0.84f, guardLastFrame ? now - guardLastFrame : (uint32_t)GAME_PHYS_REF_MS);
+  guardLastFrame = now;
+  int shake = (int)(guardShake * sinf(now * 0.05f));
+  bool hurt = guardGrade == GG_MISS && guardGradeAt && gt < 500;
+  bool blockAnim = (guardGrade == GG_PERFECT || guardGrade == GG_GOOD) && graded;
+  drawStrPet(GUARD_CX + shake, GUARD_CY + 64, blockAnim ? guardGradeAt : 0, 360, hurt ? PMD_HURT : PMD_IDLE);
+
+  // el escudo: un arco a la vez (claro mientras espera; verde o dorado si paro algo); el que no paro nada, gris un momento
+  if (guard.shieldUp) {
+    uint16_t c = guard.shieldHit ? (guard.lastGrade == GG_PERFECT ? C565(0xff, 0xd0, 0x40) : UI_BAR_OK) : C565(0xa8, 0xdc, 0xf6);
+    guardArc(guard.shieldAng, guard.shieldN, GUARD_SHIELD_R - 9, GUARD_SHIELD_R + 9, ink, 1.0f);
+    guardArc(guard.shieldAng, guard.shieldN, GUARD_SHIELD_R - 6, GUARD_SHIELD_R + 6, c, 3.0f);
+  } else if (guard.lastWhiffT && guard.t - guard.lastWhiffT < 250) {
+    guardArc(guard.lastWhiffAng, guard.lastWhiffN, GUARD_SHIELD_R - 6, GUARD_SHIELD_R + 6, C565(0x8a, 0x8e, 0x98), 3.0f);
+  }
+
+  // los disparos: aviso en el borde (parpadea) y despues la piedra, la brasa o la bola de agua, que crece al acercarse
+  static const uint16_t SHOT_COL[3][2] = { { C565(0x8a, 0x8e, 0x98), C565(0x4a, 0x4e, 0x5a) },
+                                           { C565(0xf5, 0x86, 0x3d), C565(0xb5, 0x32, 0x24) },
+                                           { C565(0x7c, 0xc4, 0xea), C565(0x3a, 0x6f, 0xa0) } };
+  for (uint8_t k = 0; k < GUARD_SLOTS; k++) {
+    const GuardShot &s = guard.shots[k];
+    if (!s.live || guard.t < s.t0) continue;
+    float p = guardShotProgress(guard, s);
+    const uint16_t *col = SHOT_COL[s.idx % 3];
+    if (p < 0) {  // el aviso
+      if ((now / 70) % 2 == 0) guardArc(s.ang, s.n, GUARD_RIM_R - 8, GUARD_RIM_R + 8, C565(0xff, 0xa8, 0x10), 4.0f);
+      continue;
+    }
+    float r = GUARD_RIM_R - (GUARD_RIM_R - GUARD_SHIELD_R - 8) * p;
+    int rad = 7 + (int)(7 * p);
+    for (int tr = 3; tr >= 1; tr--) {  // la estela
+      int tx, ty;
+      guardPt(s.ang, r + tr * 12, tx, ty);
+      gfx->fillCircle(tx, ty, rad - tr * 2 > 2 ? rad - tr * 2 : 2, lerp565(col[0], guide, tr * 4, 16));
+    }
+    int x, y;
+    guardPt(s.ang, r, x, y);
+    gfx->fillCircle(x, y, rad + 2, ink);
+    gfx->fillCircle(x, y, rad, col[0]);
+    gfx->fillCircle(x + rad / 3, y + rad / 3, rad / 2, col[1]);
+  }
+
+  // marcador, vidas y combo, como el saco
+  char buf[12];
+  snprintf(buf, sizeof(buf), "%u", guard.score);
+  gfx->setTextColor(ink);
+  setSize(4);
+  setCur(CX - 110 - textW(buf, 4) / 2, 92);
+  printT(buf);
+  drawLives(CX + 110, 106, guard.misses, GUARD_LIVES);
+  if (guard.combo >= 2) {
+    snprintf(buf, sizeof(buf), "x%u", guard.combo);
+    gfx->setTextColor(guard.combo >= GUARD_COMBO_FROM ? UI_BAR_WARN : ink);
+    setSize(3);
+    setCur(CX + 110 - textW(buf, 3) / 2, 124);
+    printT(buf);
+  }
+
+  // la nota: PERFECTO = estrella dorada en el punto del impacto; FALLO = aro rojo que parpadea
+  if (graded) {
+    int grow = (int)(gt * 100 / SACK_GRADE_MS);  // 0..100
+    int bx, by;
+    guardPt(guard.lastGradeAng, GUARD_SHIELD_R + 6, bx, by);
+    if (guardGrade == GG_PERFECT) {
+      uint16_t gold = C565(0xff, 0xd0, 0x30), white = C565(0xff, 0xfb, 0xd0);
+      int R = 30 + grow / 3, r0 = 10;
+      for (int k = 0; k < 8; k++) {
+        float an = k * 0.7853982f + 0.3927f;
+        float a1 = an - 0.2f, a2 = an + 0.2f;
+        int tl = k % 2 ? R * 7 / 10 : R;
+        gfx->fillTriangle(bx + (int)(r0 * cosf(a1)), by + (int)(r0 * sinf(a1)), bx + (int)(r0 * cosf(a2)), by + (int)(r0 * sinf(a2)),
+                          bx + (int)(tl * cosf(an)), by + (int)(tl * sinf(an)), k % 2 ? gold : white);
+      }
+      gfx->fillCircle(bx, by, 10, white);
+    } else if (guardGrade == GG_MISS && (gt / 90) % 2 == 0) {
+      for (int k = 0; k < 8; k++) gfx->drawCircle(CX, CY, 224 - k, UI_BAR_BAD);
+    }
+    StrId id = guardGrade == GG_PERFECT ? S_GRADE_PERFECT : guardGrade == GG_GOOD ? S_GRADE_GOOD : S_GRADE_MISS;
+    uint16_t col = guardGrade == GG_PERFECT ? C565(0xff, 0xc8, 0x10) : guardGrade == GG_GOOD ? UI_BAR_OK : UI_BAR_BAD;
+    uint8_t sz = guardGrade == GG_PERFECT ? 4 : 3;
+    int ty = 352 - (int)(gt * 22 / SACK_GRADE_MS);  // debajo del bicho; flota un poco hacia arriba
+    setSize(sz);
+    int tx = centerX(T(id), sz);
+    if (guardGrade == GG_PERFECT) {  // contorno oscuro para que se lea sobre cualquier fondo
+      gfx->setTextColor(C565(0x6a, 0x40, 0x00));
+      setCur(tx + 2, ty + 2);
+      printT(T(id));
+    }
+    gfx->setTextColor(col);
+    setCur(tx, ty);
+    printT(T(id));
+  }
+
+  // los disparos que quedan
+  int bw = 200, fw = (int)((uint32_t)bw * guardShotsLeft(guard) / GUARD_MAX_SHOTS);
+  gfx->fillRoundRect(CX - bw / 2, 418, bw, 12, 4, UI_TRACK);
+  if (fw > 2) gfx->fillRoundRect(CX - bw / 2, 418, fw, 12, 4, UI_BAR_OK);
+
+  gfx->flush();
+}
+
 // ---------- cascada: meditar bajo el agua (entrena la defensa), v1.43 ----------
 // docs/NEW_GAMES.md, Task ZEN. Las reglas estan en zengame.h; aqui el dibujo, el dedo y el premio.
 
@@ -3792,7 +4091,7 @@ void drawGamePet(uint8_t act, int x, int footY) {
 }
 
 // hay un juego en pantalla (desde el menu nunca se abren dos, pero los comandos serie podrian)
-bool anyGameOpen() { return gameOpen || sackOpen || comboOpen || zenOpen || dashOpen || battleOpen(); }
+bool anyGameOpen() { return gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen(); }
 
 void startZen() {
   if (pet.isEgg() || pet.sleeping || pet.ceremony || anyGameOpen()) return;
@@ -3807,7 +4106,6 @@ void startZen() {
   zenNoSave = false;
   zenNewHi = false;
   zenGainShown = 0;
-  zenBonusShown = 0;
   zenDriftAnnounced = false;
   zenSurgesHeard = 0;
 }
@@ -3815,7 +4113,6 @@ void startZen() {
 // la sesion entera ha terminado: premio (salvo la partida del comando ZEN) y resultado
 void finishZen(uint32_t now) {
   uint16_t focus = zenFocusTenths(zen), drift = zenDriftTenths(zen);
-  zenBonusShown = zenBonus(drift);
   if (zenNoSave) {
     zenNewHi = false;
     zenGainShown = zenTotalGain(focus, drift);  // lo que daria, para verlo; no se aplica
@@ -3825,7 +4122,7 @@ void finishZen(uint32_t now) {
     zenNewHi = focus > pet.zenHi;
     FxNeedSnap ns = fxSnap();
     pet.lastCoins = 0;
-    zenGainShown = pet.zenResult(focus, drift);  // DEF (con la bonificacion), lavado, record
+    zenGainShown = pet.zenResult(focus, drift);  // DEF (una cifra: la franja en movimiento vale mas), lavado, record
     fxNeeds(ns);  // los "+N" salen al volver a la pantalla principal
     sfxPlay(zenNewHi && focus > 0 ? SFX_MEDAL : SFX_PLAY);
   }
@@ -3992,30 +4289,23 @@ void renderZen() {
     if (zenGainShown == 0 && pet.trDef >= 100) snprintf(g, sizeof(g), "%s", T(S_DEF_MAX));  // ya al tope
     else snprintf(g, sizeof(g), T(S_DEF_GAIN_FMT), zenGainShown);
     gfx->setTextColor(C565(0x4f, 0x93, 0xc4));
-    setCur(centerX(g, 3), 156);
+    setCur(centerX(g, 3), 160);  // v4.11: una sola cifra de DEF (la franja en movimiento ya va dentro)
     printT(g);
     setSize(2);
-    if (zenBonusShown && !(zenGainShown == 0 && pet.trDef >= 100)) {
-      char bo[32];  // la parte de la bonificacion (franja en movimiento), incluida en la cifra de arriba
-      snprintf(bo, sizeof(bo), T(S_ZEN_BONUS_FMT), zenBonusShown);
-      gfx->setTextColor(UI_BAR_WARN);
-      setCur(centerX(bo, 2), 198);
-      printT(bo);
-    }
     if (zenNewHi && f > 0) {
       gfx->setTextColor(UI_BAR_WARN);
-      setCur(centerX(T(S_NEW_RECORD), 2), 232);
+      setCur(centerX(T(S_NEW_RECORD), 2), 210);
       printT(T(S_NEW_RECORD));
     } else {
       char r[40];
       snprintf(r, sizeof(r), T(S_ZEN_BEST_FMT), pet.zenHi / 10, pet.zenHi % 10);
       gfx->setTextColor(UI_INK);
-      setCur(centerX(r, 2), 232);
+      setCur(centerX(r, 2), 210);
       printT(r);
     }
-    drawCoinGain(284, pet.lastCoins, UI_INK);
+    drawCoinGain(280, pet.lastCoins, UI_INK);
     gfx->setTextColor(UI_BAR_OK);
-    setCur(centerX(T(S_CLEAN), 2), 258);
+    setCur(centerX(T(S_CLEAN), 2), 240);
     printT(T(S_CLEAN));
     gfx->flush();
     return;
@@ -4030,8 +4320,8 @@ void renderZen() {
   setCur(centerX(b, 3), 34);
   printT(b);
   char r[40];
-  if (!intro && zenDrifting(zen.t)) {  // franja en movimiento: la bonificacion que lleva, en dorado
-    snprintf(r, sizeof(r), T(S_ZEN_BONUS_FMT), zenBonus(zenDriftTenths(zen)));
+  if (!intro && zenDrifting(zen.t)) {  // franja en movimiento (vale mas): la DEF que lleva la sesion, en dorado
+    snprintf(r, sizeof(r), T(S_DEF_GAIN_FMT), zenTotalGain(f, zenDriftTenths(zen)));
     gfx->setTextColor(UI_BAR_WARN);
   } else {
     snprintf(r, sizeof(r), T(S_ZEN_BEST_FMT), pet.zenHi / 10, pet.zenHi % 10);
@@ -8618,6 +8908,7 @@ static void renderPlayPanel() {
   panelCardDraw(PP_COMBO, SPR_ICON_GLOVE, T(S_STAT_ATK));  // v3.29: los combos
   panelCardDraw(PP_DASH, SPR_ICON_DASH, T(S_STAT_SPE));
   panelCardDraw(PP_ZEN, SPR_ICON_ZEN, T(S_STAT_DEF));
+  panelCardDraw(PP_GUARD, SPR_ICON_GUARD, T(S_STAT_DEF));  // v4.11: el bloqueo
   panelCardDraw(PP_TRAVEL, SPR_ICON_TRAVEL, T(S_TRV_TITLE));  // Y5b: los viajes
 }
 
@@ -8658,6 +8949,7 @@ static void startPlayFor(uint8_t s, uint8_t i) {
   else if (i == PP_SACK) startSack();
   else if (i == PP_COMBO) startCombo();
   else if (i == PP_DASH) startDash();
+  else if (i == PP_GUARD) startGuard();
   else startZen();
 }
 
@@ -8818,7 +9110,7 @@ void renderPetPick() {
   }
   if (!item && !furn) {  // el juego: su icono bajo el titulo
     static const char *const *const GAME_ICON[PP_COUNT] = { SPR_ICON_PLAY, SPR_ICON_BATTLE, SPR_ICON_SACK, SPR_ICON_GLOVE,
-                                                            SPR_ICON_DASH, SPR_ICON_ZEN, SPR_ICON_TRAVEL };
+                                                            SPR_ICON_DASH, SPR_ICON_ZEN, SPR_ICON_GUARD, SPR_ICON_TRAVEL };
     drawMap(GAME_ICON[petPickArg < PP_COUNT ? petPickArg : 0], 16, CX - 16, Y_SUB_Y - 4, 2, false);
   }
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {
@@ -8977,7 +9269,7 @@ void petMenuCheck() {
   if (!petMenuOpen) return;
   uint8_t s = petMenuOpen - 1;
   const PetLife &l = pet.home(s);
-  bool other = gameOpen || sackOpen || comboOpen || zenOpen || dashOpen || battleOpen() || encOpen() || teamOpen || stagesOpen ||
+  bool other = gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || teamOpen || stagesOpen ||
                cardOpen || kbOpen || clockOpen || bagOpen || panelKind || boxOpen || galleryOpen || petPick ||
                choiceKind || confirmUntil || yardDemoOpen;
   if (!l.hatched() || l.busyEnding() || l.evolving() || pet.focusSlot != s || !yardHomeNow() || other ||
@@ -11786,6 +12078,7 @@ void closeForDying() {
   sackOpen = false;
   comboOpen = false;
   zenOpen = false;
+  guardOpen = false;
   if (dashOpen) closeDash();
   if (battleOpen()) closeBattle();
   if (encOpen()) closeEncUi();

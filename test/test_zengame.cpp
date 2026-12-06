@@ -225,24 +225,36 @@ TEST(zengame, la_concentracion_con_la_franja_moviendose_se_cuenta_aparte) {
   CHECK_EQ(zenDriftTenths(z), 150);
 }
 
-TEST(zengame, bonificacion_1_cada_4s_tope_3_y_el_total) {
-  CHECK_EQ(zenBonus(0), 0);
-  CHECK_EQ(zenBonus(39), 0);
-  CHECK_EQ(zenBonus(40), 1);
-  CHECK_EQ(zenBonus(120), 3);
-  CHECK_EQ(zenBonus(400), 3);
-  CHECK_EQ(zenTotalGain(450, 150), 11);  // sesion perfecta: 8 + 3
-  CHECK_EQ(zenTotalGain(400, 120), 8 + 3);  // la del usuario (v1.48): ~28 s + ~12 s en la franja
-  CHECK_EQ(zenTotalGain(200, 60), 4 + 1);
-  CHECK_EQ(zenTotalGain(100, 0), 2);
-  CHECK_EQ(zenTotalGain(50, 90), 1);     // drift mayor que el total: se recorta
+// v4.11: una sola cifra de DEF: las decimas en la franja quieta valen 1, con la franja moviendose ZEN_DRIFT_WEIGHT;
+// DEF = puntos / ZEN_TENTHS_PER_DEF con tope DEF_GAIN_MAX
+static uint8_t zenExpect(uint16_t focus, uint16_t drift) {
+  uint32_t g = ((uint32_t)(focus - drift) + (uint32_t)drift * ZEN_DRIFT_WEIGHT) / ZEN_TENTHS_PER_DEF;
+  return g > DEF_GAIN_MAX ? DEF_GAIN_MAX : (uint8_t)g;
 }
 
-TEST(zengame, ganancia_de_def_1_cada_3_5s_tope_8) {
-  CHECK_EQ(zenGain(0), 0);
-  CHECK_EQ(zenGain(34), 0);
-  CHECK_EQ(zenGain(35), 1);
-  CHECK_EQ(zenGain(150), 4);
-  CHECK_EQ(zenGain(280), 8);
-  CHECK_EQ(zenGain(1000), 8);
+TEST(zengame, una_sola_cifra_de_def_con_la_franja_moviendose_de_mas) {
+  CHECK_EQ(zenTotalGain(0, 0), 0);
+  CHECK_EQ(zenTotalGain(ZEN_TENTHS_PER_DEF - 1, 0), 0);
+  CHECK_EQ(zenTotalGain(ZEN_TENTHS_PER_DEF, 0), 1);
+  CHECK_EQ(zenTotalGain(200, 60), zenExpect(200, 60));
+  CHECK_EQ(zenTotalGain(100, 0), zenExpect(100, 0));
+  CHECK(zenTotalGain(300, 100) > zenTotalGain(300, 0));  // la franja en movimiento vale mas
+  CHECK_EQ(zenTotalGain(50, 90), zenExpect(50, 50));      // drift mayor que el total: se recorta
+  CHECK_EQ(zenTotalGain(60000, 60000), (uint8_t)DEF_GAIN_MAX);
+  uint8_t prev = 0;
+  for (uint16_t f = 0; f <= 450; f += 5) {  // nunca baja al estar mas tiempo en la franja
+    uint16_t d = f > 300 ? f - 300 : 0;
+    uint8_t g = zenTotalGain(f, d);
+    CHECK(g >= prev);
+    prev = g;
+  }
+}
+
+// promesa de diseno (v4.11, decision del usuario): la sesion entera en la franja da el tope de 18, y una buena (la
+// del usuario en v1.48, ~28 s + ~12 s) se queda cerca; los 30 s quietos solos no llegan
+TEST(zengame, la_sesion_perfecta_llega_al_tope_y_una_buena_cerca) {
+  CHECK_EQ(DEF_GAIN_MAX, 18);
+  CHECK_EQ(zenTotalGain(450, 150), (uint8_t)DEF_GAIN_MAX);
+  CHECK(zenTotalGain(400, 120) >= DEF_GAIN_MAX - 2);
+  CHECK(zenTotalGain(300, 0) <= DEF_GAIN_MAX * 2 / 3);
 }

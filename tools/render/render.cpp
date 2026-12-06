@@ -140,7 +140,7 @@ static void resetUi() {
   userPage = userMedalPage = 0;
   userBadgePage = 0;  // backlog #7
   userMedalTip = -1;
-  galleryOpen = cardOpen = bagOpen = kbOpen = clockOpen = gameOpen = sackOpen = comboOpen = zenOpen = dashOpen = false;
+  galleryOpen = cardOpen = bagOpen = kbOpen = clockOpen = gameOpen = sackOpen = comboOpen = zenOpen = guardOpen = dashOpen = false;
   yardDemoOpen = false;  // el patio (v2.0)
   yardDemoPage = 0;
   bagTab = 0; bagPage = 0;  // la tienda y el selector de fondos (Y4b)
@@ -389,6 +389,31 @@ static void zenPlaying(int16_t dex, int hour, float c) {
   zen.c = c;
   zen.inBandMs = 9400;
   pet.zenHi = 234;
+}
+
+// v4.11: the guard game with shot k of the session in slot `slot` (the renderer does not run guardTick: nothing moves)
+static void guardShotAt(uint8_t slot, uint16_t idx, int16_t ang, uint8_t n, uint32_t t0) {
+  GuardShot &s = guard.shots[slot];
+  s.live = true;
+  s.idx = idx;
+  s.ang = ang;
+  s.n = n;
+  s.t0 = t0;
+  s.flight = guardFlightMs(idx);
+}
+static void guardPlaying(int16_t dex, int hour, uint32_t t, uint16_t spawned) {
+  pokemon(dex, hour);
+  startGuard();
+  guard.t = t;
+  guard.spawned = spawned;
+  guard.nextSpawn = t + 400;
+}
+static void guardShield(int16_t ang, uint8_t n, uint32_t ago, bool hit) {
+  guard.shieldUp = true;
+  guard.shieldHit = hit;
+  guard.shieldAng = ang;
+  guard.shieldN = n;
+  guard.shieldAt = guard.t - ago;
 }
 
 // a pet in box slot k (v1.37): Lv `lv`, asleep in the box as every stored pet
@@ -1325,10 +1350,10 @@ static const std::vector<Scene> &scenes() {
     { "zen-late-night", [] { zenPlaying(143, 22, 49); zen.t = 27000; } },
     // v1.47: from 30 s the band drifts and its focus gives bonus DEF
     { "zen-drift", [] { zenPlaying(7, 13, 68); zen.driftDir = 1; zen.t = 32500; zen.driftInBandMs = 2100; } },
-    { "zen-result-bonus", [] { zenPlaying(7, 13, 50); zen.t = ZEN_SESSION_MS; zen.inBandMs = 38200; zenGainShown = 22;
-                               zenBonusShown = 8; zenNewHi = true; zenOverUntil = millis() + 4000; } },
+    { "zen-result-bonus", [] { zenPlaying(7, 13, 50); zen.t = ZEN_SESSION_MS; zen.inBandMs = 38200; zenGainShown = 18;
+                               zenNewHi = true; zenOverUntil = millis() + 4000; } },
     { "zen-result-max", [] { zenPlaying(7, 13, 50); pet.trDef = 100; zen.t = ZEN_SESSION_MS; zen.inBandMs = 30000;
-                             zenGainShown = 0; zenBonusShown = 5; zenOverUntil = millis() + 4000; } },
+                             zenGainShown = 0; zenOverUntil = millis() + 4000; } },
     // Y4: the coin gain on each result screen
     { "dash-result-coins", [] { dashPlaying(123, 13, 0, 6000); dash.dodged = 61; dashNewHi = true; dashGainShown = 15; dash.hits = 3;
                                 pet.lastCoins = 8; dashOverUntil = millis() + 4000; } },
@@ -1353,6 +1378,39 @@ static const std::vector<Scene> &scenes() {
     { "ball-start-hint-es", [] { pokemon(25, 13); es(); startGame(); }, 4 },
     { "ball-result-coins", [] { pokemon(25, 13); startGame(); gameScore = 22; pet.lastCoins = 5; gameOverUntil = millis() + 4000; } },
     { "sack-max", [] { pokemon(123, 13); startSack(); pet.trAtk = 100; swing.score = 110; sackGain = 0; sackOverUntil = millis() + 3000; } },
+    // v4.11: the waterfall pays one DEF number (no separate bonus line), in Spanish too
+    { "zen-result-es", [] { zenPlaying(7, 13, 50); es(); zen.t = ZEN_SESSION_MS; zen.inBandMs = 38200; zen.driftInBandMs = 13100;
+                            zenGainShown = 17; pet.lastCoins = 8; zenOverUntil = millis() + 4000; } },
+    { "zen-drift-es", [] { zenPlaying(7, 13, 68); es(); zen.driftDir = 1; zen.t = 32500; zen.driftInBandMs = 2100; } },
+    // v4.11: GUARD, the second DEF game (guardgame.h): intro, 4 sectors, 8 sectors with a pair, PERFECT, MISS, result
+    { "guard-intro", [] { guardPlaying(9, 13, 300, 0); }, 2 },
+    { "guard-intro-es", [] { guardPlaying(9, 13, 300, 0); es(); }, 2 },
+    { "guard-early", [] { guardPlaying(9, 13, 4200, 3); guard.blocks = 1; guard.score = 3; guard.combo = 1;
+                          guardShotAt(0, 1, 90, 4, 2700); guardShotAt(1, 2, 180, 4, 4100); guardShield(90, 4, 150, false); }, 2 },
+    { "guard-late", [] { guardPlaying(9, 20, 30000, 33); guard.blocks = 22; guard.perfects = 6; guard.score = 61; guard.combo = 7;
+                         guard.misses = 1; guardShotAt(0, 30, 45, 8, 29000); guardShotAt(1, 31, 225, 8, 29600);
+                         guardShotAt(2, 32, 270, 8, 29850); guardShield(45, 8, 100, false); }, 2 },
+    { "guard-late-es", [] { guardPlaying(9, 13, 30000, 33); es(); guard.blocks = 22; guard.perfects = 6; guard.score = 61;
+                            guard.combo = 7; guard.misses = 1; guardShotAt(0, 30, 45, 8, 29000); guardShotAt(1, 31, 225, 8, 29600);
+                            guardShotAt(2, 32, 270, 8, 29850); guardShield(45, 8, 100, false); }, 2 },
+    { "guard-perfect", [] { guardPlaying(9, 13, 20000, 18); guard.blocks = 14; guard.perfects = 5; guard.score = 41; guard.combo = 6;
+                            guardShield(0, 6, 80, true); guard.lastGrade = GG_PERFECT; guard.lastGradeAng = 0; guard.lastGradeT = 20000;
+                            guardGrade = GG_PERFECT; guardGradeAt = millis(); guardShotAt(0, 18, 120, 6, 19900); }, 2 },
+    { "guard-perfect-es", [] { guardPlaying(9, 13, 20000, 18); es(); guard.blocks = 14; guard.perfects = 5; guard.score = 41;
+                               guard.combo = 6; guardShield(0, 6, 80, true); guard.lastGrade = GG_PERFECT; guard.lastGradeAng = 0;
+                               guard.lastGradeT = 20000; guardGrade = GG_PERFECT; guardGradeAt = millis(); }, 2 },
+    { "guard-miss-es", [] { guardPlaying(9, 13, 12000, 10); es(); guard.blocks = 7; guard.score = 17; guard.misses = 2;
+                            guard.lastGrade = GG_MISS; guard.lastGradeAng = 270; guard.lastGradeT = 12000; guardGrade = GG_MISS;
+                            guardGradeAt = millis(); guardShake = 16; guard.lastWhiffT = 11900; guard.lastWhiffAng = 90;
+                            guard.lastWhiffN = 4; }, 2 },
+    { "guard-result", [] { guardPlaying(9, 13, 40000, 40); guard.score = 74; guard.blocks = 27; guard.perfects = 9; guardGainShown = 12;
+                           pet.lastCoins = 7; guardOverUntil = millis() + 3000; } },
+    { "guard-result-es", [] { guardPlaying(9, 13, 40000, 40); es(); guard.score = 112; guard.blocks = 36; guard.perfects = 17;
+                              guardGainShown = 18; guardNewHi = true; pet.lastCoins = 8; guardOverUntil = millis() + 3000; } },
+    { "guard-result-max", [] { guardPlaying(9, 21, 40000, 40); pet.trDef = 100; guard.score = 80; guard.blocks = 29;
+                               guard.perfects = 8; guardGainShown = 0; pet.lastCoins = 8; guardOverUntil = millis() + 3000; } },
+    { "play-tap-guard", [] { pokemon(9, 13); openPlayPanel(); panelTapCard(PP_GUARD); }, 2 },
+    { "pick-game-guard", [] { pokemon(9, 13); yardForceMap(1); secondPet(133, 22); openPlayPanel(); panelTapCard(PP_GUARD); } },
     { "zen-result", [] { zenPlaying(7, 13, 50); zen.t = ZEN_SESSION_MS; zen.inBandMs = 23400; zenGainShown = 11;
                          zenNewHi = true; zenOverUntil = millis() + 4000; } },
     { "zen-result-best", [] { zenPlaying(7, 13, 50); zen.t = ZEN_SESSION_MS; zen.inBandMs = 9100; zenGainShown = 4;

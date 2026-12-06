@@ -206,7 +206,7 @@ menu to it. It closes by itself after 30 s untouched.
   burns weight; the ball keeps speeding up as you score: it starts at 1.5× and rises to 3.5× at 100 points, the top speed),
   the **battle stages** (+3 JOY for a finished run, at most once an hour; a boss reward can bring an
   item home; see Battles below), the swinging bag, the combos, the
-  sled run and the waterfall (v3.29: four cards on the top row, three below).
+  sled run, the waterfall and GUARD (v4.11: four cards on each row).
 - 🥊 **Swinging bag** (third card of the Play menu, v3.29; it replaced the 10-second mash bag): the bag swings
   left and right like a pendulum and a zone glows in front of the pet: a wide green band (**GOOD**) with a narrow gold core (**PERFECT**). Tap anywhere (below the top edge) as the bag
   passes through the zone: in the gold core is **PERFECT** (3 pts, gold text, a star and a firmer knock), in the green band **GOOD** (2 pts, green text), anywhere else a
@@ -224,10 +224,18 @@ menu to it. It closes by itself after 30 s untouched.
   faster and faster (2× at 40 s, 3× at 80 s); three hits end it. Trains **SPEED** (3 pts per 8 rows
   dodged, so +15 for 40 rows; cap +20/run), burns a little weight. Needs the IMU.
 - 🌊 **Waterfall** (sixth card, v1.43): hold the screen to raise the focus gauge, let go to lower
-  it; keep it in the green band for 45 s. Trains **DEFENSE** (1 pt per 3.5 s in the band, cap
-  +8) and clears that pet's poops; no weight burn. From 30 s the band drifts slowly up and
-  down: time in it then gives **bonus DEF** (1 pt per 4 s, up to +3, so +11 for a perfect
-  session).
+  it; keep it in the green band for 45 s. Trains **DEFENSE** and clears that pet's poops; no weight burn. From
+  30 s the band drifts slowly up and down, and time in it then counts double. v4.11: one DEF number, 1 pt per 3 s
+  in the still band and per 1.5 s in the drifting one, cap **+18/session**: a session spent fully in the band
+  reaches it, the still part alone gives +10.
+- 🛡️ **GUARD** (seventh card, v4.11; "BLOQUEO" in Spanish): the pet stands in a shield ring while pebbles, embers and
+  water orbs fly in from the edge along 4 sectors (6 from the 12th shot, 8 from the 26th); the edge flashes where the
+  next one comes from. Tap that wedge to raise the shield arc there: raised in the last moment before the hit is
+  **PERFECT** (3 pts, a star), earlier **GOOD** (2 pts); from the 5th block in a row each is worth +1. A shot that gets
+  through costs one of 3 lives. Only one arc is up at a time and an arc that blocks nothing breaks the combo, so tapping
+  every wedge doesn't work. Later shots fly faster and some come in pairs. 40 shots or 3 misses end it, and losing
+  the lives still pays what you scored. Trains **DEFENSE** (1 pt per 6 points, cap +18/session), tires it a little;
+  no weight burn. Its own record.
 - 💗 **Care** (the heart in the pet's menu, v2.3): +20 JOY (v3.1), a heart and its happy pose; bond at most once
   every 15 min. Free and as often as you like, awake only.
 - 🌙 **Sleep:** rest — ENE **+6/min**, needs drain ~**4× slower** than awake (FOOD and JOY −1 every 4 min) with floors
@@ -396,7 +404,7 @@ medal, the tier and the coins. They're on the first page of the [USER page](#the
 
 ### Battle stats
 ATK / DEF / SPD = real **Gen-1 base** × genes + level + training (STRENGTH ← bag and combos,
-SPEED ← minigame and sled run, DEFENSE ← waterfall and 12 h of unbroken good care; vitamins from walks add
+SPEED ← minigame and sled run, DEFENSE ← waterfall, GUARD and 12 h of unbroken good care; vitamins from walks add
 +3 each). They are what battles use, with the level capped at 100.
 
 ### Battles: stages (v1.65)
@@ -786,7 +794,7 @@ If one bottoms out it counts as a *slip-up*.
 
 **The dock (three round buttons at the bottom, v2.0; v3.3: Play, Bag, Shop):**
 - ⚽ **Play** → the games: the pokeball minigame (SPEED), the battle stages, the swinging bag and the combos
-  (STRENGTH), the sled run (SPEED) and the waterfall (DEFENSE). Each result pays a few coins. With both home pets awake a game
+  (STRENGTH), the sled run (SPEED), the waterfall and GUARD (DEFENSE). Each result pays a few coins. With both home pets awake a game
   first asks **who plays** (tap a card); battles keep their team picker.
 - 🎒 **Bag** → your items and eggs (tap one to use it; swipe or tap the "1/2" for page 2, the coloured berries).
   The Collection of trip souvenirs moved to the USER page in v3.4.

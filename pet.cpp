@@ -5,6 +5,7 @@
 #include "dashgame.h"
 #include "swinggame.h"  // v3.29: los dos juegos de FUE
 #include "combogame.h"
+#include "guardgame.h"  // v4.11: el bloqueo (DEF)
 #include "noart.h"      // v4.0: speciesHasArt(): el huevo y el salvaje no sortean lo que no se puede dibujar
 #include "encounter.h"  // encuentros salvajes (v2.2): tiradas del dia, nivel y especie (logica pura)
 
@@ -1145,6 +1146,32 @@ uint8_t Pet::zenResult(uint16_t focusTenths, uint16_t driftTenths) {
   lastCoins = addCoins(coinsForGame(ECO_ZEN, zenTotalGain(focusTenths, driftTenths)), true);
   addBond(GAME_BOND);
   registerCare();
+  save();
+  return gain;
+}
+
+// bloqueo (DEF, v4.11, guardgame.h): los puntos entrenan la defensa (tope DEF_GAIN_MAX por sesion). Perder las vidas
+// tambien paga lo ganado; salir con USER no llega aqui. Como los juegos de FUE, una sesion en blanco no da alegria ni
+// vinculo (solo el coste). Sin peso (quieto no quema) y sin lavar (eso es de la cascada). Devuelve la subida real.
+uint8_t Pet::guardResult(uint16_t score) {
+  if (busyEnding() || isEgg()) return 0;
+  uint8_t raw = guardGain(score);
+  uint8_t antes = trDef;
+  uint16_t v = (uint16_t)trDef + raw;
+  trDef = v > 100 ? 100 : (uint8_t)v;
+  uint8_t gain = trDef - antes;
+  eneDrop(GUARD_ENE_COST, GAME_FLOOR);
+  if (!sated()) fullness = dropTo(fullness, GUARD_FOOD_COST, GAME_FLOOR);  // con tarta jugar no da hambre
+  if (score > 0) {
+    joy = clamp100(joy + GUARD_JOY);
+    if (raw >= GUARD_HEART_GAIN) heartUntil = millis() + HEART_MS;
+  }
+  if (score > guardHi) guardHi = score;
+  lastCoins = addCoins(coinsForGame(ECO_GUARD, score), true);
+  if (score > 0) {
+    addBond(GAME_BOND);
+    registerCare();
+  }
   save();
   return gain;
 }
@@ -2805,6 +2832,7 @@ void Pet::save() {
   prefs.putUShort("swh", swingHi);  // v3.29: claves nuevas (sin ellas, 0)
   prefs.putUShort("cbh", comboHi);
   prefs.putUShort("zhi", zenHi);
+  prefs.putUShort("gdh", guardHi);  // v4.11: clave nueva (sin ella, 0)
   prefs.putUShort("dhi", dashHi);
   prefs.putString("nick", h.nick);
   // pasos y mochila (v1.20)
@@ -3086,6 +3114,7 @@ void Pet::load() {
   swingHi = prefs.getUShort("swh", 0);
   comboHi = prefs.getUShort("cbh", 0);
   zenHi = prefs.getUShort("zhi", 0);
+  guardHi = prefs.getUShort("gdh", 0);
   dashHi = prefs.getUShort("dhi", 0);
   prefs.getString("nick", h.nick, sizeof(h.nick));
   // pasos y mochila (v1.20): un guardado anterior no trae las claves y quedan a 0
