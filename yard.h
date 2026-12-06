@@ -126,8 +126,8 @@ inline void yardMaskFrame(uint8_t *walk) {
       int dx = px - YBG_CANVAS / 2, dy = py - YBG_CANVAS / 2, r = YBG_CANVAS / 2 - 12;
       bool out = dx * dx + dy * dy > r * r;
       bool clock = px >= 140 && px <= 326 && py >= 20 && py <= 110;
-      bool dock = (px >= 130 && px <= 336 && py >= 376 && py <= 440)  // = DOCK_ZONE de tools/pack_yard.py
-                  || (py >= 342 && py <= 368 && ((px >= 108 && px <= 190) || (px >= 276 && px <= 358)));  // = DOCK_LABEL_ZONES
+      bool dock = (px >= 113 && px <= 353 && py >= 362 && py <= 440)  // = DOCK_ZONE de tools/pack_yard.py
+                  || (py >= 340 && py <= 366 && ((px >= 95 && px <= 175) || (px >= 291 && px <= 371)));  // = DOCK_LABEL_ZONES
       if (out || clock || dock) {
         int k = yardCellIdx(cx, cy);
         walk[k >> 3] |= (uint8_t)(1 << (k & 7));

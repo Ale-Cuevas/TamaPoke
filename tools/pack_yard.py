@@ -61,9 +61,9 @@ WALK_BYTES = (GRID * GRID + 7) // 8  # 29
 FRAME_INSET = 12             # nada se pisa a menos de 12 px del borde redondo
 # zonas del HUD en coordenadas del lienzo (x0, y0, x1, y1): hora + monedas, y el dock
 CLOCK_ZONE = (140, 20, 326, 110)
-DOCK_ZONE = (130, 376, 336, 440)   # = yard.h; los botones del dock van sobre un arco (yard_ui.h)
+DOCK_ZONE = (113, 362, 353, 440)   # = yard.h; los botones del dock van sobre un arco (yard_ui.h)
 # etiquetas de los botones de los lados del dock (backlog #10), mas arriba: = yard.h
-DOCK_LABEL_ZONES = ((108, 342, 190, 368), (276, 342, 358, 368))
+DOCK_LABEL_ZONES = ((95, 340, 175, 366), (291, 340, 371, 366))
 # colores del dock (yard_ui.h, v3.3: Y_DOCK_PLAY / BAG / SHOP)
 DOCK_COLS = ((0xF0, 0xA8, 0x30), (0x5E, 0x8F, 0xE0), (0xD8, 0x60, 0x9A))
 

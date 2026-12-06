@@ -40,7 +40,7 @@ TEST(yard, mascara_de_respaldo_como_pack_yard) {
     int dx = yardCellCenter(yardCellCX(c)) - 233, dy = yardCellCenter(yardCellCY(c)) - 233;
     CHECK(dx * dx + dy * dy <= 221 * 221);
   }
-  CHECK(yardFreeCount(walk) > 75);  // v3.5: celdas de 38 px (mapa a 2,4), antes > 100 con las de 32
+  CHECK(yardFreeCount(walk) > 70);  // v3.5: celdas de 38 px (mapa a 2,4), antes > 100 con las de 32; dock a +-30 grados: 75
 }
 
 TEST(yard, camino_rodea_lo_bloqueado) {
