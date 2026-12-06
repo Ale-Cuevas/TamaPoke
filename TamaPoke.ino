@@ -68,7 +68,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.12"
+#define FW_VERSION "4.13"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -3958,11 +3958,11 @@ void renderGuard() {
     gfx->drawLine(x0, y0, x1, y1, guide);
   }
   // v4.12: el cambio de sectores. En la pausa, el numero nuevo arriba; al principio (GUARD_SECTOR_ANIM_MS) las rayas
-  // nuevas salen del anillo hacia el borde, gruesas y doradas
+  // nuevas salen del anillo hacia el borde, gruesas y rojas
   if (guardInSectorPause(guard)) {
     float an = guardSectorAnim(guard);
     if (an >= 0) {
-      uint16_t gold = C565(0xff, 0xc8, 0x10);
+      uint16_t red = UI_BAR_BAD;  // v4.13: rojo (no dorado: ese es el PERFECT)
       int len = (int)((GUARD_RIM_R - 4 - GUARD_SHIELD_R - 14) * an);
       for (uint8_t k = 0; k < n; k++) {
         float a = k * (360.0f / n) + 180.0f / n;
@@ -3970,16 +3970,16 @@ void renderGuard() {
         guardPt(a, GUARD_SHIELD_R + 14, x0, y0);
         guardPt(a, GUARD_SHIELD_R + 14 + len, x1, y1);
         for (int t = -1; t <= 1; t++) {  // 3 px de grueso
-          gfx->drawLine(x0 + t, y0, x1 + t, y1, gold);
-          gfx->drawLine(x0, y0 + t, x1, y1 + t, gold);
+          gfx->drawLine(x0 + t, y0, x1 + t, y1, red);
+          gfx->drawLine(x0, y0 + t, x1, y1 + t, red);
         }
       }
-      for (int k = 0; k < 3; k++) gfx->drawCircle(GUARD_CX, GUARD_CY, GUARD_SHIELD_R - 1 + k, gold);
+      for (int k = 0; k < 3; k++) gfx->drawCircle(GUARD_CX, GUARD_CY, GUARD_SHIELD_R - 1 + k, red);
     }
     char nb[4];
     snprintf(nb, sizeof(nb), "%u", n);
     setSize(4);
-    gfx->setTextColor(C565(0xff, 0xc8, 0x10));
+    gfx->setTextColor(UI_BAR_BAD);
     setCur(centerX(nb, 4), GUARD_CY - GUARD_SHIELD_R - 46);
     printT(nb);
   }
@@ -8936,13 +8936,13 @@ static int panelCardDraw(uint8_t i, const char *const *icon, const char *label) 
 static void renderPlayPanel() {
   yTitle(T(S_DOCK_GAMES), nullptr);
   // bajo cada juego, la estadistica que entrena; el combate lleva a las fases
+  panelCardDraw(PP_SACK, SPR_ICON_SACK, T(S_STAT_ATK));
+  panelCardDraw(PP_ZEN, SPR_ICON_ZEN, T(S_STAT_DEF));
   panelCardDraw(PP_BALL, SPR_ICON_PLAY, T(S_STAT_SPE));
   panelCardDraw(PP_BATTLE, SPR_ICON_BATTLE, T(S_PLAY_BATTLE));
-  panelCardDraw(PP_SACK, SPR_ICON_SACK, T(S_STAT_ATK));
   panelCardDraw(PP_COMBO, SPR_ICON_GLOVE, T(S_STAT_ATK));  // v3.29: los combos
-  panelCardDraw(PP_DASH, SPR_ICON_DASH, T(S_STAT_SPE));
-  panelCardDraw(PP_ZEN, SPR_ICON_ZEN, T(S_STAT_DEF));
   panelCardDraw(PP_GUARD, SPR_ICON_GUARD, T(S_STAT_DEF));  // v4.11: el bloqueo
+  panelCardDraw(PP_DASH, SPR_ICON_DASH, T(S_STAT_SPE));
   panelCardDraw(PP_TRAVEL, SPR_ICON_TRAVEL, T(S_TRV_TITLE));  // Y5b: los viajes
 }
 
@@ -8984,7 +8984,7 @@ static void startPlayFor(uint8_t s, uint8_t i) {
   else if (i == PP_COMBO) startCombo();
   else if (i == PP_DASH) startDash();
   else if (i == PP_GUARD) startGuard();
-  else startZen();
+  else if (i == PP_ZEN) startZen();
 }
 
 // el panel Combate: Gimnasio abre la lista de fases (el panel queda debajo: volver regresa aqui);
@@ -9143,8 +9143,8 @@ void renderPetPick() {
     yTitle(T(item ? S_PICK_ITEM : S_PICK_PLAY), item ? T((StrId)(S_IT_GOLDEN + petPickArg)) : nullptr);
   }
   if (!item && !furn) {  // el juego: su icono bajo el titulo
-    static const char *const *const GAME_ICON[PP_COUNT] = { SPR_ICON_PLAY, SPR_ICON_BATTLE, SPR_ICON_SACK, SPR_ICON_GLOVE,
-                                                            SPR_ICON_DASH, SPR_ICON_ZEN, SPR_ICON_GUARD, SPR_ICON_TRAVEL };
+    static const char *const *const GAME_ICON[PP_COUNT] = { SPR_ICON_SACK, SPR_ICON_ZEN, SPR_ICON_PLAY, SPR_ICON_BATTLE,
+                                                            SPR_ICON_GLOVE, SPR_ICON_GUARD, SPR_ICON_DASH, SPR_ICON_TRAVEL };  // en el orden de PP_*
     drawMap(GAME_ICON[petPickArg < PP_COUNT ? petPickArg : 0], 16, CX - 16, Y_SUB_Y - 4, 2, false);
   }
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {

@@ -2524,6 +2524,8 @@ void Pet::encStart(int16_t dex, uint32_t rng, bool countsAsDaily) {
   if (dex >= 1 && dex <= DEX_COUNT) {  // serie ENC <dex>: esa especie, al nivel del sorteo
     w.dex = dex;
     w.exclusive = DEX_TBL[DEX_TBL[dex].base].rarity == R_ENCUENTRO;
+    // v4.13: el nivel, otra vez con el tope de ESA especie (80 normal, 90 legendario), no el de la sorteada
+    w.level = encRollLevel(encLevelCenter(badges, badges2), rng, encLevelCap(DEX_TBL[dex].base));
   }
   encDexV = w.dex;
   encLv = w.level;

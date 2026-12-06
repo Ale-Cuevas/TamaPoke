@@ -46,6 +46,14 @@ static const EncExclusive ENC_EXCL[] = {
 #undef ENC_L
 #define ENC_EXCL_N (sizeof(ENC_EXCL) / sizeof(ENC_EXCL[0]))
 
+// Mew y los legendarios de gen 2/3: las exclusivas que no pesan ENC_EXCL_W_COMMON (fosiles y Dratini son normales)
+static inline bool encIsLegendWild(int16_t dex) {
+  for (const auto &e : ENC_EXCL)
+    if (e.dex == dex) return e.w != ENC_EXCL_W_COMMON;
+  return false;
+}
+static inline uint8_t encLevelCap(int16_t dex) { return encIsLegendWild(dex) ? ENC_LV_MAX_LEGEND : ENC_LV_MAX_NORMAL; }
+
 // el bicho salvaje tal cual sale de la tirada
 struct EncWild {
   int16_t dex = 0;
@@ -165,21 +173,22 @@ static inline int8_t encTopHard(uint8_t badges2) {
 }
 
 // el nivel alrededor del que salen: el del jefe del ultimo estadio vencido. Con algun gimnasio experto vencido,
-// el del jefe del experto mas alto (backlog #7; encRollLevel lo topa en ENC_LV_MAX). El entrenamiento NO sube
+// el del jefe del experto mas alto (backlog #7; encRollLevel lo topa en el de la especie). El entrenamiento NO sube
 // con los expertos (encRollWild): una captura es un huevo de nivel 1, pelear mas duro no daria nada a cambio
 static inline uint8_t encLevelCenter(uint8_t badges, uint8_t badges2 = 0) {
   int8_t h = encTopHard(badges2);
-  if (h >= 0) return HARD_STAGES[h].lvMax > ENC_LV_MAX ? ENC_LV_MAX : HARD_STAGES[h].lvMax;
+  if (h >= 0) return HARD_STAGES[h].lvMax > ENC_LV_MAX_NORMAL ? ENC_LV_MAX_NORMAL : HARD_STAGES[h].lvMax;
   int8_t s = encTopStage(badges);
-  return s < 0 ? ENC_LV_CENTER_NONE : STAGES[s].lvMax;
+  if (s < 0) return ENC_LV_CENTER_NONE;
+  return STAGES[s].lvMax > ENC_LV_MAX_NORMAL ? ENC_LV_MAX_NORMAL : STAGES[s].lvMax;
 }
 
 // centro +-15: la suma de dos +-7 y un +-1 (casi siempre cerca del centro, alguna vez a 15 de el)
-static inline uint8_t encRollLevel(uint8_t center, uint32_t &rng) {
+static inline uint8_t encRollLevel(uint8_t center, uint32_t &rng, uint8_t cap = ENC_LV_MAX_NORMAL) {
   int v = center + (int)(battleRand(rng) % (2 * ENC_LV_SPREAD + 1)) - ENC_LV_SPREAD +
           (int)(battleRand(rng) % (2 * ENC_LV_SPREAD + 1)) - ENC_LV_SPREAD + (int)(battleRand(rng) % 3) - 1;
   if (v < ENC_LV_MIN) v = ENC_LV_MIN;
-  if (v > ENC_LV_MAX) v = ENC_LV_MAX;
+  if (v > cap) v = cap;
   return (uint8_t)v;
 }
 
@@ -188,7 +197,7 @@ static inline uint8_t encRollLevel(uint8_t center, uint32_t &rng) {
 static inline EncWild encRollWild(uint8_t map, uint8_t badges, uint32_t &rng, uint8_t badges2 = 0) {
   EncWild w;
   int16_t base = encPickBase(map, rng, w.exclusive);
-  w.level = encRollLevel(encLevelCenter(badges, badges2), rng);
+  w.level = encRollLevel(encLevelCenter(badges, badges2), rng, encLevelCap(base));  // el tope va por la especie base
   w.dex = evolveForLevel(base, w.level, rng);
   int8_t s = encTopStage(badges);
   uint8_t lo = s < 0 ? 0 : STAGES[s].trMin, hi = s < 0 ? ENC_TR_NONE_MAX : STAGES[s].trMax;

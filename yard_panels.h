@@ -14,7 +14,8 @@
 enum : uint8_t { PANEL_NONE = 0, PANEL_PLAY, PANEL_TRAVEL, PANEL_BATTLE };
 
 // ---- Jugar ----
-enum : uint8_t { PP_BALL = 0, PP_BATTLE, PP_SACK, PP_COMBO, PP_DASH, PP_ZEN, PP_GUARD, PP_TRAVEL, PP_COUNT };
+// v4.13: orden de lectura = el de las tarjetas (fila de arriba, luego la de abajo): ATK | DEF | SPD | Combate / ATK | DEF | SPD | Viajes
+enum : uint8_t { PP_SACK = 0, PP_ZEN, PP_BALL, PP_BATTLE, PP_COMBO, PP_GUARD, PP_DASH, PP_TRAVEL, PP_COUNT };
 #define PP_W 88   // icono a 3x arriba y la etiqueta debajo, dentro de la tarjeta (v3.29: 88, eran 100, para 4 en fila)
 #define PP_H 100
 #define PP_GAP 8

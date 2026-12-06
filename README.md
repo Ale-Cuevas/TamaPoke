@@ -525,7 +525,7 @@ Battles between two boards over the air are next (see the roadmap).
 - **The encounter:** tap it. Two black bands close in and the wild pet appears in a circle with its level;
   tap again to choose **one** fighter, then the battle (the stage rules, one foe). Its level is centred on the
   boss level of the **highest stage you've cleared** (10 with none; with hard badges, the highest hard gym's
-  boss level), ±15 at most and usually within ±7; it has evolved as far as that level allows, and is trained
+  boss level), ±15 at most and usually within ±7, never above 80 (90 for the legendaries); it has evolved as far as that level allows, and is trained
   like the highest normal stage's minions (hard badges don't raise the training).
 - **Who:** 95 % a common or rare line (no legendaries); lines whose type fits the yard map are **3×** as
   likely. 5 % one of the **exclusives**: Omanyte, Kabuto, Aerodactyl, Dratini (24 % each) or Mew (4 %).

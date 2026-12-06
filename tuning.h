@@ -433,7 +433,8 @@ static const uint16_t ENC_WALK_AT[ENC_WALK_TIERS] = { 2000, 4000, 6000, 8000, 10
 #define ENC_LV_CENTER_NONE 10     // sin ningun estadio vencido, el nivel ronda el 10
 #define ENC_LV_SPREAD 7           // nivel = centro +-SPREAD +-SPREAD +-1 (dos tiradas: casi siempre cerca)
 #define ENC_LV_MIN 2
-#define ENC_LV_MAX 100
+#define ENC_LV_MAX_NORMAL 80      // tope del nivel salvaje de una especie normal (y del centro)
+#define ENC_LV_MAX_LEGEND 90      // tope del nivel salvaje de Mew y los legendarios de gen 2/3
 #define ENC_TR_NONE_MAX 10        // sin estadios, entrenamiento 0..10
 // ganar: al que peleo, crecimiento; al de casa, felicidad; con un ENC_DROP_PCT % un objeto (%, suman 100)
 #define ENC_WIN_GROW_MIN 60

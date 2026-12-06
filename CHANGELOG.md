@@ -6,6 +6,16 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.13] - 2026-12-06
+
+### Changed
+
+- **Wild Pokémon top out at level 80,** and Mew and the Gen 2/3 legendaries at level 90 (they used to reach 100).
+- **Play panel sorted by stat.** The top row is Swinging bag, Waterfall, Ball, Battle and the bottom row is
+  Combos, GUARD, Sled, Travel, so each column trains the same stat (ATK, DEF, SPD).
+- **GUARD's direction change is red.** The new dividers, the ring and the new number are red instead of gold, so
+  they no longer look like a PERFECT.
+
 ## [4.12] - 2026-12-06
 
 ### Changed
