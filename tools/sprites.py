@@ -748,6 +748,28 @@ def icon_zen():
     ]
 
 
+def icon_guard():
+    # escudo redondo con una chispa que choca (v4.11, el bloqueo)
+    return [
+        "...........f..f.",
+        "............ff..",
+        ".....kkkkk.fwwf.",
+        "...kkBBBBBkkff..",
+        "..kBBbbbbbBBk.f.",
+        "..kBbbwwwbbBk...",
+        ".kBbbwbbbwbbBk..",
+        ".kBbwbbNbbwbBk..",
+        ".kBbwbNNNbwbBk..",
+        ".kBbwbbNbbwbBk..",
+        ".kBbbwbbbwbbBk..",
+        "..kBbbwwwbbBk...",
+        "..kBBbbbbbBBk...",
+        "...kkBBBBBkk....",
+        ".....kkkkk......",
+        "................",
+    ]
+
+
 # ------------------------------------------- iconos del boton mochila / cuidar
 
 def _ring(g):
@@ -1586,6 +1608,7 @@ SPRITES = {
     "ICON_GLOVE": icon_glove(),
     "ICON_DASH": icon_dash(),
     "ICON_ZEN": icon_zen(),
+    "ICON_GUARD": icon_guard(),
     "ICON_BAG": icon_bag(),
     "ICON_SUN": icon_sun(),
     "ICON_NOTE": icon_note(),
@@ -1654,6 +1677,7 @@ SPR_NOTE = {
     "BADGE_H_DRAGONSTEEL": "16x16: escudo dragon / acero (experto 8)",
     "ICON_DASH": "16x16: trineo con lineas de velocidad (v1.44)",
     "ICON_ZEN": "16x16: cascada sobre la poza (v1.43)",
+    "ICON_GUARD": "16x16: escudo redondo con una chispa que choca (v4.11, el bloqueo)",
     "ICON_PET": "16x16: corazon, el mimo del panel Cuidar (v2.3)",
     "ICON_SHOP": "16x16: moneda, el boton Tienda del dock (v3.3)",
     "ICON_CARD": "16x16: ficha, Estado en el menu del bicho (v3.3)",

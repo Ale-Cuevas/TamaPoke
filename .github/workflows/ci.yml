@@ -2,8 +2,22 @@ name: CI
 
 on:
   push:
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - "nvs_backup*.bin"
+      - ".claude/**"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - "nvs_backup*.bin"
+      - ".claude/**"
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   firmware:
