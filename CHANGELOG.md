@@ -6,6 +6,13 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.10] - 2026-12-06
+
+### Changed
+
+- **Coins moved to the screensaver.** The home screen no longer shows the wallet at the top; the screensaver now
+  shows your coins in dim grey under today's steps. The Shop and Backpack still show them.
+
 ## [4.9] - 2026-12-06
 
 ### Removed
