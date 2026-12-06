@@ -275,6 +275,7 @@ static void resetUi() {
   for (int s = 0; s < HOME_SLOTS; s++) yardGymLoop[s] = false;
   furnToastUntil = 0;
   pals = PalsState{};  // v3.22: ninguna escena de los dos a medias
+  eggPickOpen = false;  // v4.14: el selector de huevos, cerrado
   if (gLang != LANG_EN) { setLang(LANG_EN); applyLangFont(); }
 }
 
@@ -500,6 +501,19 @@ static void eggNow() {
 }
 
 // the empty home (v1.39): no pet and no egg, 3200 steps today, at `hour`
+// v4.14: la casa vacia con 2 huevos conocidos (Pikachu de captura, Voltorb heredero), Electabuzz heredero (el
+// nombre mas largo) y 2 misteriosos; el selector de huevos abierto para el hueco 0
+static void vacantNow(int hour);
+static void eggPickScene() {
+  vacantNow(10);
+  pet.setBagEggs(0);
+  pet.addKnownEgg(25, EGO_CAP);
+  pet.addKnownEgg(100, EGO_HEIR);
+  pet.addKnownEgg(125, EGO_HEIR);
+  pet.items[IT_EGG] += 2;
+  openEggPick(0, false);
+}
+
 static void vacantNow(int hour) {
   eggNow();
   pet.vacant = true;
@@ -1443,6 +1457,15 @@ static const std::vector<Scene> &scenes() {
     { "home-vacant-eggs", [] { vacantNow(10); boxThree(); pet.items[IT_EGG] = 3; } },
     { "home-vacant-eggs-ja", [] { vacantNow(10); boxThree(); pet.items[IT_EGG] = 3; setLang(LANG_JA); applyLangFont(); } },
     { "home-vacant-eggs-es", [] { vacantNow(10); boxThree(); pet.items[IT_EGG] = 3; setLang(LANG_ES); applyLangFont(); } },
+    // v4.14: el selector de huevos (Pikachu de captura, Voltorb heredero y dos misteriosos; el nombre mas largo en ES)
+    { "egg-pick", [] { eggPickScene(); } },
+    { "egg-pick-es", [] { eggPickScene(); es(); } },
+    { "egg-pick-heir", [] { eggPickScene(); eggPickPage = 1; } },
+    { "egg-pick-heir-es", [] { eggPickScene(); eggPickPage = 1; es(); } },
+    { "egg-pick-mystery", [] { eggPickScene(); eggPickPage = 3; } },
+    { "egg-pick-mystery-es", [] { eggPickScene(); eggPickPage = 3; es(); } },
+    { "egg-pick-long-es", [] { eggPickScene(); eggPickPage = 2; es(); } },
+    { "egg-pick-bag", [] { eggPickScene(); closeEggPick(); openBag(); openEggPick(0, true); eggPickPage = 2; } },
     // a farewell's egg (v1.41): "GIFT!" over the empty home, whose button now offers it
     { "farewell-gift", [] {
        pokemon(54, 15); boxThree(); pet.startFarewell();

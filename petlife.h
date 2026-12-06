@@ -114,6 +114,7 @@ struct PetLife {
   uint32_t eggShakeMs = 0;  // la ultima sacudida que conto (solo RAM)
   bool eggShakeHave = false;
   bool eggCap = false;
+  bool eggHeir = false;      // v4.14: el huevo heredero de una muerte (vuelve a la mochila con su especie)
   bool eggHeldFlag = false;  // el huevo espera en la incubadora mientras otro bicho esta despierto
   // solo RAM: animaciones, enfriamientos y "mantener forma"
   uint32_t eatUntil = 0;
@@ -212,6 +213,7 @@ struct PetLife {
   int16_t eggSpecies() const { return eggTarget; }
   bool eggIsShiny() const { return eggShiny; }
   bool eggIsCaptured() const { return eggCap; }  // el huevo de este hueco es de una captura
+  bool eggIsHeir() const { return eggHeir; }     // v4.14: el de este hueco es el heredero de una muerte
   uint8_t eggSavedMinutes() const { return eggSaved; }
   uint32_t eggPlacedEpoch() const { return eggPlaced; }
   uint8_t eggRarity() const;  // rareza del huevo (sin revelar especie)

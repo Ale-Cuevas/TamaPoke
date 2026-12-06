@@ -1,0 +1,30 @@
+#pragma once
+#include <stdint.h>
+
+// El selector de huevos (v4.14, docs/EGGS_V2.md §4.3). Logica pura (probada en el PC, test/test_eggs2.cpp):
+// las paginas son los huevos conocidos de la mochila en su orden (captura y herederos) y, si hay huevos sin
+// conocer, una ultima pagina "Huevo misterioso xN". Cada pagina dice que huevo sale (el "pick" de
+// Pet::bagEggOut / hatchFromBag). Con una sola pagina no hay nada que elegir: la UI lo hace sin preguntar.
+
+// bagEggOut / hatchFromBag / eggToHome: cual de la mochila. Un indice de la lista de conocidos, o uno de estos
+#define EGG_PICK_FIRST ((int8_t)-1)    // el primero conocido, si no uno misterioso (freeHome; lo de siempre)
+#define EGG_PICK_MYSTERY ((int8_t)-2)  // uno misterioso (se sortea al salir)
+#define EGG_PICK_NONE ((int8_t)-3)     // esa pagina no existe
+
+// que hace el selector: abrir el huevo en un hueco de casa vacio (v4.14); v4.15 anadira "a la Caja"
+enum : uint8_t { EGGPK_HATCH = 0 };
+
+inline uint8_t eggPickPages(uint8_t known, uint8_t mystery) { return (uint8_t)(known + (mystery ? 1 : 0)); }
+
+// el huevo de la pagina page (0..pages-1)
+inline int8_t eggPickOf(uint8_t page, uint8_t known, uint8_t mystery) {
+  if (page < known) return (int8_t)page;
+  if (page == known && mystery) return EGG_PICK_MYSTERY;
+  return EGG_PICK_NONE;
+}
+
+// la pagina tras tocar una flecha (dir -1 / +1): sin dar la vuelta, como el selector de fondos
+inline uint8_t eggPickStep(uint8_t page, int dir, uint8_t pages) {
+  if (dir < 0) return page ? (uint8_t)(page - 1) : page;
+  return (uint8_t)(page + 1) < pages ? (uint8_t)(page + 1) : page;
+}

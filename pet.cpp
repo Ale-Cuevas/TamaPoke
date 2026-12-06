@@ -145,7 +145,7 @@ void Pet::resetHome() {
   wokeUp();
 }
 
-void Pet::newEgg(bool saveNow, int16_t heir, int8_t shinyForce) {
+void Pet::newEgg(bool saveNow, int16_t heir, int8_t shinyForce, uint8_t origin) {
   resetHome();
   vacant = false;
   if (eggHeldFlag) {
@@ -165,7 +165,10 @@ void Pet::newEgg(bool saveNow, int16_t heir, int8_t shinyForce) {
     if (charm) items[IT_CHARM] = 0;
     eggShiny = (random(shinyOdds(charm)) == 0);
     if (shinyForce >= 0) eggShiny = shinyForce > 0;
-    eggCap = shinyForce >= 0;
+    // v4.14: de donde viene (captura: su temporizador corto; heredero: se sabe que es aunque vuelva a la mochila)
+    if (!origin) origin = shinyForce >= 0 ? EGO_CAP : heir > 0 ? EGO_HEIR : 0;
+    eggCap = origin == EGO_CAP;
+    eggHeir = origin == EGO_HEIR;
     eggTaps = 0;
     eggPlaced = 0;
     eggSaved = 0;
@@ -220,43 +223,104 @@ void Pet::freeHome() {
   }
 }
 
-// un huevo de la mochila pasa a casa (v2.2): primero los de captura, con su especie y su tirada shiny
-void Pet::bagEggOut(bool saveNow) {
-  if (!items[IT_EGG]) return;
-  items[IT_EGG]--;
-  if (capN) {
-    int16_t d = capDex[0];
-    bool sh = capShiny[0];
-    for (uint8_t i = 1; i < capN; i++) {
-      capDex[i - 1] = capDex[i];
-      capShiny[i - 1] = capShiny[i];
-    }
-    capN--;
-    newEgg(saveNow, d, sh ? 1 : 0);
-    return;
+// un huevo de la mochila pasa a casa (v2.2; v4.14: el que se elige). pick: un indice de la lista de conocidos (con
+// su especie, su tirada shiny y su origen), EGG_PICK_MYSTERY (uno sin conocer: se sortea ahora, con el amuleto) o
+// EGG_PICK_FIRST (lo de siempre, freeHome: el primero conocido, si no uno misterioso). Uno que no hay: false
+bool Pet::bagEggOut(bool saveNow, int8_t pick) {
+  if (!items[IT_EGG]) return false;
+  kegFit();
+  if (pick == EGG_PICK_FIRST) pick = kegN ? 0 : EGG_PICK_MYSTERY;
+  if (pick == EGG_PICK_MYSTERY) {
+    if (!mysteryEggs()) return false;
+    items[IT_EGG]--;
+    newEgg(saveNow);
+    return true;
   }
-  newEgg(saveNow);
+  if (pick < 0 || pick >= (int8_t)kegN) return false;
+  int16_t d = kegDex[pick];
+  bool sh = kegShiny[pick];
+  uint8_t o = kegOrigin[pick];
+  for (uint8_t i = (uint8_t)pick + 1; i < kegN; i++) {
+    kegDex[i - 1] = kegDex[i];
+    kegShiny[i - 1] = kegShiny[i];
+    kegOrigin[i - 1] = kegOrigin[i];
+  }
+  kegN--;
+  items[IT_EGG]--;
+  newEgg(saveNow, d, sh ? 1 : 0, o);
+  return true;
 }
 
-// un huevo de captura a la cola (al principio: el de la incubadora que vuelve a la mochila)
-void Pet::capPush(int16_t dex, bool sh, bool front) {
-  if (dex < 1 || dex > DEX_COUNT) return;
-  if (capN >= CAP_EGG_MAX) {
-    if (!front) return;
-    capN = CAP_EGG_MAX - 1;  // (no deberia pasar: captureBlock lo impide) se pierde el ultimo
-  }
+// un huevo conocido a la lista (al final; al principio: el de la incubadora que vuelve a la mochila). Quien lo
+// llama ya sumo el huevo a items[IT_EGG]
+void Pet::kegPush(int16_t dex, bool sh, uint8_t origin, bool front) {
+  if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return;
+  if (!front && (kegN >= KEGG_MAX || (origin == EGO_CAP && captureEggs() >= CAP_EGG_MAX))) return;
+  if (kegN >= KEGG_MAX) kegN = KEGG_MAX - 1;  // (no deberia pasar: ITEM_MAX <= KEGG_MAX) se pierde el ultimo
   if (front) {
-    for (uint8_t i = capN; i > 0; i--) {
-      capDex[i] = capDex[i - 1];
-      capShiny[i] = capShiny[i - 1];
+    for (uint8_t i = kegN; i > 0; i--) {
+      kegDex[i] = kegDex[i - 1];
+      kegShiny[i] = kegShiny[i - 1];
+      kegOrigin[i] = kegOrigin[i - 1];
     }
-    capDex[0] = dex;
-    capShiny[0] = sh;
+    kegDex[0] = dex;
+    kegShiny[0] = sh;
+    kegOrigin[0] = origin;
   } else {
-    capDex[capN] = dex;
-    capShiny[capN] = sh;
+    kegDex[kegN] = dex;
+    kegShiny[kegN] = sh;
+    kegOrigin[kegN] = origin;
   }
-  capN++;
+  kegN++;
+  kegFit();  // (al principio, un quinto de captura: se pierde la especie del ultimo, como antes de v4.14)
+}
+
+// los invariantes de la lista: no mas conocidos que huevos en la mochila (sobran los ultimos) y como mucho
+// CAP_EGG_MAX de captura (el de mas, desde el final, pasa a ser un huevo misterioso)
+void Pet::kegFit() {
+  if (kegN > items[IT_EGG]) kegN = items[IT_EGG];
+  uint8_t caps = 0;
+  for (uint8_t i = 0; i < kegN; i++) caps += kegOrigin[i] == EGO_CAP;
+  for (int8_t i = (int8_t)kegN - 1; i >= 0 && caps > CAP_EGG_MAX; i--) {
+    if (kegOrigin[i] != EGO_CAP) continue;
+    for (uint8_t j = (uint8_t)i + 1; j < kegN; j++) {
+      kegDex[j - 1] = kegDex[j];
+      kegShiny[j - 1] = kegShiny[j];
+      kegOrigin[j - 1] = kegOrigin[j];
+    }
+    kegN--;
+    caps--;
+  }
+}
+
+uint8_t Pet::captureEggs() const {
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < kegN; i++) n += kegOrigin[i] == EGO_CAP;
+  return n;
+}
+
+int16_t Pet::captureEggSpecies(uint8_t i) const {
+  for (uint8_t k = 0; k < kegN; k++)
+    if (kegOrigin[k] == EGO_CAP && i-- == 0) return kegDex[k];
+  return 0;
+}
+
+bool Pet::captureEggShiny(uint8_t i) const {
+  for (uint8_t k = 0; k < kegN; k++)
+    if (kegOrigin[k] == EGO_CAP && i-- == 0) return kegShiny[k];
+  return false;
+}
+
+// serie KEGG <dex> <cap|heir> (pruebas): un huevo conocido mas en la mochila, con los topes de siempre (ITEM_MAX
+// huevos, CAP_EGG_MAX de captura). Su tirada shiny, como la de un huevo nuevo sin amuleto. Guarda
+bool Pet::addKnownEgg(int16_t dex, uint8_t origin) {
+  if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return false;
+  if (items[IT_EGG] >= ITEM_MAX || (origin == EGO_CAP && captureEggs() >= CAP_EGG_MAX)) return false;
+  kegFit();
+  items[IT_EGG]++;
+  kegPush(dex, random(shinyOdds(false)) == 0, origin, false);
+  save();
+  return true;
 }
 
 // Fin de una crianza (soltar, despedida, escapada; v1.41): ningun huevo llega solo a casa. La casa se
@@ -290,7 +354,8 @@ void Pet::endLife(uint8_t cer) {
       eggHeldFlag = false;
       if (items[IT_EGG] < ITEM_MAX) {
         items[IT_EGG]++;
-        if (eggCap) capPush(eggTarget, eggShiny, true);  // v2.2: sigue siendo el de la captura
+        // v2.2: sigue siendo el de la captura; v4.14: o el heredero de una muerte (antes perdia la especie)
+        if (eggCap || eggHeir) kegPush(eggTarget, eggShiny, eggCap ? EGO_CAP : EGO_HEIR, true);
       } else {
         queueFound(IT_EGG, true, false);
       }
@@ -306,7 +371,8 @@ void Pet::endLife(uint8_t cer) {
       return;
     }
     items[IT_EGG]++;
-    if (eggCap) capPush(eggTarget, eggShiny, true);  // v2.2: sigue siendo el de la captura
+    // v2.2: sigue siendo el de la captura; v4.14: o el heredero de una muerte (antes perdia la especie)
+    if (eggCap || eggHeir) kegPush(eggTarget, eggShiny, eggCap ? EGO_CAP : EGO_HEIR, true);
     eggHeldFlag = false;
   }
   // v3.0: el de regalo, solo si el otro hueco tambien esta vacio, no hay huevos tuyos (mochila,
@@ -324,10 +390,9 @@ bool Pet::boxHasPets() const {
   return false;
 }
 
-bool Pet::hatchFromBag() {
+bool Pet::hatchFromBag(int8_t pick) {
   if (!vacant || !items[IT_EGG] || busyEnding()) return false;
-  eggToHome(true);
-  return true;
+  return eggToHome(true, pick);
 }
 
 void Pet::vacate(bool saveNow) {
@@ -339,18 +404,19 @@ void Pet::vacate(bool saveNow) {
     eggPlaced = 0;
     eggSaved = 0;
     eggCap = false;
+    eggHeir = false;
   }
   persist(saveNow);
 }
 
-void Pet::eggToHome(bool saveNow) {
-  if (!vacant || !items[IT_EGG]) return;
-  bagEggOut(saveNow);
+bool Pet::eggToHome(bool saveNow, int8_t pick) {
+  if (!vacant || !items[IT_EGG]) return false;
+  return bagEggOut(saveNow, pick);
 }
 
 void Pet::setBagEggs(uint8_t n) {
   items[IT_EGG] = n > ITEM_MAX ? ITEM_MAX : n;
-  if (capN > items[IT_EGG]) capN = items[IT_EGG];  // v2.2: los de captura son de los de la mochila
+  kegFit();  // v2.2: los conocidos son de los de la mochila
   save();  // v1.40: con la casa vacia se quedan en la mochila (el boton de la casa los abre)
 }
 
@@ -981,6 +1047,7 @@ void Pet::release() {
 void Pet::hatch() {
   speciesId = eggTarget;
   eggCap = false;  // v2.2: ya nacio
+  eggHeir = false;
   eggPlaced = 0;  // el huevo del patio ya no esta
   eggSaved = 0;
   shiny = eggShiny;
@@ -2719,23 +2786,23 @@ EncReward Pet::encounterDone(bool won, uint32_t fighter) {
 uint8_t Pet::captureBlock() const {
   if (!encWonPending()) return CAP_NONE;
   if (!items[IT_BALL]) return CAP_NO_BALL;
-  if (items[IT_EGG] >= ITEM_MAX || capN >= CAP_EGG_MAX) return CAP_NO_ROOM;
+  if (items[IT_EGG] >= ITEM_MAX || captureEggs() >= CAP_EGG_MAX) return CAP_NO_ROOM;
   return CAP_OK;
 }
 
 // la Poke Ball: el salvaje (en su forma base) a la cola de los huevos de captura y un huevo mas en la mochila.
-// Todo en un save(): la mochila (bola gastada, huevo nuevo) antes que "cegg2" y "enc"
+// Todo en un save(): la mochila (bola gastada, huevo nuevo) antes que "cegg3" y "enc"
 bool Pet::captureWild() {
   if (captureBlock() != CAP_OK) return false;
   int16_t base = DEX_TBL[encDexV].base;
   items[IT_BALL]--;
   items[IT_EGG]++;
-  capPush(base, encShiny(), false);
+  kegPush(base, encShiny(), EGO_CAP, false);
   if (!encSpawnAt || pm.catchId != encSpawnAt) {  // v3.4: una vez por encuentro (como la victoria)
     pmBump(pm, MD_CATCH);
     pm.catchId = encSpawnAt;
   }
-  Serial.printf("enc: #%d capturado -> huevo de #%d%s (%u en cola)\n", encDexV, base, encShiny() ? " shiny" : "", capN);
+  Serial.printf("enc: #%d capturado -> huevo de #%d%s (%u en cola)\n", encDexV, base, encShiny() ? " shiny" : "", captureEggs());
   encEnd();
   save();
   return true;
@@ -2937,53 +3004,71 @@ void Pet::save() {
   prefs.putBool("eggH", h.eggHeldFlag);
   // encuentros (v2.2), despues de la mochila: los huevos de captura son de los de la mochila (un corte
   // entre las dos deja un huevo de mas sin su especie, nunca una especie sin huevo: load los ajusta)
-  saveCapEggs();
+  saveKnownEggs();  // v4.14: "cegg3"
   prefs.putBool("ecap", h.eggCap);
+  prefs.putBool("eheir", h.eggHeir);  // v4.14: el huevo de casa es el heredero de una muerte
   encPersist();
   // el resultado de un viaje sin ver (Y5), lo ultimo: un corte antes lo deja sin aviso, pero con el premio
   if (trvResPending) prefs.putBytes("trvR", &trvResult, sizeof(trvResult));
   else if (prefs.isKey("trvR")) prefs.remove("trvR");
 }
 
-// "cegg2" (v4.0): los huevos de captura, [n, (dex int16 little-endian, shiny) x CAP_EGG_MAX]. El "cegg" de antes
-// ([n, dex u8, shiny] x CAP_EGG_MAX) se borra una vez escrito el nuevo: un corte entre los dos deja ambos y la
-// carga prefiere "cegg2"
-void Pet::saveCapEggs() {
-  uint8_t c[CEGG2_LEN] = { capN };
-  for (uint8_t i = 0; i < capN && i < CAP_EGG_MAX; i++) {
-    c[1 + 3 * i] = (uint8_t)(capDex[i] & 0xFF);
-    c[2 + 3 * i] = (uint8_t)((uint16_t)capDex[i] >> 8);
-    c[3 + 3 * i] = capShiny[i] ? 1 : 0;
+// "cegg3" (v4.14): los huevos conocidos de la mochila, [n, (dex int16 little-endian, shiny, origen) x KEGG_MAX].
+// Los de antes ("cegg2" de v4.0, [n, (dex int16, shiny) x CAP_EGG_MAX], y el "cegg" con el dex en un byte) se
+// borran una vez escrito el nuevo: un corte entre los dos deja ambos y la carga prefiere "cegg3"
+void Pet::saveKnownEggs() {
+  uint8_t c[CEGG3_LEN] = { kegN };
+  for (uint8_t i = 0; i < kegN && i < KEGG_MAX; i++) {
+    c[1 + 4 * i] = (uint8_t)(kegDex[i] & 0xFF);
+    c[2 + 4 * i] = (uint8_t)((uint16_t)kegDex[i] >> 8);
+    c[3 + 4 * i] = kegShiny[i] ? 1 : 0;
+    c[4 + 4 * i] = kegOrigin[i];
   }
-  if (prefs.putBytes("cegg2", c, sizeof(c)) == sizeof(c) && prefs.isKey("cegg")) prefs.remove("cegg");
+  if (prefs.putBytes("cegg3", c, sizeof(c)) != sizeof(c)) return;
+  if (prefs.isKey("cegg2")) prefs.remove("cegg2");
+  if (prefs.isKey("cegg")) prefs.remove("cegg");
 }
 
-// los huevos de captura: "cegg2" manda; sin ella (una partida de v2.2-v3.x), el "cegg" de antes con el dex en un
-// byte. Una especie fuera de 1..DEX_COUNT se salta. Si quedaba el viejo se reescribe ya como "cegg2" (y se borra)
-void Pet::loadCapEggs() {
-  capN = 0;
-  bool old = prefs.isKey("cegg");
-  if (prefs.isKey("cegg2")) {
+// los huevos conocidos: "cegg3" manda; sin ella, los de captura de "cegg2" (v4.0-v4.13) o del "cegg" de antes (el
+// dex en un byte), como EGO_CAP. Una especie fuera de 1..DEX_COUNT o un origen desconocido se salta. Despues, los
+// invariantes (kegFit). Si quedaba uno viejo se escribe ya "cegg3" (y se borra el viejo)
+void Pet::loadKnownEggs() {
+  kegN = 0;
+  bool old2 = prefs.isKey("cegg2"), old1 = prefs.isKey("cegg");
+  if (prefs.isKey("cegg3")) {
+    uint8_t c[CEGG3_LEN] = { 0 };
+    if (prefs.getBytes("cegg3", c, sizeof(c)) == sizeof(c))
+      for (uint8_t i = 0; i < c[0] && i < KEGG_MAX; i++) {
+        int16_t d = (int16_t)(c[1 + 4 * i] | (c[2 + 4 * i] << 8));
+        uint8_t o = c[4 + 4 * i];
+        if (d < 1 || d > DEX_COUNT || (o != EGO_CAP && o != EGO_HEIR)) continue;
+        kegDex[kegN] = d;
+        kegShiny[kegN] = c[3 + 4 * i] != 0;
+        kegOrigin[kegN++] = o;
+      }
+  } else if (old2) {
     uint8_t c[CEGG2_LEN] = { 0 };
     if (prefs.getBytes("cegg2", c, sizeof(c)) == sizeof(c))
       for (uint8_t i = 0; i < c[0] && i < CAP_EGG_MAX; i++) {
         int16_t d = (int16_t)(c[1 + 3 * i] | (c[2 + 3 * i] << 8));
         if (d < 1 || d > DEX_COUNT) continue;
-        capDex[capN] = d;
-        capShiny[capN++] = c[3 + 3 * i] != 0;
+        kegDex[kegN] = d;
+        kegShiny[kegN] = c[3 + 3 * i] != 0;
+        kegOrigin[kegN++] = EGO_CAP;
       }
-  } else if (old) {
+  } else if (old1) {
     uint8_t c[CEGG_OLD_LEN] = { 0 };
     if (prefs.getBytes("cegg", c, sizeof(c)) == sizeof(c))
       for (uint8_t i = 0; i < c[0] && i < CAP_EGG_MAX; i++) {
-        uint8_t d = c[1 + 2 * i];
+        int16_t d = c[1 + 2 * i];
         if (d < 1 || d > DEX_COUNT) continue;
-        capDex[capN] = d;
-        capShiny[capN++] = c[2 + 2 * i] != 0;
+        kegDex[kegN] = d;
+        kegShiny[kegN] = c[2 + 2 * i] != 0;
+        kegOrigin[kegN++] = EGO_CAP;
       }
   }
-  if (capN > items[IT_EGG]) capN = items[IT_EGG];
-  if (old) saveCapEggs();  // migracion (o limpieza tras un corte): "cegg2" y fuera el viejo
+  kegFit();
+  if (old2 || old1) saveKnownEggs();  // migracion (o limpieza tras un corte): "cegg3" y fuera los viejos
 }
 
 // la Pokedex (v4.0): "dexr2" (criados) y "dexs2" (shinies), DEX_BYTES cada una. Sin la nueva (una partida de antes
@@ -3040,7 +3125,7 @@ void Pet::putPack() {
 
 void Pet::saveBag() {
   putPack();
-  saveCapEggs();
+  saveKnownEggs();
 }
 
 void Pet::load() {
@@ -3208,8 +3293,9 @@ void Pet::load() {
     prefs.putBool("ballg", true);
   }
   // encuentros (v2.2): un guardado anterior no trae las claves (sin encuentro, sin huevos de captura)
-  loadCapEggs();  // v4.0: "cegg2" (migra el "cegg" con el dex en un byte)
+  loadKnownEggs();  // v4.14: "cegg3" (migra "cegg2" y el "cegg" con el dex en un byte)
   h.eggCap = prefs.getBool("ecap", false);
+  h.eggHeir = prefs.getBool("eheir", false) && !h.eggCap;
   encDay = 0;
   encRolled = 0;
   encSpawnAt = 0;
@@ -3687,13 +3773,15 @@ bool Pet::store(uint8_t k, uint8_t s) {
   medalsUpdate();  // v3.4: lo pendiente, contado antes de la foto (asi deshacer no pierde nada del otro hueco)
   PetLife before = *this;
   MedalSnap medB = medalSnap();  // v3.4: y lo que contaron las medallas en ese save()
-  uint8_t itemsB[IT_COUNT], giftsB[GIFT_MAX], giftNB = giftN, capNB = capN;
-  int16_t capDexB[CAP_EGG_MAX];
-  bool capShinyB[CAP_EGG_MAX];
+  uint8_t itemsB[IT_COUNT], giftsB[GIFT_MAX], giftNB = giftN, kegNB = kegN;
+  int16_t kegDexB[KEGG_MAX];
+  bool kegShinyB[KEGG_MAX];
+  uint8_t kegOriginB[KEGG_MAX];
   memcpy(itemsB, items, sizeof(items));
   memcpy(giftsB, gifts, sizeof(gifts));
-  memcpy(capDexB, capDex, sizeof(capDex));
-  memcpy(capShinyB, capShiny, sizeof(capShiny));
+  memcpy(kegDexB, kegDex, sizeof(kegDex));
+  memcpy(kegShinyB, kegShiny, sizeof(kegShiny));
+  memcpy(kegOriginB, kegOrigin, sizeof(kegOrigin));
   if (!writeSlot(k, toRecord())) return false;  // 1. la copia entera, a su hueco
   // 2. el huevo que esperaba, uno de la mochila o nadie; save() deja el uid (0) casi al final (hueco 0) o
   // "hm1" (hueco 1)
@@ -3706,9 +3794,10 @@ bool Pet::store(uint8_t k, uint8_t s) {
     memcpy(items, itemsB, sizeof(items));
     memcpy(gifts, giftsB, sizeof(gifts));
     giftN = giftNB;
-    capN = capNB;
-    memcpy(capDex, capDexB, sizeof(capDex));
-    memcpy(capShiny, capShinyB, sizeof(capShiny));
+    kegN = kegNB;
+    memcpy(kegDex, kegDexB, sizeof(kegDex));
+    memcpy(kegShiny, kegShinyB, sizeof(kegShiny));
+    memcpy(kegOrigin, kegOriginB, sizeof(kegOrigin));
     clearSlot(k);
     return false;
   }

@@ -355,6 +355,7 @@ class TestBuffersDeTexto(unittest.TestCase):
         'S_WILD_LEFT_FMT': ('nombre',),
         'S_WILD_FLED_FMT': ('nombre',),
         'S_GYM_DONE_FMT': ('nombre_o_apodo',),  # muebles a mano: el resumen de la sesion de gimnasio
+        'S_EGG_OF_FMT': ('nombre',),  # v4.14: el selector de huevos ("Huevo de Pikachu")
     }
     CIFRAS = {'u': 5, 'd': 5, 'lu': 10}
     ESPEC = re.compile(r'%0?\d*(lu|u|d|s)')

@@ -6,6 +6,27 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.14] - 2026-12-06
+
+### Added
+
+- **Choose which egg to hatch.** "Hatch an egg (N)" on an empty home and the egg in the Backpack open an egg
+  picker, one egg per page (arrows or swipe, then **Hatch**). With only one choice the egg comes home at once.
+- **Known eggs are named.** An egg from a wild capture and the egg a pet leaves when it dies show their species
+  ("Pikachu egg"), painted in its type colours, with where they came from (Wild capture / Heir egg) and how long
+  they take in the yard (30 min / 2 h). The shiny roll stays a surprise. Walking, gift, farewell and stage eggs
+  share one "Mystery egg xN" page: their species is still drawn when they come home.
+- **Serial:** `EGGS` also lists the Backpack's known eggs and mystery count; `KEGG <dex> <cap|heir>` adds a
+  known egg (debug); `EGGPICK <i|M>` hatches known egg i (or a mystery one) into the empty focused home.
+
+### Fixed
+
+- **An heir egg no longer forgets its species.** If the egg a pet left when it died was waiting in its incubator
+  (you woke a Box pet) and went back to the Backpack, it became a random egg; now it stays that species.
+
+Save data: the Backpack's capture-egg list (`cegg2`) becomes the known-egg list `cegg3` on the first start, with
+every capture egg kept. Going back to an older firmware afterwards turns those eggs into mystery eggs.
+
 ## [4.13] - 2026-12-06
 
 ### Changed

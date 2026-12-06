@@ -9,6 +9,7 @@
 #include "tuning.h"  // los numeros del equilibrio (necesidades, huevos, premios...): se afinan alli
 #include "petlife.h" // v3.0: la vida de cada bicho de casa (dos huecos); Pet es el jugador + el del foco
 #include "homerec.h" // v3.0: el segundo hueco de casa en la NVS ("hm1")
+#include "eggpick.h" // v4.14: el selector de huevos (EGG_PICK_*, las paginas)
 #include "medals.h"  // v3.4: las medallas del jugador ("pm")
 #include "upgrade.h" // v3.20: las mejoras de casa (camas, gimnasio, juguete)
 #include "pal_perks.h" // v3.22: los premios de los dos bichos juntos (contadores diarios, "pal")
@@ -66,10 +67,19 @@ enum : uint8_t { IT_GOLDEN = 0, IT_PROTEIN, IT_IRON, IT_CARBOS, IT_CHARM, IT_RAR
 // --- encuentros salvajes (v2.2, encounter.h). Ganar da al que peleo crecimiento, al de casa felicidad y a
 // veces un objeto (nunca monedas ni Poke Balls): los numeros en tuning.h. Despues, una Poke Ball lo captura
 // seguro: un huevo de su forma base a la mochila, que nace a nivel 1. Perder: se escapa.
-#define CAP_EGG_MAX 4   // huevos de captura esperando en la mochila (tamano del blob "cegg2" en la NVS)
+#define CAP_EGG_MAX 4   // huevos de captura esperando en la mochila (el tamano de los blobs "cegg2"/"cegg" de antes)
 // v4.0: "cegg2" = [n, (dex int16 LE, shiny) x CAP_EGG_MAX]; el "cegg" de antes llevaba el dex en un byte
 #define CEGG2_LEN (1 + 3 * CAP_EGG_MAX)
 #define CEGG_OLD_LEN (1 + 2 * CAP_EGG_MAX)
+// v4.14 (huevos v2): los huevos conocidos de la mochila (de captura y los herederos de una muerte), con su especie,
+// su tirada shiny y su origen, en el orden en que llegaron. "cegg3" = [n, (dex int16 LE, shiny, origen) x KEGG_MAX].
+// KEGG_MAX fija el tamano del blob (37 bytes): no va en tuning.h y no sigue a ITEM_MAX si este cambia
+#define KEGG_MAX 9
+#define CEGG3_LEN (1 + 4 * KEGG_MAX)
+static_assert(ITEM_MAX <= KEGG_MAX, "cada huevo de la mochila cabe en la lista de conocidos");
+static_assert(CAP_EGG_MAX <= KEGG_MAX, "los de captura caben en la lista");
+enum : uint8_t { EGO_CAP = 1, EGO_HEIR = 2 };  // origen de un huevo conocido (0 = un huevo misterioso)
+// cual sale de la mochila (EGG_PICK_*): eggpick.h
 // v4.0: la Pokedex de criados (y la de shinies) es un bitmap de DEX_BYTES bytes ("dexr2" / "dexs2"); antes de
 // v4.0 eran 19 bytes (151 bits) en "dexreg" / "dexsh". Fija el tamano de lo guardado: no va en tuning.h
 #define DEX_BYTES ((DEX_COUNT + 8) / 8)
@@ -261,7 +271,9 @@ public:
   // No mira la mochila: quien libera el hueco usa freeHome(). saveNow=false solo marca el guardado (pasos)
   // heir (v1.60): la especie del huevo que deja un bicho al morir (0 = la que salga en el sorteo)
   // shinyForce (v2.2): el huevo de una captura, con su especie (heir) y su tirada shiny (0/1; -1 = sortear)
-  void newEgg(bool saveNow = true, int16_t heir = 0, int8_t shinyForce = -1);
+  // origin (v4.14): EGO_CAP / EGO_HEIR marcan eggCap / eggHeir; 0 = como antes (shinyForce >= 0 es de captura,
+  // si no heir > 0 es heredero)
+  void newEgg(bool saveNow = true, int16_t heir = 0, int8_t shinyForce = -1, uint8_t origin = 0);
   void release();  // soltar (pulsacion larga + confirmar)
   void syncClock(uint32_t nowEpoch);  // aplica el tiempo transcurrido apagado (a los dos huecos)
   void setClock(uint32_t nowEpoch);   // fija la hora sin aplicar progresion
@@ -288,7 +300,9 @@ public:
   // objeto (IT_COUNT si no se pudo abrir). *full: no cabia en la mochila y el regalo sigue ahi
   uint8_t openGift(bool *full = nullptr);
   bool addGift(uint8_t it);  // un regalo nuevo (serie GIFT y pruebas); false = cola llena
-  bool hatchFromBag();  // hueco vacio: el boton "Abrir un huevo" (uno de la mochila al hueco del foco)
+  // hueco vacio: el boton "Abrir un huevo" (uno de la mochila al hueco del foco). v4.14: pick = cual (el selector
+  // de huevos): un indice de la lista de conocidos, EGG_PICK_MYSTERY o EGG_PICK_FIRST. Uno que no hay: false
+  bool hatchFromBag(int8_t pick = EGG_PICK_FIRST);
   uint8_t eggCracksOf(const PetLife &l) const { return yardEggOf(l) ? eggCracksFor(eggMinutesLeftOf(l), l.eggCap) : l.eggTaps; }
   uint8_t eggCracks() const { return eggCracksOf(*this); }
   // el huevo del patio (v2.0, Y3; eggtimer.h). La UI pone timedEggs antes de begin(): cada huevo
@@ -606,9 +620,17 @@ public:
   bool captureWild();                  // la Poke Ball: un huevo de captura a la mochila; guarda
   void releaseWild();                  // sin Poke Ball (o "no"): vuelve a la hierba; guarda
   uint8_t rollWildItem();              // lo que suelta (publica para las pruebas)
-  uint8_t captureEggs() const { return capN; }
-  int16_t captureEggSpecies(uint8_t i) const { return i < capN ? capDex[i] : 0; }
-  bool captureEggShiny(uint8_t i) const { return i < capN && capShiny[i]; }
+  // v4.14: la lista de huevos conocidos de la mochila (captura y herederos) y lo que queda: los misteriosos
+  uint8_t knownEggs() const { return kegN; }
+  int16_t knownEggSpecies(uint8_t i) const { return i < kegN ? kegDex[i] : 0; }
+  bool knownEggShiny(uint8_t i) const { return i < kegN && kegShiny[i]; }
+  uint8_t knownEggOrigin(uint8_t i) const { return i < kegN ? kegOrigin[i] : 0; }
+  uint8_t mysteryEggs() const { return items[IT_EGG] > kegN ? items[IT_EGG] - kegN : 0; }
+  // los de captura (EGO_CAP) de la lista, en su orden: el i-esimo de ellos
+  uint8_t captureEggs() const;
+  int16_t captureEggSpecies(uint8_t i) const;
+  bool captureEggShiny(uint8_t i) const;
+  bool addKnownEgg(int16_t dex, uint8_t origin);  // serie KEGG: un huevo conocido a la mochila (con los topes); guarda
   void setBalls(uint8_t n) { items[IT_BALL] = n > ITEM_MAX ? ITEM_MAX : n; save(); }  // serie BALLS
   void setLures(uint8_t n) { items[IT_LURE] = n > ITEM_MAX ? ITEM_MAX : n; save(); }  // serie LURE <n> (v3.14)
   void setBadges(uint8_t mask) { badges = mask; pendingSave = true; }    // serie y renderizador
@@ -730,7 +752,7 @@ private:
   uint8_t stageMaskH = 0;
   uint32_t team[TEAM_MAX] = { 0 };
   bool payStageDay(uint8_t stage);  // marca el premio de hoy en la NVS; false = no se pudo (no se paga)
-  // encuentros salvajes (v2.2): "enc" (16 bytes) y "cegg2" (v4.0: [n, dex int16, shiny] x CAP_EGG_MAX)
+  // encuentros salvajes (v2.2): "enc" (16 bytes); los huevos conocidos, "cegg3" (v4.14, KEGG_MAX)
   uint32_t encDay = 0;       // dia de encRolled
   uint8_t encRolled = 0;     // tiradas hechas ese dia (ENC_ROLL_*) y si ya salio uno
   uint32_t encSpawnAt = 0;   // cuando salio (epoch); 0 = no hay
@@ -739,13 +761,18 @@ private:
   uint8_t encFlags = 0;      // ENCF_*
   uint8_t encTr[3] = { 0, 0, 0 };
   bool encSound = false;     // solo RAM: acaba de salir y aun no sono
-  uint8_t capN = 0;
-  int16_t capDex[CAP_EGG_MAX] = { 0 };
-  bool capShiny[CAP_EGG_MAX] = { false };
+  // v4.14: los huevos conocidos de la mochila (antes capN/capDex/capShiny, solo los de captura). kegN <= items[IT_EGG]
+  uint8_t kegN = 0;
+  int16_t kegDex[KEGG_MAX] = { 0 };
+  bool kegShiny[KEGG_MAX] = { false };
+  uint8_t kegOrigin[KEGG_MAX] = { 0 };
   void encStart(int16_t dex, uint32_t rng, bool countsAsDaily = true);
   void encEnd();
-  void capPush(int16_t dex, bool sh, bool front);
-  void bagEggOut(bool saveNow);  // un huevo de la mochila al hueco del foco: primero los de captura
+  void kegPush(int16_t dex, bool sh, uint8_t origin, bool front);
+  void kegFit();  // los invariantes: kegN <= items[IT_EGG], como mucho CAP_EGG_MAX de captura
+  // un huevo de la mochila al hueco del foco (v4.14: pick = indice de la lista, EGG_PICK_MYSTERY o EGG_PICK_FIRST).
+  // false = no hay ese huevo (nada cambia)
+  bool bagEggOut(bool saveNow, int8_t pick = EGG_PICK_FIRST);
   void encPersist();
 
   uint32_t today() const { return lastSeenEpoch ? lastSeenEpoch / 86400 : 0; }
@@ -774,7 +801,7 @@ private:
   void freeHome();                  // guardar en la caja: huevo que esperaba, de la mochila, o vacio
   void endLife(uint8_t cer);        // fin de una crianza (v1.41): el hueco, vacio; los huevos, a la mochila
   void vacate(bool saveNow = true); // el hueco del foco, vacio (v1.39)
-  void eggToHome(bool saveNow);     // con el hueco vacio: un huevo de la mochila pasa a el
+  bool eggToHome(bool saveNow, int8_t pick = EGG_PICK_FIRST);  // con el hueco vacio: un huevo de la mochila pasa a el
   // caja (v1.37)
   PetRecord boxRec[BOX_SLOTS];      // copia en RAM de cada hueco (la UI la dibuja sin leer flash)
   uint8_t boxSt[BOX_SLOTS] = { 0 };
@@ -793,9 +820,9 @@ private:
   // "bpk3" tal como se leyo: los bytes de objetos que este firmware no conoce (de uno mas nuevo) se vuelven a
   // escribir tal cual, asi volver a una version anterior y despues a la nueva no los pierde
   uint8_t pack3Raw[PACK3_LEN] = { 0 };
-  void saveBag();                   // "bpack" y "cegg2" ya (endLife: un huevo de casa a la mochila)
-  void saveCapEggs();               // "cegg2" (y borra el "cegg" de antes de v4.0 si quedaba)
-  void loadCapEggs();               // "cegg2", o el "cegg" de antes de v4.0 (migracion)
+  void saveBag();                   // "bpack" y "cegg3" ya (endLife: un huevo de casa a la mochila)
+  void saveKnownEggs();             // "cegg3" (v4.14; y borra los "cegg2"/"cegg" de antes si quedaban)
+  void loadKnownEggs();             // "cegg3", o "cegg2" / "cegg" de antes (migracion: como de captura)
   void loadDexBits();               // "dexr2"/"dexs2", o los "dexreg"/"dexsh" de 19 bytes de antes (migracion)
   void saveDexBits();               // "dexr2"/"dexs2" (y borra los de 19 bytes si quedaban)
   bool dexKeep[2] = { false, false };  // la clave existia pero no se leyo entera: no se pisa en esta sesion

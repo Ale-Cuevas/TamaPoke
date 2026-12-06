@@ -178,6 +178,8 @@ enum StrId : uint16_t {
   S_TEAM_REWARD_HARD,  // el premio del equipo en un experto (HARD_GROW_MIN = 1,5 h)
   // v4.11: el bloqueo (DEF): su nombre (titulo de la intro), la pista y "N bloqueados, M perfectos" del resultado
   S_GUARD_TITLE, S_GUARD_HINT, S_GUARD_STATS_FMT,
+  // v4.14: el selector de huevos: titulo, "Huevo de %s", el misterioso (y cuantos), el origen y la pastilla Abrir
+  S_EGG_PICK_HDR, S_EGG_OF_FMT, S_EGG_MYSTERY, S_EGG_MYSTERY_N, S_EGG_ORIG_CAP, S_EGG_ORIG_HEIR, S_EGG_HATCH,
   STR_COUNT
 };
 
