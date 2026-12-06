@@ -112,9 +112,9 @@ inline uint32_t frameIntervalMs(const PowerCtx &c) {
 }
 
 // el amplificador del altavoz consume en reposo: solo se tiene encendido mientras
-// alguien puede estar jugando
+// alguien puede estar jugando (dormidos tambien suena: v4.6)
 inline bool amplifierWanted(const PowerCtx &c) {
-  return !c.screenOff && !c.sleeping && dimStageFor(c.idleMs) == DIM_AWAKE;
+  return !c.screenOff && dimStageFor(c.idleMs) == DIM_AWAKE;
 }
 
 // pausa del bucle principal en un pase que no dibuja

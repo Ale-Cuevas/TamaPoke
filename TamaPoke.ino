@@ -67,7 +67,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.5"
+#define FW_VERSION "4.6"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -1488,13 +1488,10 @@ void handleSerial() {
     int16_t x = (int16_t)a.substring(0, sp).toInt(), y = sp > 0 ? (int16_t)a.substring(sp + 1).toInt() : 0;
     wakeUI();
     if (battleOpen()) battleTap(x, y);  // como handleTouch: el combate se lleva los toques
-    else if (dashOpen) { if (y < 72 && !dashOverUntil) closeDash(); }  // la carrera: solo la cabecera
-    else if (zenOpen) {  // la cascada: la cabecera abandona; otro toque, un toque corto
-      if (y < 72 && !zenOverUntil) zenOpen = false;
-      else zenTouched = true;
-    }
-    else if (sackOpen) { if (y < 72 && !sackOverUntil) sackOpen = false; else sackTap(); }
-    else if (comboOpen) { if (y < 72 && !comboOverUntil) comboOpen = false; else comboTap(x, y); }
+    else if (dashOpen) { /* la carrera se juega inclinando: los toques no hacen nada */ }
+    else if (zenOpen) zenTouched = true;  // la cascada: un toque corto
+    else if (sackOpen) sackTap();
+    else if (comboOpen) comboTap(x, y);
     else onTap(x, y);
     Serial.printf("tap %d %d battle=%d phase=%u %s\n", x, y, battleOpen() ? 1 : 0, battlePhase(), battlePhaseName());
     Serial.println("DONE");
@@ -1939,46 +1936,37 @@ void handleTouch() {
   int16_t x = xs[0] - roundCanvas->originX(), y = ys[0] - roundCanvas->originY();
 
   // juegos de fuerza (v3.29): cada toque cuenta al instante (la nota sale de donde esta el saco al tocar);
-  // tocar arriba = abandonar sin premio
+  // salir: solo con la tecla USER (onBack)
   if (sackOpen || comboOpen) {
     static uint32_t strReleaseAt = 0;  // ultima suelta: un hueco de una lectura del chip no es un toque nuevo
     if (!pressed && wasPressed) strReleaseAt = millis();
     if (pressed && !wasPressed && millis() - strReleaseAt >= STR_TAP_REARM_MS) {
       wakeUI();
       if (sackOpen) {
-        if (y < 72 && !sackOverUntil) sackOpen = false;
-        else sackTap();
+        sackTap();
       } else {
-        if (y < 72 && !comboOverUntil) comboOpen = false;
-        else comboTap(x, y);
+        comboTap(x, y);
       }
     }
     wasPressed = pressed;
     return;
   }
 
-  // cascada: cuenta el dedo PUESTO, no solo el toque (FR-ZEN.5); la cabecera abandona sin premio
+  // cascada: cuenta el dedo PUESTO, no solo el toque (FR-ZEN.5); salir solo con la tecla USER
   if (zenOpen) {
     if (pressed && !wasPressed) {
       wakeUI();
-      if (y < 72 && !zenOverUntil) {
-        zenOpen = false;
-        zenHold = false;
-        wasPressed = pressed;
-        return;
-      }
       zenTouched = true;
     }
-    zenHold = pressed && y >= 72;
+    zenHold = pressed;
     wasPressed = pressed;
     return;
   }
 
-  // carrera: solo la cabecera cuenta (abandonar sin premio); se juega inclinando
+  // carrera: se juega inclinando; los toques no hacen nada (salir: tecla USER)
   if (dashOpen) {
     if (pressed && !wasPressed) {
       wakeUI();
-      if (y < 72 && !dashOverUntil) closeDash();
     }
     wasPressed = pressed;
     return;
@@ -2227,7 +2215,7 @@ void onBack() {
     }
     return;
   }
-  if (gameOpen) { gameOpen = false; return; }    // abandona sin premio, como tocar la cabecera
+  if (gameOpen) { gameOpen = false; return; }    // abandona sin premio (v4.6: solo con USER, la cabecera ya no)
   if (choiceKind) { choiceKind = 0; return; }    // ni evoluciona ni rechaza: el boton sigue ahi
   if (confirmUntil) { confirmUntil = 0; return; }  // "soltar?": NO
   if (petMenuOpen) {  // v3.3: la lista de comida -> las acciones -> cerrado
@@ -3318,10 +3306,6 @@ void respawnBall() {
 
 void gameTap(int16_t x, int16_t y) {
   if (gameOverUntil) return;
-  if (y < 72) {  // tocar la cabecera = abandonar sin premio
-    gameOpen = false;
-    return;
-  }
   float dx = ball.x - x, dy = ball.y - y;
   if (dx * dx + dy * dy < 74 * 74) {  // toque a la bola!
     gameScore++;
@@ -4132,7 +4116,7 @@ void startDash() {
   imuSetFast(true);  // FIFO cada 40 ms y los pasos en pausa (FR-DASH.1, FR-DASH.4)
 }
 
-// cierra la carrera por cualquier camino (fin, cabecera, USER, PWR): el IMU vuelve a su ritmo
+// cierra la carrera por cualquier camino (fin, USER, PWR): el IMU vuelve a su ritmo
 void closeDash() {
   dashOpen = false;
   imuSetFast(false);
