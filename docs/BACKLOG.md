@@ -31,6 +31,14 @@ One list for new features and fixes. Ordered by priority, not by type.
 
 8. [feat] Add a second defense training game, so now there is 2 games for each stat. L. Model: Opus (new game,
    open design). Spec first, see `docs/NEW_GAMES.md`.
+19. increse the frequency of wild encounters triggered by walking
+20. make it so each 20 steps gives the user 1 coin, up to 10000 steps
+21. delete yellow berry because it gets confused with the golden berry
+22. change the message in spanish for when an attack hits a weakness, it should be "es super efectivo!" and "no es muy efectivo" respectibly
+23. in the pokedex and in the status windows show the type of the pet, if its fire/rock/water etc,
+24. the game with the ball that the user has to touch, if the user touches the score the games closes, given there is a dedicated back button make it so touching the score does not cloes the game
+25. there is some parts of the board like the shop still are silent if both pets are sleep, change it so sound are not muted if both pets are sleep and the sound is not muted.
+26. make lures a more frequent reward
 
 ## Later
 
