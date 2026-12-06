@@ -253,7 +253,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Tap the ball!",
     // v3.20 HOME: la pagina Casa de la tienda (titulo, 3 lineas, 9 niveles, 3 efectos, MAX, comprar)
     "Home", "Beds", "Training set", "Toy",
-    "Straw bed", "Cushion bed", "Royal bed", "Log weights", "Dumbbells", "Full training set", "Rubber ball", "Tug rope", "Swing set",
+    "Straw bed", "Cushion bed", "Royal bed", "Log weights", "Dumbbells", "Training rig", "Rubber ball", "Tug rope", "Swing set",
     "Energy +%u/min asleep", "Trains up to %u", "Plays: JOY +%u", "MAX", "Buy %s for %u?",
     "Release", "Hold to release", "Can't release right now",
     // usar los muebles a mano (furn_use.h)

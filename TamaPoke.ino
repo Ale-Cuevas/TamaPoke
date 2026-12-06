@@ -8488,7 +8488,7 @@ static int panelCardDraw(uint8_t i, const char *const *icon, const char *label) 
 }
 
 static void renderPlayPanel() {
-  yTitle(T(S_DOCK_PLAY), nullptr);
+  yTitle(T(S_DOCK_GAMES), nullptr);
   // bajo cada juego, la estadistica que entrena; el combate lleva a las fases
   panelCardDraw(PP_BALL, SPR_ICON_PLAY, T(S_STAT_SPE));
   panelCardDraw(PP_BATTLE, SPR_ICON_BATTLE, T(S_PLAY_BATTLE));
@@ -8545,6 +8545,7 @@ static void battlePanelTap(int i) {
   if (!panelItemOn(PANEL_BATTLE, i)) {
     panelDeny(i);
     if (i == PB_MULTI) furnToast(T(S_MULTI), T(S_SOON), false);
+    else furnTrainingToast(-1);  // el Gimnasio apagado: si es porque entrena, lo dice (como el panel Jugar)
     return;
   }
   sfxPlay(SFX_TAP);

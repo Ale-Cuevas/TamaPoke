@@ -404,7 +404,7 @@ TEST(yard, celda_a_la_izquierda_para_apartarse) {
     if (yardFree(walk, k) && yardCellCenter(yardCellCX(k)) <= 220)
       CHECK(yardDist((float)yardCellCenter(yardCellCX(k)), (float)yardCellCenter(yardCellCY(k)), px, py) >= d - 0.01f);
   // ya a la izquierda: su propia celda
-  CHECK_EQ(yardCellLeftOf(walk, (float)yardCellCenter(4), (float)yardCellCenter(10), 220), yardCellIdx(4, 10));
+  CHECK_EQ(yardCellLeftOf(walk, (float)yardCellCenter(4), (float)yardCellCenter(9), 220), yardCellIdx(4, 9));
   // un muro de arriba abajo: la otra mitad no se alcanza
   uint8_t wall[YBG_WALK_BYTES];
   yardFallbackWalk(wall);
@@ -746,7 +746,7 @@ TEST(yard, visita_al_lado_hace_el_gesto_ya_y_un_hold_la_deja) {
   CHECK_EQ((int)w.p[0].face, -1);
   // de lejos, y algo lo para (comida, el menu...): la visita se deja
   w.p[0].x = yardCellCenter(10);
-  w.p[0].y = yardCellCenter(10);
+  w.p[0].y = yardCellCenter(9);  // la fila 10 queda bajo las etiquetas del dock (backlog #10)
   w.p[0].mode = YM_IDLE;
   CHECK(yardVisit(w, walk, 0, (float)yardCellCenter(4), (float)yardCellCenter(8), 7, 3000, true, 200));
   uint8_t hold[YARD_PETS_MAX] = { YH_STAY };

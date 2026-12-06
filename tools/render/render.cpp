@@ -1648,6 +1648,8 @@ static const std::vector<Scene> &scenes() {
     { "shop-home-es", [] { homeOpen(2000); es(); } },
     { "shop-home-broke", [] { homeOpen(550); } },
     { "shop-home-broke-es", [] { homeOpen(550); es(); } },
+    { "shop-home-gym2", [] { homeOpen(2000, 0, 2, 0); } },
+    { "shop-home-gym2-es", [] { homeOpen(2000, 0, 2, 0); es(); } },
     { "shop-home-mixed", [] { homeOpen(1000, 1, 3, 0); } },
     { "shop-home-mixed-es", [] { homeOpen(1000, 1, 3, 0); es(); } },
     { "shop-home-confirm", [] { homeOpen(2000, 1, 0, 0); upgAskNow(UPG_BED); } },
