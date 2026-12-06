@@ -35,7 +35,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 19. increse the frequency of wild encounters triggered by walking
 20. make it so each 20 steps gives the user 1 coin, up to 10000 steps
 21. delete yellow berry because it gets confused with the golden berry
-23. in the pokedex and in the status windows show the type of the pet, if its fire/rock/water etc,
 26. make lures a more frequent reward
 
 ## Later
