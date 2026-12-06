@@ -520,7 +520,7 @@ TEST(home2, las_metas_suben_de_nivel_a_los_dos_y_pagan_una_vez) {
   p.addSteps(STEP_GOALS[0], p.dayNumber());
   CHECK_EQ(p.home(0).level(), (uint16_t)(l0 + STEP_GOAL_LEVELS[0]));
   CHECK_EQ(p.home(1).level(), (uint16_t)(l1 + STEP_GOAL_LEVELS[0]));
-  CHECK_EQ(p.coins, (uint16_t)(c0 + coinsForGoal(1)));
+  CHECK_EQ(p.coins, (uint16_t)(c0 + coinsForGoal(1) + STEP_GOALS[0] / STEP_COIN_EVERY));  // + los pasos (v4.7)
   CHECK_EQ(p.bonusFindsToday, (uint8_t)1);  // el regalo de la meta, uno
   uint8_t lv = 0;
   CHECK_EQ(p.takeGoalBanner(&lv), (uint8_t)1);

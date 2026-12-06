@@ -9,8 +9,8 @@
 //   - la base: un 60 % (ENC_BASE_PERMIL) a una hora al azar entre las 9:00 y las 20:00 (la misma para
 //     ese dia, sale del numero de dia: un reinicio no la cambia);
 //   - viajar: cada viaje que vuelve tira un 3 % por hora de viaje (1 h: 3 %, 3 h: 9 %, 8 h: 24 %);
-//   - pasear: al llegar el dia a cada umbral de ENC_WALK_AT (3000, 6000 y 10000 pasos), una tirada al
-//     50 % (ENC_WALK_PERMIL) por umbral.
+//   - pasear: al llegar el dia a cada umbral de ENC_WALK_AT (2000, 4000, 6000, 8000 y 10000 pasos), una tirada al
+//     70 % (ENC_WALK_PERMIL) por umbral.
 // Si sale uno de la base o de un viaje (ENC_ROLL_SPAWNED), ya no se tiran mas bases ni viajes ese dia;
 // las de pasear siguen. Un umbral cruzado con otro en el patio tira cuando el patio queda libre.
 // Cada uno se queda ENC_LIFETIME_MIN minutos en el patio.

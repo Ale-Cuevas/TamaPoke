@@ -2140,9 +2140,12 @@ TEST(steps, probabilidades_de_cada_objeto) {
   mockForceRandom(drk0 - 1);  // v3.2: la baya de color (random(6) forzado = el ultimo color)
   p.addSteps(FIND_MIN_STEPS + 99, DIA + 4);
   CHECK(p.giftItem(6) >= IT_BERRY_R && p.giftItem(6) <= IT_BERRY_O);
-  mockForceRandom(99);  // v3.33: la Bebida energetica, la ultima del tramo
+  mockForceRandom(drk0);  // v3.33: la Bebida energetica (el primero de su tramo)
   p.addSteps(FIND_MIN_STEPS + 99, DIA + 5);
   CHECK_EQ(p.giftItem(7), (uint8_t)IT_EDRINK);
+  mockForceRandom(99);  // v4.7: el Cebo, el ultimo del tramo (con la cola llena va derecho a la mochila)
+  p.addSteps(FIND_MIN_STEPS + 99, DIA + 6);
+  CHECK_EQ(p.items[IT_LURE], (uint8_t)1);
   while (p.giftCount()) p.openGift();  // al abrirlo, el segundo amuleto se vuelve baya
   CHECK_EQ(p.items[IT_CHARM], (uint8_t)1);
   CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)2);
@@ -2162,6 +2165,30 @@ TEST(steps, las_tres_vitaminas_salen_con_el_azar_real) {
   CHECK(p.items[IT_PROTEIN] > 0);
   CHECK(p.items[IT_IRON] > 0);
   CHECK(p.items[IT_CARBOS] > 0);
+}
+
+// v4.7: el Cebo sale de lo que se encuentra paseando, ODDS_LURE de cada 100 (tuning.h)
+TEST(steps, el_cebo_sale_de_los_hallazgos_a_su_probabilidad) {
+  Pet p;
+  makeWalker(p);
+  mockClearForcedRandom();
+  randomSeed(12);
+  int finds = 0, lure = 0;
+  for (uint32_t d = 0; d < 800; d++) {
+    p.addSteps(FINDS_PER_DAY * FIND_MAX_STEPS, DIA + d);  // los hallazgos del dia (y los regalos de las metas)
+    for (uint8_t i = 0; i < p.giftCount(); i++) {
+      if (p.giftItem(i) == IT_LURE) lure++;
+    }
+    finds += p.findsToday;  // al azar y los regalos de las metas: todos salen de findItem
+    while (p.giftCount()) {
+      bool full = false;
+      p.openGift(&full);
+      if (full) for (uint8_t it = 0; it < IT_COUNT; it++) p.items[it] = 0;
+    }
+    for (uint8_t it = 0; it < IT_COUNT; it++) p.items[it] = 0;  // la mochila vacia: ningun regalo se queda envuelto
+  }
+  CHECK(finds > 3500);
+  CHECK_RANGE(lure * 100.0 / finds, ODDS_LURE - 1.5, ODDS_LURE + 1.5);
 }
 
 TEST(steps, la_mochila_tiene_tope_por_objeto) {

@@ -45,7 +45,8 @@ static void forceEncAll() { forceEncHit(encTravelPermil(1)); }
 static void forceEncMiss() {
   for (uint32_t v = 1; v < 0x10000; v++) {
     uint32_t rng = (v << 16) | v;
-    if (!encHit(ENC_BASE_PERMIL, rng) && !encHit(ENC_WALK_PERMIL, rng)) {
+    uint32_t fresh = (v << 16) | v;  // las tiradas de pasear que siguen a la primera parten de un rng nuevo
+    if (!encHit(ENC_BASE_PERMIL, rng) && !encHit(ENC_WALK_PERMIL, rng) && !encHit(ENC_WALK_PERMIL, fresh)) {
       mockForceRandom((long)v);
       return;
     }
