@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.4] - 2026-12-05
+
+### Fixed
+
+- **A wild pet that just appeared is no longer lost if the board restarts right away.** The encounter (and the day's
+  roll) is saved the moment it appears, so a restart within the first couple of minutes keeps it and the daily
+  roll is not repeated.
+
 ## [4.3] - 2026-12-05
 
 ### Added
