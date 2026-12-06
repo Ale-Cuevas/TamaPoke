@@ -62,13 +62,13 @@ To tune the game, change it there (see §17, "Tuning").
 | Egg odds, shiny odds, genes | `pickEggSpecies` `pet.cpp:622`, `shinyOdds` `:359`, `hatch` `:981`, `newEgg` `:148` |
 | Evolution rules | `canEvolveNow` `pet.cpp:1012`, `evolve` `:1019` |
 | Farewell / release / death / Revive | `canFarewellNow` `pet.cpp:894`, `release` `:970`, `startDying` `:912`, `revive` `:930`, `letGo` `:947`, `endLife` `:273` |
-| Box store/wake and power-cut safety | `Pet::store` `pet.cpp:3680`, `wake` `:3719`, `boxBoot` `:3801`, `box.h` |
+| Box store/wake and power-cut safety | `Pet::store` `pet.cpp:3682`, `wake` `:3721`, `boxBoot` `:3803`, `box.h` |
 | A minigame's rules | `ballgame.h`, `zengame.h`, `dashgame.h`, `swinggame.h` (the swinging bag), `combogame.h` (combos), `guardgame.h` (GUARD, v4.11) (pure); their screens in `TamaPoke.ino` (`startSack` `:3474`, `startCombo` `:3656`, `startGuard` `:3835`) |
 | A minigame's reward | `Pet::playResult` `pet.cpp:1081`, `trainStrength` `:1103` (both STR games), `zenResult` `:1134`, `guardResult` `:1156`, `dashResult` `:1181` |
 | Battle damage / types / special | `battle.h` (`hitDamage` `:94`, `typeHalves` `:39`, `SpecialMeter` `:226`); the chart `TYPE_CHART` is generated in `dex.h` |
 | Stages, foes, team | `stage.h` (`STAGES` `:60`, `stageRollFoes` `:148`, `StageRun` `:189`) |
 | Stage rewards / loot | `Pet::stageDone` `pet.cpp:2425`, `rollBattleItem` `:1760`, `BDROP_*` in `tuning.h` |
-| Wild encounters | `encounter.h` (rolls, level, species), `Pet::encCheck` `pet.cpp:2553`, `encounterDone` `:2670`, `captureWild` `:2726` |
+| Wild encounters | `encounter.h` (rolls, level, species), `Pet::encCheck` `pet.cpp:2555`, `encounterDone` `:2672`, `captureWild` `:2728` |
 | Coins, prices, daily cap | `economy.h`; `Pet::addCoins` `pet.cpp:1847`, `spendCoins` `:1866`, `buyItem` `:1873` |
 | Items, Backpack, gifts | `IT_*` enum `pet.h:61`, `useItem` `pet.cpp:1662`, `giveGift` `:1535`, `openGift` `:1578` |
 | Steps and walk rewards | `steps.h` (counter), `Pet::addSteps` `pet.cpp:1382`, `goalReward` `:1481` |
@@ -82,7 +82,7 @@ To tune the game, change it there (see §17, "Tuning").
 | A screen's drawing or taps | §3 table; everything UI is in `TamaPoke.ino` |
 | A string / translation | `i18n.h` (`StrId`), `i18n.cpp` (8 rows), `tools/test_i18n_formats.py` |
 | Species data | `tools/dex_data.py` + `tools/gen_dex.py` → `dex.h` (generated) |
-| Save format / NVS keys | `Pet::save` `pet.cpp:2761`, `Pet::load` `:3044` |
+| Save format / NVS keys | `Pet::save` `pet.cpp:2763`, `Pet::load` `:3046` |
 | Brightness, dim, saver, PWR | `power.h`, `burnin.h`, `pwrPress` `TamaPoke.ino:~724`, `updateBrightness` `:~754` |
 | Celebrations / "+N" floaters | `fx.h`, `fxCollect` `TamaPoke.ino:5284`, `fxFrame` `:5373` |
 | Sounds | `audio.h` (`Sfx` enum), `sfxPlay` |
@@ -657,7 +657,7 @@ changes (`palRoll`); stored in NVS `pal`. Tests: `test/test_pal_perks.cpp`.
   (20 → 120 min, log curve), and 120 min from 90.
 - **Jumps:** `addLevels` keeps the bar fill. It is used by Rare Candy, walk goals (+1/+1/+2) and, via growth
   minutes, by stage bosses and wild wins (+60 min).
-- **Migration:** `gcv` is the curve version. `migrateGrowthCurve` (`pet.cpp:3474`) converts the home pet, every Box
+- **Migration:** `gcv` is the curve version. `migrateGrowthCurve` (`pet.cpp:3476`) converts the home pet, every Box
   slot and `boxT`, staged through `gmig` so it survives a power cut.
 - **Level-up detection lives in the UI, not in `Pet`.** `fxLevelW` watches the level, `fxCollect` plays the jingle
   at once, and queues the banner for when the screen is visible.
@@ -812,7 +812,7 @@ free.
 
 A failed commit keeps `boxT`/`boxTs`, so the next boot finishes or undoes the move.
 
-`boxBoot()` (`pet.cpp:3801`, per slot in `boxBootSlot` `:3828`) reconciles at boot. It reads `boxTs`, finishes or
+`boxBoot()` (`pet.cpp:3803`, per slot in `boxBootSlot` `:3830`) reconciles at boot. It reads `boxTs`, finishes or
 undoes a cut move in that slot, makes a Box copy win over a duplicate in either home slot, vacates slot 1 if it
 duplicates slot 0 (bringing a waiting egg home), and clears stray keys and egg-held flags per slot.
 
@@ -1225,7 +1225,7 @@ flowchart TD
   U -. "6 h pass" .-> E1["vanishes"]
 ```
 
-- **Rolls.** `Pet::encCheck` (`pet.cpp:2553`) is called from `tick`, `syncClock` and `addSteps`. It needs the clock
+- **Rolls.** `Pet::encCheck` (`pet.cpp:2555`) is called from `tick`, `syncClock` and `addSteps`. It needs the clock
   set and someone able to fight.
 - **Species.** `encPickBase` takes a common or rare base form (×3 weight if its type fits the map) or, 5 % of the
   time, an exclusive (`ENC_EXCL`, in sync with the `R_ENCUENTRO` species): Omanyte, Kabuto, Aerodactyl, Dratini (24
@@ -1248,7 +1248,7 @@ flowchart TD
   Dark from v4.0).
 - **Drops** (`WDROP_*` in `tuning.h`): cake 16, Golden Berry 16, a coloured berry 10 (no yellow since v4.9), Energy Drink 10 (v3.33), Lure 10 (v4.8), vitamins 19, Rare Candy 8, Revive 7, charm 4. A wild
   win never gives coins or Poké Balls.
-- **Capture** (`captureBlock` `pet.cpp:2717`, `captureWild` `:2726`) fails only with no ball or no room (Backpack
+- **Capture** (`captureBlock` `pet.cpp:2719`, `captureWild` `:2728`) fails only with no ball or no room (Backpack
   eggs at 9, or 4 captured eggs queued). You start with 3 balls (`BALL_START`); the Shop sells them for 100.
 
 ---
@@ -1450,8 +1450,8 @@ stateDiagram-v2
 
 ## 13. Persistence and offline catch-up
 
-- **NVS namespace `"tamapoke"`** holds one key per field, not a single struct. See `Pet::save` (`pet.cpp:2761`) and
-  `Pet::load` (`:3044`) for the full list. Common keys:
+- **NVS namespace `"tamapoke"`** holds one key per field, not a single struct. See `Pet::save` (`pet.cpp:2763`) and
+  `Pet::load` (`:3046`) for the full list. Common keys:
   - Needs: `full`, `joy`, `ene`, `poop`, `poopA` (slot 0's poop stamps, v3.1; missing = fresh). `hyg` is still written (100) but ignored.
   - Growth and time: `age`, `grow`, `seen`.
   - Care: `bond`, `strk`.
