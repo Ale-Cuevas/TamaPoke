@@ -62,6 +62,12 @@ inline uint32_t orbitStepAt(uint32_t ms) { return ms / ORBIT_STEP_MS; }
 #define SAVER_STEPS_Y (SAVER_CLOCK_H + SAVER_STEPS_GAP)         // de y + SAVER_STEPS_Y ...
 #define SAVER_STEPS_H (8 * SAVER_STEPS_SIZE)                    // ... a y + SAVER_STEPS_Y + SAVER_STEPS_H
 #define SAVER_STEPS_HALF_W (12 * 6 * SAVER_STEPS_SIZE / 2)      // 108: "100000 pasos"
+// v4.10: el saldo de monedas, una linea mas bajo los pasos ("9999 monedas", COIN_MAX), mismo tamano y gris
+#define SAVER_COINS_SIZE 3
+#define SAVER_COINS_GAP 8
+#define SAVER_COINS_Y (SAVER_STEPS_Y + SAVER_STEPS_H + SAVER_COINS_GAP)  // de y + SAVER_COINS_Y ...
+#define SAVER_COINS_H (8 * SAVER_COINS_SIZE)                              // ... a y + SAVER_COINS_Y + SAVER_COINS_H
+#define SAVER_COINS_HALF_W (12 * 6 * SAVER_COINS_SIZE / 2)                // 108: "9999 monedas"
 #define SAVER_INNER_R 228     // lo que se ve dentro del marco redondo, con margen
 
 // un bicho del par: w1 = su ancho a x1 (PMD: el del lienzo de su accion) o, si fixed, el ancho ya fijo con que se

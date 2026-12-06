@@ -73,7 +73,7 @@ To tune the game, change it there (see §17, "Tuning").
 | Items, Backpack, gifts | `IT_*` enum `pet.h:61`, `useItem` `pet.cpp:1635`, `giveGift` `:1508`, `openGift` `:1551` |
 | Steps and walk rewards | `steps.h` (counter), `Pet::addSteps` `pet.cpp:1355`, `goalReward` `:1454` |
 | Travel and souvenirs | `travel.h` (`travelRoll` `:86`), `Pet::startTravel` `pet.cpp:2275`, `travelComplete` `:2309` |
-| Yard movement, food walking | `yard.h` (`yardStep` `:623`, BFS paths, food phases); `renderYardHome` `TamaPoke.ino:11567` |
+| Yard movement, food walking | `yard.h` (`yardStep` `:623`, BFS paths, food phases); `renderYardHome` `TamaPoke.ino:11565` |
 | Yard maps / backgrounds | `yardbg.h` (TPY1), `yardEnsureMap` `TamaPoke.ino:9954`, `tools/pack_yard.py` |
 | Pals scenes (the two pets together) | `pals.h` (`palsStep`, `palsStart`, `palsSceneStep`), hooked in `yardTick`; `palsCtxNow` / `palsApply` / `yardDrawPalEmote` `TamaPoke.ino` (§7) |
 | Yard furniture (beds, gym, toy) | `yard_spots.h` (spots per map), `yardDrawFurniture` / `yardHomeEvt` `TamaPoke.ino`, sleep in bed and visits in `yard.h` (§7) |
@@ -824,7 +824,7 @@ plays for 600 ms, then `boxTick` (`:7704`) calls `pet.store()` or `pet.wake()` w
 
 ## 7. The yard (home screen)
 
-Since v2.0 the home is a top-down 466×466 yard. `renderYardHome` (`TamaPoke.ino:11567`) does update and draw in one
+Since v2.0 the home is a top-down 466×466 yard. `renderYardHome` (`TamaPoke.ino:11565`) does update and draw in one
 call, every frame:
 
 `yardSyncPets` (`:7874`) → `yardTick` (`:7960`) → `yardSyncThings` (`:8244`) → draw things, pets, Box appear,
@@ -979,7 +979,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   Above the column (v3.8, `pmName`): the name, then (v3.9) a box the colour of the rows with the 3 needs, each a
   size-2 label (v3.10) and a 64 px bar (FOOD, JOY, ENE; the card's colours via `needBarColor`). Placed by
   `petMenuNameY` / `petMenuNeedsY` / `petMenuBoxX` / `petMenuNameRight` (`yard_panels.h`, `PM_NEED_*`),
-  right-aligned and pulled in where the circle narrows. The head must stay under the wallet (`PM_HUD_BOTTOM` 58):
+  right-aligned and pulled in where the circle narrows. The head must stay under the HUD (`PM_HUD_BOTTOM` 58; v4.10: the wallet is gone, the battery remains):
   up to 4 rows the name is above the box and the column starts no higher than `PM_TOP_NAMED` (140); with 5 rows
   (Evolve, `PM_MAX` 5; `PM_FAREWELL` stays in the enum, unused) the name goes left of the box (`petMenuNameBeside`) and the column starts at
   `PM_TOP` (122) with a 3 px gap. The food list (`FOOD_PER_PAGE` 3 since v3.10) never passes 4 rows.
@@ -993,11 +993,11 @@ bubble, food fx → `yardDrawHud` (`:8589`)
 - **Poops, gifts, egg.** Counts are saved in NVS; positions are RAM-only and re-scattered at boot. Up to 3 gift boxes
   are shown out of 8 held.
   - A poop tap calls `pet.cleanPoop`.
-  - A gift tap calls `openGiftTap` (`:12191`).
+  - A gift tap calls `openGiftTap` (`:12189`).
   - An egg tap shows the time left (the starter egg needs 3 taps instead).
 - **Bubbles.** `yardEventMsg` (`:11389`) picks a recent event; otherwise `yardNeedList` (`:11402`) lists needs below
   25 in rotation. The neglect text replaces all of them.
-- **HUD.** Battery, coins, and the dock: Play (amber), Bag (blue), Shop (pink, v3.3; `openShop()` opens the Bag screen on its Shop tab). The dock sits on an arc (backlog #10): r 24 circles, hit r 30, centres on a 179 px circle (`yDockX/yDockY`, `yard_ui.h`; sides at +-30 degrees: (143,388) and (323,388)), middle (233,412) lowest, size-2 labels Games / Bag / Shop above each (`S_DOCK_GAMES/BAG/SHOP`, hidden while a pet menu is open). The walk grid blocks `DOCK_ZONE` plus two label zones (`yard.h` `yardMaskFrame` = `tools/pack_yard.py`); `PM_BOTTOM` is the side buttons' drawn top (the dock does not respond while a pet menu is open) (`yDock` `:8461`; `yardDockOff`
+- **HUD.** Battery and the dock (v4.10: no coin wallet on the yard; the balance shows in the Shop/Backpack and on the screensaver, §14): Play (amber), Bag (blue), Shop (pink, v3.3; `openShop()` opens the Bag screen on its Shop tab). The dock sits on an arc (backlog #10): r 24 circles, hit r 30, centres on a 179 px circle (`yDockX/yDockY`, `yard_ui.h`; sides at +-30 degrees: (143,388) and (323,388)), middle (233,412) lowest, size-2 labels Games / Bag / Shop above each (`S_DOCK_GAMES/BAG/SHOP`, hidden while a pet menu is open). The walk grid blocks `DOCK_ZONE` plus two label zones (`yard.h` `yardMaskFrame` = `tools/pack_yard.py`); `PM_BOTTOM` is the side buttons' drawn top (the dock does not respond while a pet menu is open) (`yDock` `:8461`; `yardDockOff`
   `:11541` greys buttons for an egg or sleep).
 - **Panels** (`yard_panels.h`):
   - The Care panel is gone (v3.3): care is the pet menu.
@@ -1101,8 +1101,8 @@ skipped while cake-full.
 - **Special** (`SpecialMeter` `:226`): 5 taps arm it, it adds +30 % power, then rests for 2 attacks. The player
   charges it by tapping during `BT_FIGHT`. The AI gets `aiTaps` per attack: minion 1 has 0, minion 2 has 1, the
   boss has 2, a wild foe has 1.
-- **How the `.ino` drives it** (`TamaPoke.ino:9360-9700`): `battleStep` (`:12591`) calls `run.attack()` once every
-  `ATTACK_MS` 1300. After a KO, `battleAfterKo` (`:12569`) calls `run.advance()`. Phases are `BT_INTRO` (VS card) →
+- **How the `.ino` drives it** (`TamaPoke.ino:9360-9700`): `battleStep` (`:12589`) calls `run.attack()` once every
+  `ATTACK_MS` 1300. After a KO, `battleAfterKo` (`:12567`) calls `run.advance()`. Phases are `BT_INTRO` (VS card) →
   `BT_FIGHT` ↔ `BT_SWAP` → `BT_END` (7 s; taps ignored for the first 1.8 s).
 
 ### Stages (`stage.h`)
@@ -1535,7 +1535,7 @@ stateDiagram-v2
 ## 14. Power, screen, celebrations, audio
 
 - **Idle ladder** (`power.h` `dimStageFor` `:51`): at `POWER_DIM1_MS` 4.5 min the screen dims (DIM_LOW); at `POWER_DIM2_MS` 5 min the **screensaver**
-  starts (v4.1: it was 90 s / 2 min; both numbers live in `tuning.h`). `renderScreensaver` draws both home pets side by side (slot 0 left, placed by their real sprite widths: `saverPairScale` / `saverPairX` in `burnin.h`, x2 or x1 if the pair does not fit in `2 * SAVER_PAIR_HALF_W`; a lone pet is centred; an egg or a sleeping pet keeps its own picture, `saverDrawSlot`), the clock and today's walked steps (`S_SAVER_STEPS_FMT`, `walkStepsToday`) on a Lissajous path (`saverPos`, `SAVER_RX/RY` 40/36, so the whole block stays inside the round frame; `test_burnin.cpp` checks every corner). Face-down drops the brightness to 8, with no saver.
+  starts (v4.1: it was 90 s / 2 min; both numbers live in `tuning.h`). `renderScreensaver` draws both home pets side by side (slot 0 left, placed by their real sprite widths: `saverPairScale` / `saverPairX` in `burnin.h`, x2 or x1 if the pair does not fit in `2 * SAVER_PAIR_HALF_W`; a lone pet is centred; an egg or a sleeping pet keeps its own picture, `saverDrawSlot`), the clock, today's walked steps (`S_SAVER_STEPS_FMT`, `walkStepsToday`) and, v4.10, the coin balance under them (`S_SAVER_COINS_FMT`, size 3, same dim grey `0x8410`; `SAVER_COINS_*` in `burnin.h`, the last line of the block) on a Lissajous path (`saverPos`, `SAVER_RX/RY` 40/36, so the whole block stays inside the round frame; `test_burnin.cpp` checks every corner, coins line included). Face-down drops the brightness to 8, with no saver.
 - **Brightness** (`brightnessFor` `:85`): the user level (4 levels, BOOT key) is the ceiling. On battery it is
   capped at 100 below 20 % and at 60 below 10 %.
 - **Frame interval** (`frameIntervalMs` `:101`), checked top to bottom, first match wins:

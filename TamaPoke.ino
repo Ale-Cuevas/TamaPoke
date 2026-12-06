@@ -11547,11 +11547,9 @@ static bool yardDockOff(int d) {
   return d == DOCK_PLAY && !anyAwake && !stagesCanOpen();  // v3.12: dormidos tambien van a las fases
 }
 
-#define YARD_COIN_Y 40   // la cartera, justo debajo de la bateria (v2.1: sin hora, chocaba con el aviso de vuelta)
 #define YARD_BAT_Y 12
 void yardDrawHud() {
   drawBatteryHud(Y_CX - BAT_ICON_W / 2, YARD_BAT_Y);
-  yCoinBadge(Y_CX, YARD_COIN_Y, pet.coins, true);  // la cartera (Y4)
   YDockItem dock[Y_DOCK_N] = {
     { SPR_ICON_PLAY, Y_DOCK_PLAY, yardDockOff(DOCK_PLAY) },
     { SPR_ICON_BAG, Y_DOCK_BAG, yardDockOff(DOCK_BAG) },
@@ -12825,6 +12823,10 @@ void renderScreensaver() {
     snprintf(st, sizeof(st), T(S_SAVER_STEPS_FMT), (unsigned)walkStepsToday());
     setSize(SAVER_STEPS_SIZE);
     setCur(x - textW(st, SAVER_STEPS_SIZE) / 2, y + SAVER_STEPS_Y);
+    printT(st);
+    snprintf(st, sizeof(st), T(S_SAVER_COINS_FMT), (unsigned)pet.coins);  // v4.10: el saldo, bajo los pasos
+    setSize(SAVER_COINS_SIZE);
+    setCur(x - textW(st, SAVER_COINS_SIZE) / 2, y + SAVER_COINS_Y);
     printT(st);
   }
   gfx->flush();

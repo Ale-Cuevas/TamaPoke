@@ -50,6 +50,9 @@ TEST(burnin, el_salvapantallas_no_se_sale_del_circulo) {
       CHECK(inside(x + sx * SAVER_PAIR_HALF_W, y - SAVER_PET_GAP - SAVER_PET_H));  // cabezas
       CHECK(inside(x + sx * SAVER_PAIR_HALF_W, y - SAVER_PET_GAP));                // pies
       CHECK(inside(x + sx * SAVER_STEPS_HALF_W, y + SAVER_STEPS_Y + SAVER_STEPS_H));
+      // v4.10: y el saldo de monedas, la linea mas baja del bloque
+      CHECK(inside(x + sx * SAVER_COINS_HALF_W, y + SAVER_COINS_Y));
+      CHECK(inside(x + sx * SAVER_COINS_HALF_W, y + SAVER_COINS_Y + SAVER_COINS_H));
     }
   }
 }
