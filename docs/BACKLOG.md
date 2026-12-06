@@ -32,8 +32,8 @@ One list for new features and fixes. Ordered by priority, not by type.
 
 ## Next
 
-2. [tech] Clear the pending touch / look rows on the board (about 30 rows, most from v1.2x to v3.x). The tester
-   agent can do the serial halves; the rest need hands. M. Model: Sonnet (tester). `docs/PENDING_TESTS.md`.
+2. [tech] Clear the pending touch / look rows on the board. Serial halves run on v4.2 (2026-12-05); what is left needs
+   hands: `docs/BOARD_CHECKLIST.md`. M. Model: Sonnet (tester). `docs/PENDING_TESTS.md`.
 8. [feat] Add a second defense training game, so now there is 2 games for each stat. L. Model: Opus (new game,
    open design). Spec first, see `docs/NEW_GAMES.md`.
 
