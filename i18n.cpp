@@ -141,6 +141,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Equipo: +1,5 h, +v\241nculo",
     // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "BLOQUEO", "\255Bloquea por donde viene!", "%u paradas, %u perfectas",
+    // v4.14: el selector de huevos
+    "Elige un huevo", "Huevo de %s", "Huevo misterioso", "Huevo misterioso x%u", "Captura salvaje", "Huevo heredero", "Abrir",
   },
   // ---------------- EN ----------------
   {
@@ -275,6 +277,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Team: +1.5 h, +bond",
     // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "GUARD", "Block where it comes from!", "%u blocked, %u perfect",
+    // v4.14: el selector de huevos
+    "Choose an egg", "%s egg", "Mystery egg", "Mystery egg x%u", "Wild capture", "Heir egg", "Hatch",
   },
   // ---------------- FR ----------------
   {
@@ -409,6 +413,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "\220quipe: +1,5 h, +lien",
     // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "GARDE", "Bloque d'o\227 \207a vient!", "%u bloqu\202s, %u parfaits",
+    // v4.14: el selector de huevos
+    "Choisis un oeuf", "Oeuf de %s", "Oeuf myst\212re", "Oeuf myst\212re x%u", "Capture sauvage", "Oeuf h\202ritier", "\220clore",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -548,6 +554,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Team: +1,5 Std, +Bindung",
     // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "ABWEHR", "Blocke, woher es kommt!", "%u geblockt, %u perfekt",
+    // v4.14: el selector de huevos
+    "W\204hle ein Ei", "%s-Ei", "R\204tsel-Ei", "R\204tsel-Ei x%u", "Wildfang", "Erben-Ei", "Ausbr\201ten",
   },
   // ---------------- IT ----------------
   {
@@ -682,6 +690,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Squadra: +1,5 h, +legame",
     // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "PARATA", "Para da dove arriva!", "%u parate, %u perfette",
+    // v4.14: el selector de huevos
+    "Scegli un uovo", "Uovo di %s", "Uovo misterioso", "Uovo misterioso x%u", "Cattura selvatica", "Uovo erede", "Schiudi",
   },
   // ---------------- PT ----------------
   {
@@ -816,6 +826,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Equipa: +1,5 h, +la\207o",
     // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "BLOQUEIO", "Bloqueia de onde vem!", "%u bloqueios, %u perfeitos",
+    // v4.14: el selector de huevos
+    "Escolhe um ovo", "Ovo de %s", "Ovo mist\202rio", "Ovo mist\202rio x%u", "Captura selvagem", "Ovo herdeiro", "Chocar",
   },
   // ---------------- JA ----------------
   {
@@ -972,6 +984,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "チーム: +1.5じかん、+なかよし",
     // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "ガード", "くる ほうこうを ガード!", "ガード %u、パーフェクト %u",
+    // v4.14: el selector de huevos
+    "タマゴを えらぶ", "%sの タマゴ", "なぞの タマゴ", "なぞの タマゴ x%u", "やせいで つかまえた", "うけついだ タマゴ", "かえす",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1111,6 +1125,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "팀: +1.5시간, +유대",
     // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "가드", "오는 쪽을 막아!", "막기 %u, 퍼펙트 %u",
+    // v4.14: el selector de huevos
+    "알을 고르자", "%s의 알", "수수께끼 알", "수수께끼 알 x%u", "야생 포획", "물려받은 알", "부화",
   },
 };
 

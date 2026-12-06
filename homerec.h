@@ -18,7 +18,8 @@
 enum : uint8_t { HOME_VACANT = 0, HOME_EGG, HOME_PET };
 // bits de HomeRec::flags
 enum : uint8_t { HRF_EGG_SHINY = 1 << 0, HRF_EGG_CAP = 1 << 1, HRF_EGG_HELD = 1 << 2, HRF_DYING = 1 << 3,
-                 HRF_NIGHT = 1 << 4 };
+                 HRF_NIGHT = 1 << 4,
+                 HRF_EGG_HEIR = 1 << 5 };  // v4.14 (mismo HOME_REC_VER: un firmware de antes ignora el bit)
 
 struct __attribute__((packed)) HomeRec {
   uint8_t ver;          // HOME_REC_VER
@@ -56,7 +57,8 @@ inline HomeRec homeRecOf(const PetLife &l, uint32_t epoch) {
   HomeRec h;
   memset(&h, 0, sizeof(h));
   h.kind = l.vacant ? HOME_VACANT : l.isEgg() ? HOME_EGG : HOME_PET;
-  h.flags = (l.eggShiny ? HRF_EGG_SHINY : 0) | (l.eggCap ? HRF_EGG_CAP : 0) | (l.eggHeldFlag ? HRF_EGG_HELD : 0) |
+  h.flags = (l.eggShiny ? HRF_EGG_SHINY : 0) | (l.eggCap ? HRF_EGG_CAP : 0) | (l.eggHeir ? HRF_EGG_HEIR : 0) |
+            (l.eggHeldFlag ? HRF_EGG_HELD : 0) |
             (l.dying ? HRF_DYING : 0) | (l.nightSleep ? HRF_NIGHT : 0);
   h.pet = l.record(epoch);
   h.eggTarget = l.eggTarget;
@@ -95,6 +97,7 @@ inline void homeRecApply(const HomeRec &h, PetLife &l) {
   l.eggTarget = h.eggTarget;
   l.eggShiny = (h.flags & HRF_EGG_SHINY) != 0;
   l.eggCap = (h.flags & HRF_EGG_CAP) != 0;
+  l.eggHeir = !l.eggCap && (h.flags & HRF_EGG_HEIR) != 0;
   l.eggHeldFlag = (h.flags & HRF_EGG_HELD) != 0;
   l.eggTaps = h.eggTaps;
   l.eggSaved = h.eggSaved > EGG_SHAKE_CAP ? EGG_SHAKE_CAP : h.eggSaved;

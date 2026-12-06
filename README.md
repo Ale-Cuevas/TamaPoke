@@ -270,6 +270,13 @@ menu to it. It closes by itself after 30 s untouched.
   **gift egg** goes into the Backpack. A **farewell** always leaves an egg as its reward.
 - **After an ending (v1.41)** the home is empty; with eggs it shows "Your eggs are waiting!"
   and a **Hatch an egg (N)** button.
+- **Choose the egg (v4.14):** with more than one kind of egg in the Backpack, **Hatch an egg (N)**
+  (and the Backpack's egg) opens an **egg picker**, one egg per page. Eggs you know are named and
+  painted in their type colours: a wild capture's egg ("Pikachu egg", *Wild capture*, 30 min) and the
+  egg a pet leaves when it dies (*Heir egg*, 2 h; it keeps its species if it goes back to the Backpack).
+  Walking, gift, farewell and stage-loot eggs share one last page, **Mystery egg xN**: their species is
+  drawn when they come home. The shiny roll stays hidden until the egg hatches. With only one choice
+  the egg comes home at once. Storing a pet still brings the first known egg home, else a mystery one.
 - Every later egg rolls a **rarity tier** (over the ~79 base forms that come from eggs):
 
 | Tier | Base chance | After a proper goodbye | # species |
@@ -285,7 +292,7 @@ menu to it. It closes by itself after 30 s untouched.
 - **Egg colours (v2.4):** an egg shows the type of the pet inside. One type: the whole egg in
   its colour (Grass green, Fire orange, Water blue...; Normal cream). Two types: the first in the
   upper-left, the second in the lower-right, blending on a diagonal (Zapdos: yellow → sky blue).
-  Eggs still in the Backpack keep the classic cream look.
+  Eggs still in the Backpack keep the classic cream look (in the egg picker, a known egg shows its colours).
 - A clean **goodbye blesses** the next egg; a **death by neglect curses** it (forces Common).
 - Within a tier it favors species whose **evolution line you haven't finished** (so
   all 386 are completable).
