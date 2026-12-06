@@ -67,7 +67,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.8"
+#define FW_VERSION "4.9"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -1473,7 +1473,7 @@ void handleSerial() {
   } else if (line == "GIFTS" || line.startsWith("GIFT ")) {  // regalos (v1.55); GIFT <objeto>: uno mas
     if (line.startsWith("GIFT ")) {
       long it = line.substring(5).toInt();
-      bool ok = it >= 0 && it < IT_COUNT && pet.addGift((uint8_t)it);
+      bool ok = it >= 0 && it < IT_COUNT && it != IT_BERRY_Y && pet.addGift((uint8_t)it);  // v4.9: sin amarilla
       Serial.printf(ok ? "gift added\n" : "gift refused (item 0-%u, at most 8)\n", (unsigned)(IT_COUNT - 1));
       pet.flushSave();
     }
@@ -1732,7 +1732,7 @@ void handleSerial() {
     for (size_t i = 0; i < fa.length(); i++) num = num && fa[i] >= '0' && fa[i] <= '9';
     long f = num ? fa.toInt() : -1;
     if (!num || f < 0 || f >= FOOD_COUNT) {
-      Serial.println("feed: 0-8 (0 plain, 1-6 berries R B G Y P O, 7 cake, 8 golden)");
+      Serial.println("feed: 0-8 (0 plain, 1-6 berries R B G - P O (4 yellow: gone since v4.9), 7 cake, 8 golden)");
     } else {
       bool ok = pet.feedFood((uint8_t)f);
       Serial.printf("feed %ld -> %s fav=%u known=%d full=%u joy=%u bond=%u\n", f, ok ? "ok" : "refused", favBerryOf(pet.speciesId),

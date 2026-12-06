@@ -32,7 +32,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 8. [feat] Add a second defense training game, so now there is 2 games for each stat. L. Model: Opus (new game,
    open design). Spec in `docs/NEW_GAMES.md`, section "Second DEF game (backlog #8) — proposal". `Needs decision`:
    pick a concept (A Guard, recommended; B Brace; C Hold the line) and answer its open questions.
-21. delete yellow berry because it gets confused with the golden berry
 
 ## Later
 
