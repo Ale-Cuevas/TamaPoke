@@ -6,6 +6,13 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.5] - 2026-12-06
+
+### Changed
+
+- **The home buttons are spread a little wider.** Games sits further left and Shop further right, still on the
+  curve of the screen; Bag stays in the middle.
+
 ## [4.4] - 2026-12-05
 
 ### Fixed
