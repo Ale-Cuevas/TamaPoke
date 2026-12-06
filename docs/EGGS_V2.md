@@ -1,7 +1,7 @@
 # Eggs v2: egg picker, known eggs, eggs in the Box (backlog #30)
 
 Spec written 2026-12-06 from main v4.12 (`c456b21`). Plan: `~/.claude/plans/create-a-plan-for-adaptive-backus.md`.
-Two releases: **v4.14** (known-egg list + picker) and **v4.15** (eggs in the Box). Both change saved data:
+Two releases: **v4.14** (known-egg list + picker) and **v4.16** (eggs in the Box). Both change saved data: (v4.15 went to a serial `EGGPICK` fix, so the Box half is v4.16.)
 `implementer` on Opus, `reviewer` on Opus, NVS backup before flashing the board.
 
 ## 1. What the player gets
@@ -12,7 +12,7 @@ Two releases: **v4.14** (known-egg list + picker) and **v4.15** (eggs in the Box
   its type colours, with the origin in small text (Wild capture / Heir egg). Shiny stays hidden until hatch.
 - **Other eggs stay a mystery.** Walking, stage-loot, gift and farewell eggs show as a cream egg with "?" until
   they come home (unchanged: their species is drawn when they reach the yard).
-- **Eggs in the Box (v4.15).** An empty Box slot can hold an egg, so the 8 places (2 home + 6 Box) can hold
+- **Eggs in the Box (v4.16).** An empty Box slot can hold an egg, so the 8 places (2 home + 6 Box) can hold
   eggs too. A Box egg is frozen: its timer does not run. A yard egg can be stored and keeps its remaining time;
   it resumes when woken. A Box egg wakes only into a vacant home slot.
 
@@ -96,7 +96,7 @@ way it pushes capture ones today.
 
 Reuse the one-per-page map picker (`renderPicker` / `pickerTap`, `TamaPoke.ino:6471-6520`: chevrons
 `yChevronHit`, "n/N" at `PICK_PAGER_Y`, pill at `PICK_PILL_Y`). New picker kind `PK_EGG` with a mode
-(`EGGPK_HATCH` + home slot, `EGGPK_BOX` + Box slot in v4.15).
+(`EGGPK_HATCH` + home slot, `EGGPK_BOX` + Box slot in v4.16).
 
 - **Pages:** each known egg in list order, then one "Mystery egg ×N" page when `mysteryEggs() > 0`.
 - **A page:** `drawEggAt(cx, cy, s, 0, dex)` large (dex 0 + a "?" for the mystery page); title; origin line;
@@ -117,8 +117,8 @@ Reuse the one-per-page map picker (`renderPicker` / `pickerTap`, `TamaPoke.ino:6
 | `S_EGG_ORIG_CAP` | Wild capture | Captura salvaje |
 | `S_EGG_ORIG_HEIR` | Heir egg | Huevo heredero |
 | `S_EGG_HATCH` | Hatch | Abrir |
-| `S_EGG_TO_BOX` (v4.15) | To Box | A la Caja |
-| `S_EGG_NEED_HOME` (v4.15) | Needs a free home | Necesita una casa libre |
+| `S_EGG_TO_BOX` (v4.16) | To Box | A la Caja |
+| `S_EGG_NEED_HOME` (v4.16) | Needs a free home | Necesita una casa libre |
 
 Check that "Huevo de %s" fits the picker width with the longest ES species name; fall back to the species name
 alone if not.
@@ -137,7 +137,7 @@ alone if not.
 - `kegN ≤ items[IT_EGG]` after `setBagEggs`, load and every move.
 - `hm1` round-trip with `HRF_EGG_HEIR`; slot 0 `eheir`.
 
-## 5. v4.15 — eggs in the Box
+## 5. v4.16 — eggs in the Box
 
 ### 5.1 The egg record
 
@@ -219,7 +219,7 @@ Known places at `c456b21`:
 
 - v4.14: `KEGG 25 cap`, `KEGG 100 heir`, `EGG 4` → vacant home "Hatch" opens the picker with Pikachu, Voltorb and
   a Mystery ×2 page; tinted eggs and names; pick Voltorb → yard egg 2 h. Same in ES.
-- v4.15: store a half-done yard egg, power-cycle, wake it back → same time left; put a mystery Backpack egg in
+- v4.16: store a half-done yard egg, power-cycle, wake it back → same time left; put a mystery Backpack egg in
   the Box → cream "?"; wake → species drawn; Box full of eggs + a pet does not break trips/team picker.
 
 ## 7. Docs to update on release
