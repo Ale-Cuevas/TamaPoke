@@ -245,12 +245,13 @@ TEST(economy, comprar_objetos) {
 TEST(economy, las_bayas_de_colores_se_compran) {
   Pet p;
   eBorn(p);
-  for (uint8_t i = IT_BERRY_R; i <= IT_BERRY_O; i++) CHECK_EQ(priceOfItem(i), (uint16_t)PRICE_BERRY);
+  for (uint8_t i = IT_BERRY_R; i <= IT_BERRY_O; i++)  // v4.9: la amarilla ya no se vende
+    CHECK_EQ(priceOfItem(i), (uint16_t)(i == IT_BERRY_Y ? 0 : PRICE_BERRY));
   p.addCoins(PRICE_BERRY * 2 + 3, false);
-  CHECK(p.buyItem(IT_BERRY_Y));
-  CHECK(p.buyItem(IT_BERRY_Y));
-  CHECK(!p.buyItem(IT_BERRY_Y));  // sin monedas
-  CHECK_EQ(p.items[IT_BERRY_Y], (uint8_t)(2 * BERRY_PACK));  // v3.11: cada compra da un paquete
+  CHECK(p.buyItem(IT_BERRY_O));
+  CHECK(p.buyItem(IT_BERRY_O));
+  CHECK(!p.buyItem(IT_BERRY_O));  // sin monedas
+  CHECK_EQ(p.items[IT_BERRY_O], (uint8_t)(2 * BERRY_PACK));  // v3.11: cada compra da un paquete
   CHECK_EQ(p.coins, (uint16_t)3);
   p.addCoins(500, false);
   p.items[IT_BERRY_O] = BERRY_MAX - BERRY_PACK + 1;

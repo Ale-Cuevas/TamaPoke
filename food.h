@@ -1,5 +1,5 @@
 #pragma once
-// La comida (v3.2): la baya normal (gratis, sin limite), las seis bayas de colores, la tarta y la baya dorada.
+// La comida (v3.2): la baya normal (gratis, sin limite), las bayas de colores (cinco desde v4.9), la tarta y la baya dorada.
 // Cada linea evolutiva tiene UNA baya favorita oculta, calculada con su forma BASE (asi no cambia al
 // evolucionar). Logica pura (sin Arduino; test/test_food.cpp). Los numeros estan en tuning.h.
 #include <stdint.h>
@@ -11,6 +11,18 @@ enum : uint8_t { FOOD_PLAIN = 0, FOOD_BERRY0, FOOD_BERRY1, FOOD_BERRY2, FOOD_BER
                  FOOD_CAKE, FOOD_GOLDEN, FOOD_COUNT };
 #define BERRY_COLORS 6  // roja, azul, verde, amarilla, rosa, naranja (FOOD_BERRY0 + color)
 #define FOOD_NO_ITEM 0xFF
+
+// v4.9 (backlog #21): la baya amarilla sale del juego (se confundia con la dorada). Su color, su id (IT_BERRY_Y),
+// su comida (FOOD_BERRY3) y su hueco en "bpk2" se quedan (el guardado no cambia), pero ya no sale de ningun
+// sitio: las bayas que se tenian pasan a naranjas al cargar y las lineas que la tenian de favorita quieren la naranja
+#define BERRY_GONE 3                       // la amarilla
+#define BERRY_GONE_TO 5                    // la naranja: la que la sustituye
+#define BERRY_OFFERED (BERRY_COLORS - 1)   // los colores que salen: 5
+// el color i (0..BERRY_OFFERED-1) de los que salen, saltando la amarilla: un sorteo de baya de color hace
+// berryOffered(random(BERRY_OFFERED))
+inline uint8_t berryOffered(uint8_t i) { return i < BERRY_GONE ? i : (uint8_t)(i + 1); }
+// un color guardado o calculado, con la amarilla cambiada por la naranja
+inline uint8_t berryLive(uint8_t c) { return c == BERRY_GONE ? (uint8_t)BERRY_GONE_TO : c; }
 
 // el objeto de la mochila (ids de pet.h, IT_*, aqui como numeros para no depender de pet.h; una static_assert en
 // pet.cpp comprueba que coinciden) que gasta cada comida; la baya normal no gasta nada
@@ -44,11 +56,12 @@ inline uint16_t berryBaseOf(uint16_t dex) {
   return b;
 }
 
-// la baya favorita (0..5) de la linea de la especie dex: sale de su forma base (ver berryBaseOf). Algo mezclado
-// para que lineas seguidas no den colores seguidos
+// la baya favorita (0..5, nunca la amarilla) de la linea de la especie dex: sale de su forma base (ver
+// berryBaseOf). Algo mezclado para que lineas seguidas no den colores seguidos. v4.9: las lineas que salian
+// amarilla quieren la naranja (berryLive); las demas no cambian
 inline uint8_t favBerryOf(uint16_t dex) {
   uint32_t h = (uint32_t)berryBaseOf(dex) * 2654435761u;
-  return (uint8_t)((h >> 16) % BERRY_COLORS);
+  return berryLive((uint8_t)((h >> 16) % BERRY_COLORS));
 }
 
 // lo que da una comida. fav = la baya de colores que es la favorita del bicho

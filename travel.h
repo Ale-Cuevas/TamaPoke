@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include "eggtimer.h"  // eggClockKnown / EGG_EPOCH_MIN: lo que cuenta como "hora de verdad"
 #include "tuning.h"    // las tablas de cada duracion (monedas, crecimiento, probabilidades): se afinan alli
+#include "food.h"      // berryOffered: el color de la baya (v4.9: sin la amarilla)
 
 // ---- los viajes ----
 // TRV_MIN, TRV_COINS, TRV_GROW, TRV_ITEM_PCT, TRV_SOUV_PCT y TRV_DUP_COINS: tuning.h
@@ -20,13 +21,13 @@ static const uint8_t TRV_EVENTS[TRV_TIERS] = { 1, 2, 3 };            // sucesos 
 
 // objetos que pueden traer (su peso, TRV_POOL_W, en tuning.h, en este mismo orden): baya dorada, tarta, 3
 // vitaminas, caramelo raro, revivir, (v2.2) la Poke Ball, (v3.2) una baya de color: el id de la lista es la
-// primera (10, IT_BERRY_R) y travelRoll le suma el color (0..5), sacado de la semilla; (v3.14) el Cebo y (v3.33) la
+// primera (10, IT_BERRY_R) y travelRoll le suma el color (0..5 sin la amarilla, v4.9), sacado de la semilla; (v3.14) el Cebo y (v3.33) la
 // Bebida energetica
 static constexpr uint8_t TRV_POOL_ID[TRV_POOL_N] = { 0 /*GOLDEN*/, 7 /*CAKE*/, 1 /*PROTEIN*/, 2 /*IRON*/, 3 /*CARBOS*/,
                                                  5 /*RARECANDY*/, 8 /*REVIVE*/, 9 /*BALL*/, 10 /*BERRY*/, 16 /*LURE*/,
                                                  17 /*EDRINK*/ };
 #define TRV_POOL_BERRY 10  // IT_BERRY_R: el primero de los seis colores
-#define TRV_BERRY_COLORS 6
+#define TRV_BERRY_COLORS 6  // los colores que hay; salen BERRY_OFFERED (food.h: sin la amarilla, v4.9)
 
 // ---- recuerdos: 9 mapas x 5. id = (mapa - 1) * 5 + i, i = 0..4 ----
 #define TRV_DESTS 9  // = YARD_MAPS (tuning.h); pet.cpp lo comprueba
@@ -105,7 +106,7 @@ inline TravelResult travelRoll(uint32_t seed, uint8_t dest, uint8_t tier, uint64
       acc += TRV_POOL_W[i];
       if (pick < acc) {
         r.item = TRV_POOL_ID[i];
-        if (r.item == TRV_POOL_BERRY) r.item += (uint8_t)(((seed * 2654435761u) >> 20) % TRV_BERRY_COLORS);  // sin tocar la secuencia
+        if (r.item == TRV_POOL_BERRY) r.item += berryOffered((uint8_t)(((seed * 2654435761u) >> 20) % BERRY_OFFERED));  // sin tocar la secuencia
         break;
       }
     }

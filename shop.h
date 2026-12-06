@@ -11,10 +11,10 @@
 // pasa a su derecha)
 static const uint8_t SHOP_ORDER[] = { 0 /*GOLDEN*/, 7 /*CAKE*/, 5 /*RARECANDY*/, 1 /*PROTEIN*/, 2 /*IRON*/, 3 /*CARBOS*/,
                                       8 /*REVIVE*/, 9 /*BALL*/, 17 /*EDRINK*/, 10 /*BERRY_R*/, 11 /*BERRY_B*/,
-                                      12 /*BERRY_G*/, 13 /*BERRY_Y*/, 14 /*BERRY_P*/, 15 /*BERRY_O*/ };
+                                      12 /*BERRY_G*/, 14 /*BERRY_P*/, 15 /*BERRY_O*/ };  // v4.9: sin la amarilla (13)
 #define SHOP_ITEMS ((int)(sizeof(SHOP_ORDER) / sizeof(SHOP_ORDER[0])))
-#define SHOP_PAGE0 9  // los de la 1.a pagina (con la tarjeta Fondos); el resto, las 6 bayas de colores, van en la 2.a (v3.2)
-static_assert(SHOP_ITEMS == SHOP_PAGE0 + 6, "la tienda: 9 objetos y 6 bayas de colores");
+#define SHOP_PAGE0 9  // los de la 1.a pagina (con la tarjeta Fondos); el resto, las 5 bayas de colores, van en la 2.a (v3.2)
+static_assert(SHOP_ITEMS == SHOP_PAGE0 + 5, "la tienda: 9 objetos y 5 bayas de colores (v4.9: sin la amarilla)");
 
 // cuantos objetos se venden de verdad (precio > 0): el test comprueba que SHOP_ORDER los cubre todos
 inline int shopSellableCount() {

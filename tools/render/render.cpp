@@ -1647,8 +1647,8 @@ static const std::vector<Scene> &scenes() {
     { "shop-rich-es", [] { shopOpen(500, { 2, 1, 0, 3, 1, 1, 2, 3, 3 }); es(); } },
     { "shop-poor-es", [] { shopOpen(35); es(); } },
     // v3.2: coloured berries (the pet menu's food list, Backpack page 2, Shop page 2, the card's favourite line)
-    { "food-list-berries", [] { menuScene(); pet.items[IT_BERRY_B] = 4; pet.items[IT_BERRY_Y] = 1; pet.items[IT_CAKE] = 2; menuTap(PM_FOOD); }, 2 },
-    { "food-list-berries-es", [] { menuScene(false, LANG_ES); pet.items[IT_BERRY_B] = 4; pet.items[IT_BERRY_Y] = 1; pet.items[IT_CAKE] = 2; menuTap(PM_FOOD); }, 2 },
+    { "food-list-berries", [] { menuScene(); pet.items[IT_BERRY_B] = 4; pet.items[IT_BERRY_P] = 1; pet.items[IT_CAKE] = 2; menuTap(PM_FOOD); }, 2 },
+    { "food-list-berries-es", [] { menuScene(false, LANG_ES); pet.items[IT_BERRY_B] = 4; pet.items[IT_BERRY_P] = 1; pet.items[IT_CAKE] = 2; menuTap(PM_FOOD); }, 2 },
     { "bag-berries", [] { pokemon(25, 13); pet.items[IT_BERRY_R] = 3; pet.items[IT_BERRY_G] = 1; pet.items[IT_BERRY_O] = 9; openBag(); bagPage = 1; } },
     { "bag-berries-es", [] { pokemon(25, 13); pet.items[IT_BERRY_R] = 3; pet.items[IT_BERRY_G] = 1; pet.items[IT_BERRY_O] = 9; openBag(); bagPage = 1; es(); } },
     { "bag-berries-confirm", [] { pokemon(25, 13); pet.items[IT_BERRY_P] = 2; openBag(); bagPage = 1; itemConfirm = IT_BERRY_P + 1; itemConfirmUntil = millis() + 10000; } },

@@ -48,10 +48,10 @@ static const uint16_t ECO_ITEM_PRICE[ECO_ITEMS] = {
   PRICE_CAKE,       // IT_CAKE
   PRICE_REVIVE,     // IT_REVIVE
   PRICE_BALL,       // IT_BALL    Poke Ball (v2.2): captura a un salvaje vencido
-  PRICE_BERRY,      // IT_BERRY_R  (v3.2) las seis bayas de colores
+  PRICE_BERRY,      // IT_BERRY_R  (v3.2) las bayas de colores
   PRICE_BERRY,      // IT_BERRY_B
   PRICE_BERRY,      // IT_BERRY_G
-  PRICE_BERRY,      // IT_BERRY_Y
+  0,                // IT_BERRY_Y  v4.9: fuera del juego, no se vende
   PRICE_BERRY,      // IT_BERRY_P
   PRICE_BERRY,      // IT_BERRY_O
   0,                // IT_LURE    el Cebo (v3.14): no se vende, sale del jefe y de los viajes

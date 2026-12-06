@@ -1497,7 +1497,7 @@ void Pet::findItem() {
   else if ((r -= ODDS_CAKE) < ODDS_VITAMIN) it = IT_PROTEIN + random(3);
   else if ((r -= ODDS_VITAMIN) < ODDS_CHARM) it = IT_CHARM;
   else if ((r -= ODDS_CHARM) < ODDS_REVIVE) it = IT_REVIVE;
-  else if ((r -= ODDS_REVIVE) < ODDS_COLORED) it = IT_BERRY_R + random(BERRY_COLORS);  // v3.2
+  else if ((r -= ODDS_REVIVE) < ODDS_COLORED) it = IT_BERRY_R + berryOffered(random(BERRY_OFFERED));  // v3.2 (v4.9: sin la amarilla)
   else if ((r -= ODDS_COLORED) < ODDS_EDRINK) it = IT_EDRINK;  // v3.33
   else it = IT_LURE;  // v4.8
   if (it == IT_CHARM && items[IT_CHARM]) it = IT_GOLDEN;  // solo se lleva un amuleto
@@ -1740,7 +1740,7 @@ uint8_t Pet::rollBattleItem() {
   else if ((r -= BDROP_RARECANDY) < BDROP_CHARM) it = IT_CHARM;
   else if ((r -= BDROP_CHARM) < BDROP_REVIVE) it = IT_REVIVE;
   else if ((r -= BDROP_REVIVE) < BDROP_BALL) it = IT_BALL;  // v2.2
-  else if ((r -= BDROP_BALL) < BDROP_COLORED) it = IT_BERRY_R + random(BERRY_COLORS);  // v3.2
+  else if ((r -= BDROP_BALL) < BDROP_COLORED) it = IT_BERRY_R + berryOffered(random(BERRY_OFFERED));  // v3.2 (v4.9: sin la amarilla)
   else if ((r -= BDROP_COLORED) < BDROP_LURE) it = IT_LURE;  // v3.14
   else it = IT_EGG;
   if (it == IT_CHARM && items[IT_CHARM]) it = IT_CAKE;  // solo se lleva un amuleto
@@ -1810,6 +1810,8 @@ static_assert(IT_EDRINK == ECO_ITEM_EDRINK && IT_EDRINK == PACK3_FIRST + 1, "eco
 static_assert(ENERGY_DRINK_MAX <= 255 && DRINK_ENE <= 100, "items[] es de un byte; la ENE llega a 100");
 static_assert(IT_COUNT - PACK3_FIRST <= PACK3_LEN, "\"bpk3\" no se alarga: un objeto nuevo usa uno de sus huecos libres");
 static_assert(IT_CHARM == 4 && IT_BERRY_R == 10 && IT_BERRY_O == 15, "economy.h: itemCap / shopPackOf usan los ids a mano");
+static_assert(IT_BERRY_R + BERRY_GONE == IT_BERRY_Y && IT_BERRY_R + BERRY_GONE_TO == IT_BERRY_O,
+              "food.h: la baya que sale del juego (v4.9) y la que la sustituye");
 static_assert(BERRY_MAX <= 255, "items[] es de un byte");
 static_assert(IT_COUNT == ECO_ITEMS, "economy.h: un precio por objeto de pet.h");
 
@@ -2628,7 +2630,7 @@ uint8_t Pet::rollWildItem() {
   else if ((r -= WDROP_VITAMIN) < WDROP_RARECANDY) it = IT_RARECANDY;
   else if ((r -= WDROP_RARECANDY) < WDROP_REVIVE) it = IT_REVIVE;
   else if ((r -= WDROP_REVIVE) < WDROP_CHARM) it = IT_CHARM;
-  else if ((r -= WDROP_CHARM) < WDROP_COLORED) it = IT_BERRY_R + random(BERRY_COLORS);  // v3.2
+  else if ((r -= WDROP_CHARM) < WDROP_COLORED) it = IT_BERRY_R + berryOffered(random(BERRY_OFFERED));  // v3.2 (v4.9: sin la amarilla)
   else if ((r -= WDROP_COLORED) < WDROP_EDRINK) it = IT_EDRINK;  // v3.33
   else it = IT_LURE;  // v4.8
   if (it == IT_CHARM && items[IT_CHARM]) it = IT_CAKE;  // solo se lleva un amuleto
@@ -3131,6 +3133,34 @@ void Pet::load() {
     uint8_t cap = itemCap(i);
     if (items[i] > cap) items[i] = cap;
   }
+  // v4.9 (backlog #21): la baya amarilla ya no existe. Las que se tenian pasan a naranjas (hasta el tope; lo que no
+  // cabe se pierde) y los regalos envueltos con una amarilla traen una naranja. Sin bandera: una vez convertidas no
+  // queda ninguna, asi que repetirlo no hace nada. Se escribe ya, la mochila antes que "gifts" (como save()): un
+  // corte entre las dos deja el regalo amarillo, que se convierte en el siguiente arranque
+  {
+    bool moved = false;
+    if (items[IT_BERRY_Y]) {
+      uint16_t n = items[IT_BERRY_O] + items[IT_BERRY_Y];
+      uint8_t cap = itemCap(IT_BERRY_O);
+      items[IT_BERRY_O] = n > cap ? cap : (uint8_t)n;
+      items[IT_BERRY_Y] = 0;
+      putPack();
+      moved = true;
+    }
+    bool g = false;
+    for (uint8_t i = 0; i < giftN; i++)
+      if (gifts[i] == IT_BERRY_Y) {
+        gifts[i] = IT_BERRY_O;
+        g = true;
+      }
+    if (g) {
+      uint8_t b[GIFT_MAX + 1] = { giftN };
+      memcpy(b + 1, gifts, giftN);
+      prefs.putBytes("gifts", b, sizeof(b));
+      moved = true;
+    }
+    if (moved) Serial.println("load: bayas amarillas -> naranjas (v4.9)");
+  }
   // v1.59: una partida de antes del Revivir recibe los 3 de una partida nueva, una sola vez. La mochila
   // se escribe antes que "rvg": un corte entre las dos los da otra vez, nunca se quedan sin darse
   if (!prefs.isKey("rvg")) {
@@ -3268,6 +3298,7 @@ void Pet::load() {
   if (prefs.isKey("trvR") && prefs.getBytes("trvR", &trvResult, sizeof(trvResult)) == sizeof(trvResult) && trvResult.valid) {
     trvResPending = true;
     if (trvResult.item != TRV_NONE && trvResult.item >= IT_COUNT) trvResult.item = TRV_NONE;  // id desconocido: se descarta
+    if (trvResult.item == IT_BERRY_Y) trvResult.item = IT_BERRY_O;  // v4.9: ya esta en la mochila (y convertida): el aviso dice naranja
   }
   yardOwned = prefs.getUShort("ybgO", 0) & (uint16_t)(((1u << (YARD_MAPS + 1)) - 1) & ~1u);
   yardChosen = prefs.getUChar("ybg", 0);

@@ -6,6 +6,15 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.9] - 2026-12-06
+
+### Removed
+
+- **No more yellow berry.** It looked too much like the Golden Berry. It is gone from the Shop, the Backpack, the
+  food list and every drop (finds, gifts, trips, wild and gym loot). Yellow berries you already had become orange
+  berries (up to the usual cap), wrapped yellow gifts become orange, and Pokémon whose favourite was yellow now
+  love orange.
+
 ## [4.8] - 2026-12-06
 
 ### Changed
