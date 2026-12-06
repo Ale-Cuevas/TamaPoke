@@ -66,7 +66,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.5"
+#define FW_VERSION "4.6"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -2214,7 +2214,7 @@ void onBack() {
     }
     return;
   }
-  if (gameOpen) { gameOpen = false; return; }    // abandona sin premio, como tocar la cabecera
+  if (gameOpen) { gameOpen = false; return; }    // abandona sin premio (v4.6: solo con USER, la cabecera ya no)
   if (choiceKind) { choiceKind = 0; return; }    // ni evoluciona ni rechaza: el boton sigue ahi
   if (confirmUntil) { confirmUntil = 0; return; }  // "soltar?": NO
   if (petMenuOpen) {  // v3.3: la lista de comida -> las acciones -> cerrado
@@ -4072,7 +4072,7 @@ void startDash() {
   imuSetFast(true);  // FIFO cada 40 ms y los pasos en pausa (FR-DASH.1, FR-DASH.4)
 }
 
-// cierra la carrera por cualquier camino (fin, cabecera, USER, PWR): el IMU vuelve a su ritmo
+// cierra la carrera por cualquier camino (fin, USER, PWR): el IMU vuelve a su ritmo
 void closeDash() {
   dashOpen = false;
   imuSetFast(false);
