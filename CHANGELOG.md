@@ -6,6 +6,13 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.15] - 2026-12-06
+
+### Fixed
+
+- **Serial `EGGPICK` hatches into the empty home slot** instead of refusing: the game moves the focus off an
+  empty home on its own, so the old "focused slot must be vacant" rule could never pass on the board.
+
 ## [4.14] - 2026-12-06
 
 ### Added
