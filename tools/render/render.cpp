@@ -784,7 +784,7 @@ static void userMedals(bool es_) {
   pet.setBadges(0x07);
   pet.setSouvenirMask(0x0A5B6D3);
   pet.dbgMedalsQuiet();
-  const uint16_t cnt[] = { 3, 1, 0, 1, 2, 1, 4, 5, 1, 0, 0, 0, 0, 2, 0, 4, 2, 6, 0 };
+  uint16_t cnt[MEDAL_COUNT] = { 3, 1, 0, 1, 2, 1, 4, 5, 1, 0, 0, 0, 0, 2, 0, 4, 2, 6, 0 };  // padded: no read past the end
   for (uint8_t i = 0; i < MEDAL_COUNT; i++)
     if (medalSource(i) != MSRC_DERIVED) pet.dbgMedalCount(i, cnt[i]);
   pet.dbgClearMedalNews();

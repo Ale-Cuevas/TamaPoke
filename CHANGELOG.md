@@ -6,6 +6,26 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.3] - 2026-12-05
+
+### Added
+
+- **8 hard gyms.** Once all 8 gym badges are won, a second "Hard gyms" / "Gimnasios expertos" page opens in
+  Games → Battle → Gym: Glacier (Ice/Water), Storm (Fire/Electric), Jungle (Grass/Ground), Dojo (Fighting/Flying),
+  Mystic (Psychic/Fairy), Iron (Steel/Rock), Shadow (Dark/Ghost) and Citadel (Dragon/Steel). Each has **4 foes**
+  (3 minions and the boss), levels 80 to 100 and training 80 or more, and needs the previous one. A first clear
+  pays 100 coins, two gifts, a new badge, +1.5 h of growth and bond for the team; a repeat the next day pays 20.
+- **Second badge page** for the 8 hard badges, and a new **Hard champion** medal (3 / 6 / 8 hard badges). Your
+  medals are carried over as they are.
+- Wild pets get stronger levels once you win hard badges (their training stays the same).
+
+### Changed
+
+- **Gen 2 and Gen 3 pets now fight in the 8 normal gyms** (Bayleef, Croconaw, Typhlosion, Ampharos, Gardevoir,
+  Scizor, Flygon, Salamence and more). Bosses, levels and training are unchanged. Aerodactyl left the Dragon gym
+  (it is a wild-only pet).
+- Immunity stays real: a pet whose every type the foe is immune to does no damage. Build a team that can hit.
+
 ## [4.2] - 2026-12-05
 
 ### Changed

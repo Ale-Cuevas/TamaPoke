@@ -136,7 +136,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%u pasos",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Combate", "Gimnasio", "Multijugador", "Muy pronto",
-    "Gimnasios expertos", "Insignias expertas", "Gimnasios expertos abiertos!",
+    "Gimnasios expertos", "Insignias expertas", "\255Gimnasios expertos abiertos!",
     "Equipo: +1,5 h, +v\241nculo",
   },
   // ---------------- EN ----------------
