@@ -138,6 +138,7 @@ static void resetUi() {
   returnBannerShown = false;
   userOpen = false;  // v3.4: la pagina del jugador
   userPage = userMedalPage = 0;
+  userBadgePage = 0;  // backlog #7
   userMedalTip = -1;
   galleryOpen = cardOpen = bagOpen = kbOpen = clockOpen = gameOpen = sackOpen = comboOpen = zenOpen = dashOpen = false;
   yardDemoOpen = false;  // el patio (v2.0)
@@ -205,6 +206,10 @@ static void resetUi() {
   stShakeUntil = 0;
   stShakeIdx = -1;
   pet.setBadges(0);
+  pet.setBadges2(0);  // backlog #7: los expertos, su pagina y su aviso
+  stagePage = 0;
+  hardOpenToasted = false;
+  furnToastUntil = 0;
   pet.clearStageDay();
   pet.setTeam(nullptr, 0);
   confirmUntil = choiceUntil = poopPuffUntil = 0;
@@ -779,7 +784,7 @@ static void userMedals(bool es_) {
   pet.setBadges(0x07);
   pet.setSouvenirMask(0x0A5B6D3);
   pet.dbgMedalsQuiet();
-  const uint16_t cnt[] = { 3, 1, 0, 1, 2, 1, 4, 5, 1, 0, 0, 0, 0, 2, 0, 4, 2, 6, 0 };
+  uint16_t cnt[MEDAL_COUNT] = { 3, 1, 0, 1, 2, 1, 4, 5, 1, 0, 0, 0, 0, 2, 0, 4, 2, 6, 0 };  // padded: no read past the end
   for (uint8_t i = 0; i < MEDAL_COUNT; i++)
     if (medalSource(i) != MSRC_DERIVED) pet.dbgMedalCount(i, cnt[i]);
   pet.dbgClearMedalNews();
@@ -1436,6 +1441,8 @@ static const std::vector<Scene> &scenes() {
     { "user-medals-p3-es", [] { pokemon(25, 13); userMedals(true); userMedalPage = 2; } },
     { "user-medals-p4", [] { pokemon(25, 13); userMedals(false); userMedalPage = 3; } },
     { "user-medals-p4-es", [] { pokemon(25, 13); userMedals(true); userMedalPage = 3; } },
+    { "user-medals-p5", [] { pokemon(25, 13); userMedals(false); pet.setBadges2(0x07); pet.medalsUpdate(); userMedalPage = 4; } },  // backlog #7
+    { "user-medals-p5-es", [] { pokemon(25, 13); userMedals(true); userMedalPage = 4; } },
     { "user-medals-empty", [] { pokemon(25, 13); pet.stepsTotal = 0; openUser(USERP_MEDALS); } },
     { "user-medal-tip", [] { pokemon(25, 13); userMedals(false); userMedalTip = MD_WALKER; } },
     { "user-medal-tip-es", [] { pokemon(25, 13); userMedals(true); userMedalTip = MD_LV10; } },
@@ -1958,6 +1965,19 @@ static const std::vector<Scene> &scenes() {
     { "stages-mid-es", [] { pokemon(25, 13); stageSetup(0x07, 0x03, true); openStages(); } },
     { "stages-all", [] { pokemon(25, 13); stageSetup(0xFF, 0x1F, false); openStages(); } },
     { "stages-all-es", [] { pokemon(25, 13); stageSetup(0xFF, 0x1F, true); openStages(); } },
+    // backlog #7: the hard gyms, the 2nd page of the list (a tap on the right edge; the first time, a toast)
+    { "stages-hard-open", [] { pokemon(25, 13); stageSetup(0xFF, 0, false); openStages(); onTap(STG_X + 2 * STG_W + STG_GAPX + 20, Y_CY); } },
+    { "stages-hard-open-es", [] { pokemon(25, 13); stageSetup(0xFF, 0, true); openStages(); onTap(STG_X + 2 * STG_W + STG_GAPX + 20, Y_CY); } },
+    { "stages-hard-mid", [] {
+       pokemon(25, 13); stageSetup(0xFF, 0, false); pet.setBadges2(0x07); pet.stageDone(STAGE_COUNT + 1, true, &pet.uid, 1);
+       pet.setBadges2(0x07); openStages(); stagePage = 1;
+     } },
+    { "stages-hard-mid-es", [] {
+       pokemon(25, 13); stageSetup(0xFF, 0, true); pet.setBadges2(0x07); pet.stageDone(STAGE_COUNT + 1, true, &pet.uid, 1);
+       pet.setBadges2(0x07); openStages(); stagePage = 1;
+     } },
+    { "stages-hard-all-es", [] { pokemon(25, 13); stageSetup(0xFF, 0, true); pet.setBadges2(0xFF); openStages(); stagePage = 1; } },
+    { "team-hard-es", [] { pokemon(25, 13); boxSix(); stageSetup(0xFF, 0, true); pet.setBadges2(0x3F); openStages(); stagePage = 1; openTeam(STAGE_COUNT + 6); } },
     { "team-home", [] { pokemon(25, 13); teamSetup({}, 1, false); } },
     { "team-two-home", [] { pokemon(25, 13); secondPet(4, 14); boxThree(); teamSetup({}, 1, false); } },
     { "team-home-es", [] { pokemon(25, 13); teamSetup({}, 4, true); } },
@@ -1975,6 +1995,11 @@ static const std::vector<Scene> &scenes() {
     { "badges-3-es", [] { pokemon(25, 13); stageSetup(0x07, 0, true); openUser(USERP_BADGES); } },
     { "badges-8", [] { pokemon(25, 13); stageSetup(0xFF, 0, false); openUser(USERP_BADGES); } },
     { "badges-8-es", [] { pokemon(25, 13); stageSetup(0xFF, 0, true); openUser(USERP_BADGES); } },
+    // backlog #7: the hard badges, the 2nd page of the badges (tap the "1/2")
+    { "badges-hard", [] { pokemon(25, 13); stageSetup(0xFF, 0, false); pet.setBadges2(0x1D); openUser(USERP_BADGES); userBadgePage = 1; } },
+    { "badges-hard-es", [] { pokemon(25, 13); stageSetup(0xFF, 0, true); pet.setBadges2(0x1D); openUser(USERP_BADGES); userBadgePage = 1; } },
+    { "badges-hard-all-es", [] { pokemon(25, 13); stageSetup(0xFF, 0, true); pet.setBadges2(0xFF); openUser(USERP_BADGES); userBadgePage = 1; } },
+    { "badges-8-pager-es", [] { pokemon(25, 13); stageSetup(0xFF, 0, true); openUser(USERP_BADGES); } },
     // v3.4: the Box has one page (no "1/2", no chevrons): a swipe right there does nothing, the badges are on the USER page
     { "box-swipe-right", [] { pokemon(25, 13); stageSetup(0x07, 0, false); boxThree(); openBox(); onSwipe(1); } },
     { "box-back-tap", [] { pokemon(25, 13); boxThree(); openBox(); onTap(Y_BACK_X, Y_BACK_Y); } },
@@ -2070,6 +2095,30 @@ static const std::vector<Scene> &scenes() {
        stageGo(1, { -1, 0, 4, 1 });
        stageJump(1, 1, 80, 60);
        battleUntil([] { return bt.run.eng.attacks >= 2 && millis() - bt.evAt >= BT_HIT_MS + 450; });
+     }, 1 },
+    // backlog #7: a hard gym (Shadow, 4 foes): the second ally against the third minion ("3/4"), and the boss
+    { "battle-hard", [] {
+       pokemon(25, 13);
+       boxThree();
+       stageGo(STAGE_COUNT + 6, { -1, 0, 4, 1 });
+       stageJump(1, 2, 80, 60);
+       battleUntil([] { return bt.run.eng.attacks >= 2 && millis() - bt.evAt >= BT_HIT_MS + 450; });
+     }, 1 },
+    { "battle-hard-es", [] {
+       pokemon(25, 13);
+       boxThree();
+       lang(LANG_ES);
+       stageGo(STAGE_COUNT + 6, { -1, 0, 4, 1 });
+       stageJump(1, 3, 80, 60);
+       battleUntil([] { return bt.run.eng.attacks >= 2 && millis() - bt.evAt >= BT_HIT_MS + 450; });
+     }, 1 },
+    { "battle-hard-vs-es", [] { pokemon(25, 13); boxThree(); lang(LANG_ES); stageGo(STAGE_COUNT, { -1, 4, 1 }); }, 2 },
+    // the hard boss falls the first time: two gifts on one row, the new badge, the team and 100 coins
+    { "battle-hard-clear", [] {
+       pokemon(25, 13); boxThree(); pet.setBadges(0xFF); stageGo(STAGE_COUNT + 6, { -1, 4 }); stageResult(0, 3, 100, 1, BT_END_LOCK_MS);
+     }, 1 },
+    { "battle-hard-clear-es", [] {
+       pokemon(25, 13); boxThree(); pet.setBadges(0xFF); lang(LANG_ES); stageGo(STAGE_COUNT + 6, { -1, 4 }); stageResult(0, 3, 100, 1, BT_END_LOCK_MS);
      }, 1 },
     // a boxed pet (BLAZE, Charizard) leads: its own sprite, name, colour and soil; the home pet second
     { "battle-boxed", [] {

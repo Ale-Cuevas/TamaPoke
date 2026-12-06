@@ -157,8 +157,19 @@ static inline int8_t encTopStage(uint8_t badges) {
   return -1;
 }
 
-// el nivel alrededor del que salen: el del jefe del ultimo estadio vencido
-static inline uint8_t encLevelCenter(uint8_t badges) {
+// backlog #7: el ultimo gimnasio experto vencido (0-7 dentro de "bdg2"), o -1
+static inline int8_t encTopHard(uint8_t badges2) {
+  for (int8_t s = HARD_COUNT - 1; s >= 0; s--)
+    if (badges2 & (1u << s)) return s;
+  return -1;
+}
+
+// el nivel alrededor del que salen: el del jefe del ultimo estadio vencido. Con algun gimnasio experto vencido,
+// el del jefe del experto mas alto (backlog #7; encRollLevel lo topa en ENC_LV_MAX). El entrenamiento NO sube
+// con los expertos (encRollWild): una captura es un huevo de nivel 1, pelear mas duro no daria nada a cambio
+static inline uint8_t encLevelCenter(uint8_t badges, uint8_t badges2 = 0) {
+  int8_t h = encTopHard(badges2);
+  if (h >= 0) return HARD_STAGES[h].lvMax > ENC_LV_MAX ? ENC_LV_MAX : HARD_STAGES[h].lvMax;
   int8_t s = encTopStage(badges);
   return s < 0 ? ENC_LV_CENTER_NONE : STAGES[s].lvMax;
 }
@@ -173,11 +184,11 @@ static inline uint8_t encRollLevel(uint8_t center, uint32_t &rng) {
 }
 
 // el bicho salvaje entero: especie (en la forma que toca a su nivel), nivel y entrenamiento (el de los
-// esbirros del ultimo estadio vencido)
-static inline EncWild encRollWild(uint8_t map, uint8_t badges, uint32_t &rng) {
+// esbirros del ultimo estadio normal vencido, tambien con expertos vencidos: badges2 solo sube el nivel)
+static inline EncWild encRollWild(uint8_t map, uint8_t badges, uint32_t &rng, uint8_t badges2 = 0) {
   EncWild w;
   int16_t base = encPickBase(map, rng, w.exclusive);
-  w.level = encRollLevel(encLevelCenter(badges), rng);
+  w.level = encRollLevel(encLevelCenter(badges, badges2), rng);
   w.dex = evolveForLevel(base, w.level, rng);
   int8_t s = encTopStage(badges);
   uint8_t lo = s < 0 ? 0 : STAGES[s].trMin, hi = s < 0 ? ENC_TR_NONE_MAX : STAGES[s].trMax;

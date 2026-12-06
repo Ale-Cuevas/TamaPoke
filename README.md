@@ -383,6 +383,8 @@ medal, the tier and the coins. They're on the first page of the [USER page](#the
 | Catcher | captures | 1 / 5 / 15 |
 | Globetrotter | trips completed | 3 / 15 / 50 |
 | Collector | souvenirs | 5 / 20 / 45 (v3.15; gold = all of them) |
+| Playmates | play scenes and cheers seen in the yard | 10 / 50 / 200 |
+| Hard champion | hard gyms beaten (normal badges don't count) | 3 / 6 / 8 |
 
 - The first seven count **pets**: each pet counts **once** for each of them, the first time it gets there, even
   if it later goes to the Box, comes back, changes home slot or loses it (bond, weight). A pet that grows in the
@@ -472,7 +474,34 @@ pre-selected. **Start** begins; tap the title to go back to the list.
 
 **Badges page** (v3.4: the 3rd page of the [USER page](#the-user-page-v34); it was the Box's 2nd page). It
 shows "Badges n/8" and the 8 badges: the ones you've earned in colour with the stage's name, the rest as a grey
-silhouette with "???".
+silhouette with "???". Once the hard gyms are open it gets a second page, "Hard badges n/8" (tap the "1/2" or
+swipe up / down).
+
+### Hard gyms
+
+With all 8 badges, the gym list gets a **second page, "Hard gyms"** (tap the left or right edge of the grid, or
+swipe; the first time a toast says they're open). Eight gyms with **two types each** and **4 foes**: three
+minions of different species from the gym's pool, then the boss. Every foe has **training 80 or more** on each
+stat. Gym 1 opens with the 8 normal badges; each next one needs the previous hard badge. The rules are the same
+as the normal stages (team of 1–4, no healing, sudden death), and immunity is real: a team whose types can't hit
+the gym's foes (for example Normal or Fighting pets against the Ghost foes of Shadow) deals no damage, so bring a
+mixed team. Minions charge the special 1 / 1 / 2 taps per attack, the boss as in a normal stage.
+
+| # | Gym | Types | Minions (level) | Minion training | Boss (level, training) |
+|---|---|---|---|---|---|
+| 1 | Glacier | Ice / Water | 80–82 | 80–83 | Lapras, 82, 85 |
+| 2 | Storm | Fire / Electric | 82–85 | 81–85 | Blaziken, 85, 87 |
+| 3 | Jungle | Grass / Ground | 84–87 | 82–86 | Venusaur, 87, 88 |
+| 4 | Dojo | Fighting / Flying | 86–89 | 83–88 | Machamp, 89, 90 |
+| 5 | Mystic | Psychic / Fairy | 88–91 | 85–90 | Gardevoir, 91, 92 |
+| 6 | Iron | Steel / Rock | 90–94 | 86–92 | Aggron, 94, 94 |
+| 7 | Shadow | Dark / Ghost | 92–96 | 88–94 | Tyranitar, 96, 96 |
+| 8 | Citadel | Dragon / Steel | 95–100 | 90–96 | Salamence, 100, 100 |
+
+**Rewards:** the first clear gives the hard badge and **100 coins**; the boss reward, once per day per hard gym,
+gives every team pet **+90 growth minutes** and **+5 bond**, and **two items** from the loot table (each one
+rolled), plus **20 coins** on a repeat clear (inside the daily coin cap). Hard badges count for the **Hard
+champion** medal (3 / 6 / 8), not for Stage champion.
 
 Battles between two boards over the air are next (see the roadmap).
 
@@ -487,8 +516,9 @@ Battles between two boards over the air are next (see the roadmap).
   (after the pet wakes, if it was asleep). An exclusive one sparkles.
 - **The encounter:** tap it. Two black bands close in and the wild pet appears in a circle with its level;
   tap again to choose **one** fighter, then the battle (the stage rules, one foe). Its level is centred on the
-  boss level of the **highest stage you've cleared** (10 with none), ±15 at most and usually within ±7; it
-  has evolved as far as that level allows, and is trained like that stage's minions.
+  boss level of the **highest stage you've cleared** (10 with none; with hard badges, the highest hard gym's
+  boss level), ±15 at most and usually within ±7; it has evolved as far as that level allows, and is trained
+  like the highest normal stage's minions (hard badges don't raise the training).
 - **Who:** 95 % a common or rare line (no legendaries); lines whose type fits the yard map are **3×** as
   likely. 5 % one of the **exclusives**: Omanyte, Kabuto, Aerodactyl, Dratini (24 % each) or Mew (4 %).
   Shiny with the egg's odds.

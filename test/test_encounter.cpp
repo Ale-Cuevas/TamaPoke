@@ -246,6 +246,30 @@ TEST(encounter, el_salvaje_sale_en_la_forma_de_su_nivel_con_entrenamiento_del_es
   }
 }
 
+// backlog #7: con gimnasios expertos vencidos el nivel ronda el jefe del experto mas alto (topado en ENC_LV_MAX),
+// pero el entrenamiento sigue siendo el del ultimo estadio NORMAL (decision del 2026-12-05)
+TEST(encounter, los_expertos_suben_el_nivel_pero_no_el_entrenamiento) {
+  CHECK_EQ(encTopHard(0), (int8_t)-1);
+  CHECK_EQ(encTopHard(0x05), (int8_t)2);
+  CHECK_EQ(encLevelCenter(0xFF, 0), STAGES[7].lvMax);
+  CHECK_EQ(encLevelCenter(0xFF, 0x01), HARD_STAGES[0].lvMax);
+  CHECK_EQ(encLevelCenter(0xFF, 0x0F), HARD_STAGES[3].lvMax);
+  uint8_t top = HARD_STAGES[HARD_COUNT - 1].lvMax > ENC_LV_MAX ? ENC_LV_MAX : HARD_STAGES[HARD_COUNT - 1].lvMax;
+  CHECK_EQ(encLevelCenter(0xFF, 0xFF), top);
+  CHECK(encLevelCenter(0xFF, 0xFF) <= ENC_LV_MAX);
+  uint32_t rng = 4242;
+  int sum = 0;
+  const int N = 4000;
+  for (int i = 0; i < N; i++) {
+    EncWild w = encRollWild(4, 0xFF, rng, 0x0F);  // 4 expertos: centro, el jefe del 4.o
+    CHECK_RANGE((int)w.level, (int)ENC_LV_MIN, (int)ENC_LV_MAX);
+    sum += w.level;
+    for (uint8_t t : { w.tAtk, w.tDef, w.tSpe }) CHECK_RANGE(t, STAGES[7].trMin, STAGES[7].trMax);
+  }
+  int avg = sum / N;
+  CHECK_RANGE(avg, (int)HARD_STAGES[3].lvMax - 3, (int)HARD_STAGES[3].lvMax + 3);
+}
+
 TEST(encounter, el_combate_salvaje_es_uno_contra_uno) {
   StageFoe wild;
   wild.dex = 19;  // Rattata nv. 3

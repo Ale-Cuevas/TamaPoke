@@ -741,6 +741,7 @@ uint32_t Pet::medalValue(uint8_t i) const {
     case MD_STREAK: return bestStreak > streak ? bestStreak : streak;
     case MD_WALKER: return stepsTotal;
     case MD_STAGES: return badgeCount();
+    case MD_HARD: return hardBadgeCount();  // backlog #7: los gimnasios expertos (las normales no cuentan aqui)
     case MD_SOUV: return souvenirCount();
     default: return pm.cnt[i];  // de bicho y de evento
   }
@@ -1768,6 +1769,12 @@ uint8_t Pet::badgeCount() const {
   return n;
 }
 
+uint8_t Pet::hardBadgeCount() const {
+  uint8_t n = 0;
+  for (uint8_t m = badges2; m; m &= (uint8_t)(m - 1)) n++;
+  return n;
+}
+
 void Pet::setTeam(const uint32_t *uids, uint8_t n) {
   if (n > TEAM_MAX) n = TEAM_MAX;
   for (uint8_t i = 0; i < TEAM_MAX; i++) team[i] = (uids && i < n) ? uids[i] : 0;
@@ -2351,47 +2358,59 @@ void Pet::travelFinishNow() {
   dbgTravelElapsed(TRV_MIN[trvTier]);
 }
 
-// el premio del jefe de hoy, a la NVS antes que nada de lo que paga. Un dia nuevo empieza con la
-// mascara a 0 y despues el dia ("stD" antes que "stM"): un corte entre los dos deja el dia de hoy con
-// la mascara de ayer (como mucho se pierde un premio de hoy), nunca la mascara de hoy con el dia de
-// ayer (que se volveria a pagar). Si la escritura no llega, no se paga.
+// el premio del jefe de hoy, a la NVS antes que nada de lo que paga. Un dia nuevo empieza con las
+// mascaras a 0 y despues el dia ("stM" y "stH" antes que "stD"): un corte entre ellas deja el dia de ayer con
+// alguna mascara ya vacia (como mucho se pierde un premio de hoy), nunca la mascara de ayer con el dia de hoy
+// (que dejaria sin pagar) ni la de hoy con el dia de ayer (que se volveria a pagar). Si la escritura no llega,
+// no se paga. stage es el indice unico: 0-7 marca "stM", 8-15 (backlog #7) marca "stH"
 bool Pet::payStageDay(uint8_t stage) {
+  if (stage >= STAGE_ALL) return false;
   uint32_t d = today();
-  uint8_t mask = stageRewardMask();
   if (stageDay != d) {
     if (stageMask && !prefs.putUChar("stM", 0)) return false;
+    stageMask = 0;
+    if (stageMaskH && !prefs.putUChar("stH", 0)) return false;
+    stageMaskH = 0;
     if (!prefs.putUInt("stD", d)) return false;
     stageDay = d;
-    stageMask = 0;
   }
-  mask |= (uint8_t)(1u << stage);
-  if (!prefs.putUChar("stM", mask)) return false;
-  stageMask = mask;
+  bool hard = stage >= STAGE_COUNT;
+  uint8_t mask = (uint8_t)((hard ? stageMaskH : stageMask) | (1u << (hard ? stage - STAGE_COUNT : stage)));
+  if (!prefs.putUChar(hard ? "stH" : "stM", mask)) return false;
+  (hard ? stageMaskH : stageMask) = mask;
   return true;
 }
 
-// Fin de un estadio. Orden de escritura (corte de luz): 1. la medalla ("bdg"), 2. el premio de hoy
-// marcado ("stD"/"stM"), 3. cada bicho de la caja del equipo, sellado en su hueco (writeSlot: la copia
+// Fin de un estadio. Orden de escritura (corte de luz): 1. la medalla ("bdg", o "bdg2" en un experto),
+// 2. el premio de hoy marcado ("stD"/"stM", o "stH" en un experto), 3. cada bicho de la caja del equipo, sellado en su hueco (writeSlot: la copia
 // en RAM solo cambia si la escritura llego), 4. save(): el de casa y el objeto envuelto. Un corte
 // puede dejar parte del premio sin dar (un bicho de la caja si y el siguiente no), nunca pagarlo dos
 // veces el mismo dia ni dejar un hueco danado.
 StageReward Pet::stageDone(uint8_t stage, bool cleared, const uint32_t *uids, uint8_t n) {
-  StageReward res = { false, false, (uint8_t)IT_COUNT, 0, 0, 0 };
+  StageReward res = { false, false, (uint8_t)IT_COUNT, (uint8_t)IT_COUNT, 0, 0, 0 };
   res.joy = practiceJoy();  // gane o pierda, una vez por hora (0 con huevo, casa vacia o final)
-  if (cleared && stage < STAGE_COUNT) {
-    uint8_t bit = (uint8_t)(1u << stage);
-    if (!(badges & bit)) {
-      badges |= bit;
+  if (cleared && stage < STAGE_ALL) {
+    // backlog #7: un gimnasio experto (8-15) guarda su medalla en "bdg2" y paga con sus numeros de tuning.h
+    const bool hard = stage >= STAGE_COUNT;
+    const uint16_t growAdd = hard ? HARD_GROW_MIN : STAGE_GROW_MIN;
+    const uint8_t bondAdd = hard ? HARD_BOND : STAGE_BOND;
+    if (!hasBadge(stage)) {
       res.newBadge = true;
-      prefs.putUChar("bdg", badges);  // 1. la medalla: abre el siguiente estadio
+      if (hard) {
+        badges2 |= (uint8_t)(1u << (stage - STAGE_COUNT));
+        prefs.putUChar("bdg2", badges2);  // 1. la medalla: abre el siguiente experto
+      } else {
+        badges |= (uint8_t)(1u << stage);
+        prefs.putUChar("bdg", badges);  // 1. la medalla: abre el siguiente estadio
+      }
     }
     // monedas (Y4): la primera vez, fuera del tope; las repeticiones, una por estadio y dia (la marca
     // del premio del jefe) y dentro del tope. Si la marca no se pudo escribir, no se paga
     bool repeat = !res.newBadge && stageRewardReady(stage);
-    if (res.newBadge) res.coins = addCoins(ECO_STAGE_FIRST, false);
+    if (res.newBadge) res.coins = addCoins(hard ? ECO_HARD_FIRST : ECO_STAGE_FIRST, false);
     if (stageRewardReady(stage) && payStageDay(stage)) {  // 2.
       res.paid = true;
-      if (repeat) res.coins = addCoins(ECO_STAGE_REPEAT, true);
+      if (repeat) res.coins = addCoins(hard ? ECO_HARD_REPEAT : ECO_STAGE_REPEAT, true);
       if (n > TEAM_MAX) n = TEAM_MAX;
       for (uint8_t i = 0; uids && i < n; i++) {
         uint32_t id = uids[i];
@@ -2403,24 +2422,30 @@ StageReward Pet::stageDone(uint8_t stage, bool cleared, const uint32_t *uids, ui
           FocusGuard g(*this, teamHomeSlot(k));
           if (!g.ok) continue;
           if (busyEnding()) continue;  // se esta muriendo o despidiendo: nada que crecer
-          growMin += STAGE_GROW_MIN;   // las subidas de nivel las ve la UI (fx.h); la evolucion, el boton
-          bond = clamp100(bond + STAGE_BOND);  // fuera del tope diario de addBond (las medallas, en el save())
+          growMin += growAdd;          // las subidas de nivel las ve la UI (fx.h); la evolucion, el boton
+          bond = clamp100(bond + bondAdd);  // fuera del tope diario de addBond (las medallas, en el save())
           res.pets++;
         } else if (k >= 0) {
           // 3. hiberna, pero el premio lo recibe igual: crece y su nivel puede pasar el de su
           // evolucion. Evoluciona al despertar (canEvolveNow mira el nivel; fromRecord borra el
           // "mantener forma") y cuenta para las medallas del jugador al despertar (medalsUpdate)
           PetRecord r = boxRec[k];
-          r.growMin += STAGE_GROW_MIN;
-          r.bond = clamp100(r.bond + STAGE_BOND);
+          r.growMin += growAdd;
+          r.bond = clamp100(r.bond + bondAdd);
           if (writeSlot((uint8_t)k, r)) res.pets++;
         }
       }
-      res.item = rollBattleItem();  // seguro: sale siempre
-      // con los huecos de casa vacios no hay quien abra un regalo: a la mochila con su aviso (como
+      // el objeto del jefe (seguro: sale siempre); un experto da HARD_LOOT_N, cada uno con su tirada.
+      // Con los huecos de casa vacios no hay quien abra un regalo: a la mochila con su aviso (como
       // unwrapGifts). Con un huevo, espera envuelto a que nazca
-      if (homeVacant() == HOME_SLOTS) giveFound(res.item);
-      else giveGift(res.item);
+      uint8_t loot = hard ? HARD_LOOT_N : 1;
+      for (uint8_t i = 0; i < loot; i++) {
+        uint8_t it = rollBattleItem();
+        if (i == 0) res.item = it;
+        else res.item2 = it;
+        if (homeVacant() == HOME_SLOTS) giveFound(it);
+        else giveGift(it);
+      }
     }
   }
   save();              // 4. fin de una pantalla de juego: se guarda ya
@@ -2456,7 +2481,7 @@ bool Pet::encCanRoll() const { return !starterPick && (homeHatched() || boxHasPe
 
 // countsAsDaily: la base, el viaje y ENC cierran esas tiradas del dia; los de pasear no (v3.11)
 void Pet::encStart(int16_t dex, uint32_t rng, bool countsAsDaily) {
-  EncWild w = encRollWild(yardMapWanted(), badges, rng);
+  EncWild w = encRollWild(yardMapWanted(), badges, rng, badges2);  // backlog #7: el nivel, tambien por los expertos
   if (dex >= 1 && dex <= DEX_COUNT) {  // serie ENC <dex>: esa especie, al nivel del sorteo
     w.dex = dex;
     w.exclusive = DEX_TBL[DEX_TBL[dex].base].rarity == R_ENCUENTRO;
@@ -2790,14 +2815,16 @@ void Pet::save() {
   prefs.putUInt("pcd", h.careDay);  // v3.0: el primer cuidado de hoy del hueco 0 (su vinculo)
   // estadios (del jugador). Antes del bloque del uid: no tocan nada de los movimientos de la caja, y
   // asi la ventana entre el uid y "eggH" no se alarga. stageDone ya los escribe por su cuenta antes de
-  // pagar (aqui solo repiten el mismo valor). "stD" antes que "stM", como en payStageDay
+  // pagar (aqui solo repiten el mismo valor). "stD" antes que "stM" y "stH", como en payStageDay
   // la coleccion (Y5). v3.15: 64 bits en "souv2"; la vieja "souv" (u32) se borra una vez escrita la nueva (un
   // corte entre las dos deja ambas, y la carga prefiere "souv2"). "souvD" crece de 25 a 45 fechas con la misma clave
   if (prefs.putULong64("souv2", souvOwned) == sizeof(uint64_t) && prefs.isKey("souv")) prefs.remove("souv");
   prefs.putBytes("souvD", souvDate, sizeof(souvDate));
   prefs.putUChar("bdg", badges);
+  if (badges2 || prefs.isKey("bdg2")) prefs.putUChar("bdg2", badges2);  // backlog #7 (sin expertos, sin clave)
   prefs.putUInt("stD", stageDay);
   prefs.putUChar("stM", stageMask);
+  if (stageMaskH || prefs.isKey("stH")) prefs.putUChar("stH", stageMaskH);
   prefs.putBytes("team", team, sizeof(team));
   // caja (v1.37). El uid (del hueco 0; "hm1" es el del hueco 1) va el ULTIMO: la NVS escribe en orden,
   // asi que si un corte de luz deja el uid nuevo, todo lo demas del bicho ya esta escrito. boxBoot() se fia de eso para
@@ -3237,8 +3264,10 @@ void Pet::load() {
   h.bondToday = prefs.getUChar("bondT", 0);
   // estadios: un guardado anterior no trae las claves (sin medallas, nada pagado, sin equipo)
   badges = prefs.getUChar("bdg", 0);
+  badges2 = prefs.getUChar("bdg2", 0);  // backlog #7: sin la clave (una partida de antes), ninguna experta
   stageDay = prefs.getUInt("stD", 0);
   stageMask = prefs.getUChar("stM", 0);
+  stageMaskH = prefs.getUChar("stH", 0);  // sin la clave, todos los premios expertos de hoy por cobrar
   memset(team, 0, sizeof(team));
   if (prefs.isKey("team") && prefs.getBytes("team", team, sizeof(team)) != sizeof(team)) memset(team, 0, sizeof(team));
   // crecimiento (v1.35). Un guardado anterior no trae "grow": el nivel salia de la edad
@@ -3279,6 +3308,19 @@ void Pet::load() {
       if (prefs.getBytes("pm", v1, sizeof(v1)) == sizeof(v1) && pmV1Tiers(v1, sizeof(v1), pmV1Tier)) {
         pmV1Have = true;
         Serial.println("pm: de la v1, se recuenta conservando sus tramos");
+      } else {
+        Serial.println("pm: danado, se vuelven a contar las medallas");
+      }
+    } else if (prefs.getBytesLength("pm") == PM_V2_SIZE) {
+      // backlog #7: un "pm" de la v2 (20 medallas). Se migra entero (tramos, contadores, ids, caja); pmHave
+      // queda en false, asi el siguiente save() escribe el de la v3 (un corte antes: se vuelve a migrar)
+      uint8_t v2[PM_V2_SIZE];
+      if (prefs.getBytes("pm", v2, sizeof(v2)) == sizeof(v2) && pmFromV2(v2, sizeof(v2), m)) {
+        pm = m;
+        pmReady = true;
+        pmKeyBad = false;
+        pendingSave = true;
+        Serial.println("pm: de la v2, migrado (Campeon experto empieza en 0)");
       } else {
         Serial.println("pm: danado, se vuelven a contar las medallas");
       }

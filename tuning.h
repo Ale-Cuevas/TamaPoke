@@ -9,7 +9,8 @@
 //   - la curva de niveles (growth.h, LV_COST): cambiarla sube o baja de nivel a los bichos ya criados;
 //     la de verdad se cambia con una migracion (clave "gcv", migrateGrowthCurve en pet.cpp)
 //   - la fisica y la dificultad de los minijuegos (ballgame.h, zengame.h, dashgame.h, arriba del todo)
-//   - los 8 estadios: esbirros, niveles, jefes (stage.h, STAGES) y los exclusivos salvajes (encounter.h)
+//   - los 8 estadios y los 8 expertos: esbirros, niveles, jefes (stage.h, STAGES y HARD_STAGES) y los
+//     exclusivos salvajes (encounter.h)
 //   - lo que fija el tamano de algo guardado en flash (GIFT_MAX, CAP_EGG_MAX, ITEM ids, la caja): pet.h, box.h
 //   - tiempos de animacion y de pantalla (pet.h, power.h, TamaPoke.ino)
 //
@@ -354,6 +355,12 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 // premio del jefe, una vez al dia por estadio: a cada bicho del equipo
 #define STAGE_GROW_MIN 60              // minutos de crecimiento
 #define STAGE_BOND 5                   // vinculo, fuera del tope diario
+// backlog #7: los gimnasios expertos (stage.h, HARD_STAGES): 3 esbirros + el jefe. Su premio, una vez al dia por
+// gimnasio experto, como el de los normales pero algo mas rico
+#define HARD_GROW_MIN 90               // minutos de crecimiento a cada bicho del equipo
+#define HARD_BOND 5                    // vinculo, fuera del tope diario
+#define HARD_LOOT_N 2                  // objetos del jefe, cada uno tirado en la tabla BDROP_*
+static const uint8_t HARD_AI_TAPS_M[3] = { 1, 1, 2 };  // toques al medidor de cada esbirro (el jefe: PRACTICE_AI_TAPS)
 // el objeto del jefe (%), suman 100
 #define BDROP_CAKE 19
 #define BDROP_GOLDEN 18
@@ -423,6 +430,8 @@ static_assert(WDROP_CAKE + WDROP_GOLDEN + WDROP_VITAMIN + WDROP_RARECANDY + WDRO
 #define ECO_DIV_ZEN 2             // cascada: +1 cada 2 puntos de DEF (11 -> 8)
 #define ECO_STAGE_FIRST 50        // vencer un estadio la primera vez (fuera del tope diario)
 #define ECO_STAGE_REPEAT 10       // repetirlo, una vez por estadio y dia (dentro del tope)
+#define ECO_HARD_FIRST 100        // backlog #7: un gimnasio experto la primera vez (fuera del tope diario)
+#define ECO_HARD_REPEAT 20        // repetirlo, una vez por gimnasio experto y dia (dentro del tope)
 #define ECO_GOAL_TIERS 3          // (estructura: = STEP_GOAL_TIERS)
 static const uint8_t ECO_GOAL_COINS[ECO_GOAL_TIERS] = { 10, 20, 40 };  // metas de pasos, fuera del tope
 #define ECO_DAILY_CAP 150         // tope diario de minijuegos y estadios repetidos
@@ -597,7 +606,7 @@ static const uint8_t TRV_POOL_W[TRV_POOL_N] = { 13, 9, 9, 9, 9, 9, 5, 9, 9, 9, 1
 static const uint8_t TRV_RARITY_W[TRV_TIERS][3] = { { 70, 30, 0 }, { 60, 32, 8 }, { 40, 35, 25 } };
 
 // --------------------------------------------------------------------------------------------
-// Medallas del jugador (v3.4, medals.h): 19 medallas, cada una con Bronce / Plata / Oro
+// Medallas del jugador (v3.4, medals.h): 21 medallas, cada una con Bronce / Plata / Oro
 // --------------------------------------------------------------------------------------------
 // Cada tramo paga sus monedas una sola vez (fuera del tope diario). Los umbrales van en el orden de
 // MD_* de medals.h (ese orden es del guardado "pm": no se cambia aqui, solo los numeros).
@@ -629,4 +638,5 @@ static const uint32_t MEDAL_T[][3] = {
   { 3, 15, 50 },            // Trotamundos: viajes completados
   { 5, 20, 45 },            // Coleccionista: recuerdos (el Oro, todos: SOUV_COUNT)
   { 10, 50, 200 },          // Companeros de juego: escenas de juego y animos vistos (v3.22; de evento)
+  { 3, 6, 8 },              // Campeon experto: gimnasios expertos vencidos (backlog #7)
 };
