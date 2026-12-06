@@ -6,6 +6,16 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.12] - 2026-12-06
+
+### Changed
+
+- **Screensaver coins use the coin icon** instead of the word "coins".
+- **GUARD gives a little more slack:** a shot hits when its centre reaches the shield ring, not its edge, so you
+  have slightly more time to block.
+- **GUARD announces new directions:** before switching from 4 to 6 and from 6 to 8 directions, the game waits for
+  the shots in the air, pauses briefly and shows the new dividers in gold with the new number.
+
 ## [4.11] - 2026-12-06
 
 ### Added
