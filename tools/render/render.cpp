@@ -979,9 +979,6 @@ static const std::vector<Scene> &scenes() {
     // el patio (v2.0, Y2): la casa es el mapa. Pradera de dia, de noche, al atardecer, la cantera, sin mapa,
     // con un bicho de la caja, cacas, regalos, el globo que pasa de una necesidad a otra, dormido y el dock
     { "yard-home", [] { pokemon(25, 13); yardForceMap(1); } },
-    // Y4: the coin badge under the clock (1234 coins; 9999 is the widest)
-    { "yard-home-coins", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 1234; } },
-    { "yard-home-coins-max", [] { pokemon(25, 13); yardForceMap(1); pet.coins = 9999; } },
     { "yard-home-night", [] { pokemon(133, 22); } },
     { "yard-home-dusk", [] { pokemon(1, 19); } },
     { "yard-home-quarry", [] { pokemon(74, 11); } },
@@ -1250,6 +1247,9 @@ static const std::vector<Scene> &scenes() {
     // v4.1: both home pets side by side, the clock and today's steps under them (one asleep in the ES one)
     { "saver-two", [] { pokemon(25, 13); secondPet(133, 20); dimStage = DIM_OFF; }, 2 },
     { "saver-two-es", [] { pokemon(25, 2); secondPet(4, 14); pet.slotRef(1).sleeping = true; dimStage = DIM_OFF; es(); }, 2 },
+    // v4.10: the coin balance under the steps (9999 is the widest; the second one sits at the far corner of the path)
+    { "saver-coins", [] { pokemon(25, 13); pet.coins = 1234; dimStage = DIM_OFF; }, 2 },
+    { "saver-coins-max-es", [] { pokemon(25, 2); secondPet(4, 14); pet.coins = 9999; dimStage = DIM_OFF; es(); gHostMillis = 100000; }, 2 },
     { "saver-sleep", [] { pokemon(25, 2); pet.sleeping = true; dimStage = DIM_OFF; }, 2 },
     { "saver-egg-night", [] {
        resetUi();
