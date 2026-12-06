@@ -145,19 +145,59 @@ TEST(economy, las_metas_de_pasos_pagan_fuera_del_tope) {
   eBorn(p);
   p.addCoins(ECO_DAILY_CAP, true);  // el tope ya lleno
   uint16_t c0 = p.coins;
+  // v4.8: ademas de la meta, los pasos dan 1 moneda cada STEP_COIN_EVERY
   p.addSteps(STEP_GOALS[0], EDAY);
-  CHECK_EQ(p.coins, (uint16_t)(c0 + 10));
+  CHECK_EQ(p.coins, (uint16_t)(c0 + 10 + STEP_GOALS[0] / STEP_COIN_EVERY));
   uint16_t got = 0;
   CHECK_EQ(p.takeGoalBanner(nullptr, &got), (uint8_t)1);
   CHECK_EQ(got, (uint16_t)10);
   p.addSteps(STEP_GOALS[2] - STEP_GOALS[0], EDAY);  // cruza la 2 y la 3 de golpe
   // v3.4: el primer dia de 10000 pasos es tambien la medalla Maraton (del jugador, fuera del tope)
   uint16_t med = medalPayout(0, medalTierOf(MD_MARATHON, 1));
-  CHECK_EQ(p.coins, (uint16_t)(c0 + 10 + 20 + 40 + med));
+  uint16_t sc = (STEP_GOALS[2] < STEP_COIN_MAX_STEPS ? STEP_GOALS[2] : STEP_COIN_MAX_STEPS) / STEP_COIN_EVERY;  // monedas de los pasos del dia (todas bajo el tope de pasos)
+  CHECK_EQ(p.coins, (uint16_t)(c0 + 10 + 20 + 40 + med + sc));
   CHECK_EQ(p.takeGoalBanner(nullptr, &got), (uint8_t)3);
   CHECK_EQ(got, (uint16_t)60);
   p.addSteps(500, EDAY);  // ya cobradas hoy
-  CHECK_EQ(p.coins, (uint16_t)(c0 + 70 + med));
+  CHECK_EQ(p.coins, (uint16_t)(c0 + 70 + med + sc));  // (+500 pasos: ya pasan del tope de pasos, 0 monedas)
+}
+
+// v4.8: 1 moneda por STEP_COIN_EVERY pasos, solo los primeros STEP_COIN_MAX_STEPS de cada dia, en cualquier trozo
+TEST(economy, los_pasos_dan_monedas_con_tope_diario_de_pasos) {
+  Pet p;
+  eBorn(p);
+  const uint32_t chunks[] = { 7, 13, 999, 1, 19, 20, 21, 3333, 17, 2500, 41, 5 };
+  uint32_t fed = 0;
+  uint16_t c0 = p.coins;
+  for (int k = 0; fed < STEP_COIN_MAX_STEPS; k++) {
+    uint32_t n = chunks[k % 12];
+    if (fed + n > STEP_COIN_MAX_STEPS) n = STEP_COIN_MAX_STEPS - fed;
+    p.addSteps(n, EDAY);
+    fed += n;
+    CHECK_EQ(p.stepsToday, fed);
+  }
+  // las metas (10/20/40) y la medalla Maraton pagan aparte: se restan
+  uint16_t med = medalPayout(0, medalTierOf(MD_MARATHON, 1));
+  uint16_t goals = 0;
+  for (int t = 0; t < ECO_GOAL_TIERS; t++) goals += ECO_GOAL_COINS[t];
+  CHECK_EQ(p.coins - c0 - goals - med, STEP_COIN_MAX_STEPS / STEP_COIN_EVERY);
+  uint16_t c1 = p.coins;
+  p.addSteps(5000, EDAY);  // pasado el tope de pasos del dia: nada
+  p.addSteps(7, EDAY);
+  CHECK_EQ(p.coins, c1);
+  // dia siguiente: vuelve a contar desde 0
+  p.addSteps(STEP_COIN_EVERY * 3, EDAY + 1);
+  CHECK_EQ(p.coins, (uint16_t)(c1 + 3));
+}
+
+TEST(economy, los_pasos_sueltos_no_pierden_monedas_y_sin_dia_no_pagan) {
+  Pet p;
+  eBorn(p);
+  uint16_t c0 = p.coins;
+  for (int i = 0; i < STEP_COIN_EVERY * 5; i++) p.addSteps(1, EDAY);  // de uno en uno
+  CHECK_EQ(p.coins, (uint16_t)(c0 + 5));
+  p.addSteps(STEP_COIN_EVERY * 4, 0);  // sin fecha conocida: no se paga
+  CHECK_EQ(p.coins, (uint16_t)(c0 + 5));
 }
 
 TEST(economy, estadio_primera_vez_y_repeticion_diaria) {

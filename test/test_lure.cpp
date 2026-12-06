@@ -190,6 +190,17 @@ TEST(lure, el_del_jefe_llega_envuelto_y_se_abre_a_la_mochila) {
   CHECK_EQ(p.items[IT_LURE], (uint8_t)ITEM_MAX);
 }
 
+// v4.8: tambien sale de los salvajes (WDROP_LURE) y de lo que se encuentra paseando (ODDS_LURE)
+TEST(lure, sale_de_los_salvajes) {
+  Pet p;
+  lBorn(p);
+  randomSeed(11);
+  const int N = 20000;
+  int lure = 0;
+  for (int i = 0; i < N; i++) lure += p.rollWildItem() == IT_LURE;
+  CHECK_RANGE(lure * 100.0 / N, WDROP_LURE - 1.5, WDROP_LURE + 1.5);
+}
+
 TEST(lure, sale_de_los_viajes) {
   // con su peso de TRV_POOL_W (tuning.h): los viajes de 6 h siempre traen objeto
   int lure = 0, w = -1;

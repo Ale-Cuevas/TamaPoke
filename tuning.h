@@ -232,14 +232,15 @@ static_assert(ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY
 #define FIND_MAX_STEPS 1200
 #define FINDS_PER_DAY 5            // ...como mucho 5 al dia (los regalos de las metas van aparte)
 // lo que se encuentra (%), suman 100
-#define ODDS_GOLDEN 24              // v3.33: 28 -> 24 (para la bebida)
+#define ODDS_GOLDEN 19              // v3.33: 28 -> 24 (para la bebida); v4.8: 24 -> 19 (para el Cebo)
 #define ODDS_CAKE 17
 #define ODDS_VITAMIN 26             // v3.33: 30 -> 26 (para la bebida)
 #define ODDS_CHARM 10
 #define ODDS_REVIVE 5
 #define ODDS_COLORED 10            // v3.2: una baya de color (la tirada de cual, al azar entre las 6)
 #define ODDS_EDRINK 8              // v3.33: una Bebida energetica
-static_assert(ODDS_GOLDEN + ODDS_CAKE + ODDS_VITAMIN + ODDS_CHARM + ODDS_REVIVE + ODDS_COLORED + ODDS_EDRINK == 100,
+#define ODDS_LURE 5                // v4.8: un Cebo
+static_assert(ODDS_GOLDEN + ODDS_CAKE + ODDS_VITAMIN + ODDS_CHARM + ODDS_REVIVE + ODDS_COLORED + ODDS_EDRINK + ODDS_LURE == 100,
               "los hallazgos suman 100");
 // metas diarias: 3000, 6000 y 10000 pasos, cada una una vez al dia y en orden
 #define STEP_GOAL_TIERS 3          // (estructura: no cambiar)
@@ -362,16 +363,16 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define HARD_LOOT_N 2                  // objetos del jefe, cada uno tirado en la tabla BDROP_*
 static const uint8_t HARD_AI_TAPS_M[3] = { 1, 1, 2 };  // toques al medidor de cada esbirro (el jefe: PRACTICE_AI_TAPS)
 // el objeto del jefe (%), suman 100
-#define BDROP_CAKE 19
+#define BDROP_CAKE 16              // v4.8: 19 -> 16 (para el Cebo)
 #define BDROP_GOLDEN 18
-#define BDROP_VITAMIN 19
+#define BDROP_VITAMIN 17           // v4.8: 19 -> 17 (para el Cebo)
 #define BDROP_RARECANDY 7
 #define BDROP_CHARM 4
 #define BDROP_REVIVE 5
 #define BDROP_EGG 3
 #define BDROP_BALL 7
 #define BDROP_COLORED 8            // v3.2: una baya de color al azar
-#define BDROP_LURE 10              // v3.14: el Cebo (solo sale del jefe y de los viajes; no se vende)
+#define BDROP_LURE 15              // v3.14: el Cebo (jefe, viajes y, desde v4.8, salvajes y hallazgos; no se vende); v4.8: 10 -> 15
 static_assert(BDROP_CAKE + BDROP_GOLDEN + BDROP_VITAMIN + BDROP_RARECANDY + BDROP_CHARM + BDROP_REVIVE + BDROP_EGG +
                       BDROP_BALL + BDROP_COLORED + BDROP_LURE == 100,
               "el botin suma 100");
@@ -380,9 +381,9 @@ static_assert(BDROP_CAKE + BDROP_GOLDEN + BDROP_VITAMIN + BDROP_RARECANDY + BDRO
 // Encuentros salvajes (encounter.h, pet.cpp encCheck / encounterDone). Probabilidades en tantos por mil.
 // --------------------------------------------------------------------------------------------
 #define ENC_BASE_PERMIL 600       // la tirada base del dia: 60 %
-#define ENC_WALK_TIERS 3          // v3.11: tiradas de pasear, una por cada umbral de pasos del dia...
-static const uint16_t ENC_WALK_AT[ENC_WALK_TIERS] = { 3000, 6000, 10000 };
-#define ENC_WALK_PERMIL 500       // ...cada una al 50 %
+#define ENC_WALK_TIERS 5          // v3.11: tiradas de pasear, una por cada umbral de pasos del dia...
+static const uint16_t ENC_WALK_AT[ENC_WALK_TIERS] = { 2000, 4000, 6000, 8000, 10000 };  // v4.8: 5 umbrales
+#define ENC_WALK_PERMIL 700       // ...cada una al 70 % (v4.8: 50 -> 70)
 #define ENC_TRAVEL_PERMIL_H 30    // cada viaje: 3 % por hora
 #define ENC_FIRST_MIN (9 * 60)    // la hora de la tirada base: de las 9:00...
 #define ENC_LAST_MIN (20 * 60)    // ...a las 20:00
@@ -402,16 +403,17 @@ static const uint16_t ENC_WALK_AT[ENC_WALK_TIERS] = { 3000, 6000, 10000 };
 #define ENC_WIN_GROW_MIN 60
 #define ENC_WIN_JOY 3
 #define ENC_DROP_PCT 50
-#define WDROP_CAKE 21               // v3.33: 25 -> 21 (para la bebida)
-#define WDROP_GOLDEN 21             // v3.33: 25 -> 21
+#define WDROP_CAKE 16               // v3.33: 25 -> 21 (para la bebida); v4.8: 21 -> 16 (para el Cebo)
+#define WDROP_GOLDEN 16             // v3.33: 25 -> 21; v4.8: 21 -> 16 (para el Cebo)
 #define WDROP_VITAMIN 19            // v3.33: 21 -> 19
 #define WDROP_RARECANDY 8
 #define WDROP_REVIVE 7
 #define WDROP_CHARM 4
 #define WDROP_COLORED 10           // v3.2: una baya de color al azar
 #define WDROP_EDRINK 10            // v3.33: una Bebida energetica
+#define WDROP_LURE 10              // v4.8: un Cebo (la tarta y la dorada 21 -> 16)
 static_assert(WDROP_CAKE + WDROP_GOLDEN + WDROP_VITAMIN + WDROP_RARECANDY + WDROP_REVIVE + WDROP_CHARM + WDROP_COLORED +
-                    WDROP_EDRINK ==
+                    WDROP_EDRINK + WDROP_LURE ==
                 100,
               "lo que suelta un salvaje suma 100");
 #define BALL_START 3              // Poke Balls de una partida nueva (y una vez al actualizar)
@@ -433,6 +435,9 @@ static_assert(WDROP_CAKE + WDROP_GOLDEN + WDROP_VITAMIN + WDROP_RARECANDY + WDRO
 #define ECO_HARD_FIRST 100        // backlog #7: un gimnasio experto la primera vez (fuera del tope diario)
 #define ECO_HARD_REPEAT 20        // repetirlo, una vez por gimnasio experto y dia (dentro del tope)
 #define ECO_GOAL_TIERS 3          // (estructura: = STEP_GOAL_TIERS)
+// v4.8: 1 moneda por cada STEP_COIN_EVERY pasos, contando solo los primeros STEP_COIN_MAX_STEPS de cada dia (fuera del tope diario)
+#define STEP_COIN_EVERY 20
+#define STEP_COIN_MAX_STEPS 10000
 static const uint8_t ECO_GOAL_COINS[ECO_GOAL_TIERS] = { 10, 20, 40 };  // metas de pasos, fuera del tope
 #define ECO_DAILY_CAP 150         // tope diario de minijuegos y estadios repetidos
 // precios de la tienda (0 = no se vende)
@@ -601,7 +606,7 @@ static const uint8_t TRV_SOUV_PCT[TRV_TIERS] = { 40, 75, 100 };      // probabil
 // semilla), (v3.14) el Cebo y (v3.33) la Bebida energetica (sus 10 salen de la dorada 20 -> 13, la tarta, la baya
 // de color y el Cebo 10 -> 9)
 #define TRV_POOL_N 11             // (estructura)
-static const uint8_t TRV_POOL_W[TRV_POOL_N] = { 13, 9, 9, 9, 9, 9, 5, 9, 9, 9, 10 };
+static const uint8_t TRV_POOL_W[TRV_POOL_N] = { 10, 9, 9, 9, 9, 9, 5, 9, 9, 15, 7 };  // v4.8: el Cebo 9 -> 15 (dorada 13 -> 10, bebida 10 -> 7)
 // peso (%) de recuerdo comun / poco comun / raro por duracion: 1 h sin raros; 3 h pocos; 6 h muchos
 static const uint8_t TRV_RARITY_W[TRV_TIERS][3] = { { 70, 30, 0 }, { 60, 32, 8 }, { 40, 35, 25 } };
 

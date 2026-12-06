@@ -6,6 +6,17 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.8] - 2026-12-06
+
+### Changed
+
+- **More wild Pokémon on walks.** Walking now rolls for a wild encounter at 2 000, 4 000, 6 000, 8 000 and 10 000
+  steps (was 3 000 / 6 000 / 10 000), each with a 70 % chance (was 50 %).
+- **Steps earn coins.** Every 20 steps give 1 coin, for the first 10 000 steps of each day (up to 500 coins a day,
+  on top of the step-goal coins and outside the daily minigame cap).
+- **Lures are more common.** They can now come from walk finds and gifts (5 %) and from wild battles (10 %), and
+  are more likely as gym loot (10 → 15 %) and from trips.
+
 ## [4.7] - 2026-12-06
 
 ### Added

@@ -1357,6 +1357,12 @@ void Pet::addSteps(uint32_t n, uint32_t day) {
   if (!n) return;
   stepsToday += n;
   stepsTotal += n;
+  if (day) {  // v4.8: 1 moneda por cada STEP_COIN_EVERY pasos de los primeros STEP_COIN_MAX_STEPS del dia (sin estado: sale de stepsToday)
+    uint32_t prev = stepsToday - n;
+    uint32_t a = (stepsToday < STEP_COIN_MAX_STEPS ? stepsToday : STEP_COIN_MAX_STEPS) / STEP_COIN_EVERY;
+    uint32_t b = (prev < STEP_COIN_MAX_STEPS ? prev : STEP_COIN_MAX_STEPS) / STEP_COIN_EVERY;
+    if (a > b) addCoins((uint16_t)(a - b), false);
+  }
   pendingSave = true;  // nunca save(): la escritura a flash congela ~1 s
 
   // v3.0: lo de caminar llega a cada bicho de casa nacido y despierto (los dos con lo mismo, cada uno con
@@ -1492,7 +1498,8 @@ void Pet::findItem() {
   else if ((r -= ODDS_VITAMIN) < ODDS_CHARM) it = IT_CHARM;
   else if ((r -= ODDS_CHARM) < ODDS_REVIVE) it = IT_REVIVE;
   else if ((r -= ODDS_REVIVE) < ODDS_COLORED) it = IT_BERRY_R + random(BERRY_COLORS);  // v3.2
-  else it = IT_EDRINK;  // v3.33
+  else if ((r -= ODDS_COLORED) < ODDS_EDRINK) it = IT_EDRINK;  // v3.33
+  else it = IT_LURE;  // v4.8
   if (it == IT_CHARM && items[IT_CHARM]) it = IT_GOLDEN;  // solo se lleva un amuleto
   giveGift(it);  // v1.55: llega envuelto, se abre en casa
 }
@@ -2622,7 +2629,8 @@ uint8_t Pet::rollWildItem() {
   else if ((r -= WDROP_RARECANDY) < WDROP_REVIVE) it = IT_REVIVE;
   else if ((r -= WDROP_REVIVE) < WDROP_CHARM) it = IT_CHARM;
   else if ((r -= WDROP_CHARM) < WDROP_COLORED) it = IT_BERRY_R + random(BERRY_COLORS);  // v3.2
-  else it = IT_EDRINK;  // v3.33
+  else if ((r -= WDROP_COLORED) < WDROP_EDRINK) it = IT_EDRINK;  // v3.33
+  else it = IT_LURE;  // v4.8
   if (it == IT_CHARM && items[IT_CHARM]) it = IT_CAKE;  // solo se lleva un amuleto
   return it;
 }
