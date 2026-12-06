@@ -1494,6 +1494,30 @@ static const std::vector<Scene> &scenes() {
        galleryDirty = true;
        galleryTap(GAL_X + GAL_GC + 10, GAL_Y + 10);  // cell 2, Ivysaur (not registered)
      } },
+    // backlog #23: type badges on the Pokedex detail (registered only) and on the card's Stats page
+    { "gallery-detail-dual", [] {
+       pokemon(25, 13);
+       pet.dbgRegister(6, false);
+       galleryOpen = true;
+       galleryDetail = 6;  // Charizard: fire + flying
+       galleryPmd.load(6, false);
+       galleryDirty = true;
+     } },
+    { "gallery-detail-dual-es", [] {
+       pokemon(25, 13);
+       pet.dbgRegister(82, false);
+       setLang(LANG_ES);
+       applyLangFont();
+       galleryOpen = true;
+       galleryDetail = 82;  // Magneton: ELECTRICO + ACERO, the widest pair
+       galleryPmd.load(82, false);
+       galleryDirty = true;
+     } },
+    { "card-stats-fighting", [] { pokemon(66, 13); cardOpen = true; cardPage = 1; } },
+    { "card-stats-dual", [] { pokemon(6, 13); cardOpen = true; cardPage = 1; } },
+    { "card-stats-electric-es", [] { pokemon(25, 13); es(); cardOpen = true; cardPage = 1; } },
+    { "card-stats-psychic-es", [] { pokemon(63, 13); es(); cardOpen = true; cardPage = 1; } },
+    { "card-stats-dual-es", [] { pokemon(82, 13); es(); cardOpen = true; cardPage = 1; } },
     { "gallery-chev-tap", [] { pokemon(25, 13); galleryOpen = true; galleryDirty = true; onTap(Y_CHEV_RX, Y_CY); } },
     { "gallery-last", [] {  // v4.0: the last page (Hoenn 9/9, 385-386 + empty cells), no right chevron
        pokemon(25, 13);

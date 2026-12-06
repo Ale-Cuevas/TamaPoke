@@ -27,6 +27,7 @@
 #include "round_display.h"
 #include "species.h"
 #include "dex.h"
+#include "typebadge.h" // insignias de tipo (backlog #23): colores
 #include "dexpage.h"  // v4.0: las paginas de la galeria, una region tras otra (logica pura)
 #include "pet.h"
 #include "sdmon.h"
@@ -2914,6 +2915,49 @@ void printT(const char *s) {
   gfx->print(s);
 }
 
+// Texto blanco con contorno oscuro de 1 px (backlog #23): el texto en oscuro en los 8 desplazamientos vecinos y el
+// blanco encima. Con la fuente CJK printT() ya repinta desplazado; aqui cada pasada hace lo mismo.
+void printOutlined(const char *s, int x, int y, uint16_t fg, uint16_t outline) {
+  gfx->setTextColor(outline);
+  for (int dy = -1; dy <= 1; dy++)
+    for (int dx = -1; dx <= 1; dx++)
+      if (dx || dy) { setCur(x + dx, y + dy); printT(s); }
+  gfx->setTextColor(fg);
+  setCur(x, y);
+  printT(s);
+}
+
+// Insignia de tipo (backlog #23): pildora redondeada con borde casi negro de 2 px, el color del tipo y la mitad de
+// arriba mas clara (brillo), y el nombre en MAYUSCULAS en blanco con contorno, centrado. cx = centro, y = arriba.
+#define TYPE_BADGE_H 28    // alto normal; la ficha, con la franja de 26 px entre el titulo y las tarjetas, usa TYPE_BADGE_H_SLIM
+#define TYPE_BADGE_W 136   // ELECTRICO (9 caracteres a tamano 2, 12 px cada uno) con margen; todas igual de anchas para alinearse
+#define TYPE_BADGE_H_SLIM 26
+#define TYPE_BADGE_GAP 8
+void drawTypeBadge(int16_t cx, int16_t y, uint8_t type, int16_t w, int16_t h) {
+  if (type >= TY_COUNT) return;
+  const uint16_t ink = C565(0x18, 0x14, 0x18);
+  int16_t x = cx - w / 2;
+  gfx->fillRoundRect(x, y, w, h, h / 2, ink);
+  gfx->fillRoundRect(x + 2, y + 2, w - 4, h - 4, h / 2 - 2, TYPE_BADGE_FILL[type]);
+  // brillo: la mitad de arriba, un poco mas estrecha para seguir la curva
+  gfx->fillRoundRect(x + 5, y + 3, w - 10, h / 2 - 2, 5, typeBadgeGloss(type));
+  const char *nm = typeName(type);
+  setSize(2);
+  int16_t tw = textW(nm, 2);
+  printOutlined(nm, cx - tw / 2, y + (h - 14) / 2, C565(0xFF, 0xFF, 0xFF), ink);
+}
+
+// Una o dos insignias centradas en cx (type2 = TY_NONE: una sola). Las dos van lado a lado con un hueco.
+void drawTypeBadges(int16_t cx, int16_t y, uint8_t type1, uint8_t type2, int16_t h) {
+  if (type2 == type1) type2 = TY_NONE;
+  if (type1 == TY_NONE) { type1 = type2; type2 = TY_NONE; }
+  if (type1 == TY_NONE) return;
+  if (type2 == TY_NONE) { drawTypeBadge(cx, y, type1, TYPE_BADGE_W, h); return; }
+  int16_t off = (TYPE_BADGE_W + TYPE_BADGE_GAP) / 2;
+  drawTypeBadge(cx - off, y, type1, TYPE_BADGE_W, h);
+  drawTypeBadge(cx + off, y, type2, TYPE_BADGE_W, h);
+}
+
 // Pantallas que solo cambian con un toque (o con un dato que cambia muy de vez en cuando):
 // mientras su "clave" no cambie no se repintan ni se vuelcan por QSPI.
 void mixPanelKey(uint32_t &h);
@@ -5643,6 +5687,8 @@ void renderCardProfile() {
 // del menu de JUGAR (v1.34), con los otros juegos: las barras ocupan el sitio del boton.
 void renderCardStats() {
   yTitle(T(S_STATS), nullptr);
+  if (pet.speciesId >= 1 && pet.speciesId <= DEX_COUNT)  // backlog #23: los tipos en la franja del subtitulo
+    drawTypeBadges(CX, 69, DEX_TBL[pet.speciesId].type1, DEX_TBL[pet.speciesId].type2, TYPE_BADGE_H_SLIM);
 
   // cada stat en su tarjeta: la barra de combate y debajo la fina del entrenamiento
   const int y0 = 104, step = 56;
@@ -7043,6 +7089,7 @@ void renderGallery() {
       const uint8_t *t = thumbs.get(galleryDetail);
       if (t) galThumb(t, CX, 215, 4, !reg, GAL_SIL);
     }
+    if (reg) drawTypeBadges(CX, 316, d.type1, d.type2, TYPE_BADGE_H);  // backlog #23: solo si esta registrada (no filtrar el tipo)
     yBackBtn();  // tocar en cualquier sitio vuelve a la rejilla, como antes
     gfx->flush();
     return;
