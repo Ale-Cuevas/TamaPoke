@@ -99,7 +99,6 @@ static const ExpectedFmt EXPECTED[] = {
   { S_GYM_H_FMT,       "%u" },
   { S_OWNED_FMT,       "%u,%u" },
   { S_SAVER_STEPS_FMT, "%u" },
-  { S_SAVER_COINS_FMT, "%u" },
   { S_GYM_ENE_FMT,     "%u" },
   { S_GYM_DONE_FMT,    "%s" },
   { S_GYM_GO_FMT,      "%u" },

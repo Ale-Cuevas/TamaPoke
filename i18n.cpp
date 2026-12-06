@@ -135,7 +135,6 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ENE llena y tarda en cansarse", "Pon la hora primero", "Dormido no puede beber",
     "Tienes: %u/%u",
     "%u pasos",
-    "%u monedas",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Combate", "Gimnasio", "Multijugador", "Muy pronto",
     "Gimnasios expertos", "Insignias expertas", "\255Gimnasios expertos abiertos!",
@@ -270,7 +269,6 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Full ENE and slow to tire", "Set the clock first", "Can't drink while asleep",
     "Owned: %u/%u",
     "%u steps",
-    "%u coins",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Battle", "Gym", "Multiplayer", "Coming soon",
     "Hard gyms", "Hard badges", "Hard gyms are open!",
@@ -405,7 +403,6 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ENE pleine, se fatigue moins", "Regle l'heure d'abord", "Ne boit pas en dormant",
     "Possede: %u/%u",
     "%u pas",
-    "%u pieces",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Combat", "Gym", "Multijoueur", "Bient\364t",
     "Ar\212nes expertes", "Badges experts", "Ar\212nes expertes ouvertes!",
@@ -545,7 +542,6 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Volle ENE, wird langsam mude", "Stell zuerst die Uhr", "Schlafend trinkt er nicht",
     "Besitz: %u/%u",
     "%u Schritte",
-    "%u Muenzen",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Kampf", "Arena", "Mehrspieler", "Bald",
     "Expertenarenen", "Expertenorden", "Expertenarenen offen!",
@@ -680,7 +676,6 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ENE piena, si stanca meno", "Imposta prima l'ora", "Dorme: non puo bere",
     "Hai: %u/%u",
     "%u passi",
-    "%u monete",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Battaglia", "Palestra", "Multigiocatore", "Presto",
     "Palestre esperte", "Medaglie esperte", "Palestre esperte aperte!",
@@ -815,7 +810,6 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ENE cheia, cansa devagar", "Ajuste a hora antes", "Dormindo nao bebe",
     "Tem: %u/%u",
     "%u passos",
-    "%u moedas",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Combate", "Gin\240sio", "Multijogador", "Em breve",
     "Gin\240sios dif\241ceis", "Ins\241gnias dif\241ceis", "Gin\240sios dif\241ceis abertos!",
@@ -972,7 +966,6 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "エネルギー まんタン、つかれにくい", "さきに じこくを あわせて", "ねていると のめない",
     "もっている: %u/%u",
     "%uぽ",
-    "%uコイン",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "バトル", "ジム", "マルチ", "もうすぐ",
     "エキスパートジム", "エキスパートバッジ", "エキスパートジム オープン!",
@@ -1112,7 +1105,6 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "에너지 가득, 덜 지쳐요", "먼저 시계를 맞춰요", "자는 중엔 못 마셔요",
     "보유: %u/%u",
     "%u걸음",
-    "%u코인",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "배틀", "체육관", "멀티", "곧 만나요",
     "전문가 체육관", "전문가 배지", "전문가 체육관 오픈!",
