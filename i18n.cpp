@@ -43,7 +43,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CEBO",  // v3.14: el Cebo
     "BEBIDA ENERG\220TICA",  // v3.33: la Bebida energetica
     // combate (v1.24)
-    "ENTRENAMIENTO", "Es muy eficaz!", "No es muy eficaz...", "No le afecta...", "Golpe cr\241tico!", "Especial!",
+    "ENTRENAMIENTO", "\255Es s\243per efectivo!", "No es muy efectivo...", "No le afecta...", "Golpe cr\241tico!", "Especial!",
     "Toca para cargar!", "Muerte s\243bita!", "Retroceso!", "GANASTE!", "PERDISTE...", "EMPATE", "Felicidad +%u", "Premio: una vez por hora",
     // efectos (v1.30)
     "SUBE DE NIVEL!",
