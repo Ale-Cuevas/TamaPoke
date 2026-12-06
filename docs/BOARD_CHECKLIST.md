@@ -23,6 +23,7 @@ there when done. Serial halves are already recorded.
 - **130** Sled: dodge 40 rows then lose the 3 lives: result shows SPD +15; a 54+ row run shows +20.
 - **134** Shop buy window shows "Owned n/cap" for berries, cake, Lure (EN/ES). Leave it idle: dim at 4.5 min, saver at 5 min, both pets shown (sleep pose, egg, lone pet centred, Onix pair at half size) and today's steps.
 - **135** ATK/DEF/SPD (EN) and the Spanish words on the card and game results; Shop Home: Training set / Entrenamiento fits; Games > Battle > Gym opens the gym list, back returns to Battle, Multiplayer says Coming soon; dock on an arc, labels inside the frame, side buttons tap well, 5-row pet menu clears the dock, no pet under a label.
+- **136** `BADGES 255`, Games > Battle > Gym: the list shows page 2 (Hard gyms) with a toast once, edge tap / swipe changes page, dots shown; `STAGE 9` first-clear card (2 gifts, badge, +100 coins, team growth) fits in EN and ES (ES near the edge); badges page 2 shows the hard badges; Hard champion banner at 3 hard badges.
 
 ## (b) Needs real time, walking or battery
 
