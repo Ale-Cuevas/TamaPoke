@@ -17,10 +17,11 @@ static bool rectHitsCircle(int x, int y, int w, int h, int cx, int cy, int r) {
 static bool rectsOverlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
   return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 }
-// ni los circulos tocables del dock ni el boton de volver
-static bool clearOfDockAndBack(int x, int y, int w, int h) {
+// ni los circulos del dock ni el boton de volver. Con el menu del bicho abierto el dock no responde, asi que
+// alli basta con no pisar los circulos dibujados (r); en los demas paneles se exigen los tocables (hit r)
+static bool clearOfDockAndBack(int x, int y, int w, int h, int dockR = Y_DOCK_HIT_R) {
   for (int d = 0; d < Y_DOCK_N; d++)
-    if (rectHitsCircle(x, y, w, h, yDockX(d), yDockY(d), Y_DOCK_HIT_R)) return false;
+    if (rectHitsCircle(x, y, w, h, yDockX(d), yDockY(d), dockR)) return false;
   return !rectHitsCircle(x, y, w, h, Y_BACK_X, Y_BACK_Y, Y_BACK_HIT_R);
 }
 
@@ -72,7 +73,7 @@ TEST(yard_panels, menu_del_bicho_filas_tocables_y_dentro) {
       CHECK(w >= Y_HIT_MIN && h >= Y_HIT_MIN);
       CHECK_EQ(w, PM_W);
       CHECK(rectInside(x, y, w, h));
-      CHECK(clearOfDockAndBack(x, y, w, h));
+      CHECK(clearOfDockAndBack(x, y, w, h, Y_DOCK_R));
       CHECK(y >= PM_TOP);
       CHECK(y + h <= PM_BOTTOM);
       CHECK_EQ(petMenuHit(n, x + w / 2, y + h / 2), (int)i);
@@ -198,7 +199,7 @@ TEST(yard_panels, comida_fila_de_volver_y_mas) {
       CHECK(foodNavCell(n, more, 0, bx, by, bw, bh));
       CHECK(bw >= Y_HIT_MIN && bh >= Y_HIT_MIN);
       CHECK(rectInside(bx, by, bw, bh));
-      CHECK(clearOfDockAndBack(bx, by, bw, bh));
+      CHECK(clearOfDockAndBack(bx, by, bw, bh, Y_DOCK_R));
       CHECK_EQ(foodListHit(n, more, bx + bw / 2, by + bh / 2), (int)FL_BACK);
       if (more) {
         CHECK(foodNavCell(n, more, 1, mx, my, mw, mh));

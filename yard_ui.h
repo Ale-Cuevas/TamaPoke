@@ -51,15 +51,15 @@ constexpr uint16_t yRgb(uint32_t hex) {
 #define Y_BACK_HIT_R 28
 
 // dock de la casa (backlog #10): 3 circulos de r 24 sobre un arco que sigue el borde redondo (radio 179 desde el
-// centro, el del medio abajo del todo y los de los lados ~25 grados mas arriba); se tocan en r 30. Cada uno lleva
+// centro, el del medio abajo del todo y los de los lados ~30 grados mas arriba); se tocan en r 30. Cada uno lleva
 // su etiqueta (S_DOCK_GAMES / BAG / SHOP, tamano 2) encima; con el menu de un bicho abierto no se dibujan (el
 // dock no responde y la columna de 5 filas baja hasta los botones).
 #define Y_DOCK_N 3
 #define Y_DOCK_R 24
 #define Y_DOCK_HIT_R 30
 #define Y_DOCK_ARC_R 179      // radio del arco de centros
-#define Y_DOCK_SIDE_DX 76     // desplazamiento en x de los de los lados (179 * sen 25)
-#define Y_DOCK_SIDE_DY 162    // y bajan 179 * cos 25 desde el centro: 233 + 162 = 395
+#define Y_DOCK_SIDE_DX 90     // desplazamiento en x de los de los lados (179 * sen 30)
+#define Y_DOCK_SIDE_DY 155    // y bajan 179 * cos 30 desde el centro: 233 + 155 = 388
 #define Y_DOCK_Y (Y_CY + Y_DOCK_ARC_R)  // 412: el del medio, el mas bajo
 #define Y_DOCK_LABEL_GAP 6    // entre el circulo y el texto de la etiqueta
 #define Y_DOCK_LABEL_H 14     // alto del texto de tamano 2
