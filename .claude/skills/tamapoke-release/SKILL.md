@@ -48,7 +48,10 @@ the text the player and the next developer read.
    web installer's version; behind FW_VERSION is expected between major updates.
 7. **Commit**: one commit, `vX.Y: <what the player gets>`, with a body that says why. Include code, CHANGELOG,
    GAME_LOGIC.md, PENDING_TESTS.md, and the `web/` files only on a major update. End with the Co-Authored-By line from the system reminder.
-8. **Merge and push**: the user allows a no-ff merge to main and a push without asking (sole developer):
+8. **Merge and push**: before the merge, `tools/ci_local.sh` must pass on the branch (it mirrors CI: host tests,
+   i18n, generated headers, ruff, release gate, firmware build; it supersedes running the tests and the gate
+   separately, but keep those steps above). SKIPPED steps are not failures. The user allows a no-ff merge to main
+   and a push without asking (sole developer):
    `git checkout main && git merge --no-ff <branch> -m "Merge <branch>: vX.Y <summary>" && git push origin main`.
    Push needs the sandbox disabled. Don't push tags (the user does that).
 9. **Memory**: save or update one memory note: version, main merge commit, date, the PENDING_TESTS row, and any

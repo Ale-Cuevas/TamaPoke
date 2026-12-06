@@ -1,0 +1,26 @@
+name: Release check
+
+# No path filter on purpose: CHANGELOG.md and docs/GAME_LOGIC.md are exactly
+# what this checks. Push is limited to main and tags because a feature branch
+# (feature/ota) can legitimately carry a different version mid-work.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: release-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-check:
+    name: Version, CHANGELOG and guide agree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python3 tools/release.py check
