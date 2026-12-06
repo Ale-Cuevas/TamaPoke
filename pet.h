@@ -102,6 +102,13 @@ struct EncReward {
 #ifndef STAGE_COUNT
 #define STAGE_COUNT 8
 #endif
+#ifndef HARD_COUNT
+#define HARD_COUNT 8   // backlog #7: los gimnasios expertos (stage.h, HARD_STAGES)
+#endif
+#ifndef STAGE_ALL
+#define STAGE_ALL (STAGE_COUNT + HARD_COUNT)  // un solo indice: 0-7 normales, 8-15 expertos
+#endif
+#define STAGE_LOOT_MAX 2  // objetos del jefe que caben en StageReward (HARD_LOOT_N, tuning.h, como mucho)
 #ifndef TEAM_MAX
 #define TEAM_MAX 4
 #endif
@@ -113,6 +120,8 @@ struct EncReward {
 static inline bool teamIsHome(int8_t k) { return k >= TEAM_HOME0 && k < TEAM_HOME0 + HOME_SLOTS; }
 static inline uint8_t teamHomeSlot(int8_t k) { return (uint8_t)(k - TEAM_HOME0); }
 static_assert(STAGE_COUNT <= 8, "las medallas de estadio caben en un byte");
+static_assert(HARD_COUNT <= 8, "las medallas expertas caben en un byte (\"bdg2\")");
+static_assert(HARD_LOOT_N >= 1 && HARD_LOOT_N <= STAGE_LOOT_MAX, "StageReward guarda STAGE_LOOT_MAX objetos");
 static_assert(TEAM_HOME0 >= BOX_SLOTS, "TEAM_HOME0 no es un hueco de la caja");
 static_assert(PAL_SLOTS == HOME_SLOTS, "\"pal\" guarda un hueco por cada uno de casa");
 static_assert(UPG_SLOTS == HOME_SLOTS, "\"upg\" guarda un hueco por cada uno de casa");
@@ -125,9 +134,11 @@ struct StageReward {
   bool paid;      // se pago el premio del jefe (vencido y aun no pagado hoy)
   bool newBadge;  // la medalla del estadio es nueva
   uint8_t item;   // el objeto del jefe (envuelto en casa), o IT_COUNT
+  uint8_t item2;  // backlog #7: el segundo objeto de un jefe experto (HARD_LOOT_N), o IT_COUNT
   uint8_t joy;    // felicidad dada al bicho de casa (la del combate de practica: una vez por hora)
   uint8_t pets;   // bichos del equipo que recibieron el premio
-  uint16_t coins; // monedas que entraron (50 la primera vez, 10 las repeticiones del dia; 0 si no hubo)
+  uint16_t coins; // monedas que entraron (50 la primera vez, 10 las repeticiones del dia; 100 / 20 en una
+                  // experta; 0 si no hubo)
 };
 
 // Pet (v3.0) = el jugador + el bicho de casa que tiene el FOCO. Lo heredado de PetLife (pet.fullness,
@@ -331,7 +342,7 @@ public:
   // perder un pago, nunca pagarlo dos veces
   uint32_t medalValue(uint8_t i) const;    // lo que mide la medalla i ahora (contador o estado)
   uint8_t medalTierPaid(uint8_t i) const { return i < MEDAL_COUNT ? pm.tier[i] : 0; }  // tramo pagado (0..3)
-  uint16_t medalTiersTotal() const;        // tramos conseguidos entre todas (0..57)
+  uint16_t medalTiersTotal() const;        // tramos conseguidos entre todas (0..63)
   // los banners que esperan (uno por medalla, fundidos); la UI los recoge con la pantalla a la vista
   bool takeMedalNews(MedalNews *out);
   uint8_t medalNewsPending() const { return medalNewsN; }
@@ -518,14 +529,29 @@ public:
 
   // --- estadios. Medallas, dia del premio y equipo son del jugador: sobreviven a eclosiones,
   // finales y movimientos de la caja (solo WIPE los borra)
-  bool hasBadge(uint8_t s) const { return s < STAGE_COUNT && (badges & (1u << s)); }
-  uint8_t badgeMask() const { return badges; }
-  uint8_t badgeCount() const;
-  // el 0 siempre; el s con la medalla del s - 1
-  bool stageUnlocked(uint8_t s) const { return s < STAGE_COUNT && (s == 0 || hasBadge(s - 1)); }
-  // estadios cuyo premio del jefe ya se pago hoy (sin reloj, el dia 0 dura hasta tenerlo)
+  // s es el indice unico: 0-7 normales ("bdg"), 8-15 expertos ("bdg2", backlog #7)
+  bool hasBadge(uint8_t s) const {
+    return s < STAGE_COUNT ? (badges & (1u << s)) != 0 : s < STAGE_ALL && (badges2 & (1u << (s - STAGE_COUNT)));
+  }
+  uint8_t badgeMask() const { return badges; }    // las normales
+  uint8_t badgeMask2() const { return badges2; }  // las expertas
+  uint8_t badgeCount() const;                     // normales (la medalla Campeon)
+  uint8_t hardBadgeCount() const;                 // expertas (la medalla Campeon experto)
+  bool allBadges() const { return badges == (uint8_t)((1u << STAGE_COUNT) - 1); }
+  // el 0 siempre; el s con la medalla del s - 1. El primer experto (8), con las 8 normales
+  bool stageUnlocked(uint8_t s) const {
+    if (s >= STAGE_ALL) return false;
+    if (s == 0) return true;
+    if (s == STAGE_COUNT) return allBadges();
+    return hasBadge(s - 1);
+  }
+  // estadios cuyo premio del jefe ya se pago hoy (sin reloj, el dia 0 dura hasta tenerlo): normales y expertos
   uint8_t stageRewardMask() const { return stageDay == today() ? stageMask : 0; }
-  bool stageRewardReady(uint8_t s) const { return s < STAGE_COUNT && !(stageRewardMask() & (1u << s)); }
+  uint8_t stageRewardMaskH() const { return stageDay == today() ? stageMaskH : 0; }
+  bool stageRewardReady(uint8_t s) const {
+    if (s < STAGE_COUNT) return !(stageRewardMask() & (1u << s));
+    return s < STAGE_ALL && !(stageRewardMaskH() & (1u << (s - STAGE_COUNT)));
+  }
   // el ultimo equipo, en orden (TEAM_MAX uids, 0 = vacio). setTeam no escribe en flash: marca el
   // guardado, como addSteps
   const uint32_t *teamUids() const { return team; }
@@ -584,7 +610,8 @@ public:
   void setBalls(uint8_t n) { items[IT_BALL] = n > ITEM_MAX ? ITEM_MAX : n; save(); }  // serie BALLS
   void setLures(uint8_t n) { items[IT_LURE] = n > ITEM_MAX ? ITEM_MAX : n; save(); }  // serie LURE <n> (v3.14)
   void setBadges(uint8_t mask) { badges = mask; pendingSave = true; }    // serie y renderizador
-  void clearStageDay() { stageDay = 0; stageMask = 0; pendingSave = true; }  // premios de hoy otra vez
+  void setBadges2(uint8_t mask) { badges2 = mask; pendingSave = true; }  // las expertas (serie BADGES2)
+  void clearStageDay() { stageDay = 0; stageMask = 0; stageMaskH = 0; pendingSave = true; }  // premios de hoy otra vez
 
   // --- trucos del IMU (Tarea 2): sin guardado inmediato. v3.0: a los dos bichos de casa
   void wakeGrumpy();     // agitar con alguno dormido: se despiertan de mal humor
@@ -692,10 +719,13 @@ private:
   bool practiceRewarded = false;    // ...si lo hubo
   uint8_t practiceJoy();            // la felicidad al del foco, sin guardar (stageDone)
   // estadios (del jugador): "bdg" medallas (bit s = estadio s vencido alguna vez), "stD" + "stM" el
-  // dia y los estadios cuyo premio del jefe ya se pago ese dia, "team" el ultimo equipo
+  // dia y los estadios cuyo premio del jefe ya se pago ese dia, "team" el ultimo equipo. Backlog #7: "bdg2" y
+  // "stH", lo mismo para los gimnasios expertos (bit k = experto k), con el mismo dia "stD". Sin ellas, 0
   uint8_t badges = 0;
+  uint8_t badges2 = 0;
   uint32_t stageDay = 0;
   uint8_t stageMask = 0;
+  uint8_t stageMaskH = 0;
   uint32_t team[TEAM_MAX] = { 0 };
   bool payStageDay(uint8_t stage);  // marca el premio de hoy en la NVS; false = no se pudo (no se paga)
   // encuentros salvajes (v2.2): "enc" (16 bytes) y "cegg2" (v4.0: [n, dex int16, shiny] x CAP_EGG_MAX)

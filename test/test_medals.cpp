@@ -107,14 +107,16 @@ TEST(medals, los_tramos_salen_de_tuning) {
   CHECK_EQ(medalCoins(0), (uint16_t)0);
 }
 
-// la tabla del plan: 19 medallas, 7 de bichos, 6 de evento y 6 derivadas (pinta la promesa a proposito)
+// la tabla del plan: 21 medallas, 7 de bichos, 7 de evento y 7 derivadas (pinta la promesa a proposito;
+// backlog #7 suma Campeon experto, derivada)
 TEST(medals, las_fuentes_de_cada_medalla) {
-  CHECK_EQ((int)MEDAL_COUNT, 20);
+  CHECK_EQ((int)MEDAL_COUNT, 21);
   int n[3] = { 0, 0, 0 };
   for (uint8_t i = 0; i < MEDAL_COUNT; i++) n[medalSource(i)]++;
   CHECK_EQ(n[MSRC_PET], 7);
   CHECK_EQ(n[MSRC_EVENT], 7);
-  CHECK_EQ(n[MSRC_DERIVED], 6);
+  CHECK_EQ(n[MSRC_DERIVED], 7);
+  CHECK_EQ((int)medalSource(MD_HARD), (int)MSRC_DERIVED);
   for (uint8_t i = 0; i < PMB_COUNT; i++) CHECK_EQ(medalSource(i), (uint8_t)MSRC_PET);
 }
 
@@ -387,6 +389,10 @@ TEST(medals, las_derivadas_leen_el_estado) {
   CHECK_EQ(p.medalValue(MD_STREAK), (uint32_t)9);
   p.setBadges(0x07);
   CHECK_EQ(p.medalValue(MD_STAGES), (uint32_t)3);
+  CHECK_EQ(p.medalValue(MD_HARD), (uint32_t)0);  // backlog #7: las normales no cuentan para Campeon experto...
+  p.setBadges2(0x0B);
+  CHECK_EQ(p.medalValue(MD_HARD), (uint32_t)3);   // ...ni las expertas para Campeon
+  CHECK_EQ(p.medalValue(MD_STAGES), (uint32_t)3);
   p.setSouvenirMask(0x1F);
   CHECK_EQ(p.medalValue(MD_SOUV), (uint32_t)5);
   p.medalsUpdate();
@@ -530,7 +536,7 @@ TEST(medals, un_pm_v1_conserva_sus_tramos_sin_pagar) {
     uint16_t crc;
   };
   static_assert(sizeof(PmV1) == PM_V1_SIZE, "el pm de la v1");
-  static_assert(MEDAL_COUNT == 20 && MD_PLAYMATES == 19, "Companeros de juego va al final");
+  static_assert(MEDAL_COUNT == 21 && MD_PLAYMATES == 19 && MD_HARD == 20, "las nuevas van al final");
   for (int bad = 0; bad < 2; bad++) {  // 0: v1 bueno; 1: v1 con el CRC malo (danado: se recuenta del todo)
     mLegacySave();
     Pet a;
@@ -567,6 +573,7 @@ TEST(medals, un_pm_v1_conserva_sus_tramos_sin_pagar) {
     CHECK_EQ(b.medalValue(MD_WILD), (uint32_t)0);
     CHECK_EQ(b.medalValue(MD_PLAYMATES), (uint32_t)0);
     CHECK_EQ(b.medalTierPaid(MD_PLAYMATES), (uint8_t)0);
+    CHECK_EQ(b.medalTierPaid(MD_HARD), (uint8_t)0);
     CHECK_EQ(b.medalTierPaid(MD_WILD), (uint8_t)(bad ? 0 : 2));
     for (uint8_t i = 0; i < MEDAL_COUNT; i++)
       if (i != MD_WILD) CHECK_EQ(b.medalTierPaid(i), medalTierOf(i, b.medalValue(i)));
@@ -624,6 +631,160 @@ TEST(medals, un_pm_danado_se_vuelve_a_contar) {
     CHECK(!c.medalsMigratedNow());
     CHECK_EQ(c.coins, b.coins);
   }
+}
+
+// ---------------------------------------------------------------- "pm" de la v2 (backlog #7)
+// el "pm" de la v2 (v3.22 - v4.2): 20 medallas, 112 bytes
+struct __attribute__((packed)) PmV2 {
+  uint8_t ver;
+  uint8_t tier[20];
+  uint16_t cnt[20];
+  uint32_t wildId, catchId;
+  uint8_t legN;
+  uint32_t legUid[PM_LEGACY_MAX];
+  uint8_t legBits[PM_LEGACY_MAX];
+  uint16_t crc;
+};
+static_assert(sizeof(PmV2) == PM_V2_SIZE, "el pm de la v2");
+
+// escribe en la NVS, en lugar del "pm" de ahora, el de la v2 con lo mismo (y algo de evento que se tiene que
+// conservar): Domador en Plata con 20, los ids del salvaje y un registro de caja apuntado
+static PmV2 mWriteV2(bool badCrc) {
+  Preferences x;
+  x.begin("tamapoke", false);
+  PlayerMedals m;
+  CHECK_EQ(x.getBytes("pm", &m, sizeof(m)), sizeof(m));
+  PmV2 o;
+  memset(&o, 0, sizeof(o));
+  o.ver = 2;
+  memcpy(o.tier, m.tier, 20);
+  memcpy(o.cnt, m.cnt, sizeof(o.cnt));
+  o.tier[MD_WILD] = 2;
+  o.cnt[MD_WILD] = 20;  // (Plata: 15 <= 20 < 40)
+  o.cnt[MD_PLAYMATES] = 12;
+  o.tier[MD_PLAYMATES] = 1;
+  o.wildId = 0x11223344u;
+  o.catchId = 0x55667788u;
+  o.legN = m.legN;
+  memcpy(o.legUid, m.legUid, sizeof(o.legUid));
+  memcpy(o.legBits, m.legBits, sizeof(o.legBits));
+  if (o.legN < PM_LEGACY_MAX) {
+    o.legUid[o.legN] = 0xCAFE0001u;
+    o.legBits[o.legN] = PMB_LV10 | PMB_FAV;
+    o.legN++;
+  }
+  o.crc = crc16((const uint8_t *)&o, offsetof(PmV2, crc));
+  if (badCrc) o.crc ^= 1;
+  x.remove("pm");
+  CHECK_EQ(x.putBytes("pm", &o, sizeof(o)), sizeof(o));
+  return o;
+}
+
+// Un "pm" de la v2 se migra ENTERO: los tramos y los contadores de evento, los ids del salvaje y los registros
+// de la caja apuntados (nada se paga otra vez ni se pierde); Campeon experto empieza en 0. El siguiente save()
+// escribe el de la v3, y un arranque mas lo lee tal cual
+TEST(medals, un_pm_v2_se_migra_entero) {
+  mLegacySave();
+  Pet a;
+  a.begin();
+  uint16_t coins = a.coins;
+  uint32_t lv10 = a.medalValue(MD_LV10);
+  PmV2 o = mWriteV2(false);
+  Pet b;
+  b.begin();
+  CHECK(!b.medalsMigratedNow());  // no es un recuento
+  CHECK(b.medalsReady());
+  CHECK_EQ(b.coins, coins);
+  CHECK_EQ(b.medalNewsPending(), (uint8_t)0);
+  CHECK_EQ(b.medalValue(MD_LV10), lv10);
+  CHECK_EQ(b.medalValue(MD_WILD), (uint32_t)20);       // el contador de evento sobrevive
+  CHECK_EQ(b.medalValue(MD_PLAYMATES), (uint32_t)12);
+  CHECK_EQ(b.medalValue(MD_HARD), (uint32_t)0);
+  for (uint8_t i = 0; i < 20; i++) CHECK_EQ(b.medalTierPaid(i), o.tier[i]);
+  CHECK_EQ(b.medalTierPaid(MD_HARD), (uint8_t)0);
+  mSave(b);
+  {  // ya es un "pm" de la v3, con los ids y la caja de antes
+    Preferences x;
+    x.begin("tamapoke", true);
+    CHECK_EQ(x.getBytesLength("pm"), sizeof(PlayerMedals));
+    PlayerMedals m;
+    CHECK_EQ(x.getBytes("pm", &m, sizeof(m)), sizeof(m));
+    CHECK(pmValid(m));
+    CHECK_EQ(m.ver, (uint8_t)PM_VER);
+    CHECK_EQ(m.wildId, o.wildId);
+    CHECK_EQ(m.catchId, o.catchId);
+    CHECK_EQ(m.legN, o.legN);
+    for (uint8_t i = 0; i < o.legN; i++) {
+      CHECK_EQ(m.legUid[i], o.legUid[i]);
+      CHECK_EQ(m.legBits[i], o.legBits[i]);
+    }
+    CHECK_EQ(pmLegacyBits(m, 0xCAFE0001u), (uint8_t)(PMB_LV10 | PMB_FAV));
+    CHECK_EQ(m.cnt[MD_WILD], (uint16_t)20);
+    CHECK_EQ(m.tier[MD_HARD], (uint8_t)0);
+  }
+  Pet c;
+  c.begin();
+  CHECK(!c.medalsMigratedNow());
+  CHECK_EQ(c.coins, coins);
+  CHECK_EQ(c.medalValue(MD_WILD), (uint32_t)20);
+  CHECK_EQ(c.medalTierPaid(MD_WILD), (uint8_t)2);
+  // llegar al Oro de Domador paga solo el Oro (la Plata ya se cobro en la v2)
+  c.dbgMedalCount(MD_WILD, (uint16_t)MEDAL_T[MD_WILD][2]);
+  CHECK_EQ(c.coins, (uint16_t)(coins + medalPayout(2, 3)));
+}
+
+// sin save() despues de migrar (un corte), el "pm" de la v2 sigue ahi y se migra igual en el siguiente arranque
+TEST(medals, un_pm_v2_sin_guardar_se_vuelve_a_migrar_igual) {
+  mLegacySave();
+  Pet a;
+  a.begin();
+  uint16_t coins = a.coins;
+  PmV2 o = mWriteV2(false);
+  for (int boot = 0; boot < 2; boot++) {
+    Pet b;
+    b.begin();
+    CHECK_EQ(b.coins, coins);
+    CHECK_EQ(b.medalValue(MD_WILD), (uint32_t)20);
+    for (uint8_t i = 0; i < 20; i++) CHECK_EQ(b.medalTierPaid(i), o.tier[i]);
+  }
+}
+
+// un "pm" de la v2 danado se recuenta sin pagar (como uno danado de ahora)
+TEST(medals, un_pm_v2_danado_se_recuenta_sin_pagar) {
+  mLegacySave();
+  Pet a;
+  a.begin();
+  uint16_t coins = a.coins;
+  mWriteV2(true);
+  Pet b;
+  b.begin();
+  CHECK(b.medalsMigratedNow());
+  CHECK_EQ(b.coins, coins);
+  CHECK_EQ(b.medalNewsPending(), (uint8_t)0);
+  for (uint8_t i = 0; i < MEDAL_COUNT; i++) CHECK_EQ(b.medalTierPaid(i), medalTierOf(i, b.medalValue(i)));
+}
+
+// Campeon experto (backlog #7): cuenta las medallas expertas ("bdg2") y paga sus tramos de tuning.h; Campeon
+// sigue contando solo las normales
+TEST(medals, campeon_experto_cuenta_las_expertas) {
+  Pet p;
+  mBorn(p, 4);
+  p.setBadges(0xFF);
+  p.medalsUpdate();
+  uint8_t stagesTier = p.medalTierPaid(MD_STAGES);
+  uint16_t c0 = p.coins;
+  uint8_t mask = 0;
+  for (uint8_t k = 0; k < HARD_COUNT; k++) {
+    mask |= (uint8_t)(1u << k);
+    p.setBadges2(mask);
+    p.medalsUpdate();
+    CHECK_EQ(p.medalValue(MD_HARD), (uint32_t)(k + 1));
+    CHECK_EQ(p.medalTierPaid(MD_HARD), medalTierOf(MD_HARD, k + 1));
+    CHECK_EQ(p.medalTierPaid(MD_STAGES), stagesTier);
+  }
+  CHECK_EQ(p.medalTierPaid(MD_HARD), (uint8_t)MTIER_GOLD);
+  CHECK_EQ(p.coins, (uint16_t)(c0 + medalPayout(0, MTIER_GOLD)));
+  CHECK_EQ(MEDAL_T[MD_HARD][MEDAL_TIERS - 1], (uint32_t)HARD_COUNT);  // promesa: el Oro, todos los expertos
 }
 
 // ---------------------------------------------------------------- cortes de luz

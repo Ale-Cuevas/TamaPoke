@@ -173,14 +173,17 @@ enum StrId : uint16_t {
   S_SAVER_STEPS_FMT,
   // backlog #4: el panel Combate (Jugar): su nombre, Gimnasio, Multijugador (apagado) y el aviso
   S_PLAY_BATTLE, S_GYM, S_MULTI, S_SOON,
+  // backlog #7: los gimnasios expertos: titulo de la 2.a pagina de la lista, de la 2.a de insignias y el aviso
+  S_HARD_GYMS, S_HARD_BADGES, S_HARD_OPEN,
+  S_TEAM_REWARD_HARD,  // el premio del equipo en un experto (HARD_GROW_MIN = 1,5 h)
   STR_COUNT
 };
 
 const char *T(StrId id);       // texto en el idioma activo
 const char *medalName(int i);  // v3.4: nombre de la medalla del jugador i (MD_*, MEDAL_COUNT)
 const char *medalDesc(int i);  // v3.4: lo que mide (su tarjeta en la pagina de medallas)
-#define STAGE_NAME_COUNT 8     // las 8 fases (igual que STAGE_COUNT de stage.h)
-const char *stageName(uint8_t i); // nombre del tema de la fase 0-7 (planta ... dragon)
+#define STAGE_NAME_COUNT 16    // las 8 fases y los 8 expertos (igual que STAGE_ALL de stage.h)
+const char *stageName(uint8_t i); // nombre de la fase 0-7 (planta ... dragon) o del experto 8-15 (glaciar ... ciudadela)
 
 void loadLang();             // lee el idioma de NVS (llamar en setup)
 void setLang(Lang l);        // cambia y persiste el idioma

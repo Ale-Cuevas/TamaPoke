@@ -188,9 +188,10 @@ TEST(stage, la_escalera_de_estadios) {
   p.setBadges(0xFF);
   for (uint8_t s = 0; s < STAGE_COUNT; s++) CHECK(p.stageUnlocked(s));
   CHECK_EQ(p.badgeCount(), (uint8_t)8);
-  CHECK(!p.stageUnlocked(STAGE_COUNT));  // fuera de rango
-  CHECK(!p.hasBadge(STAGE_COUNT));
-  CHECK(!p.stageRewardReady(STAGE_COUNT));
+  CHECK(p.stageUnlocked(STAGE_COUNT));   // backlog #7: con las 8, el primer experto
+  CHECK(!p.stageUnlocked(STAGE_ALL));    // fuera de rango
+  CHECK(!p.hasBadge(STAGE_ALL));
+  CHECK(!p.stageRewardReady(STAGE_ALL));
   CHECK(p.savePending());
   // los estadios ganados con stageDone abren el siguiente
   p.setBadges(0);
@@ -198,6 +199,219 @@ TEST(stage, la_escalera_de_estadios) {
   CHECK(p.stageDone(0, true, t, 1).newBadge);
   CHECK(p.stageUnlocked(1));
   CHECK(!p.stageDone(0, true, t, 1).newBadge);  // la segunda vez ya no es nueva
+}
+
+// ---------------------------------------------------------------- gimnasios expertos (backlog #7)
+// una partida de antes no tiene "bdg2" ni "stH": sin medallas expertas y con todos sus premios por cobrar
+TEST(stage, un_guardado_anterior_carga_sin_medallas_expertas) {
+  Pet p;
+  sBorn(p);
+  p.setBadges(0xFF);
+  p.flushSave();
+  {
+    Preferences nv;
+    nv.begin("tamapoke", false);
+    nv.remove("bdg2");
+    nv.remove("stH");
+    CHECK(!nv.isKey("bdg2"));
+    CHECK(!nv.isKey("stH"));
+  }
+  Pet q;
+  reboot(q);
+  CHECK_EQ(q.badgeMask(), (uint8_t)0xFF);
+  CHECK_EQ(q.badgeMask2(), (uint8_t)0);
+  CHECK_EQ(q.hardBadgeCount(), (uint8_t)0);
+  CHECK_EQ(q.stageRewardMaskH(), (uint8_t)0);
+  for (uint8_t s = STAGE_COUNT; s < STAGE_ALL; s++) {
+    CHECK(q.stageRewardReady(s));
+    CHECK(!q.hasBadge(s));
+  }
+  CHECK(q.stageUnlocked(STAGE_COUNT));
+  CHECK(!q.stageUnlocked(STAGE_COUNT + 1));
+  // y un guardado normal sin expertos no crea las claves (rename guarda el estado entero)
+  q.rename("NOVA");
+  Preferences nv;
+  nv.begin("tamapoke", true);
+  CHECK(!nv.isKey("bdg2"));
+  CHECK(!nv.isKey("stH"));
+}
+
+// la escalera experta: el primero con las 8 normales, cada uno con el anterior experto
+TEST(stage, la_escalera_de_los_expertos) {
+  Pet p;
+  sBorn(p);
+  p.setBadges(0x7F);  // falta la del dragon
+  for (uint8_t s = STAGE_COUNT; s < STAGE_ALL; s++) CHECK(!p.stageUnlocked(s));
+  p.setBadges2(0xFF);  // ni con todas las expertas (serie): sin las 8 normales el primero sigue cerrado
+  CHECK(!p.stageUnlocked(STAGE_COUNT));
+  CHECK(p.stageUnlocked(STAGE_COUNT + 1));  // (la serie abre a mano los siguientes: sus anteriores)
+  p.setBadges(0xFF);
+  p.setBadges2(0);
+  CHECK(p.stageUnlocked(STAGE_COUNT));
+  for (uint8_t s = STAGE_COUNT + 1; s < STAGE_ALL; s++) CHECK(!p.stageUnlocked(s));
+  for (uint8_t k = 0; k + 1 < HARD_COUNT; k++) {
+    p.setBadges2((uint8_t)((1u << (k + 1)) - 1));
+    CHECK(p.stageUnlocked(STAGE_COUNT + k + 1));
+    if (k + 2 < HARD_COUNT) CHECK(!p.stageUnlocked(STAGE_COUNT + k + 2));
+  }
+  CHECK(!p.stageUnlocked(STAGE_ALL));
+  // las medallas expertas no tocan las normales (ni la medalla Campeon)
+  CHECK_EQ(p.badgeMask(), (uint8_t)0xFF);
+  CHECK_EQ(p.badgeCount(), (uint8_t)8);
+  CHECK_EQ(p.hardBadgeCount(), (uint8_t)7);
+  // ganar con stageDone abre el siguiente experto
+  p.setBadges2(0);
+  uint32_t t[1] = { p.uid };
+  CHECK(p.stageDone(STAGE_COUNT, true, t, 1).newBadge);
+  CHECK_EQ(p.badgeMask2(), (uint8_t)0x01);
+  CHECK_EQ(p.badgeMask(), (uint8_t)0xFF);
+  CHECK(p.stageUnlocked(STAGE_COUNT + 1));
+  CHECK(!p.stageDone(STAGE_COUNT, true, t, 1).newBadge);
+}
+
+// la primera victoria experta: la medalla en "bdg2", ECO_HARD_FIRST, y a cada uno del equipo HARD_GROW_MIN y
+// HARD_BOND; HARD_LOOT_N objetos envueltos. Todo sobrevive a un reinicio; repetirlo hoy no paga; manana paga
+// ECO_HARD_REPEAT
+TEST(stage, un_experto_paga_su_premio) {
+  Pet p;
+  sBorn(p);
+  uint32_t a = boxed(p, 2, 7, 900, 40);
+  p.setBadges(0xFF);
+  p.growMin = 700;
+  p.bond = 50;
+  const uint8_t st = STAGE_COUNT + 1;  // el 2.o experto (con 2 expertas, Campeon experto aun no paga)
+  p.setBadges2(0x01);
+  p.medalsUpdate();  // (las 8 normales pagan su medalla antes de contar)
+  p.setCoins(0);
+  uint32_t t[2] = { p.uid, a };
+  StageReward r = p.stageDone(st, true, t, 2);
+  CHECK(r.paid);
+  CHECK(r.newBadge);
+  CHECK_EQ(r.pets, (uint8_t)2);
+  CHECK_EQ(r.coins, (uint16_t)ECO_HARD_FIRST);
+  CHECK_EQ(p.coins, (uint16_t)ECO_HARD_FIRST);
+  CHECK(r.item < IT_COUNT);
+  CHECK(HARD_LOOT_N < 2 || r.item2 < IT_COUNT);
+  CHECK_EQ(p.giftCount(), (uint8_t)HARD_LOOT_N);
+  CHECK_EQ(p.growMin, (uint32_t)(700 + HARD_GROW_MIN));
+  CHECK_EQ(p.bond, (uint8_t)(50 + HARD_BOND));
+  CHECK_EQ(p.boxRecord(2).growMin, (uint32_t)(900 + HARD_GROW_MIN));
+  CHECK_EQ(p.boxRecord(2).bond, (uint8_t)(40 + HARD_BOND));
+  CHECK_EQ(p.badgeMask2(), (uint8_t)0x03);
+  CHECK_EQ(p.badgeMask(), (uint8_t)0xFF);
+  CHECK(!p.stageRewardReady(st));
+  CHECK(p.stageRewardReady(STAGE_COUNT));  // los otros expertos, por cobrar
+  CHECK(p.stageRewardReady(1));            // y el normal del mismo numero (otra mascara)
+  CHECK_EQ(p.stageRewardMask(), (uint8_t)0);
+  CHECK_EQ(p.stageRewardMaskH(), (uint8_t)(1u << 1));
+  // la medalla y el premio de hoy, en flash
+  Pet q;
+  reboot(q);
+  CHECK_EQ(q.badgeMask2(), (uint8_t)0x03);
+  CHECK(q.hasBadge(st));
+  CHECK(!q.stageRewardReady(st));
+  CHECK(q.stageRewardReady(1));
+  CHECK_EQ(q.giftCount(), (uint8_t)HARD_LOOT_N);
+  CHECK_EQ(q.boxRecord(2).growMin, (uint32_t)(900 + HARD_GROW_MIN));
+  // repetirlo hoy: ni monedas ni premio
+  uint16_t c = q.coins;
+  StageReward r2 = q.stageDone(st, true, t, 2);
+  CHECK(!r2.paid);
+  CHECK(!r2.newBadge);
+  CHECK_EQ(r2.coins, (uint16_t)0);
+  CHECK_EQ(q.coins, c);
+  // manana: la repeticion paga ECO_HARD_REPEAT (dentro del tope diario) y el premio otra vez
+  q.setClock(ST + 86400);
+  while (q.giftCount()) q.openGift();
+  StageReward r3 = q.stageDone(st, true, t, 2);
+  CHECK(r3.paid);
+  CHECK_EQ(r3.coins, (uint16_t)ECO_HARD_REPEAT);
+  CHECK_EQ(q.coins, (uint16_t)(c + ECO_HARD_REPEAT));
+  CHECK_EQ(q.giftCount(), (uint8_t)HARD_LOOT_N);
+}
+
+// un dia nuevo vuelve a armar las DOS mascaras (las normales y las expertas comparten "stD")
+TEST(stage, un_dia_nuevo_rearma_normales_y_expertos) {
+  Pet p;
+  sBorn(p);
+  p.setBadges(0xFF);
+  p.setBadges2(0x01);
+  uint32_t t[1] = { p.uid };
+  CHECK(p.stageDone(0, true, t, 1).paid);
+  CHECK(p.stageDone(STAGE_COUNT + 1, true, t, 1).paid);
+  CHECK(!p.stageRewardReady(0));
+  CHECK(!p.stageRewardReady(STAGE_COUNT + 1));
+  p.setClock(ST + 86400);
+  CHECK(p.stageRewardReady(0));
+  CHECK(p.stageRewardReady(STAGE_COUNT + 1));
+  // hoy solo el experto: el normal sigue por cobrar, tambien tras reiniciar (la mascara de ayer no vuelve)
+  CHECK(p.stageDone(STAGE_COUNT + 1, true, t, 1).paid);
+  Pet q;
+  reboot(q, ST + 86400);
+  CHECK(q.stageRewardReady(0));
+  CHECK(!q.stageRewardReady(STAGE_COUNT + 1));
+  CHECK_EQ(q.stageRewardMask(), (uint8_t)0);
+  CHECK_EQ(q.stageRewardMaskH(), (uint8_t)0x02);
+  // y STAGEDAY (serie) las vuelve a armar las dos
+  q.clearStageDay();
+  CHECK(q.stageRewardReady(STAGE_COUNT + 1));
+  CHECK(q.stageRewardReady(0));
+}
+
+// Corte de luz tras cada escritura de un stageDone experto con las dos mascaras de ayer puestas: la medalla
+// antes que la marca de hoy, nunca dos premios, y la mascara normal de ayer nunca pasa a hoy
+TEST(stage, corte_de_luz_en_un_experto) {
+  Pet p;
+  sBorn(p, 4);
+  p.setBadges(0xFF);
+  p.setBadges2(0x01);
+  p.setClock(ST - 86400);
+  uint32_t t[1] = { p.uid };
+  CHECK(p.stageDone(3, true, t, 1).paid);               // ayer: un normal...
+  CHECK(p.stageDone(STAGE_COUNT, true, t, 1).paid);     // ...y un experto
+  while (p.giftCount()) p.openGift();
+  p.growMin = 1000;
+  p.setClock(ST);
+  const uint8_t st = STAGE_COUNT + 1;
+  mockNvsSnapshot();
+  long total = 0;
+  {
+    Pet x;
+    reboot(x);
+    long w0 = mockNvsWrites();
+    CHECK(x.stageDone(st, true, t, 1).paid);
+    total = mockNvsWrites() - w0;
+  }
+  long beforeMask = -1;
+  for (long n = 0; n <= total; n++) {
+    std::string at = "corte tras " + std::to_string(n) + " de " + std::to_string(total) + ": ";
+    mockNvsRestore();
+    {
+      Pet x;
+      reboot(x);
+      mockNvsCutAfter(n);
+      x.stageDone(st, true, t, 1);
+      mockNvsCutAfter(-1);
+    }
+    Pet q;
+    reboot(q);
+    bool ready = q.stageRewardReady(st);
+    bool landed = q.growMin != 1000 || q.giftCount() > 0;
+    CHECK_MSG(!(landed && ready), at + "llego parte del premio y se puede volver a cobrar");
+    CHECK_MSG(ready || q.hasBadge(st), at + "pagado sin medalla");
+    CHECK_MSG(q.stageRewardReady(3), at + "la mascara normal de ayer paso a hoy");
+    CHECK_MSG(q.stageRewardReady(STAGE_COUNT), at + "la mascara experta de ayer paso a hoy");
+    CHECK_MSG(q.badgeMask() == 0xFF, at + "las normales");
+    CHECK_MSG(q.badgeMask2() == 0x01 || q.badgeMask2() == 0x03, at + "las expertas");
+    if (!ready && beforeMask < 0) beforeMask = n;
+    if (beforeMask >= 0) CHECK_MSG(!ready, at + "volvio a estar sin pagar");
+    StageReward r2 = q.stageDone(st, true, t, 1);
+    CHECK_MSG(r2.paid == ready, at + "el segundo intento paga solo si el primero no llego a marcarlo");
+    CHECK_MSG(q.growMin <= 1000 + HARD_GROW_MIN, at + "cobro dos veces");
+    CHECK_MSG(q.giftCount() <= HARD_LOOT_N, at + "objetos de mas");
+  }
+  // 1. "bdg2", 2. "stM" = 0, 3. "stH" = 0 (dia nuevo), 4. "stD", 5. "stH"
+  CHECK_EQ(beforeMask, 5L);
 }
 
 // ---------------------------------------------------------------- stageDone

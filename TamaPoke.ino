@@ -187,6 +187,11 @@ uint32_t boxShakeUntil = 0;
 bool stagesOpen = false;
 bool teamOpen = false;
 uint8_t stageSel = 0;         // la fase elegida (el selector de equipo la lleva)
+uint8_t stagePage = 0;        // backlog #7: la pagina de la lista (0 normales, 1 expertos, con las 8 medallas)
+bool hardOpenToasted = false; // backlog #7: el aviso "expertos abiertos" ya salio en este arranque
+uint8_t stagePages();         // backlog #7 (prototipos a mano: se usan antes de su definicion)
+void stagesSwipe(int dir);
+uint8_t userBadgePages();
 uint32_t teamPick[TEAM_MAX] = { 0 };  // uids elegidos, en orden
 uint8_t teamPickN = 0;
 int8_t stShakeIdx = -1;       // casilla (fase o bicho) que no se puede usar: tiembla
@@ -227,6 +232,7 @@ ReleaseHold relHold;          //   el dedo sobre ese boton
 bool userOpen = false;
 uint8_t userPage = 0;         // USERP_*
 uint8_t userMedalPage = 0;    // medallas: la sub-pagina (USER_MEDAL_ROWS filas cada una)
+uint8_t userBadgePage = 0;    // backlog #7: insignias: 0 normales, 1 expertas (con los expertos abiertos)
 int8_t userMedalTip = -1;     // medallas: la tarjeta abierta (MD_*) o -1
 enum : uint8_t { USERP_MEDALS = 0, USERP_WALK, USERP_BADGES, USERP_COLLECTION, USER_PAGES };
 #define USER_MEDAL_ROWS 5
@@ -1292,16 +1298,16 @@ void handleSerial() {
   } else if (line.startsWith("IMULOG")) {  // IMULOG <s>: muestras en CSV (cualquier tecla para)
     long secs = line.length() > 6 ? line.substring(7).toInt() : 10;
     imuLog((uint32_t)(secs > 0 ? secs : 10) * 1000UL);
-  } else if (line == "BATTLE" || line.startsWith("STAGE ")) {  // STAGE <1-8>: esa fase, aunque este cerrada
-    long s = line == "BATTLE" ? 1 : line.substring(6).toInt();  // (BATTLE = STAGE 1)
-    if (s < 1 || s > STAGE_COUNT) {
-      Serial.printf("stage: 1-%u\n", STAGE_COUNT);
+  } else if (line == "BATTLE" || line.startsWith("STAGE ")) {  // STAGE <1-16>: esa fase, aunque este cerrada
+    long s = line == "BATTLE" ? 1 : line.substring(6).toInt();  // (BATTLE = STAGE 1; 9-16 = los expertos)
+    if (s < 1 || s > STAGE_ALL) {
+      Serial.printf("stage: 1-%u\n", STAGE_ALL);
     } else {
       startStageAuto((uint8_t)(s - 1));  // el ultimo equipo, o el de casa y los de la caja
       if (!battleOpen()) Serial.println("stage: no puede (nadie puede combatir o ya en combate)");
     }
     Serial.println("DONE");
-  } else if (line == "STAGEDAY") {  // los premios del jefe de hoy, otra vez
+  } else if (line == "STAGEDAY") {  // los premios del jefe de hoy, otra vez (normales y expertos)
     pet.clearStageDay();
     Serial.println("DONE");
   } else if (line == "YARDUI" || line.startsWith("YARDUI ")) {  // YARDUI [pagina]: muestra del kit del patio (v2.0)
@@ -1310,9 +1316,12 @@ void handleSerial() {
     yardDemoOpen = true;
     Serial.printf("yardui page=%u\n", yardDemoPage);
     Serial.println("DONE");
-  } else if (line == "BADGES" || line.startsWith("BADGES ")) {  // BADGES <mascara>: las insignias (0-255)
-    if (line.length() > 7) pet.setBadges((uint8_t)line.substring(7).toInt());
-    Serial.printf("badges=%u hoy=%u equipo=%lu,%lu,%lu,%lu\n", pet.badgeMask(), pet.stageRewardMask(),
+  } else if (line == "BADGES" || line.startsWith("BADGES ") || line == "BADGES2" || line.startsWith("BADGES2 ")) {
+    // BADGES <mascara>: las insignias normales (0-255); BADGES2 <mascara>: las expertas (backlog #7)
+    if (line.startsWith("BADGES2 ")) pet.setBadges2((uint8_t)line.substring(8).toInt());
+    else if (line.startsWith("BADGES ")) pet.setBadges((uint8_t)line.substring(7).toInt());
+    Serial.printf("badges=%u badges2=%u hoy=%u hoyH=%u equipo=%lu,%lu,%lu,%lu\n", pet.badgeMask(),
+                  pet.badgeMask2(), pet.stageRewardMask(), pet.stageRewardMaskH(),
                   (unsigned long)pet.teamUids()[0], (unsigned long)pet.teamUids()[1],
                   (unsigned long)pet.teamUids()[2], (unsigned long)pet.teamUids()[3]);
     Serial.println("DONE");
@@ -2072,6 +2081,10 @@ void onSwipe(int dir) {
   }
   if (userOpen) {  // v3.4: la pagina del jugador, 4 paginas; a la derecha desde la primera, a casa
     userSwipe(dir);
+    return;
+  }
+  if (stagesOpen && !teamOpen) {  // backlog #7: la lista pasa de pagina (normales / expertos)
+    stagesSwipe(dir);
     return;
   }
   if (stagesOpen || teamOpen) return;  // menus de fase: ni a casa ni a la Pokedex (se sale con USER o la cabecera)
@@ -2974,7 +2987,7 @@ static uint32_t screenKey() {
     // v3.4: la pagina del jugador. Medallas (tramos y lo que mide cada una), insignias, coleccion y el paseo
     for (uint32_t v : { (uint32_t)userMedalPage, (uint32_t)(userMedalTip + 1), (uint32_t)souvTip, (uint32_t)souvPage,
                         (uint32_t)pet.souvenirMask(), (uint32_t)(pet.souvenirMask() >> 32),
-                        (uint32_t)pet.badgeMask(), (uint32_t)gLang })
+                        (uint32_t)pet.badgeMask(), (uint32_t)pet.badgeMask2(), (uint32_t)userBadgePage, (uint32_t)gLang })
       h = mixKey(h, v);
     for (uint8_t i = 0; i < MEDAL_COUNT; i++) h = mixKey(h, pet.medalValue(i) * 4u + pet.medalTierPaid(i));
     for (uint32_t v : { walkStepsToday(), pet.stepsTotal, (uint32_t)pet.findsToday, pet.stepDay, pet.goalDay,
@@ -4845,10 +4858,13 @@ void clockTap(int16_t x, int16_t y) {
 }
 
 // iconos de la mochila, en el orden de IT_* (pet.h)
-// insignia de cada fase (v1.65), en el orden de STAGES: la gana quien tumba al jefe
-static const char *const *const BADGE_ICON[STAGE_COUNT] = {
+// insignia de cada fase (v1.65), en el orden de STAGES y despues HARD_STAGES (backlog #7, escudos de dos
+// tipos): la gana quien tumba al jefe
+static const char *const *const BADGE_ICON[STAGE_ALL] = {
   SPR_BADGE_GRASS, SPR_BADGE_WATER, SPR_BADGE_ROCK, SPR_BADGE_FIRE,
   SPR_BADGE_ELECTRIC, SPR_BADGE_GHOST, SPR_BADGE_POISON, SPR_BADGE_DRAGON,
+  SPR_BADGE_H_ICEWATER, SPR_BADGE_H_FIREELEC, SPR_BADGE_H_GRASSGROUND, SPR_BADGE_H_FIGHTFLY,
+  SPR_BADGE_H_PSYFAIRY, SPR_BADGE_H_STEELROCK, SPR_BADGE_H_DARKGHOST, SPR_BADGE_H_DRAGONSTEEL,
 };
 
 static const char *const *const ITEM_ICON[IT_COUNT] = {
@@ -6638,6 +6654,7 @@ void openUser(uint8_t page) {
   userOpen = true;
   userPage = page < USER_PAGES ? page : 0;
   userMedalPage = 0;
+  userBadgePage = 0;
   userMedalTip = -1;
   souvTip = 0;
   souvPage = 0;
@@ -6800,6 +6817,14 @@ void userSwipeV(int dir) {
     }
     if (p >= USER_MEDAL_PAGES) return;  // arriba en la ultima: nada
   }
+  if (userPage == USERP_BADGES && userBadgePages() > 1) {  // backlog #7: las dos paginas de insignias
+    int p = (int)userBadgePage + (dir < 0 ? 1 : -1);
+    if (p >= 0 && p < userBadgePages()) {
+      userBadgePage = (uint8_t)p;
+      return;
+    }
+    if (p >= userBadgePages()) return;
+  }
   if (userPage == USERP_COLLECTION && !souvTip) {  // v3.15: igual con las paginas de la coleccion
     int p = (int)souvPage + (dir < 0 ? 1 : -1);
     if (p >= 0 && p < SOUV_PAGES) {
@@ -6836,6 +6861,11 @@ void userTap(int16_t x, int16_t y) {
         sfxPlay(SFX_TAP);
         return;
       }
+    }
+  } else if (userPage == USERP_BADGES) {
+    if (userBadgePages() > 1 && y >= UMED_PAGER_Y - 14 && y < UMED_Y0 + 10) {  // backlog #7: el "1/2" (las tarjetas, desde 110)
+      userBadgePage = (uint8_t)((userBadgePage + 1) % userBadgePages());
+      sfxPlay(SFX_TAP);
     }
   } else if (userPage == USERP_COLLECTION) {
     collectionTap(x, y);
@@ -7873,6 +7903,7 @@ void closeStages() {
 void openStages() {
   stagesOpen = true;
   teamOpen = false;
+  if (stagePage >= stagePages()) stagePage = 0;  // backlog #7: se queda en la pagina de la ultima vez
   stShakeUntil = 0;
   stShakeIdx = -1;
 }
@@ -7920,7 +7951,10 @@ void openTeamWild() {
 // la clave de repintado de los dos menus: todo lo que dibujan
 void mixStageKey(uint32_t &h) {
   h = mixKey(h, pet.badgeMask());
+  h = mixKey(h, pet.badgeMask2());
   h = mixKey(h, pet.stageRewardMask());
+  h = mixKey(h, pet.stageRewardMaskH());
+  h = mixKey(h, stagePage);
   h = mixKey(h, gLang);
   h = mixKey(h, stageSel);
   h = mixKey(h, teamWild);
@@ -7976,12 +8010,20 @@ static void drawRewardMark(int cx, int cy) {
   gfx->fillCircle(cx, cy, 2, UI_WHITE);
 }
 
+// backlog #7: la lista tiene 2 paginas (la 2.a, los 8 gimnasios expertos) solo con las 8 medallas normales
+uint8_t stagePages() { return pet.stageUnlocked(STAGE_COUNT) ? 2 : 1; }
+#define STG_DOTS_Y 355  // los puntos de pagina, entre la rejilla y la leyenda
+
 void renderStages() {
   yPanelBg();
-  yTitle(T(S_STAGES), nullptr);
-  for (uint8_t i = 0; i < STAGE_COUNT; i++) {
+  if (stagePage >= stagePages()) stagePage = 0;
+  const uint8_t base = stagePage ? STAGE_COUNT : 0;
+  if (stagePage) yTitleFit(T(S_HARD_GYMS));
+  else yTitle(T(S_STAGES), nullptr);
+  for (uint8_t t = 0; t < 8; t++) {
+    uint8_t i = (uint8_t)(base + t);  // el indice unico (0-15)
     bool open = pet.stageUnlocked(i), got = pet.hasBadge(i);
-    int x = stageTileX(i) + stShakeDx(i), y = stageTileY(i);
+    int x = stageTileX(t) + stShakeDx(i), y = stageTileY(t);
     if (!open) {  // bloqueada: solo el contorno, silueta y texto apagados
       gfx->drawRoundRect(x, y, STG_W, STG_H, Y_CARD_RAD, STG_OFF_EDGE);
       gfx->drawRoundRect(x + 1, y + 1, STG_W - 2, STG_H - 2, Y_CARD_RAD - 1, STG_OFF_EDGE);
@@ -7998,7 +8040,8 @@ void renderStages() {
     gfx->setTextColor(open ? Y_TEXT : STG_LOCK_INK);
     printTight(stageName(i), tcx, y + 10, 98);
     char line[24];
-    if (open) snprintf(line, sizeof(line), T(S_LV_RANGE_FMT), (unsigned)STAGES[i].lvMin, (unsigned)STAGES[i].lvMax);
+    const StageDef &d = stageDef(i);
+    if (open) snprintf(line, sizeof(line), T(S_LV_RANGE_FMT), (unsigned)d.lvMin, (unsigned)d.lvMax);
     else snprintf(line, sizeof(line), "%s", T(S_LOCKED));
     gfx->setTextColor(open ? Y_TEXT_DIM : STG_LOCK_INK);
     printTight(line, tcx, y + 34, 98);
@@ -8011,17 +8054,56 @@ void renderStages() {
   gfx->setTextColor(Y_TEXT_DIM);
   setCur(lx + 22, STG_LEGEND_Y);
   printT(T(S_REWARD_TODAY));
+  if (stagePages() > 1) {  // backlog #7: los puntos y las flechas a los lados (tocar el borde pasa de pagina)
+    for (int i = 0; i < 2; i++) {
+      int dx = CX - 13 + i * 26;
+      if (i == stagePage) gfx->fillCircle(dx, STG_DOTS_Y, 5, Y_TEXT);
+      else gfx->fillCircle(dx, STG_DOTS_Y, 4, Y_CARD_HI);
+    }
+    yChevrons(stagePage > 0, stagePage + 1 < stagePages());
+  }
   yBackBtn();
+  furnToastDraw(millis());  // backlog #7: "expertos abiertos"
   gfx->flush();
 }
+
+// backlog #7: pasa a la pagina p de la lista. La primera vez de este arranque que se abren los expertos sin
+// ninguna medalla experta, el aviso de que ya estan abiertos
+static void stagesSetPage(uint8_t p) {
+  if (p >= stagePages() || p == stagePage) return;
+  stagePage = p;
+  stShakeUntil = 0;
+  stShakeIdx = -1;
+  sfxPlay(SFX_TAP);
+  if (p == 1 && !hardOpenToasted && !pet.badgeMask2()) {
+    hardOpenToasted = true;
+    furnToast(T(S_HARD_OPEN), nullptr, false);
+  }
+}
+
+// deslizar en la lista: izquierda avanza (como la pagina del jugador)
+void stagesSwipe(int dir) { stagesSetPage((uint8_t)(dir > 0 ? (stagePage ? stagePage - 1 : 0) : stagePage + 1)); }
 
 void stagesTap(int16_t x, int16_t y) {
   if (y < STG_TITLE_BAND || yBackHit(x, y)) {  // tocar la cabecera = salir, como la caja
     closeStages();
     return;
   }
-  for (uint8_t i = 0; i < STAGE_COUNT; i++) {
-    int tx = stageTileX(i), ty = stageTileY(i);
+  // backlog #7: el borde izquierdo o derecho de la rejilla pasa de pagina
+  if (stagePages() > 1 && y >= STG_Y && y < stageTileY(7) + STG_H) {
+    if (x < STG_X) {
+      stagesSetPage(0);
+      return;
+    }
+    if (x >= STG_X + 2 * STG_W + STG_GAPX) {
+      stagesSetPage(1);
+      return;
+    }
+  }
+  const uint8_t base = stagePage < stagePages() && stagePage ? STAGE_COUNT : 0;
+  for (uint8_t t = 0; t < 8; t++) {
+    uint8_t i = (uint8_t)(base + t);
+    int tx = stageTileX(t), ty = stageTileY(t);
     if (x < tx || x >= tx + STG_W || y < ty || y >= ty + STG_H) continue;
     if (!pet.stageUnlocked(i)) {
       stDeny(i);
@@ -8165,26 +8247,35 @@ void teamTap(int16_t x, int16_t y) {
 }
 
 // las 8 insignias, en color las ganadas y en silueta las que faltan (v3.4: 3.a pagina del jugador; era la
-// 2.a de la caja)
+// 2.a de la caja). Backlog #7: con los gimnasios expertos abiertos (las 8 normales) o alguna experta, una 2.a
+// pagina con las 8 expertas (mismo 4x2), que se pasa tocando el "1/2" o deslizando arriba / abajo
+uint8_t userBadgePages() { return pet.allBadges() || pet.badgeMask2() ? 2 : 1; }
+
 void renderUserBadges() {
-  char head[32];
-  snprintf(head, sizeof(head), "%s %u/%u", T(S_BADGES), (unsigned)pet.badgeCount(), (unsigned)STAGE_COUNT);
+  if (userBadgePage >= userBadgePages()) userBadgePage = 0;
+  const bool hard = userBadgePage == 1;
+  const uint8_t base = hard ? STAGE_COUNT : 0;
+  char head[48];
+  snprintf(head, sizeof(head), "%s %u/%u", T(hard ? S_HARD_BADGES : S_BADGES),
+           (unsigned)(hard ? pet.hardBadgeCount() : pet.badgeCount()), (unsigned)(hard ? HARD_COUNT : STAGE_COUNT));
   yTitleFit(head);  // el disco oscuro ya lo pinta renderUser
+  if (userBadgePages() > 1) yPager(userBadgePage, userBadgePages(), UMED_PAGER_Y);
   int x0 = CX - (4 * BADGE_CELL_W) / 2;
-  for (uint8_t i = 0; i < STAGE_COUNT; i++) {
+  for (uint8_t i = 0; i < 8; i++) {
+    uint8_t b = (uint8_t)(base + i);
     int cx = x0 + (i % 4) * BADGE_CELL_W + BADGE_CELL_W / 2, y = BADGE_ROW_Y + (i / 4) * BADGE_ROW_H;
-    bool got = pet.hasBadge(i);
+    bool got = pet.hasBadge(b);
     // panel del patio (v2.0, Y1): cada insignia en su tarjeta; la ganada, en color sobre una
     // placa clara (su contorno oscuro no se leeria sobre la tarjeta); la que falta, en silueta
     yCard(cx - 40, y - 8, 80, 80, got);
     if (got) {
       gfx->fillRoundRect(cx - 35, y - 3, 70, 70, 10, BADGE_PLATE);
-      drawMap(BADGE_ICON[i], 16, cx - 32, y, 4, false);
+      drawMap(BADGE_ICON[b], 16, cx - 32, y, 4, false);
     } else {
-      drawMapTint(BADGE_ICON[i], 16, cx - 32, y, 4, BOX_DLG_LINE);
+      drawMapTint(BADGE_ICON[b], 16, cx - 32, y, 4, BOX_DLG_LINE);
     }
     gfx->setTextColor(got ? Y_TEXT : Y_TEXT_DIM);
-    printTight(got ? stageName(i) : "???", cx, y + 80, BADGE_CELL_W - 8);  // 8 px entre nombres vecinos
+    printTight(got ? stageName(b) : "???", cx, y + 80, BADGE_CELL_W - 8);  // 8 px entre nombres vecinos
   }
 }
 
@@ -12244,7 +12335,7 @@ struct {
   uint8_t home[TEAM_MAX] = { 0 };  // uno de casa: su hueco + 1 (su sprite es homeMon[hueco]); 0 = de la caja
   char name[TEAM_MAX][BT_NAME_LEN] = {};
   bool cleared = false;  // resultado: fase superada
-  StageReward rw = { false, false, (uint8_t)IT_COUNT, 0, 0 };  // lo que pago stageDone
+  StageReward rw = { false, false, (uint8_t)IT_COUNT, (uint8_t)IT_COUNT, 0, 0, 0 };  // lo que pago stageDone
   bool wild = false;     // v2.2: un encuentro salvaje (un rival, un luchador; paga encounterDone)
   EncReward erw = { false, (uint8_t)IT_COUNT, false, 0, 0, 0 };
 } bt;
@@ -12358,7 +12449,7 @@ void startWild(uint32_t id) {
 // esten (ni en casa ni en la caja), no puedan combatir o esten repetidos; no hace nada si no queda
 // nadie, si la fase no existe o si ya hay un combate.
 void startStage(uint8_t stage, const uint32_t *uids, uint8_t n) {
-  if (stage >= STAGE_COUNT || battleOpen() || !uids) return;
+  if (stage >= STAGE_ALL || battleOpen() || !uids) return;
   bt = decltype(bt){};
   Fighter mates[TEAM_MAX];
   uint8_t m = 0;
@@ -12378,7 +12469,7 @@ void startStage(uint8_t stage, const uint32_t *uids, uint8_t n) {
   Serial.printf("stage %u: equipo", stage + 1);
   for (uint8_t i = 0; i < m; i++) Serial.printf(" #%d nv.%u", bt.dex[i], bt.run.team[i].level);
   Serial.print(" | rivales");
-  for (uint8_t f = 0; f < STAGE_FOES; f++) {
+  for (uint8_t f = 0; f < bt.run.foeN; f++) {
     const StageFoe &e = bt.run.foes[f];
     Serial.printf(" #%d nv.%u ent.%u/%u/%u", e.dex, e.level, e.tAtk, e.tDef, e.tSpe);
   }
@@ -12438,9 +12529,9 @@ void battleEnd(bool cleared) {
   bt.phase = BT_END;
   bt.t0 = millis();  // despues de la escritura en flash: el bloqueo del toque cuenta desde aqui
   sfxPlay(cleared ? SFX_WIN : SFX_LOSE);
-  Serial.printf("stage %u: %s, insignia nueva %d, premio %d (%u bichos), objeto %u, +%u felicidad\n",
+  Serial.printf("stage %u: %s, insignia nueva %d, premio %d (%u bichos), objeto %u, objeto2 %u, +%u monedas, +%u felicidad\n",
                 bt.run.stage + 1, cleared ? "superada" : "perdida", bt.rw.newBadge ? 1 : 0, bt.rw.paid ? 1 : 0,
-                bt.rw.pets, bt.rw.item, bt.rw.joy);
+                bt.rw.pets, bt.rw.item, bt.rw.item2, bt.rw.coins, bt.rw.joy);
 }
 
 // tras el KO y el desvanecido: entra el siguiente (relevo) o se acaba la fase
@@ -12450,7 +12541,7 @@ void battleAfterKo() {
   Serial.printf("stage: %s #%d gana a #%d en %u ataques (aliado %u/%u %u/%u PS, rival %u/%u %u/%u PS)\n",
                 allyFell ? "rival" : "aliado", allyFell ? battleDex(1) : battleDex(0),
                 allyFell ? battleDex(0) : battleDex(1), r.eng.attacks, r.ally + 1, r.teamN, r.eng.f[0].hp,
-                r.eng.f[0].maxHp, r.foeIdx + 1, STAGE_FOES, r.eng.f[1].hp, r.eng.f[1].maxHp);
+                r.eng.f[0].maxHp, r.foeIdx + 1, r.foeN, r.eng.f[1].hp, r.eng.f[1].maxHp);
   uint8_t s = r.advance();
   if (s == SN_CLEARED || s == SN_LOST) {
     battleEnd(s == SN_CLEARED);
@@ -12581,8 +12672,7 @@ uint8_t battleBiome() {
     uint8_t m = pet.yardMapWanted();
     return MAP_BIOME[m <= YARD_MAPS ? m : 0];
   }
-  uint8_t st = bt.run.stage < STAGE_COUNT ? bt.run.stage : 0;
-  int16_t boss = STAGES[st].bossDex;
+  int16_t boss = stageDef(bt.run.stage).bossDex;  // backlog #7: tambien los expertos
   uint8_t bio = (boss >= 1 && boss <= DEX_COUNT) ? DEX_TBL[boss].biome : 0;
   return bio < BIOME_COUNT ? bio : 0;
 }
@@ -12766,7 +12856,7 @@ void drawFoeTag() {
   const char *s = n;
   bool boss = bt.run.isBoss();
   if (boss) s = T(S_BOSS);
-  else snprintf(n, sizeof(n), "%u/%u", (unsigned)(bt.run.foeIdx + 1), (unsigned)STAGE_FOES);
+  else snprintf(n, sizeof(n), "%u/%u", (unsigned)(bt.run.foeIdx + 1), (unsigned)bt.run.foeN);
   setSize(2);
   int tw = textW(s, 2), w = tw + 16, x = BT_WIN_X + BT_WIN_W - 8 - w, y = BT_WIN_Y + 8;
   gfx->fillRoundRect(x, y, w, 24, 12, boss ? Y_ACCENT_BAD : Y_PANEL_BG);
@@ -13062,6 +13152,7 @@ void drawBattleResult(uint32_t now) {
   const char *ln[4];
   uint16_t lc[4];
   const char *const *icon[4] = { nullptr, nullptr, nullptr, nullptr };
+  const char *const *icon2 = nullptr;  // backlog #7: el 2.o objeto de un jefe experto, junto al 1.o (fila 0)
   uint8_t n = 0;
   char joy[40];
   if (bt.wild) {  // v2.2: la hora de crecimiento, el objeto que solto (a la mochila) y la felicidad
@@ -13080,11 +13171,14 @@ void drawBattleResult(uint32_t now) {
     if (bt.rw.item < IT_COUNT) {
       bool bag = pet.isVacant();
       icon[n] = bag ? ITEM_ICON[bt.rw.item] : SPR_GIFT;
+      if (bt.rw.item2 < IT_COUNT) icon2 = bag ? ITEM_ICON[bt.rw.item2] : SPR_GIFT;
       ln[n] = T(bag ? S_BACKPACK : S_BATTLE_GIFT);
       lc[n++] = Y_HILITE;
     }
     if (bt.rw.newBadge) { icon[n] = BADGE_ICON[bt.run.stage]; ln[n] = T(S_NEW_BADGE); lc[n++] = Y_HILITE; }
-    if (bt.rw.paid) { ln[n] = T(S_TEAM_REWARD); lc[n++] = Y_TEXT; }
+    // el texto dice las horas: +1 h (STAGE_GROW_MIN) o +1,5 h en un experto (HARD_GROW_MIN)
+    static_assert(HARD_GROW_MIN == 90, "S_TEAM_REWARD_HARD dice +1,5 h: cambia el texto con el numero");
+    if (bt.rw.paid) { ln[n] = T(stageIsHard(bt.run.stage) ? S_TEAM_REWARD_HARD : S_TEAM_REWARD); lc[n++] = Y_TEXT; }
     if (bt.rw.joy) {
       snprintf(joy, sizeof(joy), T(S_PRACTICE_JOY_FMT), (unsigned)bt.rw.joy);
       ln[n] = joy;
@@ -13098,7 +13192,7 @@ void drawBattleResult(uint32_t now) {
   setSize(2);
   int bw = textW(T(S_BACK), 2), bh = 12 + 20 + (coinRow ? 22 : 0);
   for (uint8_t i = 0; i < n; i++) {
-    int w = textW(ln[i], 2) + (icon[i] ? 40 : 0);
+    int w = textW(ln[i], 2) + (icon[i] ? 40 : 0) + (i == 0 && icon2 ? 36 : 0);
     if (w > bw) bw = w;
     bh += icon[i] ? 32 : 20;
   }
@@ -13107,10 +13201,15 @@ void drawBattleResult(uint32_t now) {
   yCard(CX - bw / 2, y, bw, bh, false);
   int ly = y + 6;
   for (uint8_t i = 0; i < n; i++) {
-    int w = textW(ln[i], 2) + (icon[i] ? 40 : 0), lx = CX - w / 2;
+    bool two = i == 0 && icon2;
+    int w = textW(ln[i], 2) + (icon[i] ? 40 : 0) + (two ? 36 : 0), lx = CX - w / 2;
     if (icon[i]) {
       drawMap(icon[i], 16, lx, ly, 2, false);
       lx += 40;
+    }
+    if (two) {
+      drawMap(icon2, 16, lx - 4, ly, 2, false);
+      lx += 36;
     }
     gfx->setTextColor(lc[i]);
     setCur(lx, ly + (icon[i] ? 9 : 3));

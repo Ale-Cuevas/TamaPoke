@@ -136,6 +136,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%u pasos",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Combate", "Gimnasio", "Multijugador", "Muy pronto",
+    "Gimnasios expertos", "Insignias expertas", "Gimnasios expertos abiertos!",
+    "Equipo: +1,5 h, +v\241nculo",
   },
   // ---------------- EN ----------------
   {
@@ -266,6 +268,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%u steps",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Battle", "Gym", "Multiplayer", "Coming soon",
+    "Hard gyms", "Hard badges", "Hard gyms are open!",
+    "Team: +1.5 h, +bond",
   },
   // ---------------- FR ----------------
   {
@@ -396,6 +400,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%u pas",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Combat", "Gym", "Multijoueur", "Bient\364t",
+    "Ar\212nes expertes", "Badges experts", "Ar\212nes expertes ouvertes!",
+    "\220quipe: +1,5 h, +lien",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -531,6 +537,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%u Schritte",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Kampf", "Arena", "Mehrspieler", "Bald",
+    "Expertenarenen", "Expertenorden", "Expertenarenen offen!",
+    "Team: +1,5 Std, +Bindung",
   },
   // ---------------- IT ----------------
   {
@@ -661,6 +669,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%u passi",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Battaglia", "Palestra", "Multigiocatore", "Presto",
+    "Palestre esperte", "Medaglie esperte", "Palestre esperte aperte!",
+    "Squadra: +1,5 h, +legame",
   },
   // ---------------- PT ----------------
   {
@@ -791,6 +801,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%u passos",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "Combate", "Gin\240sio", "Multijogador", "Em breve",
+    "Gin\240sios dif\241ceis", "Ins\241gnias dif\241ceis", "Gin\240sios dif\241ceis abertos!",
+    "Equipa: +1,5 h, +la\207o",
   },
   // ---------------- JA ----------------
   {
@@ -943,6 +955,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%uぽ",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "バトル", "ジム", "マルチ", "もうすぐ",
+    "エキスパートジム", "エキスパートバッジ", "エキスパートジム オープン!",
+    "チーム: +1.5じかん、+なかよし",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1078,44 +1092,55 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%u걸음",
     // backlog #4: Combate (Jugar) -> Gimnasio / Multijugador
     "배틀", "체육관", "멀티", "곧 만나요",
+    "전문가 체육관", "전문가 배지", "전문가 체육관 오픈!",
+    "팀: +1.5시간, +유대",
   },
 };
 
 // Las medallas del jugador (v3.4, medals.h) [idioma][MD_*]: el nombre (filas de la pagina de medallas y
 // el banner) y lo que mide (su tarjeta). Sin acentos (como las de antes).
 static const char *const MEDAL_NAME[LANG_COUNT][MEDAL_COUNT] = {
-  { "Creciendo", "Veterano", "Gran criador", "Mejores amigos", "Adulto", "En forma", "Gourmet", "Evolucion", "Feliz adios", "Pokedex", "Shiny", "Cuidado diario", "Caminante", "Maraton", "Campeon", "Domador", "Cazador", "Trotamundos", "Coleccionista", "Companeros" },  // ES
-  { "Growing up", "Seasoned", "Master raiser", "Best friends", "Full grown", "In shape", "Gourmet", "Evolution", "Happy farewell", "Pokedex", "Shiny", "Daily care", "Walker", "Marathon", "Gym champion", "Wild tamer", "Catcher", "Globetrotter", "Collector", "Playmates" },  // EN
-  { "Grandir", "Aguerri", "Grand eleveur", "Meilleurs amis", "Adulte", "En forme", "Gourmet", "Evolution", "Doux adieu", "Pokedex", "Chromatique", "Soins du jour", "Marcheur", "Marathon", "Champion", "Dompteur", "Attrapeur", "Globe-trotter", "Collection", "Copains de jeu" },  // FR
-  { "Aufwachsen", "Erfahren", "Meisterzucht", "Beste Freunde", "Ausgewachsen", "Fit", "Feinschmecker", "Entwicklung", "Abschied", "Pokedex", "Schillernd", "Pflege", "Wanderer", "Marathon", "Champion", "Wildbaendiger", "Faenger", "Weltenbummler", "Sammler", "Spielkameraden" },  // DE
-  { "Crescere", "Esperto", "Allevatore", "Migliori amici", "Adulto", "In forma", "Buongustaio", "Evoluzione", "Addio felice", "Pokedex", "Cromatico", "Cura diaria", "Camminatore", "Maratona", "Campione", "Domatore", "Catturatore", "Giramondo", "Collezionista", "Compagni gioco" },  // IT
-  { "Crescendo", "Veterano", "Grande criador", "Grandes amigos", "Adulto", "Em forma", "Gourmet", "Evolucao", "Adeus feliz", "Pokedex", "Brilhante", "Cuidado diario", "Caminhante", "Maratona", "Campeao", "Domador", "Cacador", "Viajante", "Colecionador", "Companheiros" },  // PT
-  { "せいちょう", "ベテラン", "マスター", "なかよし", "おとな", "げんき", "グルメ", "しんか", "おわかれ", "ずかん", "いろちがい", "まいにち", "さんぽ", "マラソン", "チャンピオン", "やせいハンター", "ゲット", "たびびと", "コレクター", "あそびなかま" },  // JA
-  { "성장", "베테랑", "마스터", "단짝", "어른", "건강", "미식가", "진화", "작별", "도감", "이로치", "매일 돌봄", "산책", "마라톤", "챔피언", "야생 조련사", "포획", "여행가", "수집가", "놀이 친구" },  // KO
+  { "Creciendo", "Veterano", "Gran criador", "Mejores amigos", "Adulto", "En forma", "Gourmet", "Evolucion", "Feliz adios", "Pokedex", "Shiny", "Cuidado diario", "Caminante", "Maraton", "Campeon", "Domador", "Cazador", "Trotamundos", "Coleccionista", "Companeros", "Campeon elite" },  // ES
+  { "Growing up", "Seasoned", "Master raiser", "Best friends", "Full grown", "In shape", "Gourmet", "Evolution", "Happy farewell", "Pokedex", "Shiny", "Daily care", "Walker", "Marathon", "Gym champion", "Wild tamer", "Catcher", "Globetrotter", "Collector", "Playmates", "Hard champion" },  // EN
+  { "Grandir", "Aguerri", "Grand eleveur", "Meilleurs amis", "Adulte", "En forme", "Gourmet", "Evolution", "Doux adieu", "Pokedex", "Chromatique", "Soins du jour", "Marcheur", "Marathon", "Champion", "Dompteur", "Attrapeur", "Globe-trotter", "Collection", "Copains de jeu", "Champion elite" },  // FR
+  { "Aufwachsen", "Erfahren", "Meisterzucht", "Beste Freunde", "Ausgewachsen", "Fit", "Feinschmecker", "Entwicklung", "Abschied", "Pokedex", "Schillernd", "Pflege", "Wanderer", "Marathon", "Champion", "Wildbaendiger", "Faenger", "Weltenbummler", "Sammler", "Spielkameraden", "Elite-Champion" },  // DE
+  { "Crescere", "Esperto", "Allevatore", "Migliori amici", "Adulto", "In forma", "Buongustaio", "Evoluzione", "Addio felice", "Pokedex", "Cromatico", "Cura diaria", "Camminatore", "Maratona", "Campione", "Domatore", "Catturatore", "Giramondo", "Collezionista", "Compagni gioco", "Campione elite" },  // IT
+  { "Crescendo", "Veterano", "Grande criador", "Grandes amigos", "Adulto", "Em forma", "Gourmet", "Evolucao", "Adeus feliz", "Pokedex", "Brilhante", "Cuidado diario", "Caminhante", "Maratona", "Campeao", "Domador", "Cacador", "Viajante", "Colecionador", "Companheiros", "Campeao elite" },  // PT
+  { "せいちょう", "ベテラン", "マスター", "なかよし", "おとな", "げんき", "グルメ", "しんか", "おわかれ", "ずかん", "いろちがい", "まいにち", "さんぽ", "マラソン", "チャンピオン", "やせいハンター", "ゲット", "たびびと", "コレクター", "あそびなかま", "エキスパート" },  // JA
+  { "성장", "베테랑", "마스터", "단짝", "어른", "건강", "미식가", "진화", "작별", "도감", "이로치", "매일 돌봄", "산책", "마라톤", "챔피언", "야생 조련사", "포획", "여행가", "수집가", "놀이 친구", "엘리트 챔피언" },  // KO
 };
 
 
 static const char *const MEDAL_DESC[LANG_COUNT][MEDAL_COUNT] = {
-  { "Bichos al Nv.10", "Bichos al Nv.25", "Bichos al Nv.50", "Bichos con vinculo 100", "Bichos en forma final", "Nv.10 sin peso ni fallos", "Bayas favoritas halladas", "Evoluciones", "Despedidas", "Especies registradas", "Especies shiny", "Mejor racha (dias)", "Pasos en total", "Dias de 10000 pasos", "Gimnasios vencidos", "Salvajes vencidos", "Capturas", "Viajes completados", "Recuerdos", "Juegos y animos vistos" },  // ES
-  { "Pets to Lv.10", "Pets to Lv.25", "Pets to Lv.50", "Pets at bond 100", "Pets in a final form", "Fit at Lv.10, no slips", "Favourite berries found", "Evolutions", "Farewells", "Species registered", "Shiny species", "Best streak (days)", "Total steps", "10000-step days", "Gyms beaten", "Wild wins", "Captures", "Trips completed", "Souvenirs", "Play and cheers seen" },  // EN
-  { "Pokemon au Niv.10", "Pokemon au Niv.25", "Pokemon au Niv.50", "Lien a 100", "Forme finale", "Niv.10, poids 0, 0 faute", "Baies favorites", "Evolutions", "Adieux", "Especes vues", "Especes chromatiques", "Meilleure serie (j)", "Pas au total", "Jours a 10000 pas", "Arenes battues", "Sauvages battus", "Captures", "Voyages finis", "Souvenirs", "Jeux et reconforts vus" },  // FR
-  { "Pokemon auf Lv.10", "Pokemon auf Lv.25", "Pokemon auf Lv.50", "Bindung 100", "Endform", "Fit auf Lv.10", "Lieblingsbeeren", "Entwicklungen", "Abschiede", "Arten registriert", "Schillernde Arten", "Beste Serie (Tage)", "Schritte gesamt", "Tage mit 10000", "Arenen besiegt", "Wilde besiegt", "Faenge", "Reisen beendet", "Andenken", "Spiele und Trost" },  // DE
-  { "Pokemon al Lv.10", "Pokemon al Lv.25", "Pokemon al Lv.50", "Legame a 100", "Forma finale", "In forma al Lv.10", "Bacche preferite", "Evoluzioni", "Addii", "Specie registrate", "Specie cromatiche", "Serie migliore (gg)", "Passi totali", "Giorni da 10000 passi", "Palestre vinte", "Selvatici battuti", "Catture", "Viaggi completati", "Souvenir", "Giochi e conforti" },  // IT
-  { "Pokemon ao Nv.10", "Pokemon ao Nv.25", "Pokemon ao Nv.50", "Laco a 100", "Forma final", "Em forma no Nv.10", "Bagas favoritas", "Evolucoes", "Despedidas", "Especies registradas", "Especies brilhantes", "Melhor sequencia (d)", "Passos no total", "Dias de 10000 passos", "Ginasios vencidos", "Selvagens vencidos", "Capturas", "Viagens feitas", "Lembrancas", "Brincadeiras vistas" },  // PT
-  { "Lv.10 にした数", "Lv.25 にした数", "Lv.50 にした数", "なかよし 100", "さいしゅうしんか", "Lv.10 で げんき", "すきな きのみ", "しんか かいすう", "おわかれ かいすう", "とうろく した数", "いろちがい の数", "さいこう れんぞく", "ぜんぶの ほすう", "10000ぽ の日", "かった ステージ", "やせいに かった数", "ゲット した数", "りょこう かいすう", "おみやげ", "あそびと はげましを みた数" },  // JA
-  { "Lv.10 달성 수", "Lv.25 달성 수", "Lv.50 달성 수", "유대 100", "최종 진화", "Lv.10 건강", "좋아하는 열매", "진화 횟수", "작별 횟수", "등록한 종", "이로치 종", "최고 연속 일수", "총 걸음", "10000걸음 날", "이긴 스테이지", "이긴 야생", "포획 수", "여행 횟수", "기념품", "놀이와 위로 본 횟수" },  // KO
+  { "Bichos al Nv.10", "Bichos al Nv.25", "Bichos al Nv.50", "Bichos con vinculo 100", "Bichos en forma final", "Nv.10 sin peso ni fallos", "Bayas favoritas halladas", "Evoluciones", "Despedidas", "Especies registradas", "Especies shiny", "Mejor racha (dias)", "Pasos en total", "Dias de 10000 pasos", "Gimnasios vencidos", "Salvajes vencidos", "Capturas", "Viajes completados", "Recuerdos", "Juegos y animos vistos", "Gim. expertos vencidos" },  // ES
+  { "Pets to Lv.10", "Pets to Lv.25", "Pets to Lv.50", "Pets at bond 100", "Pets in a final form", "Fit at Lv.10, no slips", "Favourite berries found", "Evolutions", "Farewells", "Species registered", "Shiny species", "Best streak (days)", "Total steps", "10000-step days", "Gyms beaten", "Wild wins", "Captures", "Trips completed", "Souvenirs", "Play and cheers seen", "Hard gyms beaten" },  // EN
+  { "Pokemon au Niv.10", "Pokemon au Niv.25", "Pokemon au Niv.50", "Lien a 100", "Forme finale", "Niv.10, poids 0, 0 faute", "Baies favorites", "Evolutions", "Adieux", "Especes vues", "Especes chromatiques", "Meilleure serie (j)", "Pas au total", "Jours a 10000 pas", "Arenes battues", "Sauvages battus", "Captures", "Voyages finis", "Souvenirs", "Jeux et reconforts vus", "Arenes expertes battues" },  // FR
+  { "Pokemon auf Lv.10", "Pokemon auf Lv.25", "Pokemon auf Lv.50", "Bindung 100", "Endform", "Fit auf Lv.10", "Lieblingsbeeren", "Entwicklungen", "Abschiede", "Arten registriert", "Schillernde Arten", "Beste Serie (Tage)", "Schritte gesamt", "Tage mit 10000", "Arenen besiegt", "Wilde besiegt", "Faenge", "Reisen beendet", "Andenken", "Spiele und Trost", "Expertenarenen besiegt" },  // DE
+  { "Pokemon al Lv.10", "Pokemon al Lv.25", "Pokemon al Lv.50", "Legame a 100", "Forma finale", "In forma al Lv.10", "Bacche preferite", "Evoluzioni", "Addii", "Specie registrate", "Specie cromatiche", "Serie migliore (gg)", "Passi totali", "Giorni da 10000 passi", "Palestre vinte", "Selvatici battuti", "Catture", "Viaggi completati", "Souvenir", "Giochi e conforti", "Palestre esperte vinte" },  // IT
+  { "Pokemon ao Nv.10", "Pokemon ao Nv.25", "Pokemon ao Nv.50", "Laco a 100", "Forma final", "Em forma no Nv.10", "Bagas favoritas", "Evolucoes", "Despedidas", "Especies registradas", "Especies brilhantes", "Melhor sequencia (d)", "Passos no total", "Dias de 10000 passos", "Ginasios vencidos", "Selvagens vencidos", "Capturas", "Viagens feitas", "Lembrancas", "Brincadeiras vistas", "Ginasios dificeis" },  // PT
+  { "Lv.10 にした数", "Lv.25 にした数", "Lv.50 にした数", "なかよし 100", "さいしゅうしんか", "Lv.10 で げんき", "すきな きのみ", "しんか かいすう", "おわかれ かいすう", "とうろく した数", "いろちがい の数", "さいこう れんぞく", "ぜんぶの ほすう", "10000ぽ の日", "かった ステージ", "やせいに かった数", "ゲット した数", "りょこう かいすう", "おみやげ", "あそびと はげましを みた数", "かった エキスパートジム" },  // JA
+  { "Lv.10 달성 수", "Lv.25 달성 수", "Lv.50 달성 수", "유대 100", "최종 진화", "Lv.10 건강", "좋아하는 열매", "진화 횟수", "작별 횟수", "등록한 종", "이로치 종", "최고 연속 일수", "총 걸음", "10000걸음 날", "이긴 스테이지", "이긴 야생", "포획 수", "여행 횟수", "기념품", "놀이와 위로 본 횟수", "이긴 전문가 체육관" },  // KO
 };
 
-// Nombres de las 8 fases (v1.65) [idioma][fase]: planta, agua, roca, fuego, electrico, fantasma, veneno, dragon.
+// Nombres de las 8 fases (v1.65) [idioma][fase]: planta, agua, roca, fuego, electrico, fantasma, veneno, dragon;
+// y de los 8 gimnasios expertos (backlog #7): glaciar, tormenta, selva, dojo, mistico, hierro, sombra, ciudadela.
 static const char *const STAGE_NAME[LANG_COUNT][STAGE_NAME_COUNT] = {
-  { "Planta", "Agua", "Roca", "Fuego", "El\202ctrico", "Fantasma", "Veneno", "Drag\242n" },
-  { "Grass", "Water", "Rock", "Fire", "Electric", "Ghost", "Poison", "Dragon" },
-  { "Plante", "Eau", "Roche", "Feu", "Electrique", "Fant\223me", "Poison", "Dragon" },
-  { "Pflanze", "Wasser", "Gestein", "Feuer", "Elektro", "Geist", "Gift", "Drache" },
-  { "Erba", "Acqua", "Roccia", "Fuoco", "Elettro", "Spettro", "Veleno", "Drago" },
-  { "Planta", "Agua", "Pedra", "Fogo", "Eletrico", "Fantasma", "Veneno", "Dragao" },
-  { "くさ", "みず", "いわ", "ほのお", "でんき", "ゴースト", "どく", "ドラゴン" },
-  { "풀", "물", "바위", "불", "전기", "고스트", "독", "드래곤" },
+  { "Planta", "Agua", "Roca", "Fuego", "El\202ctrico", "Fantasma", "Veneno", "Drag\242n",
+    "Glaciar", "Tormenta", "Selva", "Dojo", "M\241stico", "Hierro", "Sombra", "Ciudadela" },
+  { "Grass", "Water", "Rock", "Fire", "Electric", "Ghost", "Poison", "Dragon",
+    "Glacier", "Storm", "Jungle", "Dojo", "Mystic", "Iron", "Shadow", "Citadel" },
+  { "Plante", "Eau", "Roche", "Feu", "Electrique", "Fant\223me", "Poison", "Dragon",
+    "Glacier", "Orage", "Jungle", "Dojo", "Mystique", "Fer", "Ombre", "Citadelle" },
+  { "Pflanze", "Wasser", "Gestein", "Feuer", "Elektro", "Geist", "Gift", "Drache",
+    "Gletscher", "Sturm", "Dschungel", "Dojo", "Mystik", "Eisen", "Schatten", "Zitadelle" },
+  { "Erba", "Acqua", "Roccia", "Fuoco", "Elettro", "Spettro", "Veleno", "Drago",
+    "Ghiacciaio", "Tempesta", "Giungla", "Dojo", "Mistico", "Ferro", "Ombra", "Cittadella" },
+  { "Planta", "Agua", "Pedra", "Fogo", "Eletrico", "Fantasma", "Veneno", "Dragao",
+    "Geleira", "Tormenta", "Selva", "Dojo", "Mistico", "Ferro", "Sombra", "Cidadela" },
+  { "くさ", "みず", "いわ", "ほのお", "でんき", "ゴースト", "どく", "ドラゴン",
+    "ひょうが", "あらし", "ジャングル", "どうじょう", "しんぴ", "はがね", "かげ", "ようさい" },
+  { "풀", "물", "바위", "불", "전기", "고스트", "독", "드래곤",
+    "빙하", "폭풍", "정글", "도장", "신비", "강철", "그림자", "요새" },
 };
 
 const char *T(StrId id) { return STRINGS[gLang][id]; }

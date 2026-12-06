@@ -1,6 +1,7 @@
 # Hard gyms (backlog #7): design draft
 
-Status: **draft for approval**. Nothing is built. Code names keep `stage*`; the UI word is "Gym" (backlog #4).
+Status: **approved 2026-12-05 and built** (branch `feature/gyms`). Code names keep `stage*`; the UI word is "Gym"
+(backlog #4). The decisions on the open questions are at the end; `docs/GAME_LOGIC.md` §9 describes what shipped.
 
 ## What the user decided
 
@@ -103,8 +104,8 @@ JOY +3 at the end (`practiceJoy`, once an hour) is unchanged and shared with the
 - **Wild encounters:** `encTopStage` / `encLevelCenter` read normal badges only today. With any hard badge, the
   level center becomes that hard gym's lvMax (still capped by `ENC_LV_MAX` 100), but wild **training stays at the
   normal Dragon range** (70-75): a capture is an egg at level 1, so harder wild fights would add pain, not value.
-- **Medals:** `MD_STAGES` (`pet.cpp:743`, tiers 3/6/8) keeps counting normal badges only, so nothing moves for
-  existing players. A "hard champion" medal is an open question.
+- **Medals:** `MD_STAGES` (tiers 3/6/8) keeps counting normal badges only, so nothing moves for existing players.
+  A new medal `MD_HARD` ("Hard champion", 3/6/8) counts the hard badges (see the decisions below).
 - **Serial:** `STAGE n` accepts 1-16 (9-16 = hard, opens even if locked, as today); `BADGES mask` keeps the normal
   byte and a new `BADGES2 mask` sets the hard byte; `STAGEDAY` re-arms both daily masks.
 
@@ -129,9 +130,26 @@ JOY +3 at the end (`practiceJoy`, once an hour) is unchanged and shared with the
 - The balance report gets the 8 hard rows with a sample team of L100 / training 100 pets, to tune the ranges
   before the board check.
 
-## Open questions
+## Decisions (2026-12-05)
 
-1. Should hard badges count toward a medal (a new "hard champion" medal 3/6/8), or stay outside the medals?
-2. Hard gym 8 at level 100 with training 90-96 and Salamence + Metagross + Dragonite in the mix may be beyond
-   most teams (pets also cap at L100 / training 100). Keep it as the "near-impossible" capstone, or cap it at 95?
-3. Wild encounters after hard badges: keep the training at the normal Dragon range (proposed), or raise it too?
+The user approved the draft as written, with these answers to its open questions:
+
+1. **Hard champion medal.** Hard badges count toward a **new medal** `MD_HARD` (EN "Hard champion", ES "Campeon
+   elite"; derived from `"bdg2"`), tiers 3 / 6 / 8 in `MEDAL_T`. `MD_STAGES` keeps counting normal badges only.
+   Adding a medal grows the `"pm"` blob (20 -> 21 medals, 112 -> 115 bytes), so `PM_VER` goes 2 -> 3 with a real
+   migration: `pmFromV2` (`medals.h`) copies a v2 blob whole (paid tiers, event counters, the wild ids and the
+   Box legacy list); the new medal starts at 0. The next `save()` writes the v3 blob; a power cut before that
+   leaves the v2 one, which migrates the same way on the next boot.
+2. **Hard gym 8 stays as drafted** (minions Lv 95-100, training 90-96, Salamence at 100 / 100): the
+   near-impossible capstone.
+3. **Wild encounters:** with hard badges, only the wild **level** follows the top hard gym's boss level (capped by
+   `ENC_LV_MAX`); wild **training** stays at the normal Dragon range.
+
+Choices made while building (no question asked):
+
+- The "hard gyms are open" toast shows the first time page 2 is opened **in a boot** while no hard badge is won
+  (RAM-only flag, no new NVS key).
+- Hard gyms use the shared numbering in headers and serial: the team picker and the fight say "Gym 9" ... "Gym 16"
+  with the gym's name under it (`STAGE 9-16` on serial).
+- Two loot items show as two icons on the result card's first row; the team line says "+1.5 h"
+  (`S_TEAM_REWARD_HARD`, a `static_assert` ties it to `HARD_GROW_MIN` 90).

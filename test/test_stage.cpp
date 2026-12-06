@@ -222,6 +222,143 @@ TEST(stage, la_tirada_respeta_la_tabla_en_todas_las_fases) {
   CHECK_EQ(x.maxHp, y.maxHp);
 }
 
+// ---------------------------------------------------------------- gimnasios expertos (backlog #7)
+TEST(stage, la_tabla_de_expertos_cuadra_con_la_dex) {
+  static const char *const BOSS[HARD_COUNT] = { "LAPRAS", "BLAZIKEN", "VENUSAUR",  "MACHAMP",
+                                                "GARDEVOIR", "AGGRON", "TYRANITAR", "SALAMENCE" };
+  for (int h = 0; h < HARD_COUNT; h++) {
+    const uint8_t st = (uint8_t)(STAGE_COUNT + h);
+    const StageDef &d = HARD_STAGES[h];
+    CHECK(&stageDef(st) == &d);
+    CHECK(stageIsHard(st));
+    CHECK_EQ(stageFoeCount(st), (uint8_t)HARD_FOES);
+    CHECK_STREQ(DEX_TBL[d.bossDex].name, BOSS[h]);
+    CHECK(d.lvMin <= d.lvMax && d.trMin <= d.trMax);
+    CHECK(d.lvMax <= BATTLE_LEVEL_CAP);
+    CHECK(d.trMax <= 100 && d.bossTr <= 100);
+    // promesa de diseno (docs/HARD_GYMS.md), fijada a proposito: entrenamiento >= 80 en cada stat de cada rival
+    CHECK(d.trMin >= 80);
+    CHECK(d.bossTr >= d.trMax);
+    CHECK(d.theme1 != TY_NONE && d.theme2 != TY_NONE && d.theme1 != d.theme2);  // dos tipos
+    CHECK_RANGE((int)d.poolN, HARD_FOES - 1, STAGE_POOL_MAX);
+    CHECK(d.lvMin >= STAGES[STAGE_COUNT - 1].lvMax);  // mas que el ultimo normal
+    if (h) CHECK(d.lvMax >= HARD_STAGES[h - 1].lvMax);
+    // el jefe, distinto de todos los de las fases normales y de los otros expertos
+    for (int s = 0; s < STAGE_COUNT; s++) CHECK(STAGES[s].bossDex != d.bossDex);
+    for (int j = 0; j < h; j++) CHECK(HARD_STAGES[j].bossDex != d.bossDex);
+    for (int i = -1; i < d.poolN; i++) {
+      int16_t dex = i < 0 ? d.bossDex : d.pool[i];
+      CHECK_RANGE(dex, (int16_t)1, (int16_t)DEX_COUNT);
+      const DexEntry &e = DEX_TBL[dex];
+      bool theme = e.type1 == d.theme1 || e.type2 == d.theme1 || e.type1 == d.theme2 || e.type2 == d.theme2;
+      char msg[72];
+      snprintf(msg, sizeof(msg), "experto %d: #%d %s no es del tema", h + 1, dex, e.name);
+      CHECK_MSG(theme, msg);
+      for (int j = 0; j < i; j++) CHECK(d.pool[j] != dex);  // sin repetidos
+      snprintf(msg, sizeof(msg), "experto %d: #%d %s no puede salir en una fase", h + 1, dex, e.name);
+      CHECK_MSG(e.rarity != R_LEGENDARIO && e.rarity != R_ENCUENTRO && speciesHasArt(dex), msg);
+      for (const auto &x : ENC_EXCL) CHECK_MSG(x.dex != dex, msg);
+    }
+  }
+  // las normales siguen siendo normales; fuera de rango, el ultimo experto
+  for (uint8_t s = 0; s < STAGE_COUNT; s++) {
+    CHECK(&stageDef(s) == &STAGES[s]);
+    CHECK(!stageIsHard(s));
+    CHECK_EQ(stageFoeCount(s), (uint8_t)STAGE_FOES);
+  }
+  CHECK(&stageDef(STAGE_ALL) == &HARD_STAGES[HARD_COUNT - 1]);
+  CHECK(!stageIsHard(STAGE_ALL));
+}
+
+TEST(stage, la_tirada_de_un_experto_da_3_esbirros_distintos_y_el_jefe) {
+  for (uint8_t h = 0; h < HARD_COUNT; h++) {
+    const uint8_t st = (uint8_t)(STAGE_COUNT + h);
+    const StageDef &d = HARD_STAGES[h];
+    bool visto[STAGE_POOL_MAX] = {};
+    bool lvLo = false, lvHi = false, trLo = false, trHi = false;
+    uint32_t rng = 7000 + h;
+    for (int i = 0; i < 3000; i++) {
+      StageFoe f[STAGE_FOES_MAX];
+      CHECK_EQ(stageRollFoes(st, rng, f), (uint8_t)HARD_FOES);
+      CHECK(f[0].dex != f[1].dex && f[0].dex != f[2].dex && f[1].dex != f[2].dex);
+      for (int m = 0; m < HARD_FOES - 1; m++) {
+        int k = -1;
+        for (int j = 0; j < d.poolN; j++)
+          if (d.pool[j] == f[m].dex) k = j;
+        CHECK(k >= 0);
+        if (k >= 0) visto[k] = true;
+        CHECK_RANGE(f[m].level, d.lvMin, d.lvMax);
+        for (uint8_t t : { f[m].tAtk, f[m].tDef, f[m].tSpe }) {
+          CHECK_RANGE(t, d.trMin, d.trMax);
+          trLo |= t == d.trMin;
+          trHi |= t == d.trMax;
+        }
+        lvLo |= f[m].level == d.lvMin;
+        lvHi |= f[m].level == d.lvMax;
+        CHECK_EQ(f[m].aiTaps, HARD_AI_TAPS_M[m]);  // tuning.h
+      }
+      const StageFoe &b = f[HARD_FOES - 1];
+      CHECK_EQ(b.dex, d.bossDex);
+      CHECK_EQ(b.level, d.lvMax);
+      CHECK_EQ(b.tAtk, d.bossTr);
+      CHECK_EQ(b.tDef, d.bossTr);
+      CHECK_EQ(b.tSpe, d.bossTr);
+      CHECK_EQ(b.aiTaps, (uint8_t)PRACTICE_AI_TAPS);
+    }
+    CHECK(lvLo && lvHi && trLo && trHi);
+    for (int j = 0; j < d.poolN; j++) {  // cada especie del pool sale alguna vez
+      char msg[48];
+      snprintf(msg, sizeof(msg), "experto %u: #%d nunca sale", h + 1, d.pool[j]);
+      CHECK_MSG(visto[j], msg);
+    }
+  }
+  // la tirada de una fase normal sigue dando 3 (y fuera de rango, la del ultimo experto)
+  uint32_t rng = 3;
+  StageFoe f[STAGE_FOES_MAX];
+  CHECK_EQ(stageRollFoes(0, rng, f), (uint8_t)STAGE_FOES);
+  CHECK_EQ(stageRollFoes(200, rng, f), (uint8_t)HARD_FOES);
+  CHECK_EQ(f[HARD_FOES - 1].dex, HARD_STAGES[HARD_COUNT - 1].bossDex);
+}
+
+TEST(stage, un_experto_se_supera_tras_los_4_rivales) {
+  Fighter team[4] = { plain(150, 100), plain(150, 100), plain(150, 100), plain(150, 100) };
+  for (uint8_t i = 0; i < 4; i++) team[i] = makeFighter(150, 100, 100, 100, 100, 100, 100, 100);
+  int cleared = 0;
+  for (uint8_t h = 0; h < HARD_COUNT; h++) {
+    const uint8_t st = (uint8_t)(STAGE_COUNT + h);
+    StageRun run;
+    run.begin(st, team, 4, 90 + h);
+    CHECK_EQ(run.stage, st);
+    CHECK_EQ(run.foeN, (uint8_t)HARD_FOES);
+    CHECK(!run.isWild());
+    CHECK(!run.isBoss());
+    StageLog log;
+    uint8_t r = playStage(run, true, &log);
+    int foes = 0;
+    for (uint8_t x : log.steps) foes += x == SN_NEXT_FOE;
+    if (r == SN_CLEARED) {
+      cleared++;
+      CHECK_EQ(foes, HARD_FOES - 1);
+      CHECK(run.isBoss());
+      CHECK_EQ(run.foeIdx, (uint8_t)(HARD_FOES - 1));
+      CHECK_EQ(run.eng.f[1].dex, HARD_STAGES[h].bossDex);
+    } else {
+      CHECK_EQ(r, (uint8_t)SN_LOST);
+      CHECK(foes <= HARD_FOES - 1);
+    }
+  }
+  CHECK(cleared >= 1);  // cuatro Mewtwo al 100 superan alguno
+  // una fase normal sigue con 3 rivales tras haber corrido un experto en el mismo StageRun
+  StageRun run;
+  run.begin(STAGE_COUNT, team, 4, 5);
+  run.begin(0, team, 4, 5);
+  CHECK_EQ(run.foeN, (uint8_t)STAGE_FOES);
+  // fuera de rango: el ultimo experto
+  run.begin(250, team, 4, 5);
+  CHECK_EQ(run.stage, (uint8_t)(STAGE_ALL - 1));
+  CHECK_EQ(run.foeN, (uint8_t)HARD_FOES);
+}
+
 // ---------------------------------------------------------------- la fase
 TEST(stage, si_cae_el_aliado_el_rival_sigue_con_su_vida) {
   Fighter team[2] = { plain(129, 5), plain(150, 100) };  // un Magikarp de cebo y Mewtwo detras
@@ -570,4 +707,38 @@ TEST(stage, ally_que_cae_por_retroceso_deja_entrar_al_siguiente) {
   r2.team[0].hp = r2.eng.f[0].hp = 1;
   r2.attack();
   CHECK_EQ(r2.advance(), (uint8_t)SN_LOST);
+}
+
+// Informe de balance de los expertos: la muestra de siempre a nivel 100 y entrenamiento 100 (lo maximo), 1, 2
+// y 4 bichos, tocando siempre / sin tocar. Solo imprime y comprueba cordura (mas bichos no es peor)
+TEST(stage, informe_de_balance_expertos) {
+  static const uint8_t SIZES[3] = { 1, 2, 4 };
+  const int RUNS = 600;
+  printf("\n  Expertos: %% superados, muestra Nv.100 entr. 100 (tocando / sin tocar), %d por casilla\n", RUNS);
+  printf("  %-10s %-6s | %-8s %-8s %-8s\n", "experto", "nivel", "1 bicho", "2 bichos", "4 bichos");
+  for (uint8_t h = 0; h < HARD_COUNT; h++) {
+    const uint8_t st = (uint8_t)(STAGE_COUNT + h);
+    int rate[3][2];
+    for (int z = 0; z < 3; z++)
+      for (int t = 0; t < 2; t++) {
+        long wins = 0;
+        for (int k = 0; k < RUNS; k++) {
+          int r = k % BAL_SAMPLE;
+          Fighter team[TEAM_MAX];
+          for (int i = 0; i < SIZES[z]; i++) {
+            uint32_t evo = 1;
+            int16_t dex = evolveForLevel(BAL_DEX[(r + i) % BAL_SAMPLE], 100, evo);
+            team[i] = makeFighter(dex, 100, 100, 100, 100, 100, 100, 100);
+          }
+          uint32_t seed = (uint32_t)(h * 1000003u + z * 104729u + t * 7919u + k * 2654435761u);
+          wins += runStage(st, team, SIZES[z], seed, t == 0) == SN_CLEARED;
+        }
+        rate[z][t] = (int)((wins * 100 + RUNS / 2) / RUNS);
+      }
+    printf("  %-10u %3u-%-3u|", h + 1, HARD_STAGES[h].lvMin, HARD_STAGES[h].lvMax);
+    for (int z = 0; z < 3; z++) printf(" %3d/%-3d ", rate[z][0], rate[z][1]);
+    printf("\n");
+    for (int z = 1; z < 3; z++)
+      for (int t = 0; t < 2; t++) CHECK(rate[z][t] >= rate[z - 1][t] - 6);
+  }
 }

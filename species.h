@@ -91,6 +91,9 @@ static inline uint16_t spriteColor(char ch) {
     case 'X': return 0x5971;  // #5a2c88
     case 'e': return 0x4A6B;  // #4a4e5a
     case 'z': return 0xD6DC;  // #d4d9e2
+    case 'm': return 0xB77E;  // #b4ecf6
+    case 'n': return 0x6E3B;  // #6cc4d8
+    case 'D': return 0x2967;  // #2c2f38
     default: return 0;
   }
 }
@@ -1318,6 +1321,158 @@ static const char* const SPR_BADGE_DRAGON[16] = {  // 16x16
   ".....kiiIk......",
   "......kiIk......",
   ".......kk.......",
+  "................",
+};
+
+static const char* const SPR_BADGE_H_ICEWATER[16] = {  // 16x16: escudo hielo / agua (backlog #7, gimnasio experto 1)
+  "................",
+  "..kkkkkkkkkkkk..",
+  ".kmmmmmmmmmmmkk.",
+  ".kmwwmmmmmmmkBk.",
+  ".kmwmmmmmmmkbBk.",
+  ".kmwmmmmmmkbbBk.",
+  ".kmmmmmmmkbbbBk.",
+  ".kmmmmmmkbbbbBk.",
+  ".kmmmmmkbbbbbBk.",
+  "..kmmmkbbbbBBk..",
+  "..kmmkbbbbbBBk..",
+  "...kkbbbbbBBk...",
+  "....kbbbbBBk....",
+  ".....kBBBBk.....",
+  "......kkkk......",
+  "................",
+};
+
+static const char* const SPR_BADGE_H_FIREELEC[16] = {  // 16x16: escudo fuego / electrico (experto 2)
+  "................",
+  "..kkkkkkkkkkkk..",
+  ".krrrrrrrrrrrkk.",
+  ".krwwrrrrrrrkYk.",
+  ".krwrrrrrrrkfYk.",
+  ".krwrrrrrrkffYk.",
+  ".krrrrrrrkfffYk.",
+  ".krrrrrrkffffYk.",
+  ".krrrrrkfffffYk.",
+  "..krrrkffffYYk..",
+  "..krrkfffffYYk..",
+  "...kkfffffYYk...",
+  "....kffffYYk....",
+  ".....kYYYYk.....",
+  "......kkkk......",
+  "................",
+};
+
+static const char* const SPR_BADGE_H_GRASSGROUND[16] = {  // 16x16: escudo planta / tierra (experto 3)
+  "................",
+  "..kkkkkkkkkkkk..",
+  ".kgggggggggggkk.",
+  ".kgwwgggggggkCk.",
+  ".kgwgggggggkaCk.",
+  ".kgwggggggkaaCk.",
+  ".kgggggggkaaaCk.",
+  ".kggggggkaaaaCk.",
+  ".kgggggkaaaaaCk.",
+  "..kgggkaaaaCCk..",
+  "..kggkaaaaaCCk..",
+  "...kkaaaaaCCk...",
+  "....kaaaaCCk....",
+  ".....kCCCCk.....",
+  "......kkkk......",
+  "................",
+};
+
+static const char* const SPR_BADGE_H_FIGHTFLY[16] = {  // 16x16: escudo lucha / volador (experto 4)
+  "................",
+  "..kkkkkkkkkkkk..",
+  ".kOOOOOOOOOOOkk.",
+  ".kOwwOOOOOOOkLk.",
+  ".kOwOOOOOOOklLk.",
+  ".kOwOOOOOOkllLk.",
+  ".kOOOOOOOklllLk.",
+  ".kOOOOOOkllllLk.",
+  ".kOOOOOklllllLk.",
+  "..kOOOkllllLLk..",
+  "..kOOklllllLLk..",
+  "...kklllllLLk...",
+  "....kllllLLk....",
+  ".....kLLLLk.....",
+  "......kkkk......",
+  "................",
+};
+
+static const char* const SPR_BADGE_H_PSYFAIRY[16] = {  // 16x16: escudo psiquico / hada (experto 5)
+  "................",
+  "..kkkkkkkkkkkk..",
+  ".kqqqqqqqqqqqkk.",
+  ".kqwwqqqqqqqkPk.",
+  ".kqwqqqqqqqkpPk.",
+  ".kqwqqqqqqkppPk.",
+  ".kqqqqqqqkpppPk.",
+  ".kqqqqqqkppppPk.",
+  ".kqqqqqkpppppPk.",
+  "..kqqqkppppPPk..",
+  "..kqqkpppppPPk..",
+  "...kkpppppPPk...",
+  "....kppppPPk....",
+  ".....kPPPPk.....",
+  "......kkkk......",
+  "................",
+};
+
+static const char* const SPR_BADGE_H_STEELROCK[16] = {  // 16x16: escudo acero / roca (experto 6)
+  "................",
+  "..kkkkkkkkkkkk..",
+  ".kssssssssssskk.",
+  ".kswwssssssskCk.",
+  ".kswssssssskcCk.",
+  ".kswsssssskccCk.",
+  ".kssssssskcccCk.",
+  ".ksssssskccccCk.",
+  ".kssssskcccccCk.",
+  "..kssskccccCCk..",
+  "..ksskcccccCCk..",
+  "...kkcccccCCk...",
+  "....kccccCCk....",
+  ".....kCCCCk.....",
+  "......kkkk......",
+  "................",
+};
+
+static const char* const SPR_BADGE_H_DARKGHOST[16] = {  // 16x16: escudo siniestro / fantasma (experto 7)
+  "................",
+  "..kkkkkkkkkkkk..",
+  ".keeeeeeeeeeekk.",
+  ".kewweeeeeeekUk.",
+  ".keweeeeeeekuUk.",
+  ".keweeeeeekuuUk.",
+  ".keeeeeeekuuuUk.",
+  ".keeeeeekuuuuUk.",
+  ".keeeeekuuuuuUk.",
+  "..keeekuuuuUUk..",
+  "..keekuuuuuUUk..",
+  "...kkuuuuuUUk...",
+  "....kuuuuUUk....",
+  ".....kUUUUk.....",
+  "......kkkk......",
+  "................",
+};
+
+static const char* const SPR_BADGE_H_DRAGONSTEEL[16] = {  // 16x16: escudo dragon / acero (experto 8)
+  "................",
+  "..kkkkkkkkkkkk..",
+  ".kiiiiiiiiiiikk.",
+  ".kiwwiiiiiiikSk.",
+  ".kiwiiiiiiiksSk.",
+  ".kiwiiiiiikssSk.",
+  ".kiiiiiiiksssSk.",
+  ".kiiiiiikssssSk.",
+  ".kiiiiiksssssSk.",
+  "..kiiikssssSSk..",
+  "..kiiksssssSSk..",
+  "...kksssssSSk...",
+  "....kssssSSk....",
+  ".....kSSSSk.....",
+  "......kkkk......",
   "................",
 };
 

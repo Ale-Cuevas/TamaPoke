@@ -57,6 +57,10 @@ PALETTE = {
     'e': '#4a4e5a',  # hierro (pesas)
     # v3.22: sombra gris claro de las particulas de tipo (PART_*), que el patio tinta
     'z': '#d4d9e2',
+    # backlog #7: las insignias expertas (hielo y la sombra del siniestro)
+    'm': '#b4ecf6',  # hielo
+    'n': '#6cc4d8',  # hielo sombra
+    'D': '#2c2f38',  # siniestro sombra (el siniestro es 'e')
 }
 
 W = H = 32
@@ -1305,6 +1309,83 @@ def badge_dragon():
     ]
 
 
+# backlog #7: las insignias de los gimnasios expertos. Un escudo partido en diagonal ( / ): el primer tipo
+# arriba a la izquierda y el segundo abajo a la derecha (la misma idea que el huevo de dos tipos, v2.4), cada
+# mitad con su sombra en el borde derecho e inferior, una costura oscura en la diagonal y un brillo arriba
+_SHIELD = [
+    "................",
+    "..kkkkkkkkkkkk..",
+    ".k............k.",
+    ".k............k.",
+    ".k............k.",
+    ".k............k.",
+    ".k............k.",
+    ".k............k.",
+    ".k............k.",
+    "..k..........k..",
+    "..k..........k..",
+    "...k........k...",
+    "....k......k....",
+    ".....k....k.....",
+    "......kkkk......",
+    "................",
+]
+
+
+def _badge_hard(c1, s1, c2, s2):
+    g = [list(r) for r in _SHIELD]
+    inside = []
+    for y in range(16):
+        xs = [x for x in range(16) if g[y][x] == 'k']
+        if len(xs) >= 2 and xs[-1] - xs[0] > 1 and 2 <= y <= 13:
+            inside.append((y, xs[0] + 1, xs[-1] - 1))
+    for y, x0, x1 in inside:
+        for x in range(x0, x1 + 1):
+            if x + y == 15:
+                g[y][x] = 'k'  # la costura de la diagonal
+                continue
+            first = x + y < 15
+            light, shade = (c1, s1) if first else (c2, s2)
+            edge = x == x1 or y == inside[-1][0] or (x == x1 - 1 and y >= 9)
+            g[y][x] = shade if edge else light
+    # brillo arriba a la izquierda
+    for y, x in ((3, 3), (3, 4), (4, 3), (5, 3)):
+        g[y][x] = 'w'
+    return [''.join(r) for r in g]
+
+
+def badge_h_icewater():
+    return _badge_hard('m', 'n', 'b', 'B')
+
+
+def badge_h_fireelec():
+    return _badge_hard('r', 'R', 'f', 'Y')
+
+
+def badge_h_grassground():
+    return _badge_hard('g', 'G', 'a', 'C')
+
+
+def badge_h_fightfly():
+    return _badge_hard('O', 'R', 'l', 'L')
+
+
+def badge_h_psyfairy():
+    return _badge_hard('q', 'Q', 'p', 'P')
+
+
+def badge_h_steelrock():
+    return _badge_hard('s', 'S', 'c', 'C')
+
+
+def badge_h_darkghost():
+    return _badge_hard('e', 'D', 'u', 'U')
+
+
+def badge_h_dragonsteel():
+    return _badge_hard('i', 'I', 's', 'S')
+
+
 # ---------------------------------------------------------------- muebles de casa (v3.20, FR-HOME)
 # 32x32 a escala 2 en el patio, con los pies (la fila 26) en el centro de su celda; las camas, con el
 # colchon en las filas 14-28 para que el bicho tumbado quede encima. Tres niveles por linea.
@@ -1533,6 +1614,14 @@ SPRITES = {
     "BADGE_GHOST": badge_ghost(),
     "BADGE_POISON": badge_poison(),
     "BADGE_DRAGON": badge_dragon(),
+    "BADGE_H_ICEWATER": badge_h_icewater(),
+    "BADGE_H_FIREELEC": badge_h_fireelec(),
+    "BADGE_H_GRASSGROUND": badge_h_grassground(),
+    "BADGE_H_FIGHTFLY": badge_h_fightfly(),
+    "BADGE_H_PSYFAIRY": badge_h_psyfairy(),
+    "BADGE_H_STEELROCK": badge_h_steelrock(),
+    "BADGE_H_DARKGHOST": badge_h_darkghost(),
+    "BADGE_H_DRAGONSTEEL": badge_h_dragonsteel(),
     "EGG": egg(),
     "POOP": poop(),
     "HEART": heart(),
@@ -1555,6 +1644,14 @@ SPRITES = {
 # comentario a medida en la declaracion C (por defecto "NxN") y linea de
 # comentario previa: asi los dibujados a mano salen igual que estaban
 SPR_NOTE = {
+    "BADGE_H_ICEWATER": "16x16: escudo hielo / agua (backlog #7, gimnasio experto 1)",
+    "BADGE_H_FIREELEC": "16x16: escudo fuego / electrico (experto 2)",
+    "BADGE_H_GRASSGROUND": "16x16: escudo planta / tierra (experto 3)",
+    "BADGE_H_FIGHTFLY": "16x16: escudo lucha / volador (experto 4)",
+    "BADGE_H_PSYFAIRY": "16x16: escudo psiquico / hada (experto 5)",
+    "BADGE_H_STEELROCK": "16x16: escudo acero / roca (experto 6)",
+    "BADGE_H_DARKGHOST": "16x16: escudo siniestro / fantasma (experto 7)",
+    "BADGE_H_DRAGONSTEEL": "16x16: escudo dragon / acero (experto 8)",
     "ICON_DASH": "16x16: trineo con lineas de velocidad (v1.44)",
     "ICON_ZEN": "16x16: cascada sobre la poza (v1.43)",
     "ICON_PET": "16x16: corazon, el mimo del panel Cuidar (v2.3)",
