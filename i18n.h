@@ -90,7 +90,7 @@ enum StrId : uint16_t {
   S_ZEN_INTRO, S_ZEN_HOLD, S_FOCUS_FMT, S_ZEN_BEST_FMT, S_DEF_GAIN_FMT, S_CLEAN,
   // la carrera en trineo (v1.44): calibracion, pista, resultado
   S_DASH_HOLD, S_DASH_STILL, S_DASH_TILT, S_DODGED_FMT, S_SPD_GAIN_FMT,
-  // v1.47: el entrenamiento ya al tope (en vez de "+0"); v4.10: sin la bonificacion aparte de la cascada
+  // v1.47: el entrenamiento ya al tope (en vez de "+0"); v4.11: sin la bonificacion aparte de la cascada
   S_ATK_MAX, S_DEF_MAX, S_SPE_MAX,
   // v1.49: leyenda de la barra fina de entrenamiento en la ficha de combate
   S_TRAIN_LEGEND,
@@ -176,7 +176,7 @@ enum StrId : uint16_t {
   // backlog #7: los gimnasios expertos: titulo de la 2.a pagina de la lista, de la 2.a de insignias y el aviso
   S_HARD_GYMS, S_HARD_BADGES, S_HARD_OPEN,
   S_TEAM_REWARD_HARD,  // el premio del equipo en un experto (HARD_GROW_MIN = 1,5 h)
-  // v4.10: el bloqueo (DEF): su nombre (titulo de la intro), la pista y "N bloqueados, M perfectos" del resultado
+  // v4.11: el bloqueo (DEF): su nombre (titulo de la intro), la pista y "N bloqueados, M perfectos" del resultado
   S_GUARD_TITLE, S_GUARD_HINT, S_GUARD_STATS_FMT,
   STR_COUNT
 };

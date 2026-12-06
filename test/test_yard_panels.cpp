@@ -57,7 +57,7 @@ TEST(yard_panels, combate_tarjetas_tocables_y_dentro) {
 TEST(yard_panels, sin_panel_no_hay_tarjetas) {
   CHECK_EQ(panelCount(PANEL_NONE), (uint8_t)0);
   CHECK_EQ(panelHit(PANEL_NONE, Y_CX, Y_CY), -1);
-  CHECK_EQ(panelCount(PANEL_PLAY), (uint8_t)8);  // v3.29: los combos (4 + 3); v4.10: el bloqueo (4 + 4)
+  CHECK_EQ(panelCount(PANEL_PLAY), (uint8_t)8);  // v3.29: los combos (4 + 3); v4.11: el bloqueo (4 + 4)
   CHECK_EQ(panelCount(PANEL_TRAVEL), (uint8_t)0);  // la pantalla de viajes tiene su propia geometria (travel_ui.h)
 }
 

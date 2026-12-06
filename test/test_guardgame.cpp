@@ -1,4 +1,4 @@
-// El bloqueo (guardgame.h, DEF v4.10): sectores, ritmo, parejas, notas, escudo, final de la sesion y lo que da.
+// El bloqueo (guardgame.h, DEF v4.11): sectores, ritmo, parejas, notas, escudo, final de la sesion y lo que da.
 #include "framework.h"
 #include "../guardgame.h"
 #include <vector>
@@ -223,6 +223,56 @@ TEST(guardgame, un_arco_a_la_vez_y_el_que_no_para_nada_rompe_el_combo) {
   CHECK_EQ(h.whiffs, (uint16_t)0);
 }
 
+// un estado con un disparo de antes aun en el aire (n0 sectores) y uno nuevo avisando (n1 sectores, angulo ang1): el
+// cambio de 4 a 6 o de 6 a 8. Tocar dentro de la cuna dibujada del nuevo lo tiene que parar
+static GuardState transition(int16_t ang0, uint8_t n0, int16_t ang1, uint8_t n1) {
+  GuardState g;
+  guardStart(g, 1);
+  g.spawned = GUARD_MAX_SHOTS;
+  g.t = 1000;
+  GuardShot &a = g.shots[0];
+  a.live = true; a.n = n0; a.ang = ang0; a.idx = 5; a.t0 = 0; a.flight = 1500;  // impacto en 1750
+  GuardShot &b = g.shots[1];
+  b.live = true; b.n = n1; b.ang = ang1; b.idx = 6; b.t0 = 900; b.flight = 1000;  // impacto en 2150
+  return g;
+}
+
+TEST(guardgame, al_cambiar_de_sectores_el_toque_sigue_la_cuna_del_disparo) {
+  // 6 -> 8: el viejo (6 sectores) abajo; el nuevo a 45 grados avisa sobre 22,5-67,5. Un toque a 25 grados (con la regla
+  // del mas antiguo, la cuna de 0 de 6 sectores) levanta el arco del nuevo
+  GuardState g = transition(180, 6, 45, 8);
+  CHECK_EQ(guardCurSectors(g), 6);
+  CHECK(guardTapAngle(g, 25) >= 0);
+  CHECK_EQ(g.shieldAng, 45);
+  CHECK_EQ(g.shieldN, 8);
+  advTo(g, 1750, 10);  // el viejo llega sin arco: fallo
+  CHECK_EQ(g.misses, (uint8_t)1);
+  GuardState h = transition(180, 6, 45, 8);
+  advTo(h, 2150 - 60, 10);
+  guardTapAngle(h, 25);
+  advTo(h, 2160, 10);
+  CHECK_EQ(h.lastGrade, GG_PERFECT);
+  CHECK_EQ(h.blocks, (uint16_t)1);
+  // 4 -> 6: el nuevo a 60 grados (cuna 30-90), un toque a 35 (con 4 sectores, la cuna de 0)
+  GuardState k = transition(270, 4, 60, 6);
+  advTo(k, 2150 - 60, 10);
+  CHECK(guardTapAngle(k, 35) >= 0);
+  CHECK_EQ(k.shieldAng, 60);
+  CHECK_EQ(k.shieldN, 6);
+  advTo(k, 2160, 10);
+  CHECK_EQ(k.blocks, (uint16_t)1);
+  // fuera de cualquier cuna viva: la regla de siempre (los sectores del mas antiguo)
+  GuardState m = transition(180, 6, 45, 8);
+  guardTapAngle(m, 300);
+  CHECK_EQ(m.shieldN, 6);
+  CHECK_EQ(m.shieldAng, 300);
+  // dentro de la cuna del viejo, con sus sectores
+  GuardState o = transition(180, 6, 45, 8);
+  guardTapAngle(o, 200);
+  CHECK_EQ(o.shieldAng, 180);
+  CHECK_EQ(o.shieldN, 6);
+}
+
 TEST(guardgame, el_combo_suma_desde_su_bloqueo) {
   CHECK_EQ(guardPoints(GG_PERFECT, 1), (uint8_t)GUARD_PTS_PERFECT);
   CHECK_EQ(guardPoints(GG_GOOD, GUARD_COMBO_FROM - 1), (uint8_t)GUARD_PTS_GOOD);
@@ -266,7 +316,8 @@ TEST(guardgame, los_40_disparos_acaban_la_sesion) {
   CHECK_EQ(g.misses, (uint8_t)0);
   CHECK_EQ(g.blocks, (uint16_t)GUARD_MAX_SHOTS);
   CHECK_EQ(guardShotsLeft(g), (uint16_t)0);
-  // la sesion de un buen jugador dura ~40-50 s
+  // promesa de diseno (docs/NEW_GAMES.md, GUARD: "~45-50 s for a good player"; con los numeros de v4.11 sale ~40 s):
+  // una sesion entera dura entre 30 y 55 s. Si cambia el ritmo (GUARD_GAP_*, GUARD_FLIGHT_*), revisar la promesa
   CHECK_RANGE(g.t, 30000u, 55000u);
 }
 

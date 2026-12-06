@@ -139,7 +139,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Combate", "Gimnasio", "Multijugador", "Muy pronto",
     "Gimnasios expertos", "Insignias expertas", "\255Gimnasios expertos abiertos!",
     "Equipo: +1,5 h, +v\241nculo",
-    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "BLOQUEO", "\255Bloquea por donde viene!", "%u paradas, %u perfectas",
   },
   // ---------------- EN ----------------
@@ -273,7 +273,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Battle", "Gym", "Multiplayer", "Coming soon",
     "Hard gyms", "Hard badges", "Hard gyms are open!",
     "Team: +1.5 h, +bond",
-    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "GUARD", "Block where it comes from!", "%u blocked, %u perfect",
   },
   // ---------------- FR ----------------
@@ -407,7 +407,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Combat", "Gym", "Multijoueur", "Bient\364t",
     "Ar\212nes expertes", "Badges experts", "Ar\212nes expertes ouvertes!",
     "\220quipe: +1,5 h, +lien",
-    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "GARDE", "Bloque d'o\227 \207a vient!", "%u bloqu\202s, %u parfaits",
   },
   // ---------------- DE ----------------
@@ -546,7 +546,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Kampf", "Arena", "Mehrspieler", "Bald",
     "Expertenarenen", "Expertenorden", "Expertenarenen offen!",
     "Team: +1,5 Std, +Bindung",
-    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "ABWEHR", "Blocke, woher es kommt!", "%u geblockt, %u perfekt",
   },
   // ---------------- IT ----------------
@@ -680,7 +680,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Battaglia", "Palestra", "Multigiocatore", "Presto",
     "Palestre esperte", "Medaglie esperte", "Palestre esperte aperte!",
     "Squadra: +1,5 h, +legame",
-    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "PARATA", "Para da dove arriva!", "%u parate, %u perfette",
   },
   // ---------------- PT ----------------
@@ -814,7 +814,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Combate", "Gin\240sio", "Multijogador", "Em breve",
     "Gin\240sios dif\241ceis", "Ins\241gnias dif\241ceis", "Gin\240sios dif\241ceis abertos!",
     "Equipa: +1,5 h, +la\207o",
-    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "BLOQUEIO", "Bloqueia de onde vem!", "%u bloqueios, %u perfeitos",
   },
   // ---------------- JA ----------------
@@ -970,7 +970,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "バトル", "ジム", "マルチ", "もうすぐ",
     "エキスパートジム", "エキスパートバッジ", "エキスパートジム オープン!",
     "チーム: +1.5じかん、+なかよし",
-    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "ガード", "くる ほうこうを ガード!", "ガード %u、パーフェクト %u",
   },
   // ---------------- KO ----------------
@@ -1109,7 +1109,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "배틀", "체육관", "멀티", "곧 만나요",
     "전문가 체육관", "전문가 배지", "전문가 체육관 오픈!",
     "팀: +1.5시간, +유대",
-    // v4.10: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
+    // v4.11: el bloqueo (DEF): su nombre, la pista y lo bloqueado en el resultado
     "가드", "오는 쪽을 막아!", "막기 %u, 퍼펙트 %u",
   },
 };

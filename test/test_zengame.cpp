@@ -225,7 +225,7 @@ TEST(zengame, la_concentracion_con_la_franja_moviendose_se_cuenta_aparte) {
   CHECK_EQ(zenDriftTenths(z), 150);
 }
 
-// v4.10: una sola cifra de DEF: las decimas en la franja quieta valen 1, con la franja moviendose ZEN_DRIFT_WEIGHT;
+// v4.11: una sola cifra de DEF: las decimas en la franja quieta valen 1, con la franja moviendose ZEN_DRIFT_WEIGHT;
 // DEF = puntos / ZEN_TENTHS_PER_DEF con tope DEF_GAIN_MAX
 static uint8_t zenExpect(uint16_t focus, uint16_t drift) {
   uint32_t g = ((uint32_t)(focus - drift) + (uint32_t)drift * ZEN_DRIFT_WEIGHT) / ZEN_TENTHS_PER_DEF;
@@ -250,7 +250,7 @@ TEST(zengame, una_sola_cifra_de_def_con_la_franja_moviendose_de_mas) {
   }
 }
 
-// promesa de diseno (v4.10, decision del usuario): la sesion entera en la franja da el tope de 18, y una buena (la
+// promesa de diseno (v4.11, decision del usuario): la sesion entera en la franja da el tope de 18, y una buena (la
 // del usuario en v1.48, ~28 s + ~12 s) se queda cerca; los 30 s quietos solos no llegan
 TEST(zengame, la_sesion_perfecta_llega_al_tope_y_una_buena_cerca) {
   CHECK_EQ(DEF_GAIN_MAX, 18);

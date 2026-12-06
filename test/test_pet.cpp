@@ -771,7 +771,7 @@ TEST(train, cascada_da_def_quita_las_cacas_y_guarda_record) {
   p.energy = 80;
   p.fullness = 80;
   p.weight = 40;
-  CHECK_EQ(p.zenResult(150), (uint8_t)(150 / ZEN_TENTHS_PER_DEF));  // 15 s en la franja quieta (v4.10: 1 cada 3 s)
+  CHECK_EQ(p.zenResult(150), (uint8_t)(150 / ZEN_TENTHS_PER_DEF));  // 15 s en la franja quieta (v4.11: 1 cada 3 s)
   CHECK_EQ(p.trDef, (uint8_t)(10 + 150 / ZEN_TENTHS_PER_DEF));
   CHECK_EQ(p.poops, (uint8_t)0);  // v3.1: la sesion entera lava (sin cacas)
   CHECK_EQ(p.poopSlots(), (uint8_t)0);
@@ -789,7 +789,7 @@ TEST(train, la_cascada_suma_la_bonificacion_de_la_franja_en_movimiento) {
   Pet p;
   makePet(p, 4);
   p.trDef = 10;
-  CHECK_EQ(p.zenResult(450, 150), (uint8_t)DEF_GAIN_MAX);  // v4.10: la sesion entera en la franja, una cifra con tope 18
+  CHECK_EQ(p.zenResult(450, 150), (uint8_t)DEF_GAIN_MAX);  // v4.11: la sesion entera en la franja, una cifra con tope 18
   CHECK_EQ(p.trDef, (uint8_t)(10 + DEF_GAIN_MAX));
   CHECK_EQ(p.zenHi, (uint16_t)450);
 }
@@ -823,7 +823,7 @@ TEST(train, el_record_de_la_cascada_sobrevive_a_un_reinicio) {
   CHECK_EQ(q.zenHi, (uint16_t)123);
 }
 
-// v4.10: el bloqueo (guardgame.h): DEF por puntos con el tope DEF_GAIN_MAX, cansa sin quemar peso, record propio
+// v4.11: el bloqueo (guardgame.h): DEF por puntos con el tope DEF_GAIN_MAX, cansa sin quemar peso, record propio
 TEST(train, bloqueo_da_def_por_puntos_con_tope_y_guarda_record) {
   Pet p;
   makePet(p, 4);

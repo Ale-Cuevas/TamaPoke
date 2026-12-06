@@ -53,7 +53,7 @@
 #include "dashgame.h" // carrera en trineo (v1.44): direccion, velocidad, filas de obstaculos y choques (logica pura)
 #include "swinggame.h" // saco que se balancea (v3.29): el vaiven, la zona y las notas (logica pura)
 #include "combogame.h" // combos (v3.29): la serie de golpes, las rondas y las zonas (logica pura)
-#include "guardgame.h" // bloqueo (v4.10): los disparos por sectores, el escudo y las notas (logica pura)
+#include "guardgame.h" // bloqueo (v4.11): los disparos por sectores, el escudo y las notas (logica pura)
 #include "yard_panels.h"  // el patio (v2.0, Y2): paneles Cuidar y Jugar (geometria)
 #include "yard_ui.h"  // el patio (v2.0): paleta, geometria y toques del kit de interfaz nuevo (logica pura)
 #include "yardbg.h"   // fondos del patio (v2.0): lector de TPY1, mascara de paso y tinte (logica pura)
@@ -351,7 +351,7 @@ int8_t comboHitZone = -1;     // la zona que el jugador acaba de golpear (se ilu
 uint32_t comboHitAt = 0;
 #define COMBO_HIT_FLASH_MS 220  // lo que se ilumina el golpe del jugador (interfaz)
 
-// bloqueo (v4.10, entrena la defensa): tocar el sector por donde llega el disparo levanta el escudo (guardgame.h)
+// bloqueo (v4.11, entrena la defensa): tocar el sector por donde llega el disparo levanta el escudo (guardgame.h)
 bool guardOpen = false;
 GuardState guard;
 uint32_t guardOverUntil = 0, guardLastTick = 0, guardLastFrame = 0;
@@ -372,7 +372,7 @@ bool zenTouched = false;     // ya se toco una vez: se quita la explicacion
 bool zenNoSave = false;      // sesion del comando ZEN: ni premio ni record
 bool zenNewHi = false;
 int8_t zenSerialHold = -1;   // comando HOLD: 1 dedo puesto, 0 quitado, -1 el dedo de verdad
-uint8_t zenGainShown = 0;  // v4.10: una sola cifra de DEF (sin la bonificacion aparte)
+uint8_t zenGainShown = 0;  // v4.11: una sola cifra de DEF (sin la bonificacion aparte)
 bool zenDriftAnnounced = false;  // ya sono el aviso de que la franja empieza a moverse
 uint16_t zenSurgesHeard = 0;
 uint32_t zenDrawUs = 0, zenDrawMaxUs = 0, zenFlushUs = 0;  // lo que tarda un frame de la cascada (ZEN?), sin el volcado
@@ -750,7 +750,7 @@ void loop() {
   zenTick(millis());  // cascada: fisica con el dedo de ahora, en cada vuelta
   sackTick(millis());   // saco que se balancea y combos (v3.29): el vaiven y la demostracion, en cada vuelta
   comboTick(millis());
-  guardTick(millis());  // bloqueo (v4.10): los disparos y el escudo, en cada vuelta
+  guardTick(millis());  // bloqueo (v4.11): los disparos y el escudo, en cada vuelta
   static KeyDebounce backKey;  // tecla USER = atras
   if (backKey.update(digitalRead(BOARD_BTN_USER) == BOARD_BTN_PRESSED_LEVEL, millis())) onBack();
   static KeyDebounce bootKey;  // tecla BOOT = brillo
@@ -940,7 +940,7 @@ PwrView pwrPress() {
   if (battleOpen()) closeBattle();
   if (encOpen()) closeEncUi();  // v2.2: el encuentro sigue en el patio (o esperando la Poke Ball)
   zenOpen = false;  // la cascada tambien se abandona (sin premio)
-  guardOpen = false;  // y el bloqueo (v4.10)
+  guardOpen = false;  // y el bloqueo (v4.11)
   sackOpen = false;  // y los juegos de fuerza (v3.29)
   comboOpen = false;
   if (dashOpen) closeDash();  // y la carrera
@@ -1538,7 +1538,7 @@ void handleSerial() {
     else if (zenOpen) zenTouched = true;  // la cascada: un toque corto
     else if (sackOpen) sackTap();
     else if (comboOpen) comboTap(x, y);
-    else if (guardOpen) guardTap(x, y);  // v4.10: sin la guarda de STR_TAP_REARM_MS (como el saco)
+    else if (guardOpen) guardTap(x, y);  // v4.11: sin la guarda de STR_TAP_REARM_MS (como el saco)
     else onTap(x, y);
     Serial.printf("tap %d %d battle=%d phase=%u %s\n", x, y, battleOpen() ? 1 : 0, battlePhase(), battlePhaseName());
     Serial.println("DONE");
@@ -1984,7 +1984,7 @@ void handleTouch() {
 
   // juegos de fuerza (v3.29): cada toque cuenta al instante (la nota sale de donde esta el saco al tocar);
   // salir: solo con la tecla USER (onBack)
-  if (sackOpen || comboOpen || guardOpen) {  // v4.10: el bloqueo, igual (cada toque levanta el escudo)
+  if (sackOpen || comboOpen || guardOpen) {  // v4.11: el bloqueo, igual (cada toque levanta el escudo)
     static uint32_t strReleaseAt = 0;  // ultima suelta: un hueco de una lectura del chip no es un toque nuevo
     if (!pressed && wasPressed) strReleaseAt = millis();
     if (pressed && !wasPressed && millis() - strReleaseAt >= STR_TAP_REARM_MS) {
@@ -2216,7 +2216,7 @@ void onBack() {
     zenOpen = false;
     return;
   }
-  if (guardOpen) {                    // v4.10: abandona el bloqueo (sin premio si no habia acabado)
+  if (guardOpen) {                    // v4.11: abandona el bloqueo (sin premio si no habia acabado)
     guardOpen = false;
     return;
   }
@@ -3428,7 +3428,7 @@ static void drawStrPet(int x, int footY, uint32_t at, uint32_t ms, uint8_t idle)
   else drawGamePet(at && now - at < ms ? PMD_HOP : idle, x, footY);
 }
 
-// el resultado de un juego de fuerza: puntos, FUE ganada (o MAX), record y monedas. v4.10: def = el bloqueo, que da
+// el resultado de un juego de fuerza: puntos, FUE ganada (o MAX), record y monedas. v4.11: def = el bloqueo, que da
 // DEF (en azul, como la cascada) con la misma pantalla
 static void drawStrResult(const char *score, uint8_t gain, bool newHi, uint16_t hi, uint16_t ink, bool def) {
   gfx->setTextColor(ink);
@@ -3825,7 +3825,7 @@ void renderCombo() {
   gfx->flush();
 }
 
-// ---------- bloqueo: parar los disparos con el escudo (entrena la defensa), v4.10 ----------
+// ---------- bloqueo: parar los disparos con el escudo (entrena la defensa), v4.11 ----------
 // docs/NEW_GAMES.md "Second DEF game", concepto A. Las reglas estan en guardgame.h; aqui el dibujo, el dedo, el sonido
 // y el premio. Fondo: el gimnasio de los combos. Las notas, como el saco (texto, estrella, sacudida y sonidos).
 
@@ -4289,7 +4289,7 @@ void renderZen() {
     if (zenGainShown == 0 && pet.trDef >= 100) snprintf(g, sizeof(g), "%s", T(S_DEF_MAX));  // ya al tope
     else snprintf(g, sizeof(g), T(S_DEF_GAIN_FMT), zenGainShown);
     gfx->setTextColor(C565(0x4f, 0x93, 0xc4));
-    setCur(centerX(g, 3), 160);  // v4.10: una sola cifra de DEF (la franja en movimiento ya va dentro)
+    setCur(centerX(g, 3), 160);  // v4.11: una sola cifra de DEF (la franja en movimiento ya va dentro)
     printT(g);
     setSize(2);
     if (zenNewHi && f > 0) {
@@ -8908,7 +8908,7 @@ static void renderPlayPanel() {
   panelCardDraw(PP_COMBO, SPR_ICON_GLOVE, T(S_STAT_ATK));  // v3.29: los combos
   panelCardDraw(PP_DASH, SPR_ICON_DASH, T(S_STAT_SPE));
   panelCardDraw(PP_ZEN, SPR_ICON_ZEN, T(S_STAT_DEF));
-  panelCardDraw(PP_GUARD, SPR_ICON_GUARD, T(S_STAT_DEF));  // v4.10: el bloqueo
+  panelCardDraw(PP_GUARD, SPR_ICON_GUARD, T(S_STAT_DEF));  // v4.11: el bloqueo
   panelCardDraw(PP_TRAVEL, SPR_ICON_TRAVEL, T(S_TRV_TITLE));  // Y5b: los viajes
 }
 

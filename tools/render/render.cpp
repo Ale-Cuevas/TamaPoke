@@ -391,7 +391,7 @@ static void zenPlaying(int16_t dex, int hour, float c) {
   pet.zenHi = 234;
 }
 
-// v4.10: the guard game with shot k of the session in slot `slot` (the renderer does not run guardTick: nothing moves)
+// v4.11: the guard game with shot k of the session in slot `slot` (the renderer does not run guardTick: nothing moves)
 static void guardShotAt(uint8_t slot, uint16_t idx, int16_t ang, uint8_t n, uint32_t t0) {
   GuardShot &s = guard.shots[slot];
   s.live = true;
@@ -1378,11 +1378,11 @@ static const std::vector<Scene> &scenes() {
     { "ball-start-hint-es", [] { pokemon(25, 13); es(); startGame(); }, 4 },
     { "ball-result-coins", [] { pokemon(25, 13); startGame(); gameScore = 22; pet.lastCoins = 5; gameOverUntil = millis() + 4000; } },
     { "sack-max", [] { pokemon(123, 13); startSack(); pet.trAtk = 100; swing.score = 110; sackGain = 0; sackOverUntil = millis() + 3000; } },
-    // v4.10: the waterfall pays one DEF number (no separate bonus line), in Spanish too
+    // v4.11: the waterfall pays one DEF number (no separate bonus line), in Spanish too
     { "zen-result-es", [] { zenPlaying(7, 13, 50); es(); zen.t = ZEN_SESSION_MS; zen.inBandMs = 38200; zen.driftInBandMs = 13100;
                             zenGainShown = 17; pet.lastCoins = 8; zenOverUntil = millis() + 4000; } },
     { "zen-drift-es", [] { zenPlaying(7, 13, 68); es(); zen.driftDir = 1; zen.t = 32500; zen.driftInBandMs = 2100; } },
-    // v4.10: GUARD, the second DEF game (guardgame.h): intro, 4 sectors, 8 sectors with a pair, PERFECT, MISS, result
+    // v4.11: GUARD, the second DEF game (guardgame.h): intro, 4 sectors, 8 sectors with a pair, PERFECT, MISS, result
     { "guard-intro", [] { guardPlaying(9, 13, 300, 0); }, 2 },
     { "guard-intro-es", [] { guardPlaying(9, 13, 300, 0); es(); }, 2 },
     { "guard-early", [] { guardPlaying(9, 13, 4200, 3); guard.blocks = 1; guard.score = 3; guard.combo = 1;

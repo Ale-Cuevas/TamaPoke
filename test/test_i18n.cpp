@@ -77,7 +77,7 @@ static const ExpectedFmt EXPECTED[] = {
   { S_DEF_GAIN_FMT,    "%u" },
   { S_DODGED_FMT,      "%u" },
   { S_SPD_GAIN_FMT,    "%u" },
-  { S_GUARD_STATS_FMT, "%u,%u" },  // v4.10: el bloqueo
+  { S_GUARD_STATS_FMT, "%u,%u" },  // v4.11: el bloqueo
   { S_GO_FMT,          "%s" },  // stages
   { S_LV_RANGE_FMT,    "%u,%u" },
   { S_STAGE_FMT,       "%u" },

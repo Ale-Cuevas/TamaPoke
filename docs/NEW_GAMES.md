@@ -531,7 +531,7 @@ commands. A real run that gives stats is the user's choice, or use the NVS backu
 
 ## Second DEF game (backlog #8) — proposal
 
-Written 2026-12-06 on top of v4.5 (main `2397e6e`). **Built as concept A (GUARD) for v4.10** on branch
+Written 2026-12-06 on top of v4.5 (main `2397e6e`). **Built as concept A (GUARD) for v4.11** on branch
 `feature/guard-game`; the user's answers are in "Decisions (2026-12-06)" at the end of this section and override
 the text above them. SPD has two games (ball
 `ballgame.h`, sled `dashgame.h`) and ATK has two (swinging bag `swinggame.h`, combos `combogame.h`), but DEF has only

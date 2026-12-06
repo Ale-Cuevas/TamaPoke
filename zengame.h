@@ -13,7 +13,7 @@
 #include "tuning.h"  // lo que dura la sesion (ZEN_SESSION_MS) y lo que da (ZEN_TENTHS_PER_DEF, DEF_GAIN_MAX): alli. Una sesion completa limpia las cacas del que juega (v3.1)
 
 #define ZEN_DRIFT_FROM_MS 30000u  // desde aqui la franja sube y baja despacio, y su concentracion vale mas DEF
-                                  // (v1.47; v4.10: ZEN_DRIFT_WEIGHT en la misma cifra)
+                                  // (v1.47; v4.11: ZEN_DRIFT_WEIGHT en la misma cifra)
 #define ZEN_DRIFT_AMP 22.0f       // cuanto se aleja el centro de la franja del 50 (en % de la barra)
 #define ZEN_DRIFT_PERIOD_MS 12000u  // un vaiven entero (arriba y abajo) tarda esto: maximo ~11,5 %/s
 #define ZEN_RAMP_MS 60000u        // la dificultad (franja, golpes) sube al ritmo de 60 s (v1.46): en una
@@ -141,7 +141,7 @@ inline void zenAdvance(ZenState &z, bool hold, uint32_t dtMs) {
 inline uint16_t zenFocusTenths(const ZenState &z) { return (uint16_t)(z.inBandMs / 100); }
 inline uint16_t zenDriftTenths(const ZenState &z) { return (uint16_t)(z.driftInBandMs / 100); }
 
-// DEF de la sesion entera (v4.10: una sola cifra, tope DEF_GAIN_MAX): `focusTenths` decimas en la franja en total, de
+// DEF de la sesion entera (v4.11: una sola cifra, tope DEF_GAIN_MAX): `focusTenths` decimas en la franja en total, de
 // ellas `driftTenths` con la franja moviendose, que valen ZEN_DRIFT_WEIGHT cada una
 inline uint8_t zenTotalGain(uint16_t focusTenths, uint16_t driftTenths) {
   if (driftTenths > focusTenths) driftTenths = focusTenths;

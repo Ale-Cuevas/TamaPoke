@@ -314,10 +314,10 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define COMBO_FAIL_MS 600u         // la cruz roja se ve esto y la entrada se ignora
 #define COMBO_INPUT_MS 3000u       // tiempo para cada golpe del jugador; si pasa, se acaba
 #define COMBO_WEIGHT_DIV 8         // peso: -golpes/8
-// defensa (DEF, v4.10): los dos juegos (la cascada y el bloqueo) pagan una sola cifra de DEF, con este tope por sesion
+// defensa (DEF, v4.11): los dos juegos (la cascada y el bloqueo) pagan una sola cifra de DEF, con este tope por sesion
 // (el mismo que los de FUE)
 #define DEF_GAIN_MAX 18            // tope de DEF por sesion
-// cascada (DEF): solo paga la sesion entera. v4.10: una sola cifra, sin bonificacion aparte: el tiempo en la franja
+// cascada (DEF): solo paga la sesion entera. v4.11: una sola cifra, sin bonificacion aparte: el tiempo en la franja
 // cuenta en decimas de segundo y, mientras la franja se mueve (desde los 30 s), cada decima vale ZEN_DRIFT_WEIGHT
 #define ZEN_SESSION_MS 45000u      // lo que dura (sin la intro de 1,5 s)
 #define ZEN_TENTHS_PER_DEF 30      // DEF = (decimas quietas + decimas moviendose * PESO) / 30, tope DEF_GAIN_MAX: la
@@ -326,7 +326,7 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define ZEN_ENE_COST 8
 #define ZEN_FOOD_COST 3
 #define ZEN_JOY 6
-// bloqueo (DEF, v4.10, guardgame.h): disparos desde el borde hacia el bicho por sectores (4 -> 6 -> 8); tocar el
+// bloqueo (DEF, v4.11, guardgame.h): disparos desde el borde hacia el bicho por sectores (4 -> 6 -> 8); tocar el
 // sector levanta el escudo ahi. Bloquear en la ultima ventana antes del impacto es PERFECTO, antes BIEN
 #define GUARD_LIVES 3              // disparos que llegan al bicho y acaban la sesion
 #define GUARD_MAX_SHOTS 40         // disparos por sesion
@@ -461,7 +461,7 @@ static_assert(WDROP_CAKE + WDROP_GOLDEN + WDROP_VITAMIN + WDROP_RARECANDY + WDRO
 #define ECO_DIV_SWING 15          // saco que se balancea: +1 cada 15 puntos (54 -> 6, 75 o mas -> 8)
 #define ECO_DIV_COMBO 5           // combos: +1 cada 5 golpes (18 -> 6, 25 o mas -> 8)
 #define ECO_DIV_SLED 10           // trineo: +1 cada 10 filas (50 -> 8)
-#define ECO_DIV_ZEN 3             // cascada: +1 cada 3 puntos de DEF (v4.10: tope 18; 15 o mas -> 8)
+#define ECO_DIV_ZEN 3             // cascada: +1 cada 3 puntos de DEF (v4.11: tope 18; 15 o mas -> 8)
 #define ECO_DIV_GUARD 15          // bloqueo: +1 cada 15 puntos (como el saco: 54 -> 6, 75 o mas -> 8)
 #define ECO_STAGE_FIRST 50        // vencer un estadio la primera vez (fuera del tope diario)
 #define ECO_STAGE_REPEAT 10       // repetirlo, una vez por estadio y dia (dentro del tope)

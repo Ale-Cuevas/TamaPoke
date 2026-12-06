@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include "tuning.h"  // GUARD_* y DEF_GAIN_MAX: los sectores, el ritmo, las ventanas, los puntos y lo que da
 
-// Bloqueo (DEF, v4.10; docs/NEW_GAMES.md "Second DEF game", concepto A). El bicho esta en el centro dentro de un
+// Bloqueo (DEF, v4.11; docs/NEW_GAMES.md "Second DEF game", concepto A). El bicho esta en el centro dentro de un
 // anillo-escudo. Los disparos salen del borde de la pantalla hacia el bicho por uno de N sectores (4, luego 6,
 // luego 8); el borde parpadea GUARD_WARN_MS antes de que salga cada uno. Tocar un sector levanta ahi el arco del
 // escudo GUARD_SHIELD_MS. Un disparo que llega a un arco levantado queda bloqueado: PERFECTO si el arco se levanto
@@ -253,6 +253,20 @@ inline int guardTapAngle(GuardState &g, int a) {
   if (guardDone(g) || a < 0) return -1;
   uint8_t n = guardCurSectors(g);
   uint8_t sec = guardSectorOfAng(a, n);
+  // al cambiar de 4 a 6 (o de 6 a 8) sectores, el aviso de un disparo nuevo se dibuja con SUS sectores aunque aun
+  // vuele uno de antes: un toque dentro de la cuna de un disparo vivo levanta el arco ahi, con sus sectores (el mas
+  // cercano al impacto si hay varios); si no, la regla de siempre
+  int best = -1;
+  for (uint8_t k = 0; k < GUARD_SLOTS; k++) {
+    const GuardShot &s = g.shots[k];
+    if (s.live && g.t >= s.t0 && guardArcCovers(s.ang, s.n, (int16_t)a) &&
+        (best < 0 || guardImpactAt(s) < guardImpactAt(g.shots[best])))
+      best = k;
+  }
+  if (best >= 0) {
+    n = g.shots[best].n;
+    sec = guardSectorOfAng(g.shots[best].ang, n);
+  }
   if (g.shieldUp && !g.shieldHit) guardWhiff(g);
   g.shieldUp = true;
   g.shieldHit = false;

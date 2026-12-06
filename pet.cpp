@@ -5,7 +5,7 @@
 #include "dashgame.h"
 #include "swinggame.h"  // v3.29: los dos juegos de FUE
 #include "combogame.h"
-#include "guardgame.h"  // v4.10: el bloqueo (DEF)
+#include "guardgame.h"  // v4.11: el bloqueo (DEF)
 #include "noart.h"      // v4.0: speciesHasArt(): el huevo y el salvaje no sortean lo que no se puede dibujar
 #include "encounter.h"  // encuentros salvajes (v2.2): tiradas del dia, nivel y especie (logica pura)
 
@@ -1150,7 +1150,7 @@ uint8_t Pet::zenResult(uint16_t focusTenths, uint16_t driftTenths) {
   return gain;
 }
 
-// bloqueo (DEF, v4.10, guardgame.h): los puntos entrenan la defensa (tope DEF_GAIN_MAX por sesion). Perder las vidas
+// bloqueo (DEF, v4.11, guardgame.h): los puntos entrenan la defensa (tope DEF_GAIN_MAX por sesion). Perder las vidas
 // tambien paga lo ganado; salir con USER no llega aqui. Como los juegos de FUE, una sesion en blanco no da alegria ni
 // vinculo (solo el coste). Sin peso (quieto no quema) y sin lavar (eso es de la cascada). Devuelve la subida real.
 uint8_t Pet::guardResult(uint16_t score) {
@@ -2832,7 +2832,7 @@ void Pet::save() {
   prefs.putUShort("swh", swingHi);  // v3.29: claves nuevas (sin ellas, 0)
   prefs.putUShort("cbh", comboHi);
   prefs.putUShort("zhi", zenHi);
-  prefs.putUShort("gdh", guardHi);  // v4.10: clave nueva (sin ella, 0)
+  prefs.putUShort("gdh", guardHi);  // v4.11: clave nueva (sin ella, 0)
   prefs.putUShort("dhi", dashHi);
   prefs.putString("nick", h.nick);
   // pasos y mochila (v1.20)

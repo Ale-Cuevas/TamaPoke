@@ -206,7 +206,7 @@ menu to it. It closes by itself after 30 s untouched.
   burns weight; the ball keeps speeding up as you score: it starts at 1.5× and rises to 3.5× at 100 points, the top speed),
   the **battle stages** (+3 JOY for a finished run, at most once an hour; a boss reward can bring an
   item home; see Battles below), the swinging bag, the combos, the
-  sled run, the waterfall and GUARD (v4.10: four cards on each row).
+  sled run, the waterfall and GUARD (v4.11: four cards on each row).
 - 🥊 **Swinging bag** (third card of the Play menu, v3.29; it replaced the 10-second mash bag): the bag swings
   left and right like a pendulum and a zone glows in front of the pet: a wide green band (**GOOD**) with a narrow gold core (**PERFECT**). Tap anywhere (below the top edge) as the bag
   passes through the zone: in the gold core is **PERFECT** (3 pts, gold text, a star and a firmer knock), in the green band **GOOD** (2 pts, green text), anywhere else a
@@ -225,10 +225,10 @@ menu to it. It closes by itself after 30 s untouched.
   dodged, so +15 for 40 rows; cap +20/run), burns a little weight. Needs the IMU.
 - 🌊 **Waterfall** (sixth card, v1.43): hold the screen to raise the focus gauge, let go to lower
   it; keep it in the green band for 45 s. Trains **DEFENSE** and clears that pet's poops; no weight burn. From
-  30 s the band drifts slowly up and down, and time in it then counts double. v4.10: one DEF number, 1 pt per 3 s
+  30 s the band drifts slowly up and down, and time in it then counts double. v4.11: one DEF number, 1 pt per 3 s
   in the still band and per 1.5 s in the drifting one, cap **+18/session**: a session spent fully in the band
   reaches it, the still part alone gives +10.
-- 🛡️ **GUARD** (seventh card, v4.10; "BLOQUEO" in Spanish): the pet stands in a shield ring while pebbles, embers and
+- 🛡️ **GUARD** (seventh card, v4.11; "BLOQUEO" in Spanish): the pet stands in a shield ring while pebbles, embers and
   water orbs fly in from the edge along 4 sectors (6 from the 12th shot, 8 from the 26th); the edge flashes where the
   next one comes from. Tap that wedge to raise the shield arc there: raised in the last moment before the hit is
   **PERFECT** (3 pts, a star), earlier **GOOD** (2 pts); from the 5th block in a row each is worth +1. A shot that gets

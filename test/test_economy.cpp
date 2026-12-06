@@ -41,9 +41,9 @@ TEST(economy, lo_que_paga_cada_juego) {
   CHECK_EQ(coinsForGame(ECO_SWING, 110), (uint8_t)ECO_GAME_MAX);
   CHECK_EQ(coinsForGame(ECO_COMBO, 36), (uint8_t)ECO_GAME_MAX);
   CHECK_EQ(coinsForGame(ECO_SLED, 50), (uint8_t)8);
-  CHECK_EQ(coinsForGame(ECO_ZEN, DEF_GAIN_MAX), (uint8_t)ECO_GAME_MAX);  // v4.10: la cascada paga sobre su DEF (0..18)
+  CHECK_EQ(coinsForGame(ECO_ZEN, DEF_GAIN_MAX), (uint8_t)ECO_GAME_MAX);  // v4.11: la cascada paga sobre su DEF (0..18)
   CHECK_EQ(coinsForGame(ECO_ZEN, 9), (uint8_t)(ECO_GAME_MIN + 9 / ECO_DIV_ZEN));
-  CHECK_EQ(coinsForGame(ECO_GUARD, 54), (uint8_t)(ECO_GAME_MIN + 54 / ECO_DIV_GUARD));  // v4.10: el bloqueo, por puntos
+  CHECK_EQ(coinsForGame(ECO_GUARD, 54), (uint8_t)(ECO_GAME_MIN + 54 / ECO_DIV_GUARD));  // v4.11: el bloqueo, por puntos
   CHECK_EQ(coinsForGame(ECO_GUARD, 110), (uint8_t)ECO_GAME_MAX);
   CHECK_EQ(coinsForGame(ECO_GAMES, 50), (uint8_t)0);
   CHECK_EQ(coinsForGoal(1), (uint8_t)10);

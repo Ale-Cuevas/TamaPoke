@@ -5,7 +5,7 @@
 // TamaPoke.ino.
 //
 // Jugar: pelota | fases | saco | combos arriba, carrera | cascada | bloqueo | viajes debajo (v3.29: 4 + 3, eran 3 + 3;
-// v4.10: 4 + 4, el bloqueo), cada uno con la estadistica que entrena (o "Fases") en gris bajo el icono.
+// v4.11: 4 + 4, el bloqueo), cada uno con la estadistica que entrena (o "Fases") en gris bajo el icono.
 // v3.3: el panel Cuidar ya no existe: dormir, comer, el mimo y la ficha estan en el menu de cada bicho.
 #include "yard_ui.h"
 
@@ -25,7 +25,7 @@ enum : uint8_t { PP_BALL = 0, PP_BATTLE, PP_SACK, PP_COMBO, PP_DASH, PP_ZEN, PP_
 inline void playPanelCard(uint8_t i, int &x, int &y, int &w, int &h) {
   w = PP_W;
   h = PP_H;
-  // dos filas: cuatro arriba y cuatro debajo (v4.10; la ultima, el viaje, Y5b), cada una centrada
+  // dos filas: cuatro arriba y cuatro debajo (v4.11; la ultima, el viaje, Y5b), cada una centrada
   bool top = i < PP_ROW1_N;
   int n = top ? PP_ROW1_N : PP_COUNT - PP_ROW1_N, k = top ? i : i - PP_ROW1_N;
   x = Y_CX - (n * PP_W + (n - 1) * PP_GAP) / 2 + k * (PP_W + PP_GAP);
