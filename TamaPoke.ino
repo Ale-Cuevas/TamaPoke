@@ -68,7 +68,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.14"
+#define FW_VERSION "4.15"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -1120,15 +1120,15 @@ void handleSerial() {
     else Serial.printf("KEGG %d %s %s\n", dex, o.c_str(), pet.addKnownEgg(dex, org) ? "ok" : "refused (dex or caps)");
     knownEggsReport();
     Serial.println("DONE");
-  } else if (line.startsWith("EGGPICK ")) {  // EGGPICK <i|M> (v4.14): ese huevo de la mochila al hueco del foco vacio
+  } else if (line.startsWith("EGGPICK ")) {  // EGGPICK <i|M> (v4.14): ese huevo de la mochila al primer hueco vacio de casa
     String a = line.substring(8);
     a.trim();
     bool num = a.length() > 0 && a.length() <= 2;
     for (unsigned i = 0; i < a.length(); i++) num &= a[i] >= '0' && a[i] <= '9';  // sin signo: nada negativo
     int8_t pick = (a == "M" || a == "m") ? EGG_PICK_MYSTERY : num ? (int8_t)a.toInt() : EGG_PICK_NONE;
     if (pick == EGG_PICK_NONE) Serial.println("usage: EGGPICK <i|M> (i = known egg 0..n-1)");
-    else if (!pet.isVacant()) Serial.println("EGGPICK refused: focused slot not vacant");
-    else eggPickHatch(pet.focusSlot, pick, bagOpen);
+    else if (pet.vacantSlot() < 0) Serial.println("EGGPICK refused: no vacant home slot");
+    else eggPickHatch((uint8_t)pet.vacantSlot(), pick, bagOpen);  // v4.15: el hueco vacio, como la mochila (el foco no se queda en uno vacio)
     knownEggsReport();
     Serial.println("DONE");
   } else if (line == "SHINY") {  // alterna shiny del actual (pruebas)
