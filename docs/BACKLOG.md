@@ -29,8 +29,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 
 ## Next
 
-2. [tech] Clear the remaining pending board rows (64 rows, mostly touch/look from v1.2x-v3.x plus a few
-   real-time/battery ones). The v4.0-v4.3 checklist passed 2026-12-06. M. Model: Sonnet (tester). `docs/PENDING_TESTS.md`.
 8. [feat] Add a second defense training game, so now there is 2 games for each stat. L. Model: Opus (new game,
    open design). Spec first, see `docs/NEW_GAMES.md`.
 
