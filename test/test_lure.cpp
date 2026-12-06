@@ -190,7 +190,7 @@ TEST(lure, el_del_jefe_llega_envuelto_y_se_abre_a_la_mochila) {
   CHECK_EQ(p.items[IT_LURE], (uint8_t)ITEM_MAX);
 }
 
-// v4.7: tambien sale de los salvajes (WDROP_LURE) y de lo que se encuentra paseando (ODDS_LURE)
+// v4.8: tambien sale de los salvajes (WDROP_LURE) y de lo que se encuentra paseando (ODDS_LURE)
 TEST(lure, sale_de_los_salvajes) {
   Pet p;
   lBorn(p);

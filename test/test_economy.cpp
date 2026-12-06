@@ -145,7 +145,7 @@ TEST(economy, las_metas_de_pasos_pagan_fuera_del_tope) {
   eBorn(p);
   p.addCoins(ECO_DAILY_CAP, true);  // el tope ya lleno
   uint16_t c0 = p.coins;
-  // v4.7: ademas de la meta, los pasos dan 1 moneda cada STEP_COIN_EVERY
+  // v4.8: ademas de la meta, los pasos dan 1 moneda cada STEP_COIN_EVERY
   p.addSteps(STEP_GOALS[0], EDAY);
   CHECK_EQ(p.coins, (uint16_t)(c0 + 10 + STEP_GOALS[0] / STEP_COIN_EVERY));
   uint16_t got = 0;
@@ -154,7 +154,7 @@ TEST(economy, las_metas_de_pasos_pagan_fuera_del_tope) {
   p.addSteps(STEP_GOALS[2] - STEP_GOALS[0], EDAY);  // cruza la 2 y la 3 de golpe
   // v3.4: el primer dia de 10000 pasos es tambien la medalla Maraton (del jugador, fuera del tope)
   uint16_t med = medalPayout(0, medalTierOf(MD_MARATHON, 1));
-  uint16_t sc = STEP_GOALS[2] / STEP_COIN_EVERY;  // monedas de los pasos del dia (todas bajo el tope de pasos)
+  uint16_t sc = (STEP_GOALS[2] < STEP_COIN_MAX_STEPS ? STEP_GOALS[2] : STEP_COIN_MAX_STEPS) / STEP_COIN_EVERY;  // monedas de los pasos del dia (todas bajo el tope de pasos)
   CHECK_EQ(p.coins, (uint16_t)(c0 + 10 + 20 + 40 + med + sc));
   CHECK_EQ(p.takeGoalBanner(nullptr, &got), (uint8_t)3);
   CHECK_EQ(got, (uint16_t)60);
@@ -162,7 +162,7 @@ TEST(economy, las_metas_de_pasos_pagan_fuera_del_tope) {
   CHECK_EQ(p.coins, (uint16_t)(c0 + 70 + med + sc));  // (+500 pasos: ya pasan del tope de pasos, 0 monedas)
 }
 
-// v4.7: 1 moneda por STEP_COIN_EVERY pasos, solo los primeros STEP_COIN_MAX_STEPS de cada dia, en cualquier trozo
+// v4.8: 1 moneda por STEP_COIN_EVERY pasos, solo los primeros STEP_COIN_MAX_STEPS de cada dia, en cualquier trozo
 TEST(economy, los_pasos_dan_monedas_con_tope_diario_de_pasos) {
   Pet p;
   eBorn(p);

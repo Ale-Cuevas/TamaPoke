@@ -2143,7 +2143,7 @@ TEST(steps, probabilidades_de_cada_objeto) {
   mockForceRandom(drk0);  // v3.33: la Bebida energetica (el primero de su tramo)
   p.addSteps(FIND_MIN_STEPS + 99, DIA + 5);
   CHECK_EQ(p.giftItem(7), (uint8_t)IT_EDRINK);
-  mockForceRandom(99);  // v4.7: el Cebo, el ultimo del tramo (con la cola llena va derecho a la mochila)
+  mockForceRandom(99);  // v4.8: el Cebo, el ultimo del tramo (con la cola llena va derecho a la mochila)
   p.addSteps(FIND_MIN_STEPS + 99, DIA + 6);
   CHECK_EQ(p.items[IT_LURE], (uint8_t)1);
   while (p.giftCount()) p.openGift();  // al abrirlo, el segundo amuleto se vuelve baya
@@ -2167,7 +2167,7 @@ TEST(steps, las_tres_vitaminas_salen_con_el_azar_real) {
   CHECK(p.items[IT_CARBOS] > 0);
 }
 
-// v4.7: el Cebo sale de lo que se encuentra paseando, ODDS_LURE de cada 100 (tuning.h)
+// v4.8: el Cebo sale de lo que se encuentra paseando, ODDS_LURE de cada 100 (tuning.h)
 TEST(steps, el_cebo_sale_de_los_hallazgos_a_su_probabilidad) {
   Pet p;
   makeWalker(p);

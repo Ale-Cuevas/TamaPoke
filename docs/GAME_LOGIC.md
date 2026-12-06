@@ -5,7 +5,7 @@
 > `feature/full-yard`, 2026-11-17), v2.6 hungry-pet food fix (branch `fix/hungry-food`, 2026-11-17) and v3.0 two
 > live home pets (`84b2acf`) and v3.1 no hygiene, stale poops drain JOY (`6e10c31`), v3.2 coloured berries (`b7f7d9c`),
 > v3.3 pet menu, Play/Bag/Shop dock (`c8015f8`) and v3.4 player medals, USER page (branch `feature/two-homes`,
-> 2026-11-18), v3.5 yard 2.4x, v3.6 4.4x yard rolled back in v3.7, v3.8 pets 2.6x + pet-menu need bars, v3.9 in a box, v3.10 bigger labels, v3.11 tuning pass (`feature/tuning-v311`), v3.12 sleeping pets fight, v3.13 slower night, v3.14 Lure, v3.15 four new maps and 45 souvenirs (branch `feature/new-maps`), v3.16 faster ball game, v3.17 ball 3.5x at 100 + hint + SPD on the result, v3.18 ball miss thud + dust, v3.19 Box keeps night sleep vs nap (branch `fix/box-night-sleep`) (2026-11-22), v3.20 home upgrades: beds, gym set, toy, Shop Home page, yard furniture, medal-banner fix (branch `feature/home`, 2026-11-23), v3.21 purchase sound `SFX_BUY` (branch `fix/buy-sound`), v3.22 pets interact: scenes, squabbles, perks, Playmates medal (branch `feature/pals`, 2026-11-23), v3.23 smoother minigames: ping-pong panel send, 60 ms game frame, physics on real time (branch `feature/smooth-games-dt`, 2026-11-25), v3.24 trips 100/250/500 with a 6 h long trip, capture eggs 30 min, yard egg 2x (branch `feature/eggs-trips`, 2026-11-28), v3.25 off-screen pal-scene queue, release hold button on the card's last page (branch `feature/pals-release`, 2026-11-28), v3.26 tap toy/gym: toy play +10/15/20 JOY, 1-3 h gym sessions, NVS `gyms` (branch `feature/furniture-use`, 2026-11-28), v3.27 farewell by releasing a ready pet, no Farewell button, +2 Lures (branch `feature/farewell-release`, 2026-11-28), v3.28 gym session +1 to every stat under the cap per tick (branch `feature/gym-all-stats`, 2026-11-30), v3.29 swinging timing bag + Combos, two ATK games (branch `feature/str-games`, 2026-11-30), v3.30 swing grade visuals + faster ramp, Combos 2 lives, start at 2 (branch `fix/str-games-polish`, 2026-11-30), v3.31 gentler PERFECT shake (branch `fix/perfect-shake`, 2026-11-30), v3.32 sled SPD 3 per 8 rows (branch `tune/sled-spd`, 2026-11-30), v3.33 Energy Drink (branch `feature/energy-drink`, 2026-12-02), v3.34 sound also while both pets sleep (branch `fix/sound-while-asleep`, 2026-12-05), v4.0 Gen 2/3 pets 152–386, 18-type chart, Pokédex save migration and region pages (branch `feature/gen23`, 2026-12-05), v4.1 Shop owned count, 5-min two-pet saver with today's steps (branch `feature/shop-saver`, 2026-12-05), v4.2 ATK/DEF/SPD in ES and EN, Training furniture name, Battle → Gym / Multiplayer panel, labelled dock on an arc (branch `feature/menu-words`, 2026-12-05), v4.3 Gen 2/3 gym pools, 8 hard gyms, `bdg2`/`stH`, Hard champion medal with `pm` v3 migration (branch `feature/gyms`, 2026-12-05), v4.4 wild encounter saved as soon as it spawns (branch `fix/encounter-save`, 2026-12-05), v4.5 dock side buttons at ±30° (branch `feature/dock-wider`, 2026-12-06), v4.6 ES "súper efectivo", minigames exit only with USER, amp on while pets sleep (branch `feature/v46-quick-fixes`, 2026-12-06), v4.7 type badges in the Pokédex and on the Stats card (branch `feature/v48-type-badges`, 2026-12-06).**
+> 2026-11-18), v3.5 yard 2.4x, v3.6 4.4x yard rolled back in v3.7, v3.8 pets 2.6x + pet-menu need bars, v3.9 in a box, v3.10 bigger labels, v3.11 tuning pass (`feature/tuning-v311`), v3.12 sleeping pets fight, v3.13 slower night, v3.14 Lure, v3.15 four new maps and 45 souvenirs (branch `feature/new-maps`), v3.16 faster ball game, v3.17 ball 3.5x at 100 + hint + SPD on the result, v3.18 ball miss thud + dust, v3.19 Box keeps night sleep vs nap (branch `fix/box-night-sleep`) (2026-11-22), v3.20 home upgrades: beds, gym set, toy, Shop Home page, yard furniture, medal-banner fix (branch `feature/home`, 2026-11-23), v3.21 purchase sound `SFX_BUY` (branch `fix/buy-sound`), v3.22 pets interact: scenes, squabbles, perks, Playmates medal (branch `feature/pals`, 2026-11-23), v3.23 smoother minigames: ping-pong panel send, 60 ms game frame, physics on real time (branch `feature/smooth-games-dt`, 2026-11-25), v3.24 trips 100/250/500 with a 6 h long trip, capture eggs 30 min, yard egg 2x (branch `feature/eggs-trips`, 2026-11-28), v3.25 off-screen pal-scene queue, release hold button on the card's last page (branch `feature/pals-release`, 2026-11-28), v3.26 tap toy/gym: toy play +10/15/20 JOY, 1-3 h gym sessions, NVS `gyms` (branch `feature/furniture-use`, 2026-11-28), v3.27 farewell by releasing a ready pet, no Farewell button, +2 Lures (branch `feature/farewell-release`, 2026-11-28), v3.28 gym session +1 to every stat under the cap per tick (branch `feature/gym-all-stats`, 2026-11-30), v3.29 swinging timing bag + Combos, two ATK games (branch `feature/str-games`, 2026-11-30), v3.30 swing grade visuals + faster ramp, Combos 2 lives, start at 2 (branch `fix/str-games-polish`, 2026-11-30), v3.31 gentler PERFECT shake (branch `fix/perfect-shake`, 2026-11-30), v3.32 sled SPD 3 per 8 rows (branch `tune/sled-spd`, 2026-11-30), v3.33 Energy Drink (branch `feature/energy-drink`, 2026-12-02), v3.34 sound also while both pets sleep (branch `fix/sound-while-asleep`, 2026-12-05), v4.0 Gen 2/3 pets 152–386, 18-type chart, Pokédex save migration and region pages (branch `feature/gen23`, 2026-12-05), v4.1 Shop owned count, 5-min two-pet saver with today's steps (branch `feature/shop-saver`, 2026-12-05), v4.2 ATK/DEF/SPD in ES and EN, Training furniture name, Battle → Gym / Multiplayer panel, labelled dock on an arc (branch `feature/menu-words`, 2026-12-05), v4.3 Gen 2/3 gym pools, 8 hard gyms, `bdg2`/`stH`, Hard champion medal with `pm` v3 migration (branch `feature/gyms`, 2026-12-05), v4.4 wild encounter saved as soon as it spawns (branch `fix/encounter-save`, 2026-12-05), v4.5 dock side buttons at ±30° (branch `feature/dock-wider`, 2026-12-06), v4.6 ES "súper efectivo", minigames exit only with USER, amp on while pets sleep (branch `feature/v46-quick-fixes`, 2026-12-06), v4.7 type badges in the Pokédex and on the Stats card (branch `feature/v48-type-badges`, 2026-12-06), v4.8 walk encounters at 5 tiers 70 %, step coins, more Lures (branch `feature/v47-walk-rewards`, 2026-12-06).**
 > If `FW_VERSION` in `TamaPoke.ino` or `git log` is past this, sections may be stale. The rule (CLAUDE.md) is that
 > every commit that changes game logic updates this guide in the same commit, including this line.
 
@@ -1189,7 +1189,7 @@ flowchart TD
     (`corte_de_luz_en_un_experto`). Missing `"stH"`/`"bdg2"` = 0 (no migration); `save()` writes them only once
     they are non-zero or already exist. `clearStageDay` (serial `STAGEDAY`) clears both masks.
   - Box team members get their growth through `writeSlot`; they evolve once woken.
-- **Loot** (`rollBattleItem` `:1725`, `BDROP_*` in `tuning.h`): cake 16, Golden Berry 18, vitamins 17, Lure 15 (v3.14; 10 -> 15 in v4.7), a coloured berry 8,
+- **Loot** (`rollBattleItem` `:1725`, `BDROP_*` in `tuning.h`): cake 16, Golden Berry 18, vitamins 17, Lure 15 (v3.14; 10 -> 15 in v4.8), a coloured berry 8,
   Poké Ball 7, Rare Candy 7, Revive 5, charm 4, egg 3. It arrives as a wrapped gift, or straight into the Backpack when the home
   is vacant.
 
@@ -1198,15 +1198,15 @@ flowchart TD
 ## 10. Wild encounters
 
 `encounter.h` holds the pure rules; the state and rewards are in `pet.cpp`. Only **one in the yard at a time**, up to
-6 a day (v3.11, v4.7): one from the base or a trip roll (`ENC_ROLL_SPAWNED` then closes both for the day) plus one per
-walk tier (5 tiers since v4.7). A walk-tier spawn doesn't set `ENC_ROLL_SPAWNED`. A tier crossed while a wild is in the yard (also one
+6 a day (v3.11, v4.8): one from the base or a trip roll (`ENC_ROLL_SPAWNED` then closes both for the day) plus one per
+walk tier (5 tiers since v4.8). A walk-tier spawn doesn't set `ENC_ROLL_SPAWNED`. A tier crossed while a wild is in the yard (also one
 won with the ball still pending) rolls once the yard is free, the same day. `encStart` keeps each spawn's epoch
 above the last medal ids, so two wilds in the same clock window both count for MD_WILD / MD_CATCH.
 
 ```mermaid
 flowchart TD
   R1["Base roll 60 % at a minute hashed from the day, 09:00-20:00"] --> S
-  R2["2 000 / 4 000 / 6 000 / 8 000 / 10 000 steps today: a 70 % roll at each (ENC_WALK_AT, v4.7)"] --> S
+  R2["2 000 / 4 000 / 6 000 / 8 000 / 10 000 steps today: a 70 % roll at each (ENC_WALK_AT, v4.8)"] --> S
   R3["Trip returns: 3 % per hour of trip"] --> S
   S{"hit, and none spawned today?"} -- yes --> T["encStart: encRollWild (map types x3, 5 % exclusive), level = last cleared boss level +-15, shiny roll"]
   T --> U["Yard: bush, rock or sand shakes for 6 h"]
@@ -1239,7 +1239,7 @@ flowchart TD
 - **Map types** (`encMapTypes`, ×3 weight): meadow Normal/Grass, quarry and ruins Rock/Ground, forest Bug/Grass,
   beach Water, volcano Fire/Rock, power plant Electric/Steel, sky tower Flying, toxic district Poison/Dark (Steel and
   Dark from v4.0).
-- **Drops** (`WDROP_*` in `tuning.h`): cake 16, Golden Berry 16, a coloured berry 10, Energy Drink 10 (v3.33), Lure 10 (v4.7), vitamins 19, Rare Candy 8, Revive 7, charm 4. A wild
+- **Drops** (`WDROP_*` in `tuning.h`): cake 16, Golden Berry 16, a coloured berry 10, Energy Drink 10 (v3.33), Lure 10 (v4.8), vitamins 19, Rare Candy 8, Revive 7, charm 4. A wild
   win never gives coins or Poké Balls.
 - **Capture** (`captureBlock` `pet.cpp:2688`, `captureWild` `:2697`) fails only with no ball or no room (Backpack
   eggs at 9, or 4 captured eggs queued). You start with 3 balls (`BALL_START`); the Shop sells them for 100.
@@ -1257,13 +1257,13 @@ flowchart TD
   - Walk care, only if the pet is hatched and awake: +1 JOY per 100 steps (max 30 a day), −1 weight and +1 bond
     per 1 000.
   - Finds every 800–1 200 rewarded steps, up to 5 a day (`findItem` `:1491`): Golden Berry 19, cake 17, a coloured berry 10, vitamin
-    26, charm 10, Revive 5, Energy Drink 8 (v3.33), Lure 5 (v4.7). They arrive as **wrapped gifts**.
+    26, charm 10, Revive 5, Energy Drink 8 (v3.33), Lure 5 (v4.8). They arrive as **wrapped gifts**.
   - An egg every 8 000–15 000 steps. All steps count, even asleep. It goes straight home if the home is vacant,
     otherwise it is wrapped.
   - Goals 3 000 / 6 000 / 10 000 (`goalReward` `:1454`) give levels +1/+1/+2, JOY +10/+10/+15, bond 0/+2/+3,
     coins 10/20/40, a find on the first two, and a Marathon medal day on the third. Coins are always paid; the rest
     needs the pet awake.
-  - Step coins (v4.7): 1 coin per `STEP_COIN_EVERY` (20) steps, counting only the first `STEP_COIN_MAX_STEPS` (10 000)
+  - Step coins (v4.8): 1 coin per `STEP_COIN_EVERY` (20) steps, counting only the first `STEP_COIN_MAX_STEPS` (10 000)
     of each day (max 500 a day). Stateless: paid as the difference of `min(stepsToday, MAX) / EVERY` before and after
     the call (`addCoins(x, false)`, outside the daily cap), only when the day is known. `rollStepDay` zeroes
     `stepsToday` first, so a new day starts at 0. Tests: `test_economy.cpp`.
@@ -1407,7 +1407,7 @@ flowchart LR
   removed, then coins, item and souvenir are paid, then the result is stored (`"trvR"`). Coins can never be paid
   twice after a power cut; growth can be (accepted).
 - **Item pool** (`TRV_POOL_ID` `travel.h`, weights `TRV_POOL_W` in `tuning.h`): Golden Berry 10, cake 9, each
-  vitamin 9, Rare Candy 9, Revive 5, Poké Ball 9, a coloured berry 9, Lure 15 (v3.14; 9 -> 15 in v4.7), Energy Drink 7 (v3.33; 10 -> 7 in v4.7).
+  vitamin 9, Rare Candy 9, Revive 5, Poké Ball 9, a coloured berry 9, Lure 15 (v3.14; 9 -> 15 in v4.8), Energy Drink 7 (v3.33; 10 -> 7 in v4.8).
 - **Encounter.** A completed trip also rolls a wild encounter (`encTravelRoll`).
 
 ```mermaid
@@ -1743,7 +1743,7 @@ to test on the board: `~/.platformio/penv/bin/python tools/board.py cmd STATS ..
 9. **`travelCheck` and `encCheck` run before the tick's early return,** so they advance even when the home is vacant
    or dying.
 10. **The daily coin cap applies only to games and repeat stage clears.** First clears, walk goals, step coins
-   (`STEP_COIN_EVERY`, v4.7) and trips are uncapped.
+   (`STEP_COIN_EVERY`, v4.8) and trips are uncapped.
 11. **`practiceJoy` uses `millis()`,** so it resets on reboot. The daily boss mask uses the calendar day; with no
     clock, "day 0" lasts until the clock is set.
 12. **Yard positions are RAM-only** (poops, gifts, egg, food) and are re-scattered on every boot.
