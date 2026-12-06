@@ -943,7 +943,7 @@ TEST(encounter, migracion_de_cegg_a_cegg3) {
   CHECK(q.captureEggShiny(1));
   CHECK(!q.captureEggShiny(2));
   CHECK(!nv.isKey("cegg"));
-  CHECK(!nv.isKey("cegg2"));
+  CHECK(nv.isKey("cegg2"));  // v4.14: el espejo de los de captura, para un firmware de antes
   CHECK_EQ(nv.getBytesLength("cegg3"), (size_t)CEGG3_LEN);
   uint8_t after[CEGG3_LEN];
   CHECK_EQ(nv.getBytes("cegg3", after, sizeof(after)), (size_t)CEGG3_LEN);
@@ -982,7 +982,7 @@ TEST(encounter, un_huevo_de_captura_de_gen_3_sobrevive_a_un_reinicio) {
   Preferences nv;
   nv.begin("tamapoke", true);
   CHECK(nv.isKey("cegg3"));  // v4.14: la lista de huevos conocidos
-  CHECK(!nv.isKey("cegg2"));
+  CHECK(nv.isKey("cegg2"));  // y el espejo de los de captura
   CHECK(!nv.isKey("cegg"));
   nv.end();
 }

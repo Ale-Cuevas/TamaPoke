@@ -24,8 +24,9 @@ keeps your Pokémon.
 - **An heir egg no longer forgets its species.** If the egg a pet left when it died was waiting in its incubator
   (you woke a Box pet) and went back to the Backpack, it became a random egg; now it stays that species.
 
-Save data: the Backpack's capture-egg list (`cegg2`) becomes the known-egg list `cegg3` on the first start, with
-every capture egg kept. Going back to an older firmware afterwards turns those eggs into mystery eggs.
+Save data: the Backpack's capture eggs (`cegg2`) become the known-egg list `cegg3` on the first start, with
+every capture egg kept. `cegg2` stays as a copy of the capture eggs, so an older firmware still sees them, and
+coming back from one picks up the captures it changed while keeping the heir eggs.
 
 ## [4.13] - 2026-12-06
 

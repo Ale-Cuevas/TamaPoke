@@ -1123,8 +1123,11 @@ void handleSerial() {
   } else if (line.startsWith("EGGPICK ")) {  // EGGPICK <i|M> (v4.14): ese huevo de la mochila al hueco del foco vacio
     String a = line.substring(8);
     a.trim();
-    int8_t pick = (a == "M" || a == "m") ? EGG_PICK_MYSTERY : (int8_t)a.toInt();
-    if (!pet.isVacant()) Serial.println("EGGPICK refused: focused slot not vacant");
+    bool num = a.length() > 0 && a.length() <= 2;
+    for (unsigned i = 0; i < a.length(); i++) num &= a[i] >= '0' && a[i] <= '9';  // sin signo: nada negativo
+    int8_t pick = (a == "M" || a == "m") ? EGG_PICK_MYSTERY : num ? (int8_t)a.toInt() : EGG_PICK_NONE;
+    if (pick == EGG_PICK_NONE) Serial.println("usage: EGGPICK <i|M> (i = known egg 0..n-1)");
+    else if (!pet.isVacant()) Serial.println("EGGPICK refused: focused slot not vacant");
     else eggPickHatch(pet.focusSlot, pick, bagOpen);
     knownEggsReport();
     Serial.println("DONE");

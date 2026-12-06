@@ -766,6 +766,7 @@ private:
   int16_t kegDex[KEGG_MAX] = { 0 };
   bool kegShiny[KEGG_MAX] = { false };
   uint8_t kegOrigin[KEGG_MAX] = { 0 };
+  bool kegOut = false;  // solo RAM: salio un huevo conocido de la mochila desde el ultimo save() (la lista va antes que "bpack")
   void encStart(int16_t dex, uint32_t rng, bool countsAsDaily = true);
   void encEnd();
   void kegPush(int16_t dex, bool sh, uint8_t origin, bool front);
@@ -821,8 +822,8 @@ private:
   // escribir tal cual, asi volver a una version anterior y despues a la nueva no los pierde
   uint8_t pack3Raw[PACK3_LEN] = { 0 };
   void saveBag();                   // "bpack" y "cegg3" ya (endLife: un huevo de casa a la mochila)
-  void saveKnownEggs();             // "cegg3" (v4.14; y borra los "cegg2"/"cegg" de antes si quedaban)
-  void loadKnownEggs();             // "cegg3", o "cegg2" / "cegg" de antes (migracion: como de captura)
+  void saveKnownEggs();             // "cegg2" (espejo de los de captura) y "cegg3" (v4.14); borra el "cegg" de antes
+  void loadKnownEggs();             // "cegg3" + "cegg2" (si una version de antes lo cambio), o "cegg" (migracion)
   void loadDexBits();               // "dexr2"/"dexs2", o los "dexreg"/"dexsh" de 19 bytes de antes (migracion)
   void saveDexBits();               // "dexr2"/"dexs2" (y borra los de 19 bytes si quedaban)
   bool dexKeep[2] = { false, false };  // la clave existia pero no se leyo entera: no se pisa en esta sesion

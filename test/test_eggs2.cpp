@@ -67,7 +67,7 @@ static void putCegg2(Preferences &nv, std::initializer_list<int16_t> dex, std::i
 // ---------------------------------------------------------------- la migracion
 
 // una partida de v4.0-v4.13 ("cegg2", solo los de captura) carga los mismos huevos como EGO_CAP, en su orden y con
-// su shiny; la carga escribe "cegg3" (37 bytes) y borra "cegg2"; otra carga no cambia nada
+// su shiny; la carga escribe "cegg3" (37 bytes) y deja "cegg2" igual (el espejo); otra carga no cambia nada
 TEST(eggs2, migracion_de_cegg2_a_cegg3) {
   Pet p;
   born(p);
@@ -87,7 +87,7 @@ TEST(eggs2, migracion_de_cegg2_a_cegg3) {
   CHECK_EQ(q.knownEggOrigin(0), (uint8_t)EGO_CAP);
   CHECK_EQ(q.knownEggOrigin(1), (uint8_t)EGO_CAP);
   CHECK_EQ(q.mysteryEggs(), (uint8_t)1);
-  CHECK(!nv.isKey("cegg2"));
+  CHECK(nv.isKey("cegg2"));
   CHECK_EQ(nv.getBytesLength("cegg3"), (size_t)CEGG3_LEN);
   CHECK_EQ((int)CEGG3_LEN, 37);  // el tamano del blob es un formato guardado (KEGG_MAX 9)
   uint8_t a[CEGG3_LEN], b[CEGG3_LEN];
@@ -101,24 +101,55 @@ TEST(eggs2, migracion_de_cegg2_a_cegg3) {
   nv.end();
 }
 
-// un corte entre la escritura de "cegg3" y el borrado del viejo deja los dos: manda "cegg3" y el viejo se borra
-TEST(eggs2, un_cegg2_que_quedo_tras_un_corte_no_manda) {
+// v4.14 -> v4.13 -> v4.14: el firmware de antes no conoce "cegg3" pero reescribe "cegg2" (abrio o capturo huevos).
+// Al volver, "cegg2" no coincide con los de captura de "cegg3": mandan los de "cegg2" (en los huecos de captura, en
+// orden; los que sobren, al final), los herederos de "cegg3" se quedan, y se reescriben los dos. El "cegg" de
+// antes (el dex en un byte) se borra
+TEST(eggs2, tras_volver_de_una_version_anterior_manda_su_cegg2) {
   Pet p;
   born(p);
-  p.setBagEggs(2);
-  CHECK(p.addKnownEgg(100, EGO_HEIR));  // "cegg3" = [Voltorb heredero]
+  p.setBagEggs(0);
+  CHECK(p.addKnownEgg(25, EGO_CAP));
+  CHECK(p.addKnownEgg(100, EGO_HEIR));
+  p.setBagEggs(4);  // mas uno de captura y uno misterioso: los que vera la v4.13 como huevos sin mas
   Preferences nv;
   nv.begin("tamapoke", false);
-  putCegg2(nv, { 25, 133 }, { 0, 0 });  // el de antes, que no llego a borrarse
+  // la v4.13 abrio Pikachu (el primero de "cegg2") y capturo dos: Eevee shiny y Snorlax
+  putCegg2(nv, { 133, 143 }, { 1, 0 });
   const uint8_t old[CEGG_OLD_LEN] = { 1, 147, 0 };
   nv.putBytes("cegg", old, sizeof(old));
   Pet q;
   q.begin();
-  CHECK_EQ(q.knownEggs(), (uint8_t)1);
-  CHECK_EQ(q.knownEggSpecies(0), (int16_t)100);
-  CHECK_EQ(q.knownEggOrigin(0), (uint8_t)EGO_HEIR);
-  CHECK(!nv.isKey("cegg2"));
+  CHECK_EQ(q.knownEggs(), (uint8_t)3);
+  CHECK_EQ(q.knownEggSpecies(0), (int16_t)133);  // en el hueco de captura de Pikachu
+  CHECK(q.knownEggShiny(0));
+  CHECK_EQ(q.knownEggOrigin(0), (uint8_t)EGO_CAP);
+  CHECK_EQ(q.knownEggSpecies(1), (int16_t)100);  // el heredero se queda
+  CHECK_EQ(q.knownEggOrigin(1), (uint8_t)EGO_HEIR);
+  CHECK_EQ(q.knownEggSpecies(2), (int16_t)143);
+  CHECK(!q.knownEggShiny(2));
+  CHECK_EQ(q.captureEggs(), (uint8_t)2);
   CHECK(!nv.isKey("cegg"));
+  // reescritos los dos: otra carga da lo mismo y "cegg2" sigue siendo el espejo
+  Pet r;
+  r.begin();
+  CHECK_EQ(r.knownEggs(), (uint8_t)3);
+  CHECK_EQ(r.knownEggSpecies(0), (int16_t)133);
+  CHECK_EQ(r.knownEggSpecies(1), (int16_t)100);
+  CHECK_EQ(r.knownEggSpecies(2), (int16_t)143);
+  uint8_t c2[CEGG2_LEN];
+  CHECK_EQ(nv.getBytes("cegg2", c2, sizeof(c2)), (size_t)CEGG2_LEN);
+  CHECK_EQ(c2[0], (uint8_t)2);
+  CHECK_EQ(c2[1] | (c2[2] << 8), 133);
+  CHECK_EQ(c2[3], (uint8_t)1);
+  CHECK_EQ(c2[4] | (c2[5] << 8), 143);
+  // la v4.13 abre los dos de captura: "cegg2" vacio, solo queda el heredero
+  putCegg2(nv, {}, {});
+  Pet s2;
+  s2.begin();
+  CHECK_EQ(s2.knownEggs(), (uint8_t)1);
+  CHECK_EQ(s2.knownEggSpecies(0), (int16_t)100);
+  CHECK_EQ(s2.knownEggOrigin(0), (uint8_t)EGO_HEIR);
   nv.end();
 }
 
@@ -161,7 +192,7 @@ TEST(eggs2, la_migracion_con_un_corte_tras_cada_escritura) {
     CHECK_MSG(r.knownEggShiny(1) && !r.knownEggShiny(0), at);
     Preferences nv;
     nv.begin("tamapoke", true);
-    CHECK_MSG(nv.isKey("cegg3") && !nv.isKey("cegg2"), at + ": la segunda carga termina la migracion");
+    CHECK_MSG(nv.isKey("cegg3") && nv.isKey("cegg2"), at + ": la segunda carga termina la migracion");
     nv.end();
   }
 }
@@ -192,6 +223,7 @@ TEST(eggs2, cegg3_con_basura_se_limpia_al_cargar) {
   Preferences nv;
   nv.begin("tamapoke", false);
   nv.putBytes("cegg3", c, sizeof(c));
+  nv.remove("cegg2");  // (sin espejo: solo cuenta "cegg3")
   Pet q;
   q.begin();
   CHECK_EQ(q.knownEggs(), (uint8_t)5);
@@ -212,6 +244,7 @@ TEST(eggs2, cegg3_con_basura_se_limpia_al_cargar) {
   // un "cegg3" que dice mas de los que hay en "bpack" (una mochila de antes): tambien
   c[0] = 9;
   nv.putBytes("cegg3", c, sizeof(c));
+  nv.remove("cegg2");
   Pet s;
   s.begin();
   CHECK_EQ(s.knownEggs(), (uint8_t)2);
@@ -403,6 +436,22 @@ TEST(eggs2, eheir_del_hueco_0_sobrevive_a_un_reinicio_y_se_borra_al_nacer) {
   CHECK(!r.eggIsHeir());
 }
 
+// un "eheir" que quedo de antes (una version anterior abrio el huevo sin conocer la clave): sin huevo en el hueco 0,
+// no vale
+TEST(eggs2, un_eheir_sin_huevo_en_el_hueco_0_se_ignora) {
+  Pet p;
+  born(p);
+  p.flushSave();
+  Preferences nv;
+  nv.begin("tamapoke", false);
+  nv.putBool("eheir", true);
+  nv.end();
+  Pet q;
+  q.begin();
+  CHECK(q.hatched());
+  CHECK(!q.eggIsHeir());
+}
+
 TEST(eggs2, hm1_lleva_la_marca_de_heredero) {
   PetLife l;
   l.speciesId = -1;
@@ -450,6 +499,111 @@ TEST(eggs2, un_heredero_en_el_hueco_1_sobrevive_a_un_reinicio) {
   CHECK(!q.home(0).eggIsHeir());
   CHECK_EQ(q.knownEggs(), (uint8_t)1);
   CHECK_EQ(q.knownEggSpecies(0), (int16_t)25);
+}
+
+// ---------------------------------------------------------------- el amuleto
+
+// un huevo conocido trae su tirada shiny: no gasta el amuleto. Uno misterioso se sortea al salir y lo gasta
+TEST(eggs2, el_amuleto_solo_lo_gasta_un_huevo_misterioso) {
+  for (uint8_t o : { (uint8_t)EGO_CAP, (uint8_t)EGO_HEIR }) {
+    Pet p;
+    vacantHome(p);
+    CHECK(p.addKnownEgg(25, o));
+    p.items[IT_CHARM] = 1;
+    CHECK(p.hatchFromBag(0));
+    CHECK_EQ(p.items[IT_CHARM], (uint8_t)1);
+  }
+  Pet q;
+  vacantHome(q);
+  q.setBagEggs(1);
+  q.items[IT_CHARM] = 1;
+  CHECK(q.hatchFromBag(EGG_PICK_MYSTERY));
+  CHECK_EQ(q.items[IT_CHARM], (uint8_t)0);
+}
+
+// ---------------------------------------------------------------- guardar en el hueco 1 sin "hm1"
+
+// dos bichos en casa (como test_home2.cpp: A en el 1, B en el 0) y la caja vacia
+static void twoPets(Pet &p) {
+  mockClearForcedRandom();
+  mockNvsReset();
+  mockSetMillis(1000);
+  p.begin();
+  if (p.awaitingStarter()) p.chooseStarter(4);
+  p.items[IT_EGG] = ITEM_MAX;
+  hatchIt(p);
+  p.setClock(DAY * 86400 + 10 * 3600);
+  CHECK(p.store(0, 0));
+  hatchIt(p);
+  p.speciesId = 7;
+  CHECK(p.wake(0, 1));
+  CHECK(p.home(0).hatched());
+  CHECK(p.home(1).hatched());
+}
+
+// freeHome saco un huevo conocido hacia el hueco 1 y "hm1" no se pudo escribir: store() lo deshace en RAM, la lista
+// de conocidos tambien (especie, shiny y origen, en su orden)
+TEST(eggs2, guardar_en_el_hueco_1_sin_hm1_devuelve_la_lista) {
+  Pet p;
+  twoPets(p);
+  p.setBagEggs(0);
+  CHECK(p.addKnownEgg(100, EGO_HEIR));
+  CHECK(p.addKnownEgg(25, EGO_CAP));
+  bool sh0 = p.knownEggShiny(0), sh1 = p.knownEggShiny(1);
+  mockNvsFailKey("hm1");
+  CHECK(!p.store(0, 1));
+  mockNvsFailKey(nullptr);
+  CHECK(p.home(1).hatched());
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)2);
+  CHECK_EQ(p.knownEggs(), (uint8_t)2);
+  CHECK_EQ(p.knownEggSpecies(0), (int16_t)100);
+  CHECK_EQ(p.knownEggOrigin(0), (uint8_t)EGO_HEIR);
+  CHECK_EQ(p.knownEggShiny(0), sh0);
+  CHECK_EQ(p.knownEggSpecies(1), (int16_t)25);
+  CHECK_EQ(p.knownEggOrigin(1), (uint8_t)EGO_CAP);
+  CHECK_EQ(p.knownEggShiny(1), sh1);
+}
+
+// ---------------------------------------------------------------- el orden al sacar un huevo
+
+// sacar un huevo conocido escribe la lista antes que "bpack": un corte entre las dos deja un huevo misterioso de
+// mas, nunca recorta de la lista el que se quedo (Voltorb) ni pierde un huevo
+TEST(eggs2, sacar_un_conocido_con_un_corte_tras_cada_escritura) {
+  Pet base;
+  vacantHome(base);
+  CHECK(base.addKnownEgg(25, EGO_CAP));
+  CHECK(base.addKnownEgg(100, EGO_HEIR));
+  base.flushSave();
+  mockNvsSnapshot();
+  long total = 0;
+  {
+    Pet p;
+    p.begin();
+    long w0 = mockNvsWrites();
+    CHECK(p.hatchFromBag(0));  // sale Pikachu
+    total = mockNvsWrites() - w0;
+  }
+  CHECK(total > 3);
+  for (long n = 0; n <= total; n++) {
+    mockNvsRestore();
+    {
+      Pet p;
+      p.begin();
+      mockNvsCutAfter(n);
+      p.hatchFromBag(0);
+      mockNvsCutAfter(-1);
+    }
+    Pet q;
+    q.begin();
+    std::string at = "corte tras " + std::to_string(n) + " de " + std::to_string(total);
+    bool home = q.isEgg() && !q.isVacant();
+    bool voltorb = false;
+    for (uint8_t i = 0; i < q.knownEggs(); i++) voltorb |= q.knownEggSpecies(i) == 100;
+    CHECK_MSG(voltorb, at + ": Voltorb salio de la lista sin salir de la mochila");
+    int eggs = q.items[IT_EGG] + (home ? 1 : 0);
+    CHECK_MSG(eggs >= 2 && eggs <= 3, at + ": " + std::to_string(eggs) + " huevos");
+    CHECK_MSG(q.knownEggs() <= q.items[IT_EGG], at);
+  }
 }
 
 // ---------------------------------------------------------------- las paginas del selector
