@@ -102,7 +102,7 @@ JOY +3 at the end (`practiceJoy`, once an hour) is unchanged and shared with the
 - **Names:** `STAGE_NAME_COUNT` 8 -> 16, 8 new names per language row in `i18n.cpp` (EN/ES above, plain
   translations elsewhere).
 - **Wild encounters:** `encTopStage` / `encLevelCenter` read normal badges only today. With any hard badge, the
-  level center becomes that hard gym's lvMax (still capped by `ENC_LV_MAX` 100), but wild **training stays at the
+  level center becomes that hard gym's lvMax (still capped by `ENC_LV_MAX_NORMAL` 80), but wild **training stays at the
   normal Dragon range** (70-75): a capture is an egg at level 1, so harder wild fights would add pain, not value.
 - **Medals:** `MD_STAGES` (tiers 3/6/8) keeps counting normal badges only, so nothing moves for existing players.
   A new medal `MD_HARD` ("Hard champion", 3/6/8) counts the hard badges (see the decisions below).
@@ -143,7 +143,7 @@ The user approved the draft as written, with these answers to its open questions
 2. **Hard gym 8 stays as drafted** (minions Lv 95-100, training 90-96, Salamence at 100 / 100): the
    near-impossible capstone.
 3. **Wild encounters:** with hard badges, only the wild **level** follows the top hard gym's boss level (capped by
-   `ENC_LV_MAX`); wild **training** stays at the normal Dragon range.
+   `ENC_LV_MAX_NORMAL`); wild **training** stays at the normal Dragon range.
 
 Choices made while building (no question asked):
 

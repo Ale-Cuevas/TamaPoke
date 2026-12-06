@@ -113,8 +113,9 @@ TEST(encounter, el_nivel_ronda_el_ultimo_estadio_vencido) {
   CHECK_EQ(encLevelCenter(0), (uint8_t)ENC_LV_CENTER_NONE);
   CHECK_EQ(encLevelCenter(0x01), STAGES[0].lvMax);
   CHECK_EQ(encLevelCenter(0x07), STAGES[2].lvMax);
-  CHECK_EQ(encLevelCenter(0x80), STAGES[7].lvMax);
-  CHECK_EQ(encLevelCenter(0xFF), STAGES[7].lvMax);
+  uint8_t top7 = STAGES[7].lvMax > ENC_LV_MAX_NORMAL ? ENC_LV_MAX_NORMAL : STAGES[7].lvMax;
+  CHECK_EQ(encLevelCenter(0x80), top7);
+  CHECK_EQ(encLevelCenter(0xFF), top7);
   for (uint8_t center : { (uint8_t)10, (uint8_t)40, (uint8_t)80 }) {
     uint32_t rng = 12345 + center;
     const int N = 20000;
@@ -123,18 +124,51 @@ TEST(encounter, el_nivel_ronda_el_ultimo_estadio_vencido) {
     for (int i = 0; i < N; i++) {
       int lv = encRollLevel(center, rng);
       int dv = lv - center;
-      CHECK_RANGE(lv, ENC_LV_MIN, ENC_LV_MAX);
+      CHECK_RANGE(lv, ENC_LV_MIN, ENC_LV_MAX_NORMAL);
       if (center > 20) CHECK_RANGE(dv, -15, 15);
       sum += lv;
       near += dv >= -7 && dv <= 7;
       far += dv <= -12 || dv >= 12;
     }
-    if (center > 20) CHECK_RANGE(sum / N, center - 0.5, center + 0.5);
+    if (center > 20 && center + ENC_LV_SPREAD * 2 + 1 <= ENC_LV_MAX_NORMAL) CHECK_RANGE(sum / N, center - 0.5, center + 0.5);  // sin chocar con el tope
     CHECK_MSG(near * 100 / N >= 70, "casi siempre cerca del centro");
-    if (center > 20) CHECK_MSG(far > N / 50 && far < N / 10, "alguna vez a 12-15 niveles: " + std::to_string(far));
+    if (center > 20 && center + 15 <= ENC_LV_MAX_NORMAL) CHECK_MSG(far > N / 50 && far < N / 10, "alguna vez a 12-15 niveles: " + std::to_string(far));
   }
   uint32_t rng = 9;
   for (int i = 0; i < 2000; i++) CHECK(encRollLevel(2, rng) >= ENC_LV_MIN);  // sin estadios no baja de 2
+}
+
+// backlog #27: tope 80 para las especies normales, 90 para Mew y los legendarios de gen 2/3
+TEST(encounter, el_nivel_salvaje_tiene_tope_por_especie) {
+  CHECK(ENC_LV_MAX_LEGEND > ENC_LV_MAX_NORMAL);
+  for (const auto &e : ENC_EXCL) {
+    bool legend = e.dex == 151 || (e.dex >= 243 && e.dex <= 386);
+    CHECK_MSG(encIsLegendWild(e.dex) == legend, std::to_string(e.dex));
+    CHECK_EQ(encLevelCap(e.dex), (uint8_t)(legend ? ENC_LV_MAX_LEGEND : ENC_LV_MAX_NORMAL));
+  }
+  CHECK(!encIsLegendWild(147));  // Dratini y los fosiles son normales
+  CHECK(!encIsLegendWild(25));
+  uint32_t rng = 777;
+  int legendOver = 0;
+  for (int i = 0; i < 3000; i++) {
+    CHECK(encRollLevel(ENC_LV_MAX_NORMAL, rng) <= ENC_LV_MAX_NORMAL);
+    uint8_t lv = encRollLevel(ENC_LV_MAX_NORMAL, rng, ENC_LV_MAX_LEGEND);
+    CHECK(lv <= ENC_LV_MAX_LEGEND);
+    legendOver += lv > ENC_LV_MAX_NORMAL;
+  }
+  CHECK_MSG(legendOver > 0, "un legendario puede pasar del tope normal");
+  // tiradas enteras con todo vencido: normal nunca pasa de 80, legendario nunca de 90 (y alguno pasa de 80)
+  bool legendAbove = false;
+  for (int i = 0; i < 40000; i++) {
+    EncWild w = encRollWild(1, 0xFF, rng, 0xFF);
+    if (w.exclusive && encIsLegendWild(w.dex)) {
+      CHECK(w.level <= ENC_LV_MAX_LEGEND);
+      legendAbove |= w.level > ENC_LV_MAX_NORMAL;
+    } else {
+      CHECK(w.level <= ENC_LV_MAX_NORMAL);
+    }
+  }
+  CHECK_MSG(legendAbove, "algun legendario salvaje pasa de 80");
 }
 
 TEST(encounter, un_5_por_ciento_son_exclusivas_cada_una_a_su_peso) {
@@ -247,28 +281,30 @@ TEST(encounter, el_salvaje_sale_en_la_forma_de_su_nivel_con_entrenamiento_del_es
   }
 }
 
-// backlog #7: con gimnasios expertos vencidos el nivel ronda el jefe del experto mas alto (topado en ENC_LV_MAX),
+// backlog #7: con gimnasios expertos vencidos el nivel ronda el jefe del experto mas alto (topado en ENC_LV_MAX_NORMAL),
 // pero el entrenamiento sigue siendo el del ultimo estadio NORMAL (decision del 2026-12-05)
 TEST(encounter, los_expertos_suben_el_nivel_pero_no_el_entrenamiento) {
   CHECK_EQ(encTopHard(0), (int8_t)-1);
   CHECK_EQ(encTopHard(0x05), (int8_t)2);
   CHECK_EQ(encLevelCenter(0xFF, 0), STAGES[7].lvMax);
-  CHECK_EQ(encLevelCenter(0xFF, 0x01), HARD_STAGES[0].lvMax);
-  CHECK_EQ(encLevelCenter(0xFF, 0x0F), HARD_STAGES[3].lvMax);
-  uint8_t top = HARD_STAGES[HARD_COUNT - 1].lvMax > ENC_LV_MAX ? ENC_LV_MAX : HARD_STAGES[HARD_COUNT - 1].lvMax;
+  auto capped = [](uint8_t lv) { return lv > ENC_LV_MAX_NORMAL ? (uint8_t)ENC_LV_MAX_NORMAL : lv; };
+  CHECK_EQ(encLevelCenter(0xFF, 0x01), capped(HARD_STAGES[0].lvMax));
+  CHECK_EQ(encLevelCenter(0xFF, 0x0F), capped(HARD_STAGES[3].lvMax));
+  uint8_t top = HARD_STAGES[HARD_COUNT - 1].lvMax > ENC_LV_MAX_NORMAL ? ENC_LV_MAX_NORMAL : HARD_STAGES[HARD_COUNT - 1].lvMax;
   CHECK_EQ(encLevelCenter(0xFF, 0xFF), top);
-  CHECK(encLevelCenter(0xFF, 0xFF) <= ENC_LV_MAX);
+  CHECK(encLevelCenter(0xFF, 0xFF) <= ENC_LV_MAX_NORMAL);
   uint32_t rng = 4242;
   int sum = 0;
   const int N = 4000;
   for (int i = 0; i < N; i++) {
     EncWild w = encRollWild(4, 0xFF, rng, 0x0F);  // 4 expertos: centro, el jefe del 4.o
-    CHECK_RANGE((int)w.level, (int)ENC_LV_MIN, (int)ENC_LV_MAX);
+    CHECK_RANGE((int)w.level, (int)ENC_LV_MIN, (int)(w.exclusive && encIsLegendWild(w.dex) ? ENC_LV_MAX_LEGEND : ENC_LV_MAX_NORMAL));
     sum += w.level;
     for (uint8_t t : { w.tAtk, w.tDef, w.tSpe }) CHECK_RANGE(t, STAGES[7].trMin, STAGES[7].trMax);
   }
   int avg = sum / N;
-  CHECK_RANGE(avg, (int)HARD_STAGES[3].lvMax - 3, (int)HARD_STAGES[3].lvMax + 3);
+  // el tope (80) recorta la cola de arriba, asi que la media queda algo por debajo del centro
+  CHECK_RANGE(avg, (int)capped(HARD_STAGES[3].lvMax) - 6, (int)capped(HARD_STAGES[3].lvMax) + 3);
 }
 
 TEST(encounter, el_combate_salvaje_es_uno_contra_uno) {

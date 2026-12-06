@@ -28,11 +28,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 ## Now
 
 ## Next
-27. [tune] Wild encounter level cap: 80 for normal pets, 90 for legendaries (Mew and the Gen 2/3 legendaries
-    243–245, 249–251, 377–386). S. Model: Sonnet.
-28. [feat] Play panel by stat: columns ATK (bag/Combos) | DEF (waterfall/GUARD) | SPD (ball/sled) | Battle over
-    Travel. S. Model: Sonnet.
-29. [fix] GUARD: the 4→6 and 6→8 sector-change dividers in red instead of gold. S. Model: Sonnet.
 30. [feat] Egg system: one egg picker for hatching and for the Box, capture/death eggs named and tinted (others stay
     mystery), eggs in empty Box slots (frozen, yard egg keeps its time). L. Model: Opus (saved data). Plan:
     `~/.claude/plans/create-a-plan-for-adaptive-backus.md`; spec `docs/EGGS_V2.md` (to write).

@@ -243,3 +243,24 @@ TEST(yard_panels, selector_dos_tarjetas_tocables_y_dentro) {
   CHECK_EQ(petPickHit(Y_BACK_X, Y_BACK_Y), -1);
   CHECK_EQ(petPickHit(Y_CX, Y_TITLE_Y), -1);
 }
+
+// v4.13: el orden de PP_* es el de lectura de las tarjetas, por estadistica: ATK | DEF | SPD | Combate arriba y
+// ATK | DEF | SPD | Viajes abajo (columnas). Pinea una promesa de diseno, no un mecanismo.
+TEST(yard_panels, jugar_orden_por_columnas) {
+  const uint8_t order[PP_COUNT] = { PP_SACK, PP_ZEN, PP_BALL, PP_BATTLE, PP_COMBO, PP_GUARD, PP_DASH, PP_TRAVEL };
+  for (uint8_t i = 0; i < PP_COUNT; i++) CHECK_EQ(order[i], i);  // el enum es el orden de lectura
+  int x, y, w, h, bx, by, bw, bh;
+  for (uint8_t col = 0; col < PP_ROW1_N; col++) {  // cada columna: la de arriba justo encima de la de abajo
+    playPanelCard(col, x, y, w, h);
+    playPanelCard(PP_ROW1_N + col, bx, by, bw, bh);
+    CHECK_EQ(x, bx);
+    CHECK(by > y);
+    if (col) {
+      int px, py, pw, ph;
+      playPanelCard(col - 1, px, py, pw, ph);
+      CHECK(x > px);  // de izquierda a derecha
+    }
+  }
+  CHECK_EQ((int)PP_BATTLE, 3);  // Combate y Viajes cierran las dos filas
+  CHECK_EQ((int)PP_TRAVEL, 7);
+}
