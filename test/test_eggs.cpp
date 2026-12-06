@@ -234,7 +234,9 @@ TEST(eggs, con_la_casa_vacia_el_huevo_encontrado_va_a_casa_sin_escribir) {
   CHECK(p.isVacant());
   long w0 = mockNvsWrites();
   p.addSteps(EGG_MAX_STEPS, DAY);
-  CHECK_EQ(mockNvsWrites(), w0);  // los pasos nunca escriben: lo vuelca el loop
+  // los pasos no hacen un save() (lo vuelca el loop). Backlog #18: como mucho la escritura chica de "enc" si salio un
+  // salvaje (16 bytes), nunca el guardado entero
+  CHECK(mockNvsWrites() - w0 <= 1);
   CHECK(p.savePending());
   CHECK(p.isEgg());
   CHECK(!p.isVacant());
