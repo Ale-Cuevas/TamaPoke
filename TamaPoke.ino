@@ -27,6 +27,7 @@
 #include "round_display.h"
 #include "species.h"
 #include "dex.h"
+#include "typebadge.h" // insignias de tipo (backlog #23): colores
 #include "dexpage.h"  // v4.0: las paginas de la galeria, una region tras otra (logica pura)
 #include "pet.h"
 #include "sdmon.h"
@@ -66,7 +67,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.5"
+#define FW_VERSION "4.7"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -1487,13 +1488,10 @@ void handleSerial() {
     int16_t x = (int16_t)a.substring(0, sp).toInt(), y = sp > 0 ? (int16_t)a.substring(sp + 1).toInt() : 0;
     wakeUI();
     if (battleOpen()) battleTap(x, y);  // como handleTouch: el combate se lleva los toques
-    else if (dashOpen) { if (y < 72 && !dashOverUntil) closeDash(); }  // la carrera: solo la cabecera
-    else if (zenOpen) {  // la cascada: la cabecera abandona; otro toque, un toque corto
-      if (y < 72 && !zenOverUntil) zenOpen = false;
-      else zenTouched = true;
-    }
-    else if (sackOpen) { if (y < 72 && !sackOverUntil) sackOpen = false; else sackTap(); }
-    else if (comboOpen) { if (y < 72 && !comboOverUntil) comboOpen = false; else comboTap(x, y); }
+    else if (dashOpen) { /* la carrera se juega inclinando: los toques no hacen nada */ }
+    else if (zenOpen) zenTouched = true;  // la cascada: un toque corto
+    else if (sackOpen) sackTap();
+    else if (comboOpen) comboTap(x, y);
     else onTap(x, y);
     Serial.printf("tap %d %d battle=%d phase=%u %s\n", x, y, battleOpen() ? 1 : 0, battlePhase(), battlePhaseName());
     Serial.println("DONE");
@@ -1938,46 +1936,37 @@ void handleTouch() {
   int16_t x = xs[0] - roundCanvas->originX(), y = ys[0] - roundCanvas->originY();
 
   // juegos de fuerza (v3.29): cada toque cuenta al instante (la nota sale de donde esta el saco al tocar);
-  // tocar arriba = abandonar sin premio
+  // salir: solo con la tecla USER (onBack)
   if (sackOpen || comboOpen) {
     static uint32_t strReleaseAt = 0;  // ultima suelta: un hueco de una lectura del chip no es un toque nuevo
     if (!pressed && wasPressed) strReleaseAt = millis();
     if (pressed && !wasPressed && millis() - strReleaseAt >= STR_TAP_REARM_MS) {
       wakeUI();
       if (sackOpen) {
-        if (y < 72 && !sackOverUntil) sackOpen = false;
-        else sackTap();
+        sackTap();
       } else {
-        if (y < 72 && !comboOverUntil) comboOpen = false;
-        else comboTap(x, y);
+        comboTap(x, y);
       }
     }
     wasPressed = pressed;
     return;
   }
 
-  // cascada: cuenta el dedo PUESTO, no solo el toque (FR-ZEN.5); la cabecera abandona sin premio
+  // cascada: cuenta el dedo PUESTO, no solo el toque (FR-ZEN.5); salir solo con la tecla USER
   if (zenOpen) {
     if (pressed && !wasPressed) {
       wakeUI();
-      if (y < 72 && !zenOverUntil) {
-        zenOpen = false;
-        zenHold = false;
-        wasPressed = pressed;
-        return;
-      }
       zenTouched = true;
     }
-    zenHold = pressed && y >= 72;
+    zenHold = pressed;
     wasPressed = pressed;
     return;
   }
 
-  // carrera: solo la cabecera cuenta (abandonar sin premio); se juega inclinando
+  // carrera: se juega inclinando; los toques no hacen nada (salir: tecla USER)
   if (dashOpen) {
     if (pressed && !wasPressed) {
       wakeUI();
-      if (y < 72 && !dashOverUntil) closeDash();
     }
     wasPressed = pressed;
     return;
@@ -2226,7 +2215,7 @@ void onBack() {
     }
     return;
   }
-  if (gameOpen) { gameOpen = false; return; }    // abandona sin premio, como tocar la cabecera
+  if (gameOpen) { gameOpen = false; return; }    // abandona sin premio (v4.6: solo con USER, la cabecera ya no)
   if (choiceKind) { choiceKind = 0; return; }    // ni evoluciona ni rechaza: el boton sigue ahi
   if (confirmUntil) { confirmUntil = 0; return; }  // "soltar?": NO
   if (petMenuOpen) {  // v3.3: la lista de comida -> las acciones -> cerrado
@@ -2914,6 +2903,49 @@ void printT(const char *s) {
   gfx->print(s);
 }
 
+// Texto blanco con contorno oscuro de 1 px (backlog #23): el texto en oscuro en los 8 desplazamientos vecinos y el
+// blanco encima. Con la fuente CJK printT() ya repinta desplazado; aqui cada pasada hace lo mismo.
+void printOutlined(const char *s, int x, int y, uint16_t fg, uint16_t outline) {
+  gfx->setTextColor(outline);
+  for (int dy = -1; dy <= 1; dy++)
+    for (int dx = -1; dx <= 1; dx++)
+      if (dx || dy) { setCur(x + dx, y + dy); printT(s); }
+  gfx->setTextColor(fg);
+  setCur(x, y);
+  printT(s);
+}
+
+// Insignia de tipo (backlog #23): pildora redondeada con borde casi negro de 2 px, el color del tipo y la mitad de
+// arriba mas clara (brillo), y el nombre en MAYUSCULAS en blanco con contorno, centrado. cx = centro, y = arriba.
+#define TYPE_BADGE_H 28    // alto normal; la ficha, con la franja de 26 px entre el titulo y las tarjetas, usa TYPE_BADGE_H_SLIM
+#define TYPE_BADGE_W 136   // ELECTRICO (9 caracteres a tamano 2, 12 px cada uno) con margen; todas igual de anchas para alinearse
+#define TYPE_BADGE_H_SLIM 26
+#define TYPE_BADGE_GAP 8
+void drawTypeBadge(int16_t cx, int16_t y, uint8_t type, int16_t w, int16_t h) {
+  if (type >= TY_COUNT) return;
+  const uint16_t ink = C565(0x18, 0x14, 0x18);
+  int16_t x = cx - w / 2;
+  gfx->fillRoundRect(x, y, w, h, h / 2, ink);
+  gfx->fillRoundRect(x + 2, y + 2, w - 4, h - 4, h / 2 - 2, TYPE_BADGE_FILL[type]);
+  // brillo: la mitad de arriba, un poco mas estrecha para seguir la curva
+  gfx->fillRoundRect(x + 5, y + 3, w - 10, h / 2 - 2, 5, typeBadgeGloss(type));
+  const char *nm = typeName(type);
+  setSize(2);
+  int16_t tw = textW(nm, 2);
+  printOutlined(nm, cx - tw / 2, y + (h - 14) / 2, C565(0xFF, 0xFF, 0xFF), ink);
+}
+
+// Una o dos insignias centradas en cx (type2 = TY_NONE: una sola). Las dos van lado a lado con un hueco.
+void drawTypeBadges(int16_t cx, int16_t y, uint8_t type1, uint8_t type2, int16_t h) {
+  if (type2 == type1) type2 = TY_NONE;
+  if (type1 == TY_NONE) { type1 = type2; type2 = TY_NONE; }
+  if (type1 == TY_NONE) return;
+  if (type2 == TY_NONE) { drawTypeBadge(cx, y, type1, TYPE_BADGE_W, h); return; }
+  int16_t off = (TYPE_BADGE_W + TYPE_BADGE_GAP) / 2;
+  drawTypeBadge(cx - off, y, type1, TYPE_BADGE_W, h);
+  drawTypeBadge(cx + off, y, type2, TYPE_BADGE_W, h);
+}
+
 // Pantallas que solo cambian con un toque (o con un dato que cambia muy de vez en cuando):
 // mientras su "clave" no cambie no se repintan ni se vuelcan por QSPI.
 void mixPanelKey(uint32_t &h);
@@ -3274,10 +3306,6 @@ void respawnBall() {
 
 void gameTap(int16_t x, int16_t y) {
   if (gameOverUntil) return;
-  if (y < 72) {  // tocar la cabecera = abandonar sin premio
-    gameOpen = false;
-    return;
-  }
   float dx = ball.x - x, dy = ball.y - y;
   if (dx * dx + dy * dy < 74 * 74) {  // toque a la bola!
     gameScore++;
@@ -4088,7 +4116,7 @@ void startDash() {
   imuSetFast(true);  // FIFO cada 40 ms y los pasos en pausa (FR-DASH.1, FR-DASH.4)
 }
 
-// cierra la carrera por cualquier camino (fin, cabecera, USER, PWR): el IMU vuelve a su ritmo
+// cierra la carrera por cualquier camino (fin, USER, PWR): el IMU vuelve a su ritmo
 void closeDash() {
   dashOpen = false;
   imuSetFast(false);
@@ -5643,6 +5671,8 @@ void renderCardProfile() {
 // del menu de JUGAR (v1.34), con los otros juegos: las barras ocupan el sitio del boton.
 void renderCardStats() {
   yTitle(T(S_STATS), nullptr);
+  if (pet.speciesId >= 1 && pet.speciesId <= DEX_COUNT)  // backlog #23: los tipos en la franja del subtitulo
+    drawTypeBadges(CX, 69, DEX_TBL[pet.speciesId].type1, DEX_TBL[pet.speciesId].type2, TYPE_BADGE_H_SLIM);
 
   // cada stat en su tarjeta: la barra de combate y debajo la fina del entrenamiento
   const int y0 = 104, step = 56;
@@ -7043,6 +7073,7 @@ void renderGallery() {
       const uint8_t *t = thumbs.get(galleryDetail);
       if (t) galThumb(t, CX, 215, 4, !reg, GAL_SIL);
     }
+    if (reg) drawTypeBadges(CX, 316, d.type1, d.type2, TYPE_BADGE_H);  // backlog #23: solo si esta registrada (no filtrar el tipo)
     yBackBtn();  // tocar en cualquier sitio vuelve a la rejilla, como antes
     gfx->flush();
     return;

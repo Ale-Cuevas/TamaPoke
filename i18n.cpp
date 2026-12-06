@@ -1,4 +1,5 @@
 #include "i18n.h"
+#include "dex.h"        // TY_COUNT (nombres de tipo, backlog #23)
 #include "medals.h"     // MEDAL_COUNT (v3.4)
 #include <Preferences.h>
 
@@ -43,7 +44,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CEBO",  // v3.14: el Cebo
     "BEBIDA ENERG\220TICA",  // v3.33: la Bebida energetica
     // combate (v1.24)
-    "ENTRENAMIENTO", "Es muy eficaz!", "No es muy eficaz...", "No le afecta...", "Golpe cr\241tico!", "Especial!",
+    "ENTRENAMIENTO", "\255Es s\243per efectivo!", "No es muy efectivo...", "No le afecta...", "Golpe cr\241tico!", "Especial!",
     "Toca para cargar!", "Muerte s\243bita!", "Retroceso!", "GANASTE!", "PERDISTE...", "EMPATE", "Felicidad +%u", "Premio: una vez por hora",
     // efectos (v1.30)
     "SUBE DE NIVEL!",
@@ -1143,9 +1144,23 @@ static const char *const STAGE_NAME[LANG_COUNT][STAGE_NAME_COUNT] = {
     "빙하", "폭풍", "정글", "도장", "신비", "강철", "그림자", "요새" },
 };
 
+// Nombres de los 18 tipos en MAYUSCULAS (backlog #23) [idioma][TY_*], para las insignias. La fuente clasica no
+// tiene I ni O mayusculas con tilde, asi que PSIQUICO y DRAGON van sin ella en ES.
+static const char *const TYPE_NAME[LANG_COUNT][TY_COUNT] = {
+  { "NORMAL", "FUEGO", "AGUA", "EL\220CTRICO", "PLANTA", "HIELO", "LUCHA", "VENENO", "TIERRA", "VOLADOR", "PSIQUICO", "BICHO", "ROCA", "FANTASMA", "DRAGON", "SINIESTRO", "ACERO", "HADA" },
+  { "NORMAL", "FIRE", "WATER", "ELECTRIC", "GRASS", "ICE", "FIGHTING", "POISON", "GROUND", "FLYING", "PSYCHIC", "BUG", "ROCK", "GHOST", "DRAGON", "DARK", "STEEL", "FAIRY" },
+  { "NORMAL", "FEU", "EAU", "ELECTRIK", "PLANTE", "GLACE", "COMBAT", "POISON", "SOL", "VOL", "PSY", "INSECTE", "ROCHE", "SPECTRE", "DRAGON", "TENEBRES", "ACIER", "FEE" },
+  { "NORMAL", "FEUER", "WASSER", "ELEKTRO", "PFLANZE", "EIS", "KAMPF", "GIFT", "BODEN", "FLUG", "PSYCHO", "KAEFER", "GESTEIN", "GEIST", "DRACHE", "UNLICHT", "STAHL", "FEE" },
+  { "NORMAL", "FUOCO", "ACQUA", "ELETTRO", "ERBA", "GHIACCIO", "LOTTA", "VELENO", "TERRA", "VOLANTE", "PSICO", "COLEOTTERO", "ROCCIA", "SPETTRO", "DRAGO", "BUIO", "ACCIAIO", "FATA" },
+  { "NORMAL", "FOGO", "AGUA", "ELETRICO", "PLANTA", "GELO", "LUTA", "VENENO", "TERRA", "VOADOR", "PSIQUICO", "INSETO", "PEDRA", "FANTASMA", "DRAGAO", "SOMBRIO", "ACO", "FADA" },
+  { "ノーマル", "ほのお", "みず", "でんき", "くさ", "こおり", "かくとう", "どく", "じめん", "ひこう", "エスパー", "むし", "いわ", "ゴースト", "ドラゴン", "あく", "はがね", "フェアリー" },
+  { "노말", "불꽃", "물", "전기", "풀", "얼음", "격투", "독", "땅", "비행", "에스퍼", "벌레", "바위", "고스트", "드래곤", "악", "강철", "페어리" },
+};
+
 const char *T(StrId id) { return STRINGS[gLang][id]; }
 const char *medalName(int i) { return MEDAL_NAME[gLang][i >= 0 && i < MEDAL_COUNT ? i : 0]; }
 const char *medalDesc(int i) { return MEDAL_DESC[gLang][i >= 0 && i < MEDAL_COUNT ? i : 0]; }
+const char *typeName(uint8_t t) { return TYPE_NAME[gLang][t < TY_COUNT ? t : 0]; }
 const char *stageName(uint8_t i) { return STAGE_NAME[gLang][i < STAGE_NAME_COUNT ? i : 0]; }
 
 void loadLang() {

@@ -25,6 +25,7 @@ gravity direction is also steadier than an integrated gyro, which drifts.
 - [Task ZEN: meditate under the waterfall](#task-zen-meditate-under-the-waterfall)
 - [Order and parallel work](#order-and-parallel-work)
 - [Open questions](#open-questions)
+- [Second DEF game (backlog #8) — proposal](#second-def-game-backlog-8--proposal)
 
 ---
 
@@ -525,3 +526,176 @@ commands. A real run that gives stats is the user's choice, or use the NVS backu
 
 1. **Gauge shape in ZEN:** a vertical bar (FR-ZEN.3), or an arc around the bottom of the round
    screen. The bar is simpler to draw and read. An arc can come later if the bar looks out of place.
+
+---
+
+## Second DEF game (backlog #8) — proposal
+
+Written 2026-12-06 on top of v4.5 (main `2397e6e`). **Spec only, nothing built.** SPD has two games (ball
+`ballgame.h`, sled `dashgame.h`) and ATK has two (swinging bag `swinggame.h`, combos `combogame.h`), but DEF has only
+the waterfall (`zengame.h`). Three concepts follow; **the user picks one** (`Needs decision`).
+
+Every concept keeps the current games' conventions (`docs/GAME_LOGIC.md` section 8):
+
+- Rules in a pure header with host tests; the sketch only draws and reads input (FR-G.9).
+- Fixed 10 ms logic steps advanced by real `dt` from every loop pass (like `zenAdvance`/`dashAdvance`), so the
+  60 ms `GAME_FRAME_MS` render never changes the rules; a late frame counts at most 250 ms (`SWING_LATE_MAX_MS`).
+- A seeded xorshift RNG inside the header (like `zenRand`/`comboRand`), so a whole session replays in tests.
+- **USER exits** with no reward; a tap on the header does nothing (the direction of backlog #24; the waterfall
+  still quits on a header tap at `TamaPoke.ino:1492`, not this task's to change).
+- Reward in `Pet` next to `zenResult` (`pet.cpp:1133`), returning the DEF that really went in (`trDef` capped at
+  100), "DEF MAX" when training is full, plus a no-save serial command (FR-G.13).
+- **DEF per session ≈ the waterfall's:** 8 base + 3 bonus = **11 at most**; ENE −8, FOOD −3 (skipped while
+  cake-full), JOY +6, coins on the DEF gained with divisor 2 (like `ECO_DIV_ZEN`). DEF games burn no weight.
+  Clearing poops stays the waterfall's own perk.
+
+### Concept A — GUARD: block from the ring (reflex, touch)
+
+**Mechanic.** The pet stands in the centre inside a ring-shaped shield (radius ≈ 95 px). Projectiles (pebbles,
+embers, water orbs, drawn with primitives) fly from the screen edge toward the pet along one of N sectors; a flash
+on the rim marks each one `GUARD_WARN_MS` before it moves. Tapping a sector raises the shield arc there for
+`GUARD_SHIELD_MS`. A shot that meets a raised arc is **blocked**: a **PERFECT parry** if the arc went up in the last
+`GUARD_PERFECT_MS` before impact, else GOOD. A shot that reaches the pet is a **MISS** (one life). Only one arc is up
+at a time (a new tap moves it), and an arc that blocks nothing is a "whiff": it breaks the combo but costs no life.
+Mashing every sector fails, because the arc keeps jumping away from the real shot.
+
+- **Controls:** tap anywhere inside a wedge (angle from the centre, radius ≥ 30 px); the `STR_TAP_REARM_MS` touch
+  guard applies as in the STR games.
+- **Ramp:** 4 sectors → 6 (from shot `GUARD_SECTORS_6_AT`) → 8 (from `GUARD_SECTORS_8_AT`); flight time and spawn
+  gap shrink linearly to their minimums at shot `GUARD_SPEED_TOP_AT`; from `GUARD_DOUBLE_FROM` a share of shots come
+  in pairs from different sectors, `GUARD_DOUBLE_STAGGER_MS` apart (tap one, then the other).
+- **Session:** `GUARD_MAX_SHOTS` 40 shots or `GUARD_LIVES` 3 misses, ~45-50 s for a good player. Ending on lives
+  pays (like the swing and combos); only USER pays nothing.
+- **Reward:** DEF = `min(blocks / GUARD_BLOCKS_PER_DEF, GUARD_GAIN_MAX)` +
+  `min(perfects / GUARD_PERFECTS_PER_BONUS, GUARD_BONUS_MAX)`. 32 blocks max the base, 12 perfects the bonus; a
+  normal run (~22 blocks, ~5 perfects) gives 5 + 1. Score 0 gives no JOY, bond or care (the STR games' rule).
+- **Look and sound:** the shot's shadow grows as it nears. PERFECT = gold arc flash, star burst, `SFX_STAR`, big
+  `S_GRADE_PERFECT` (the swing's grade visuals for `SACK_GRADE_MS`); GOOD = green arc + `SFX_PLAY`; MISS = red flash,
+  pet in `PMD_HURT`, knock shake (`gameDecay`) + `SFX_MISS`; whiff = grey arc, silent. Score and record at the top,
+  lives dots and a shots-left bar like the swing.
+- **Reuse:** the swing's grade text, burst, knock and tap guard; combo's seeded RNG and phase structure; an `atan2`
+  zone hit like `comboZoneAt`; the STR games' result screen.
+- **Risks:** the finger may cover a shot on its way in (any radius counts, so the player can tap near the centre,
+  and the rim flash shows the sector early); 8 sectors are 45° wedges, small but larger than the combo zones; the
+  20 ms touch poll eats into a 120 ms perfect window, so tune it on the board.
+
+| Constant (`tuning.h`) | Value | Note |
+|---|---|---|
+| `GUARD_LIVES` / `GUARD_MAX_SHOTS` | 3 / 40 | |
+| `GUARD_SECTORS_6_AT` / `_8_AT` | 12 / 26 | shot index; 4 sectors before |
+| `GUARD_FLIGHT_START_MS` / `_MIN_MS` | 1600 / 750 | rim to shield |
+| `GUARD_GAP_START_MS` / `_MIN_MS` | 1400 / 600 | between spawns |
+| `GUARD_SPEED_TOP_AT` | 30 | shot where both reach their minimum |
+| `GUARD_DOUBLE_FROM` / `_PCT` / `_STAGGER_MS` | 20 / 25 / 250 | pairs, never the same sector |
+| `GUARD_WARN_MS` | 250 | rim flash before a shot moves |
+| `GUARD_SHIELD_MS` / `GUARD_PERFECT_MS` | 350 / 120 | arc up time / perfect window before impact |
+| `GUARD_BLOCKS_PER_DEF` / `GUARD_GAIN_MAX` | 4 / 8 | |
+| `GUARD_PERFECTS_PER_BONUS` / `GUARD_BONUS_MAX` | 4 / 3 | |
+| `GUARD_ENE_COST` / `GUARD_FOOD_COST` / `GUARD_JOY` | 8 / 3 / 6 | as the waterfall |
+| `ECO_DIV_GUARD` | 2 | coins on DEF gained, as `ECO_DIV_ZEN` |
+
+### Concept B — BRACE: a rhythm of blows (timing, tap + hold)
+
+**Mechanic.** The pet braces in the centre while blows come at it as **approach rings** shrinking from the rim to
+the pet's outline (the osu! idea, which suits a round screen). A thin white ring is a **jab**: tap as it touches. A
+thick blue ring with a trailing band is a **heavy blow**: press as it touches and **hold** until the band has passed
+(400-1200 ms). A **guard meter** drains while the finger is down and refills while it is up, so holding all the time
+runs it dry (guard broken: the next blow is a miss). Blows sit on a seeded beat grid, so the session has a rhythm.
+
+- **Controls:** touch anywhere below the header. Press time is graded (PERFECT ±`BRACE_PERFECT_MS` 60, GOOD
+  ±`BRACE_GOOD_MS` 140); a heavy blow also needs the release after its end minus `BRACE_RELEASE_SLACK_MS` 80. The
+  held state is read like the waterfall's (FR-ZEN.5).
+- **Ramp:** tempo `BRACE_BPM_START` 80 → `BRACE_BPM_END` 120; heavy blows get more frequent and longer; off-beat
+  jabs in the second half.
+- **Session:** fixed `BRACE_SESSION_MS` 45 s, no lives; **only a full session pays** (the waterfall's rule).
+- **Reward:** points (PERFECT 3, GOOD 2, a heavy held to the end +2); DEF = `min(points / BRACE_PTS_PER_DEF 10, 8)`
+  + `min(heavies held / BRACE_HEAVY_PER_BONUS 4, 3)`; ENE/FOOD/JOY/coins as above.
+- **Look and sound:** rings tinted by grade on contact, a stance pose while bracing (`PMD_BREATH`/`PMD_SIT`
+  fallback, as the waterfall), `PMD_HURT` on a miss; the guard meter as an arc at the bottom. The beat is visual first
+  (sound lags behind the I2S buffer); `SFX_HIT` on a block, `SFX_STAR` on PERFECT, `SFX_OOPS` on guard broken.
+- **Reuse:** the swing's grade visuals and window logic; the waterfall's held-touch reading and full-session flow;
+  combo's seeded schedule.
+- **Risks:** the closest to the swinging bag (both are "tap on time"), so ATK and DEF would feel alike; a rhythm game
+  without tight audio sync can feel off; the hold-with-stamina rule needs a clear one-line hint.
+
+### Concept C — HOLD THE LINE: lean into the storm (tilt)
+
+**Mechanic.** The pet stands on a narrow ledge in a storm. Gusts come from the left or right (streaks and an arrow
+warn `LINE_WARN_MS` 500 before) and push its balance `b` (−100…100, with inertia like the waterfall's gauge). Tilting
+the board toward the gust leans the pet into it and pushes `b` back. Keep `b` inside a centre band; at ±100 the pet
+stumbles (1.5 s wobble, no score) but stays on the ledge: nothing is dodged, the pet stands firm.
+
+- **Controls:** IMU tilt (`imuTiltDeg` through the sled's fast path and 2 s calibration, FR-DASH.1). Refused
+  without the IMU: greyed card + `SFX_DENY`, like the sled. Touch does nothing.
+- **Ramp:** gusts get stronger and more frequent, the band narrows (like `ZEN_BAND_*`); from 30 s a "storm" sends
+  gusts from both sides in a row (bonus time, like the waterfall's drift).
+- **Session:** fixed 45 s, only a full session pays.
+- **Reward:** the waterfall's formula under its own names: `LINE_TENTHS_PER_POINT` 35 / `LINE_GAIN_MAX` 8 on time in
+  the band, `LINE_BONUS_TENTHS_PER_POINT` 40 / `LINE_BONUS_MAX` 3 during the storm.
+- **Look and sound:** rain and wind streaks, the pet leaning with the tilt, a balance bar at the bottom; a gust
+  sound (new SFX, or `SFX_OOPS`), `SFX_MISS` on a stumble.
+- **Reuse:** most of `zengame.h` (band, surges as gusts, seeded warnings, fixed steps) and the sled's calibration;
+  the sled's power rules (no face-down dimming, `lastInteract` refreshed, home tilt reactions off, FR-G.6).
+- **Risks:** mechanically a twin of the waterfall ("keep a value in a band for 45 s"), so little variety; a second
+  tilt game; unplayable on a board without the IMU.
+
+### Recommendation: Concept A (GUARD)
+
+- **Most distinct from the waterfall:** the waterfall is calm and continuous (hold/release); GUARD is reflex and
+  spatial. That matches the other stats, where each pair mixes two kinds of play (SPD: reflex + tilt; ATK: timing +
+  memory). C would be a second band-keeping game, B an echo of the swinging bag.
+- **Made for the round screen:** shots run from the rim to the centre, sectors are natural wedges.
+- **Clearly DEF:** you block and parry; nothing is dodged.
+- **Touch only:** works without the IMU (unlike C) and needs no audio sync (unlike B).
+- **Cheap:** grade visuals, tap guard, seeded RNG, result screen and reward shape already exist.
+
+### Integration notes (for the chosen concept; names use GUARD)
+
+- **Play panel, 8th card.** Add `PP_GUARD` after `PP_ZEN`, before `PP_TRAVEL` (`yard_panels.h:17`): ball | stages |
+  bag | combos on top, **sled | waterfall | guard | travel** below. `playPanelCard` (`yard_panels.h:25`) already
+  centres `PP_COUNT − PP_ROW1_N` cards, so the bottom row grows to 4 with no layout change: 4 × 88 + 3 × 8 = 376 px,
+  x 45–421 (`Y_CX` 233), y 236–336, the same width as the top row; its far corners sit ≈ 217 px from the screen
+  centre, inside the 240 px circle. `PP_TRAVEL` moves from 6 to 7: panel indices are not saved and the render scenes
+  use the names, but grep for literal indices.
+- **Card and icon:** `panelCardDraw(PP_GUARD, SPR_ICON_GUARD, T(S_STAT_DEF))` next to `TamaPoke.ino:8589`; the same
+  icon in `GAME_ICON[PP_COUNT]` (`TamaPoke.ino:8789`, the pet-picker title). `SPR_ICON_GUARD` is a new 16×16 in
+  `species.h` next to `SPR_ICON_ZEN`: a round shield with a spark striking it. Guards in `panelItemOn` /
+  `playSlotsMask` (`TamaPoke.ino:~8498-8524`) as the waterfall's; dispatch next to `startDash` (`~8629`).
+- **"Game open" lists:** add `guardOpen` wherever `zenOpen` is checked: `TamaPoke.ino:618, 684, 860, 873, 886`
+  (`powerCtx`: 60 ms frames), `927, 2045, 2075, 2177` (USER exit), `2923, 3767` (`anyGameOpen`), `8949, 11759`.
+- **Record:** `guardHi` (`uint16_t`, most blocks in one session) in `pet.h` next to `zenHi`, NVS key **`"gdh"`**,
+  default 0. One new key, like `swh`/`cbh` in v3.29: **not a save-format change** (no saved blob or struct grows), no
+  migration; the Box doesn't store player records.
+- **Coins:** `ECO_GUARD` appended before `ECO_GAMES` in `economy.h` (the enum is not saved), `ECO_DIV_GUARD` in
+  `tuning.h`.
+- **Strings (all 8 rows of `i18n.cpp`):** hint "Block where it comes from!" / "¡Para el golpe por donde viene!";
+  result "Blocked %u" / "Parados %u" and "Parries %u" / "Paradas perfectas %u"; grades reuse `S_GRADE_*`. Run
+  `tools/test_i18n_formats.py`.
+- **Serial (no save):** `GUARD` starts a session, `GUARD <n>` starts at shot n (8 sectors, fast), `GUARD?` prints
+  shot, sectors, flight/gap, lives, blocks, perfects and the next spawn.
+- **Render (`tools/render/render.cpp`):** intro, early (4 sectors), late (8 sectors + a pair), PERFECT, MISS,
+  result, `play-tap-guard`, `pick-game-guard`, and the Play panel with 8 cards (EN, ES).
+- **Docs when built:** `GAME_LOGIC.md` section 8 (table, coin divisors, intro "all five games"), section 0, serial
+  list; `README.md` games list; a `PENDING_TESTS.md` row (EN/ES).
+
+### Tests to write
+
+- `test/test_guardgame.cpp` (add to `SOURCES` and the deps in `test/Makefile`): sector from a touch angle at the
+  wedge edges for 4/6/8 sectors; flight and gap ramps at shot 0, at `GUARD_SPEED_TOP_AT` and after; same seed = same
+  schedule; pairs only from `GUARD_DOUBLE_FROM`, never in one sector; PERFECT/GOOD/MISS at each window edge; one arc
+  at a time; a whiff breaks the combo without costing a life; 3 misses or 40 shots end it; the same session at 10 ms
+  and 60 ms frames gives the same result; a late frame is capped. Design promises (say so in a comment): a scripted
+  perfect player reaches 8 + 3; a "tap every sector in turn" masher scores under a third of that.
+- `test/test_pet.cpp`: `guardResult` base and bonus caps read from `tuning.h`; `trDef` capped at 100 returns the real
+  gain; record `guardHi`; coins via `ECO_GUARD`; score 0 gives no JOY or bond; refused while an egg or ending.
+- `test/test_economy.cpp`: its loop over `ECO_GAMES` covers the new game.
+
+### Open questions for the user
+
+1. **Which concept:** A (recommended), B or C?
+2. **Per-session cap:** keep DEF at 11 (8 + 3) like the waterfall, while ATK gives up to 18 and SPD up to 20?
+   Raising it would mean raising the waterfall too.
+3. **Paying on lives:** A pays when lives run out (the STR games' rule), the waterfall only for a full session. Keep
+   A's rule?
+4. **Backdrop:** the pet's habitat scene (dimmed) or a generic arena like the combos' gym backdrop?
+5. **Name:** "Guard" / "Escudo", or another?

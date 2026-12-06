@@ -6,6 +6,27 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.7] - 2026-12-06
+
+### Added
+
+- **Type badges.** The Pokédex detail page and the Stats page of the pet card show the species' type(s) as coloured
+  pills (FIRE / FUEGO, WATER / AGUA, ...), one colour per type. Unregistered species still show nothing.
+
+## [4.6] - 2026-12-06
+
+### Changed
+
+- **Spanish battle text says "¡Es súper efectivo!"** and "No es muy efectivo..." instead of "Es muy eficaz!" /
+  "No es muy eficaz...".
+- **Minigames only close with the USER key.** Tapping the top of the screen no longer quits a game without a
+  reward, so tapping the score in the ball game (or the ball when it flies up there) no longer closes it.
+
+### Fixed
+
+- **Sounds play again when both pets are asleep.** The amplifier was switched off while the pets slept and was too
+  slow to wake for short sounds, so shop purchases and taps were silent. It now stays on while the screen is awake.
+
 ## [4.5] - 2026-12-06
 
 ### Changed

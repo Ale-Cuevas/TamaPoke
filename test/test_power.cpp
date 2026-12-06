@@ -111,11 +111,11 @@ TEST(power, dormido_y_con_poca_bateria_se_dibuja_menos) {
   CHECK_EQ((int)frameIntervalMs(c), 100);
 }
 
-TEST(power, el_amplificador_solo_esta_encendido_con_el_bicho_despierto_y_activo) {
+TEST(power, el_amplificador_esta_encendido_con_la_pantalla_activa_aunque_duerman) {
   PowerCtx c = ctx(1000);
   CHECK(amplifierWanted(c));
-  c.sleeping = true;
-  CHECK(!amplifierWanted(c));
+  c.sleeping = true;  // v4.6: dormidos tambien suena (pitidos de la tienda y los toques)
+  CHECK(amplifierWanted(c));
   c = ctx(POWER_DIM1_MS + 10000);
   CHECK(!amplifierWanted(c));
   c = ctx(0);
@@ -329,7 +329,7 @@ TEST(power, el_salvapantallas_del_pwr_es_el_de_los_dos_minutos) {
     CHECK_EQ((int)brightnessFor(c), (int)brightLevelValue(BRIGHT_DEFAULT));
     CHECK_EQ((int)frameIntervalMs(c), 1000);
     CHECK(lightSleepAllowed(c));
-    CHECK(!amplifierWanted(c));
+    CHECK(!amplifierWanted(c));  // el salvapantallas la apaga, duerman o no
   }
   CHECK(!saverActive(ctx(POWER_SAVER_IDLE_MS - 1)));  // un ms antes, aun atenuada
 }
