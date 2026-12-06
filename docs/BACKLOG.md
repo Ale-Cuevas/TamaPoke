@@ -28,7 +28,10 @@ One list for new features and fixes. Ordered by priority, not by type.
 ## Now
 
 ## Next
-
+18. make wild encounter max lvl equal to 80 for normal pokemon and 90 for legendary.
+19. reorder games, the two atk games in the first column, then def, then spd, in the last column first, battle in top row then travel in bottom row
+20. in the guard minigame, the transition from 4 to 6 and 6 to 8 right now uses a yellow animation for the sections dividers, make it red.
+21. improve the egg system, give the option to add an egg to the "group" or "party" of the max 8 pets, and one can choose between the eggs that are available. Eggs with known contents, like wild encounters and farewell should say what kind of pet it is.
 
 ## Later
 
