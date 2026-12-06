@@ -68,7 +68,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.11"
+#define FW_VERSION "4.12"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -362,6 +362,7 @@ uint32_t guardGradeSeen = 0;  // lastGradeT de la ultima nota que ya sono (cada 
 float guardShake = 0;         // el golpe sacude al bicho (decae por tiempo real, solo se ve)
 uint8_t guardGrade = 0;       // la ultima nota (GG_*) y cuando (millis), para el texto que flota (SACK_GRADE_MS)
 uint32_t guardGradeAt = 0;
+uint32_t guardPauseSeen = 0;  // v4.12: pauseStart del ultimo cambio de sectores que ya sono
 
 // cascada (v1.43, entrena la defensa): el dedo puesto sube la concentracion (zengame.h)
 bool zenOpen = false;
@@ -1410,18 +1411,20 @@ void handleSerial() {
       Serial.println("guard: no puede (huevo, dormido, despedida u otro juego abierto)");
     } else {
       guard.spawned = (uint16_t)n;  // los sectores, el vuelo y el hueco de ese disparo
+      guard.secN = guardSectors((uint16_t)n);  // v4.12: sin la pausa del cambio de sectores al empezar
       guardNoSave = true;  // ni record ni premio: el guardado del bicho no cambia
       Serial.printf("guard: shot=%ld sectors=%u flight=%lums gap=%lums\n", n, guardSectors((uint16_t)n),
                     (unsigned long)guardFlightMs((uint16_t)n), (unsigned long)guardGapMs((uint16_t)n));
     }
     Serial.println("DONE");
   } else if (line == "GUARD?") {  // estado del bloqueo: los disparos vivos (angulo, sectores, ms al impacto) y el escudo
-    Serial.printf("guard: open=%d over=%d t=%lu shot=%u/%u sectors=%u flight=%lums gap=%lums next=%lu lives=%u/%u score=%u blocks=%u perfect=%u whiffs=%u combo=%u best=%u shield=%s ang=%d n=%u age=%lu nosave=%d\n",
+    Serial.printf("guard: open=%d over=%d t=%lu shot=%u/%u sectors=%u flight=%lums gap=%lums next=%lu lives=%u/%u score=%u blocks=%u perfect=%u whiffs=%u combo=%u best=%u shield=%s ang=%d n=%u age=%lu pause=%lu nosave=%d\n",
                   guardOpen, guardOverUntil ? 1 : 0, (unsigned long)guard.t, guard.spawned, GUARD_MAX_SHOTS, guardCurSectors(guard),
                   (unsigned long)guardFlightMs(guard.spawned), (unsigned long)guardGapMs(guard.spawned), (unsigned long)guard.nextSpawn,
                   (unsigned)(GUARD_LIVES - guard.misses), GUARD_LIVES, guard.score, guard.blocks, guard.perfects, guard.whiffs,
                   guard.combo, guard.bestCombo, guard.shieldUp ? (guard.shieldHit ? "hit" : "up") : "down", guard.shieldAng,
-                  guard.shieldN, (unsigned long)(guard.t - guard.shieldAt), guardNoSave);
+                  guard.shieldN, (unsigned long)(guard.t - guard.shieldAt),
+                  (unsigned long)(guardInSectorPause(guard) ? guard.pauseUntil - guard.t : 0), guardNoSave);
     for (uint8_t k = 0; k < GUARD_SLOTS; k++) {
       const GuardShot &s = guard.shots[k];
       if (!s.live) continue;
@@ -3842,6 +3845,7 @@ void startGuard() {
   guardGradeSeen = 0;
   guardGrade = GG_NONE;
   guardGradeAt = 0;
+  guardPauseSeen = 0;
   guardShake = 0;
 }
 
@@ -3880,6 +3884,10 @@ void guardTick(uint32_t now) {
     } else {
       sfxPlay(guardGrade == GG_PERFECT ? SFX_STAR : SFX_PLAY);  // PERFECTO suena mas brillante que BIEN
     }
+  }
+  if (guardInSectorPause(guard) && guard.pauseStart != guardPauseSeen) {  // v4.12: cambian los sectores
+    guardPauseSeen = guard.pauseStart;
+    sfxPlay(SFX_LEVEL);
   }
   if (guardDone(guard)) finishGuard(now);
 }
@@ -3949,6 +3957,32 @@ void renderGuard() {
     guardPt(a, GUARD_RIM_R - 4, x1, y1);
     gfx->drawLine(x0, y0, x1, y1, guide);
   }
+  // v4.12: el cambio de sectores. En la pausa, el numero nuevo arriba; al principio (GUARD_SECTOR_ANIM_MS) las rayas
+  // nuevas salen del anillo hacia el borde, gruesas y doradas
+  if (guardInSectorPause(guard)) {
+    float an = guardSectorAnim(guard);
+    if (an >= 0) {
+      uint16_t gold = C565(0xff, 0xc8, 0x10);
+      int len = (int)((GUARD_RIM_R - 4 - GUARD_SHIELD_R - 14) * an);
+      for (uint8_t k = 0; k < n; k++) {
+        float a = k * (360.0f / n) + 180.0f / n;
+        int x0, y0, x1, y1;
+        guardPt(a, GUARD_SHIELD_R + 14, x0, y0);
+        guardPt(a, GUARD_SHIELD_R + 14 + len, x1, y1);
+        for (int t = -1; t <= 1; t++) {  // 3 px de grueso
+          gfx->drawLine(x0 + t, y0, x1 + t, y1, gold);
+          gfx->drawLine(x0, y0 + t, x1, y1 + t, gold);
+        }
+      }
+      for (int k = 0; k < 3; k++) gfx->drawCircle(GUARD_CX, GUARD_CY, GUARD_SHIELD_R - 1 + k, gold);
+    }
+    char nb[4];
+    snprintf(nb, sizeof(nb), "%u", n);
+    setSize(4);
+    gfx->setTextColor(C565(0xff, 0xc8, 0x10));
+    setCur(centerX(nb, 4), GUARD_CY - GUARD_SHIELD_R - 46);
+    printT(nb);
+  }
 
   // la pista (y el nombre) hasta el primer disparo resuelto, debajo del bicho; los disparos pasan por encima
   if (guard.blocks == 0 && guard.misses == 0 && !graded) {
@@ -3993,7 +4027,7 @@ void renderGuard() {
       if ((now / 70) % 2 == 0) guardArc(s.ang, s.n, GUARD_RIM_R - 8, GUARD_RIM_R + 8, C565(0xff, 0xa8, 0x10), 4.0f);
       continue;
     }
-    float r = GUARD_RIM_R - (GUARD_RIM_R - GUARD_SHIELD_R - 8) * p;
+    float r = GUARD_RIM_R - (GUARD_RIM_R - GUARD_SHIELD_R) * p;  // v4.12: en el impacto, el centro sobre el anillo
     int rad = 7 + (int)(7 * p);
     for (int tr = 3; tr >= 1; tr--) {  // la estela
       int tx, ty;
@@ -13117,9 +13151,17 @@ void renderScreensaver() {
     setSize(SAVER_STEPS_SIZE);
     setCur(x - textW(st, SAVER_STEPS_SIZE) / 2, y + SAVER_STEPS_Y);
     printT(st);
-    snprintf(st, sizeof(st), T(S_SAVER_COINS_FMT), (unsigned)pet.coins);  // v4.10: el saldo, bajo los pasos
+    // v4.10: el saldo, bajo los pasos; v4.12: moneda + numero (sin la palabra), centrados juntos. La moneda va a media
+    // luz, como el texto gris (contra el quemado)
+    snprintf(st, sizeof(st), "%u", (unsigned)pet.coins);
     setSize(SAVER_COINS_SIZE);
-    setCur(x - textW(st, SAVER_COINS_SIZE) / 2, y + SAVER_COINS_Y);
+    int cr = SAVER_COINS_ICON_R, cw = 2 * cr + SAVER_COINS_ICON_GAP + textW(st, SAVER_COINS_SIZE), cx0 = x - cw / 2;
+    int ccy = y + SAVER_COINS_Y + SAVER_COINS_H / 2 - 1;
+    uint16_t dk = lerp565(Y_COIN_DARK, 0, 8, 16), lt = lerp565(Y_COIN, 0, 8, 16);
+    gfx->fillCircle(cx0 + cr, ccy, cr, dk);
+    gfx->fillCircle(cx0 + cr - 1, ccy - 1, cr - 2, lt);
+    gfx->fillRect(cx0 + cr - 1, ccy - cr / 2, 3, cr, dk);  // la raya del centro
+    setCur(cx0 + 2 * cr + SAVER_COINS_ICON_GAP, y + SAVER_COINS_Y);
     printT(st);
   }
   gfx->flush();

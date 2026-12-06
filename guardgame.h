@@ -60,6 +60,9 @@ struct GuardState {
   uint32_t lastWhiffT = 0;    // el ultimo arco que no bloqueo nada (gris un momento)
   int16_t lastWhiffAng = 0;
   uint8_t lastWhiffN = 4;
+  // v4.12: el cambio de sectores (4 -> 6 -> 8): los de la fase en curso y la pausa que lo anuncia
+  uint8_t secN = 4;
+  uint32_t pauseStart = 0, pauseUntil = 0;
 };
 
 inline uint32_t guardRand(uint32_t &s) {  // xorshift32
@@ -72,6 +75,7 @@ inline uint32_t guardRand(uint32_t &s) {  // xorshift32
 inline void guardStart(GuardState &g, uint32_t seed) {
   g = GuardState();
   g.rng = seed ? seed : 1;
+  g.secN = 4;
 }
 
 // sectores del disparo n.o i
@@ -87,7 +91,7 @@ inline uint32_t guardRamp(uint16_t i, uint32_t a, uint32_t b) {
 inline uint32_t guardFlightMs(uint16_t i) { return guardRamp(i, GUARD_FLIGHT_START_MS, GUARD_FLIGHT_MIN_MS); }
 inline uint32_t guardGapMs(uint16_t i) { return guardRamp(i, GUARD_GAP_START_MS, GUARD_GAP_MIN_MS); }
 
-// impacto de un disparo (llega al escudo)
+// impacto de un disparo: su centro llega al anillo del escudo (v4.12; antes, su borde)
 inline uint32_t guardImpactAt(const GuardShot &s) { return s.t0 + GUARD_WARN_MS + s.flight; }
 
 // diferencia de angulos en grados, -180..179
@@ -172,7 +176,29 @@ inline void guardPut(GuardState &g, int8_t k, uint8_t n, uint8_t sector, uint32_
 }
 
 // lanza el disparo siguiente (y, a veces, su pareja)
+// v4.12: en la pausa del cambio de sectores (no sale nada y los toques no cuentan)
+inline bool guardInSectorPause(const GuardState &g) { return g.pauseUntil && g.t < g.pauseUntil; }
+
+// 0..1 en la animacion del cambio de sectores (el principio de la pausa), o -1 fuera de ella
+inline float guardSectorAnim(const GuardState &g) {
+  if (!guardInSectorPause(g) || g.t - g.pauseStart >= GUARD_SECTOR_ANIM_MS) return -1.0f;
+  return (float)(g.t - g.pauseStart) / (float)GUARD_SECTOR_ANIM_MS;
+}
+
 inline void guardSpawn(GuardState &g) {
+  // v4.12: el primer disparo con otro numero de sectores espera a que se resuelvan los de antes y a una pausa que
+  // anuncia el cambio (GUARD_SECTOR_PAUSE_MS); asi nunca hay dos numeros de sectores a la vez en pantalla
+  if (guardSectors(g.spawned) != g.secN) {
+    if (guardAnyLive(g)) {
+      g.nextSpawn = g.t + GUARD_STEP_MS;
+      return;
+    }
+    g.secN = guardSectors(g.spawned);
+    g.pauseStart = g.t;
+    g.pauseUntil = g.t + GUARD_SECTOR_PAUSE_MS;
+    g.nextSpawn = g.pauseUntil;
+    return;
+  }
   int8_t k = guardFreeSlot(g);
   if (k < 0) {  // no deberia pasar: se espera un paso
     g.nextSpawn = g.t + GUARD_STEP_MS;
@@ -250,7 +276,7 @@ inline void guardAdvance(GuardState &g, uint32_t dtMs) {
 // un toque en el angulo `a` (grados) levanta el arco en ese sector; el que habia, si no bloqueo nada, es un fallo de
 // escudo (rompe el combo). Devuelve el sector, o -1 si no cuenta (sesion acabada o el centro)
 inline int guardTapAngle(GuardState &g, int a) {
-  if (guardDone(g) || a < 0) return -1;
+  if (guardDone(g) || a < 0 || guardInSectorPause(g)) return -1;  // v4.12: en la pausa del cambio de sectores, nada
   uint8_t n = guardCurSectors(g);
   uint8_t sec = guardSectorOfAng(a, n);
   // al cambiar de 4 a 6 (o de 6 a 8) sectores, el aviso de un disparo nuevo se dibuja con SUS sectores aunque aun
@@ -284,7 +310,8 @@ inline uint8_t guardGain(uint16_t score) {
   return v > DEF_GAIN_MAX ? DEF_GAIN_MAX : (uint8_t)v;
 }
 
-// 0..1: lo que lleva recorrido un disparo en vuelo (del borde al escudo); <0 en el aviso o antes
+// 0..1: lo que lleva recorrido un disparo en vuelo, del borde (GUARD_RIM_R) a tener el centro en el anillo del escudo
+// (GUARD_SHIELD_R: el impacto, v4.12); <0 en el aviso o antes
 inline float guardShotProgress(const GuardState &g, const GuardShot &s) {
   uint32_t fly = s.t0 + GUARD_WARN_MS;
   if (g.t < fly) return -1.0f;

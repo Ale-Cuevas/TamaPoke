@@ -171,8 +171,6 @@ enum StrId : uint16_t {
   S_OWNED_FMT,
   // v4.1: los pasos de hoy bajo la hora del salvapantallas
   S_SAVER_STEPS_FMT,
-  // salvapantallas: el saldo de monedas bajo los pasos
-  S_SAVER_COINS_FMT,
   // backlog #4: el panel Combate (Jugar): su nombre, Gimnasio, Multijugador (apagado) y el aviso
   S_PLAY_BATTLE, S_GYM, S_MULTI, S_SOON,
   // backlog #7: los gimnasios expertos: titulo de la 2.a pagina de la lista, de la 2.a de insignias y el aviso

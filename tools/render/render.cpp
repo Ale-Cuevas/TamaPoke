@@ -406,6 +406,7 @@ static void guardPlaying(int16_t dex, int hour, uint32_t t, uint16_t spawned) {
   startGuard();
   guard.t = t;
   guard.spawned = spawned;
+  guard.secN = guardSectors(spawned);
   guard.nextSpawn = t + 400;
 }
 static void guardShield(int16_t ang, uint8_t n, uint32_t ago, bool hit) {
@@ -1403,6 +1404,16 @@ static const std::vector<Scene> &scenes() {
                             guard.lastGrade = GG_MISS; guard.lastGradeAng = 270; guard.lastGradeT = 12000; guardGrade = GG_MISS;
                             guardGradeAt = millis(); guardShake = 16; guard.lastWhiffT = 11900; guard.lastWhiffAng = 90;
                             guard.lastWhiffN = 4; }, 2 },
+    // v4.12: the sector change (6 -> 8): the pause with the new dividers mid-animation and the big "8"
+    { "guard-sectors", [] { guardPlaying(9, 13, 26000, GUARD_SECTORS_8_AT); guard.secN = 8; guard.blocks = 20; guard.score = 52;
+                            guard.combo = 9; guard.pauseStart = 26000 - GUARD_SECTOR_ANIM_MS / 2;
+                            guard.pauseUntil = guard.pauseStart + GUARD_SECTOR_PAUSE_MS; }, 2 },
+    { "guard-sectors-es", [] { guardPlaying(9, 13, 26000, GUARD_SECTORS_6_AT); es(); guard.secN = 6; guard.blocks = 9;
+                               guard.score = 21; guard.combo = 9; guard.pauseStart = 26000 - GUARD_SECTOR_ANIM_MS / 3;
+                               guard.pauseUntil = guard.pauseStart + GUARD_SECTOR_PAUSE_MS; }, 2 },
+    { "guard-sectors-after", [] { guardPlaying(9, 13, 26000, GUARD_SECTORS_8_AT); guard.secN = 8; guard.blocks = 20; guard.score = 52;
+                                  guard.pauseStart = 26000 - GUARD_SECTOR_PAUSE_MS + 100;
+                                  guard.pauseUntil = guard.pauseStart + GUARD_SECTOR_PAUSE_MS; }, 2 },
     { "guard-result", [] { guardPlaying(9, 13, 40000, 40); guard.score = 74; guard.blocks = 27; guard.perfects = 9; guardGainShown = 12;
                            pet.lastCoins = 7; guardOverUntil = millis() + 3000; } },
     { "guard-result-es", [] { guardPlaying(9, 13, 40000, 40); es(); guard.score = 112; guard.blocks = 36; guard.perfects = 17;

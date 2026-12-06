@@ -333,8 +333,9 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define GUARD_FIRST_SPAWN_MS 1500u // el primer aviso llega tras esto (la pista se lee antes)
 #define GUARD_SECTORS_6_AT 12      // desde el disparo 12 (contando desde 0), 6 sectores...
 #define GUARD_SECTORS_8_AT 26      // ...y desde el 26, 8 (antes, 4)
-#define GUARD_FLIGHT_START_MS 1600u  // del borde al escudo al empezar...
-#define GUARD_FLIGHT_MIN_MS 750u     // ...y lo mas rapido
+#define GUARD_FLIGHT_START_MS 1720u  // del borde hasta que el CENTRO del disparo llega al anillo del escudo al empezar...
+#define GUARD_FLIGHT_MIN_MS 810u     // ...y lo mas rapido (v4.12: el impacto, con el centro en el anillo y no el borde: 8 px
+                                     // mas de camino a la misma velocidad, eran 1600 / 750)
 #define GUARD_GAP_START_MS 1400u     // entre dos disparos al empezar...
 #define GUARD_GAP_MIN_MS 600u        // ...y lo mas juntos
 #define GUARD_SPEED_TOP_AT 30      // disparo en el que vuelo y hueco llegan a su minimo (en linea recta)
@@ -342,6 +343,9 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define GUARD_DOUBLE_PCT 25        // ...con esta probabilidad (%), nunca del mismo sector...
 #define GUARD_DOUBLE_STAGGER_MS 250u  // ...y el segundo, esto despues
 #define GUARD_WARN_MS 250u         // el borde parpadea esto antes de que salga el disparo
+#define GUARD_SECTOR_PAUSE_MS 700u // v4.12: al pasar a 6 u 8 sectores, primero se resuelven los disparos en el aire; despues
+                                   // una pausa sin disparos (ni vidas ni combo en juego, los toques no cuentan)...
+#define GUARD_SECTOR_ANIM_MS 300u  // ...cuyo principio anima las rayas nuevas de los sectores
 #define GUARD_SHIELD_MS 350u       // el escudo esta levantado esto tras el toque
 #define GUARD_PERFECT_MS 120u      // levantado a menos de esto del impacto: PERFECTO
 #define GUARD_PTS_PERFECT 3

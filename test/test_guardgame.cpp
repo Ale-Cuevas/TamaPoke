@@ -1,6 +1,7 @@
 // El bloqueo (guardgame.h, DEF v4.11): sectores, ritmo, parejas, notas, escudo, final de la sesion y lo que da.
 #include "framework.h"
 #include "../guardgame.h"
+#include <cstdlib>
 #include <vector>
 
 // avanza hasta el ms de juego T en frames de `frame` ms (el ultimo, lo que falte)
@@ -271,6 +272,67 @@ TEST(guardgame, al_cambiar_de_sectores_el_toque_sigue_la_cuna_del_disparo) {
   guardTapAngle(o, 200);
   CHECK_EQ(o.shieldAng, 180);
   CHECK_EQ(o.shieldN, 6);
+}
+
+// v4.12: al pasar a 6 y a 8 sectores, primero se resuelve lo que vuela; despues una pausa de GUARD_SECTOR_PAUSE_MS sin
+// disparos, que no cuesta vidas ni rompe el combo ni cambia los 40 disparos
+TEST(guardgame, el_cambio_de_sectores_espera_y_hace_una_pausa) {
+  for (uint32_t seed : { 4u, 21u, 333u }) {
+    for (uint32_t frame : { 10u, 60u }) {
+      GuardState g;
+      guardStart(g, seed);
+      std::vector<bool> done(GUARD_MAX_SHOTS, false);
+      int pauses = 0;
+      uint32_t lastPause = 0;
+      while (!guardDone(g)) {
+        // el jugador perfecto, a pasos de 10 ms para ver cada paso de la pausa
+        int best = -1;
+        for (uint8_t k = 0; k < GUARD_SLOTS; k++)
+          if (g.shots[k].live && !done[g.shots[k].idx] && (best < 0 || guardImpactAt(g.shots[k]) < guardImpactAt(g.shots[best]))) best = k;
+        if (best >= 0 && g.t == guardImpactAt(g.shots[best]) - 60) {
+          done[g.shots[best].idx] = true;
+          guardTapAngle(g, g.shots[best].ang);
+        }
+        uint16_t before = g.spawned;
+        advTo(g, g.t + 10, frame);
+        if (guardInSectorPause(g)) {
+          CHECK(!guardAnyLive(g));             // nada en el aire durante la pausa
+          CHECK_EQ(g.spawned, before);         // y no sale nada
+          CHECK_EQ(guardTapAngle(g, 90), -1);  // los toques no cuentan
+          if (g.pauseStart != lastPause) {
+            pauses++;
+            lastPause = g.pauseStart;
+            CHECK_EQ(g.pauseUntil - g.pauseStart, (uint32_t)GUARD_SECTOR_PAUSE_MS);
+            CHECK(g.spawned == GUARD_SECTORS_6_AT || g.spawned == GUARD_SECTORS_8_AT || g.spawned == GUARD_SECTORS_8_AT + 1);
+            CHECK_EQ(g.secN, guardSectors(g.spawned));
+            CHECK(guardSectorAnim(g) >= 0.0f);
+          }
+        }
+        if (g.pauseUntil && g.t >= g.pauseStart + GUARD_SECTOR_ANIM_MS) CHECK(guardSectorAnim(g) < 0.0f);
+      }
+      CHECK_EQ(pauses, 2);
+      CHECK_EQ(g.spawned, (uint16_t)GUARD_MAX_SHOTS);
+      CHECK_EQ(g.misses, (uint8_t)0);
+      CHECK_EQ(g.bestCombo, (uint8_t)GUARD_MAX_SHOTS);  // la pausa no rompe el combo
+      CHECK_EQ(g.whiffs, (uint16_t)0);
+    }
+  }
+}
+
+// v4.12: el impacto es cuando el CENTRO del disparo llega al anillo: el progreso dibujado es 1 justo entonces
+TEST(guardgame, el_impacto_es_con_el_centro_en_el_anillo) {
+  GuardState g = oneShot(0, 4, 100, 1000);
+  uint32_t imp = 100 + GUARD_WARN_MS + 1000;
+  advTo(g, imp - 10, 10);
+  CHECK(guardShotProgress(g, g.shots[0]) < 1.0f);
+  CHECK_EQ(g.misses, (uint8_t)0);
+  advTo(g, imp, 10);
+  CHECK_EQ(g.misses, (uint8_t)1);
+  CHECK_EQ(g.lastGradeT, imp);
+  // la velocidad de antes (1600 ms del borde a tocar el anillo con el borde, 8 px antes) se mantiene: los vuelos son los
+  // de antes por (GUARD_RIM_R - GUARD_SHIELD_R) / (GUARD_RIM_R - GUARD_SHIELD_R - 8), con un paso de margen
+  CHECK(std::abs((int)GUARD_FLIGHT_START_MS - (int)(1600 * (GUARD_RIM_R - GUARD_SHIELD_R) / (GUARD_RIM_R - GUARD_SHIELD_R - 8))) <= 10);
+  CHECK(std::abs((int)GUARD_FLIGHT_MIN_MS - (int)(750 * (GUARD_RIM_R - GUARD_SHIELD_R) / (GUARD_RIM_R - GUARD_SHIELD_R - 8))) <= 10);
 }
 
 TEST(guardgame, el_combo_suma_desde_su_bloqueo) {
