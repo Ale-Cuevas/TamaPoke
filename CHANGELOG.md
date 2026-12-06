@@ -6,6 +6,21 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.2] - 2026-12-05
+
+### Changed
+
+- **Same stat words in English and Spanish: ATK, DEF and SPD.** Spanish no longer says FUE/VEL or
+  FUERZA/DEFENSA/VELOCIDAD, and English training results say "ATK +N" instead of "STR +N".
+- **The home training furniture is now called "Training set" / "Entrenamiento"** (top tier "Training rig" /
+  "Equipo completo"), so "Gym" only means the battle gyms.
+- **New Battle menu.** The Stages card on the Games panel is now **Battle / Combate** and opens two choices:
+  **Gym / Gimnasio** (the 8 stages, now called gyms) and **Multiplayer / Multijugador**, which says "Coming soon"
+  until battles between two boards exist. Back from the gym list returns to the Battle menu.
+- **Bigger home buttons with names.** The three buttons at the bottom of home are about 10 % bigger, follow the curve
+  of the screen and have a label above each: Games / Juegos, Bag / Mochila, Shop / Tienda. The Play panel is now
+  titled Games / Juegos. Pets no longer walk under the labels.
+
 ## [4.1] - 2026-12-05
 
 ### Changed

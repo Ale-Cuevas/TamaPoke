@@ -5,7 +5,7 @@
 > `feature/full-yard`, 2026-11-17), v2.6 hungry-pet food fix (branch `fix/hungry-food`, 2026-11-17) and v3.0 two
 > live home pets (`84b2acf`) and v3.1 no hygiene, stale poops drain JOY (`6e10c31`), v3.2 coloured berries (`b7f7d9c`),
 > v3.3 pet menu, Play/Bag/Shop dock (`c8015f8`) and v3.4 player medals, USER page (branch `feature/two-homes`,
-> 2026-11-18), v3.5 yard 2.4x, v3.6 4.4x yard rolled back in v3.7, v3.8 pets 2.6x + pet-menu need bars, v3.9 in a box, v3.10 bigger labels, v3.11 tuning pass (`feature/tuning-v311`), v3.12 sleeping pets fight, v3.13 slower night, v3.14 Lure, v3.15 four new maps and 45 souvenirs (branch `feature/new-maps`), v3.16 faster ball game, v3.17 ball 3.5x at 100 + hint + SPD on the result, v3.18 ball miss thud + dust, v3.19 Box keeps night sleep vs nap (branch `fix/box-night-sleep`) (2026-11-22), v3.20 home upgrades: beds, gym set, toy, Shop Home page, yard furniture, medal-banner fix (branch `feature/home`, 2026-11-23), v3.21 purchase sound `SFX_BUY` (branch `fix/buy-sound`), v3.22 pets interact: scenes, squabbles, perks, Playmates medal (branch `feature/pals`, 2026-11-23), v3.23 smoother minigames: ping-pong panel send, 60 ms game frame, physics on real time (branch `feature/smooth-games-dt`, 2026-11-25), v3.24 trips 100/250/500 with a 6 h long trip, capture eggs 30 min, yard egg 2x (branch `feature/eggs-trips`, 2026-11-28), v3.25 off-screen pal-scene queue, release hold button on the card's last page (branch `feature/pals-release`, 2026-11-28), v3.26 tap toy/gym: toy play +10/15/20 JOY, 1-3 h gym sessions, NVS `gyms` (branch `feature/furniture-use`, 2026-11-28), v3.27 farewell by releasing a ready pet, no Farewell button, +2 Lures (branch `feature/farewell-release`, 2026-11-28), v3.28 gym session +1 to every stat under the cap per tick (branch `feature/gym-all-stats`, 2026-11-30), v3.29 swinging timing bag + Combos, two ATK games (branch `feature/str-games`, 2026-11-30), v3.30 swing grade visuals + faster ramp, Combos 2 lives, start at 2 (branch `fix/str-games-polish`, 2026-11-30), v3.31 gentler PERFECT shake (branch `fix/perfect-shake`, 2026-11-30), v3.32 sled SPD 3 per 8 rows (branch `tune/sled-spd`, 2026-11-30), v3.33 Energy Drink (branch `feature/energy-drink`, 2026-12-02), v3.34 sound also while both pets sleep (branch `fix/sound-while-asleep`, 2026-12-05), v4.0 Gen 2/3 pets 152–386, 18-type chart, Pokédex save migration and region pages (branch `feature/gen23`, 2026-12-05), v4.1 Shop owned count, 5-min two-pet saver with today's steps (branch `feature/shop-saver`, 2026-12-05).**
+> 2026-11-18), v3.5 yard 2.4x, v3.6 4.4x yard rolled back in v3.7, v3.8 pets 2.6x + pet-menu need bars, v3.9 in a box, v3.10 bigger labels, v3.11 tuning pass (`feature/tuning-v311`), v3.12 sleeping pets fight, v3.13 slower night, v3.14 Lure, v3.15 four new maps and 45 souvenirs (branch `feature/new-maps`), v3.16 faster ball game, v3.17 ball 3.5x at 100 + hint + SPD on the result, v3.18 ball miss thud + dust, v3.19 Box keeps night sleep vs nap (branch `fix/box-night-sleep`) (2026-11-22), v3.20 home upgrades: beds, gym set, toy, Shop Home page, yard furniture, medal-banner fix (branch `feature/home`, 2026-11-23), v3.21 purchase sound `SFX_BUY` (branch `fix/buy-sound`), v3.22 pets interact: scenes, squabbles, perks, Playmates medal (branch `feature/pals`, 2026-11-23), v3.23 smoother minigames: ping-pong panel send, 60 ms game frame, physics on real time (branch `feature/smooth-games-dt`, 2026-11-25), v3.24 trips 100/250/500 with a 6 h long trip, capture eggs 30 min, yard egg 2x (branch `feature/eggs-trips`, 2026-11-28), v3.25 off-screen pal-scene queue, release hold button on the card's last page (branch `feature/pals-release`, 2026-11-28), v3.26 tap toy/gym: toy play +10/15/20 JOY, 1-3 h gym sessions, NVS `gyms` (branch `feature/furniture-use`, 2026-11-28), v3.27 farewell by releasing a ready pet, no Farewell button, +2 Lures (branch `feature/farewell-release`, 2026-11-28), v3.28 gym session +1 to every stat under the cap per tick (branch `feature/gym-all-stats`, 2026-11-30), v3.29 swinging timing bag + Combos, two ATK games (branch `feature/str-games`, 2026-11-30), v3.30 swing grade visuals + faster ramp, Combos 2 lives, start at 2 (branch `fix/str-games-polish`, 2026-11-30), v3.31 gentler PERFECT shake (branch `fix/perfect-shake`, 2026-11-30), v3.32 sled SPD 3 per 8 rows (branch `tune/sled-spd`, 2026-11-30), v3.33 Energy Drink (branch `feature/energy-drink`, 2026-12-02), v3.34 sound also while both pets sleep (branch `fix/sound-while-asleep`, 2026-12-05), v4.0 Gen 2/3 pets 152–386, 18-type chart, Pokédex save migration and region pages (branch `feature/gen23`, 2026-12-05), v4.1 Shop owned count, 5-min two-pet saver with today's steps (branch `feature/shop-saver`, 2026-12-05), v4.2 ATK/DEF/SPD in ES and EN, Training furniture name, Battle → Gym / Multiplayer panel, labelled dock on an arc (branch `feature/menu-words`, 2026-12-05).**
 > If `FW_VERSION` in `TamaPoke.ino` or `git log` is past this, sections may be stale. The rule (CLAUDE.md) is that
 > every commit that changes game logic updates this guide in the same commit, including this line.
 
@@ -73,11 +73,11 @@ To tune the game, change it there (see §17, "Tuning").
 | Items, Backpack, gifts | `IT_*` enum `pet.h:61`, `useItem` `pet.cpp:1627`, `giveGift` `:1500`, `openGift` `:1543` |
 | Steps and walk rewards | `steps.h` (counter), `Pet::addSteps` `pet.cpp:1354`, `goalReward` `:1447` |
 | Travel and souvenirs | `travel.h` (`travelRoll` `:85`), `Pet::startTravel` `pet.cpp:2259`, `travelComplete` `:2293` |
-| Yard movement, food walking | `yard.h` (`yardStep` `:623`, BFS paths, food phases); `renderYardHome` `TamaPoke.ino:11444` |
-| Yard maps / backgrounds | `yardbg.h` (TPY1), `yardEnsureMap` `TamaPoke.ino:9831`, `tools/pack_yard.py` |
+| Yard movement, food walking | `yard.h` (`yardStep` `:623`, BFS paths, food phases); `renderYardHome` `TamaPoke.ino:11445` |
+| Yard maps / backgrounds | `yardbg.h` (TPY1), `yardEnsureMap` `TamaPoke.ino:9832`, `tools/pack_yard.py` |
 | Pals scenes (the two pets together) | `pals.h` (`palsStep`, `palsStart`, `palsSceneStep`), hooked in `yardTick`; `palsCtxNow` / `palsApply` / `yardDrawPalEmote` `TamaPoke.ino` (§7) |
 | Yard furniture (beds, gym, toy) | `yard_spots.h` (spots per map), `yardDrawFurniture` / `yardHomeEvt` `TamaPoke.ino`, sleep in bed and visits in `yard.h` (§7) |
-| **Using the toy or the gym by tap** (toy JOY + wait, gym sessions) | `furn_use.h` (pure: `gymsCheck` `:95`, `gymsAdvance` `:134`, the `"gyms"` blob); `Pet::toyTap` `pet.cpp:2004`, `gymSessStart` `:2044`, `gymSessStepOf` `:2056`; `furnTap` / `yardFurnTick` `TamaPoke.ino:10415` / `:9814` (§4, §7) |
+| **Using the toy or the gym by tap** (toy JOY + wait, gym sessions) | `furn_use.h` (pure: `gymsCheck` `:95`, `gymsAdvance` `:134`, the `"gyms"` blob); `Pet::toyTap` `pet.cpp:2004`, `gymSessStart` `:2044`, `gymSessStepOf` `:2056`; `furnTap` / `yardFurnTick` `TamaPoke.ino:10416` / `:9814` (§4, §7) |
 | **Energy Drink** (ENE 100, 1 h no ENE loss, 2 h at 1/3; every ENE decrease) | `drink.h` (pure: `drinkPhase`, `drinkCut`, `drinkRebase`, the `"edrk"` blob); `Pet::eneDrop` / `eneCut` / `drinkRefOf` / `drinkWhy`, `useItem` (`IT_EDRINK`) in `pet.cpp`; gym ticks via `gymsAdvance(..., &DrinkRef)` `furn_use.h`; numbers `DRINK_*`, `ENERGY_DRINK_*` in `tuning.h` (§4, §11) |
 | A screen's drawing or taps | §3 table; everything UI is in `TamaPoke.ino` |
 | A string / translation | `i18n.h` (`StrId`), `i18n.cpp` (8 rows), `tools/test_i18n_formats.py` |
@@ -342,7 +342,7 @@ press), and an idle ladder: dim at 4.5 min, saver at 5 min (`POWER_DIM1_MS` / `P
 | Clock / settings | `clockOpen` | `renderClock` `:3860` | `clockTap` `:3919` (time, brightness, language, volume) |
 | Pet menu + food list (v3.3) | `petMenuOpen` (slot + 1), `petMenuView` | `drawPetMenu` `:7680` (inside the yard frame) | `openPetMenu` `:7520`, `petMenuTap` `:7810`, `petMenuCheck` `:7554` (closes it when the pet can't use it any more), `closePetMenu` `:7536`; food → `yardFeedFront` |
 | Pet picker (v3.3) | `petPick` (game or item) | `renderPetPick` `:7402` | `openPetPick` `:7391`, `petPickTap` `:7445`; then `uiFocus` + the game, or `bagUseOn` `:5544` |
-| Play / Travel panel | `panelKind` (`TamaPoke.ino:264`; kinds in `yard_panels.h`: `PANEL_PLAY`, `PANEL_TRAVEL`, `PANEL_BATTLE`) | `renderPlayPanel` `:8490`, `renderBattlePanel` `:8502`, `renderTravelSetup` `:9330`, `renderTravelTrip` `:9412` | `playPanelTap` `:8554`, `battlePanelTap` `:8544`, `travelTap` `:9483` |
+| Play / Travel panel | `panelKind` (`TamaPoke.ino:264`; kinds in `yard_panels.h`: `PANEL_PLAY`, `PANEL_TRAVEL`, `PANEL_BATTLE`) | `renderPlayPanel` `:8490`, `renderBattlePanel` `:8502`, `renderTravelSetup` `:9331`, `renderTravelTrip` `:9413` | `playPanelTap` `:8555`, `battlePanelTap` `:8544`, `travelTap` `:9484` |
 | Bag / Shop | `bagOpen`, `bagTab` (0 items, 1 shop) | `renderBag` `:5439`, `renderShop` `:4962`, `renderPicker` `:5035` | `bagTap` `:5546`, `shopTap` `:5095`, `pickerTap` `:5057` |
 | Stages / team | `stagesOpen`, `teamOpen`, `teamWild` | `renderStages` `:6438`, `renderTeam` `:6545` | `openStages` `:6337`, `openTeam` `:6346`, `teamTap` `:6574` |
 | Battle | `bt.phase` (`BT_INTRO/FIGHT/SWAP/END`, `:9360`) | `renderBattle` `:10106` | `battleTap` `:9631`; `closeBattle` `:9481` |
@@ -576,7 +576,7 @@ and not already in a gym session. It is not care: no streak, bond, coins or meda
 | Item | `useItem` `:1306` (gate `canUseItem` `:1293`) | Foods go through `feedFood` (Golden Berry +50 FOOD +15 JOY); vitamins +3 training; Rare Candy +1 level |
 
 In the yard, food is not applied when tapped. It **drops, the pet walks to it and eats it**, and only then does
-`yardFoodEaten` (`TamaPoke.ino:10124`) call `feedFood`, which spends the item only then, never on the drop (§7).
+`yardFoodEaten` (`TamaPoke.ino:10125`) call `feedFood`, which spends the item only then, never on the drop (§7).
 
 ### Bond, streak, medals
 
@@ -800,7 +800,7 @@ plays for 600 ms, then `boxTick` (`:7643`) calls `pet.store()` or `pet.wake()` w
 
 ## 7. The yard (home screen)
 
-Since v2.0 the home is a top-down 466×466 yard. `renderYardHome` (`TamaPoke.ino:11444`) does update and draw in one
+Since v2.0 the home is a top-down 466×466 yard. `renderYardHome` (`TamaPoke.ino:11445`) does update and draw in one
 call, every frame:
 
 `yardSyncPets` (`:7874`) → `yardTick` (`:7960`) → `yardSyncThings` (`:8244`) → draw things, pets, Box appear,
@@ -823,7 +823,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
 - **Walk mask.** The map's 15×15 grid of cells (38.4 px since v3.5; `yardWalk`, `:8833`) keeps only the largest
   connected region. On load, `yardMaskFrame` (`yard.h`) re-blocks cells outside the circle or under the clock/dock
   with the current map scale, so `.bin` masks made for another scale stay safe. Cells 0 and 14 are off-canvas.
-  `yardWalkObj()` (`:10029`, v3.20) adds the owned furniture cells; `yardWalkNow()` (`:10105`) starts from it and also
+  `yardWalkObj()` (`:10030`, v3.20) adds the owned furniture cells; `yardWalkNow()` (`:10106`) starts from it and also
   blocks the egg and the wild-encounter cells. The pet spawn uses `yardWalkObj()`; `yardSyncThings` uses
   `yardWalkThings()` (`yardBlockAboveObjects`: also the cell above the gym and toy, above both beds and beside the
   bed pair, since the 64 px sprites cover them; falls back to `yardWalkObj()` under `YARD_THINGS_MIN_FREE` free
@@ -837,7 +837,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   `TAMAPOKE_YARD_OUT`, skipped when missing, plus the fallback) with every combination of furniture: one walkable
   region, at least 30 free cells, a free neighbour for each object. `python3 tools/pack_yard.py --spots` draws the
   spots over the built `.bin` files (`NN-name_spots.png`); the packer's `_debug.png` shows them too.
-  - Drawing: `yardDrawFurniture` (`:10898`) draws the owned tier's sprite (`SPR_BED1..3`, `SPR_GYM1..3`,
+  - Drawing: `yardDrawFurniture` (`:10899`) draws the owned tier's sprite (`SPR_BED1..3`, `SPR_GYM1..3`,
     `SPR_TOY1..3`, 32×32 at scale 2, feet at the cell centre) tinted by the hour like the map
     (`drawMapYardTint` + `yardTint565`), y-sorted with the pets through `YARD_OBJS` (a bed sorts 1 px above its
     feet, so its sleeper draws on top). The ball bounces while someone plays with it.
@@ -848,7 +848,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
     nearest free cell (`yardLeaveBed` `:541`; with an emote or a tilt it appears there). `yardAdvance` lets two pets
     in bed tasks pass closer than `YARD_MIN_DIST`. Without a bed nothing changes, and the logic sleep is never
     delayed (all of it is cosmetic).
-  - **Visits.** `fxCollect` drains `pet.takeHomeEvt` every loop into `yardHomeEvt` (`:10207`). Only with the yard on
+  - **Visits.** `fxCollect` drains `pet.takeHomeEvt` every loop into `yardHomeEvt` (`:10208`). Only with the yard on
     screen (`yardOnScreen`) and the pet free (`yardPetFree`: no menu, food, emote, sad pose, sleep or other visit):
     `HE_GYM` walks to the gym (`yardVisit` `yard.h:589`, the free side cell nearest the object) and loops a workout
     gesture (Attack, else Hop/Pose/Nod) for `HOME_WORKOUT_MS` with a sweat drop; the "ATK +1" popup comes from
@@ -857,35 +857,35 @@ bubble, food fx → `yardDrawHud` (`:8589`)
     (Pose, else Breath/Nod, at least `HOME_MORNING_MIN_MS`) with a sun once it is out of bed (`yardAfterBed`). If the
     other pet is using the same object, the visit waits up to `HOME_VISIT_WAIT_MS` (`yardVisitTick`); anything else
     drops it. Serial (UI side, for testing): `HEVT <kind> <slot> <a>` feeds an event; `UPG <line> <tier>` sets a tier.
-  - **By tap (§4 "Furniture by tap").** `yardTap` checks `yardFurnAt` (`:10447`; the owned gym or toy, box =
+  - **By tap (§4 "Furniture by tap").** `yardTap` checks `yardFurnAt` (`:10448`; the owned gym or toy, box =
     the 64×64 sprite + `YARD_FURN_HIT_PAD`, `yardFurnHit` in `yard_spots.h`) after the pet hit, so a pet in front
-    wins. `furnTap` (`:10325`) cuts a pals scene, then: both pets can (`furnMask`) → the pet picker (`PICK_TOY` /
+    wins. `furnTap` (`:10326`) cuts a pals scene, then: both pets can (`furnMask`) → the pet picker (`PICK_TOY` /
     `PICK_GYM`, subtitle = the furniture's tier name); one → that one; none → a red toast with the reason of the
-    focus pet (else the other). Toy: `furnToyPlay` (`:10348`) applies `Pet::toyTap`, shows the JOY "+N" and starts the
+    focus pet (else the other). Toy: `furnToyPlay` (`:10349`) applies `Pet::toyTap`, shows the JOY "+N" and starts the
     usual toy visit. Gym: `Pet::gymSessCan` first (cap / tired = red toast), then `PICK_GYMH`, a chooser with one
     card per `GYM_SESSION_HOURS` and its ENE cost (greyed, not selectable, past `BED_HOUR`, with a "Bedtime at
-    23:00" note), the gym sprite and "Trains up to N" (`renderGymHours` `:8613`,
-    geometry `gymHourCard` in `yard_panels.h`); a card calls `furnGymStart` (`:10367`, green toast "<name> trains
+    23:00" note), the gym sprite and "Trains up to N" (`renderGymHours` `:8614`,
+    geometry `gymHourCard` in `yard_panels.h`); a card calls `furnGymStart` (`:10368`, green toast "<name> trains
     for N h").
-  - **The yard toast** (`furnToast` / `furnToastDraw` `:10262`): two lines (name, then what happened) above the dock
+  - **The yard toast** (`furnToast` / `furnToastDraw` `:10263`): two lines (name, then what happened) above the dock
     for `FURN_TOAST_MS`, green or red; drawn after the pet menu and the HUD, so on top of everything.
-  - **Training pet:** `yardFurnTick` (`:10415`, from `yardTick`) walks a pet with a running session to the gym and
+  - **Training pet:** `yardFurnTick` (`:10416`, from `yardTick`) walks a pet with a running session to the gym and
     loops the workout gesture (with both training, the second aims `GYM_SIDE_DX` to the other side of the gym and
     faces it; `yardStartGymLoop`, `GYM_SESSION_LOOP_MS` at a time, restarted while the session
     runs and the pet is free: no menu open, food, hold, sad, bed task, scene or tilt). When the session stops it
     lets go of the gesture. `yardPetFree` is false for it (no autonomous visits) and `palsCtxNow` marks it busy (no
     scenes). Once a session ended with points and the yard is on screen with no toast up, it shows "<name>
     trained!" / "+N ATK +N DEF +N SPD". Tapping the pet still opens its menu: the first row becomes `PM_GYMSTOP`
-    ("Stop" over the minutes left, gym sprite; `pmGymStopRow` `:9008`) in place of Sleep; it stops the session and
+    ("Stop" over the minutes left, gym sprite; `pmGymStopRow` `:9009`) in place of Sleep; it stops the session and
     closes the menu.
 - **Pals scenes (v3.22, `docs/HOME_AND_PALS.md` FR-PALS.1-7).** `pals.h` is a pure scene director for the two home
-  pets (host tests `test/test_pals.cpp`). `yardTick` (`:10617`) builds a `PalsCtx` from Pet (`palsCtxNow` `:10489`:
+  pets (host tests `test/test_pals.cpp`). `yardTick` (`:10618`) builds a `PalsCtx` from Pet (`palsCtxNow` `:10490`:
   hatched/egg, asleep, day nap vs night, busy = evolving/hatch/ceremony/dying, this frame's hold, sad pose, food phase,
   JOY, level, evolution stage via `palsStageOf`, gestures the sprite has, beds, toy foot, hour, and the blockers: a
   modal/banner/found/traveller notice/dark screen, the open pet menu, the tilt) and calls `palsStep` (`pals.h:1146`)
   right before `yardStep`; scenes only play with the yard on screen, and `bedSnap` (yard just reopened) drops any
   scene. **Off-screen buffer (FR-PALS.1):** with the screen off, dimmed or under the saver (`PalsCtx.unseen` =
-  `!fxScreenAwake()`), `palsOffTick` (`TamaPoke.ino:10595`, called in `loop()` right after `fxCollect`, at most once per `PAL_OFF_TICK_MS` 1 s
+  `!fxScreenAwake()`), `palsOffTick` (`TamaPoke.ino:10596`, called in `loop()` right after `fxCollect`, at most once per `PAL_OFF_TICK_MS` 1 s
   with the whole elapsed time as dt) runs `palsOffStep` (`pals.h:1092`): it advances
   `watch` in real time (and `palsStep` then doesn't, so dimmed-but-drawn frames aren't counted twice) and, when the
   play slot or the squabble clock is due and both pets are eligible from `PalsCtx` alone (`palsQueueOk` strict:
@@ -939,11 +939,11 @@ bubble, food fx → `yardDrawHud` (`:8589`)
     `PAL_TUG_MS` tug with pouts, make-up hearts, then a `PAL_TURN_MS` turn each). Big & small (`palsBigOf`): a higher
     evolution stage, or `PAL_BIG_LEVEL_GAP` levels more.
   - Perks: the director never touches Pet. A finished play scene sets `PalsOut.play[]` for both, a finished cheer-up
-    `PalsOut.cheer` for the sad one; `palsApply` (`:10539`) calls `pet.palPlayPerk` / `palCheerPerk` (daily caps in
+    `PalsOut.cheer` for the sad one; `palsApply` (`:10540`) calls `pet.palPlayPerk` / `palCheerPerk` (daily caps in
     Pet), shows a JOY "+N" (`FXO_STAT`) only if it gave something, and `pet.palSceneSeen()` once per finished play
     scene or cheer-up (Playmates medal). Greetings, care-without-perk scenes and squabbles pay nothing.
   - Drawing: emotes (`PalsState.emo[]`, `PalEmote` from `pal_fx.h`) are yard-local, never `PetLife::emote`.
-    `yardDrawPalEmotes` (`:10805`, after the bubbles) draws each beside the head, on the side away from the other pet,
+    `yardDrawPalEmotes` (`:10806`, after the bubbles) draws each beside the head, on the side away from the other pet,
     through `yardDrawPalEmote` (`:5381`): the `pal_fx.h` sprites (`palEmoteSprite`, 16x16 icons at scale 2, the heart
     at 1) rising with `palFloat` (notes wobble); `PE_SPARKLE` is a `palBurst` of the pet's type particle
     (`palParticleOf(type1)`: flame, drop, leaf, bolt or star) tinted with `palTypeTint` (the type's egg colour). With beds and both asleep in them, every `PAL_ROLL_EVERY_S` one rolls `PAL_ROLL_PX` toward the other
@@ -963,18 +963,18 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   food is placed in front of the pet (`yardFoodFront` `yard.h:891`, else the other side, else at its feet) and goes
   straight to `YF_EAT`, or waits until the step-aside ends. One food per slot (`yardFood[slot]`, tagged with the
   pet's uid); a chosen food not yet eaten is reserved, so the other pet can't be served the last one.
-  `yardFoodEaten` (`:10124`) applies `onSlot(owner, feedFood)`, the only place the item is spent. The food waits while
+  `yardFoodEaten` (`:10125`) applies `onSlot(owner, feedFood)`, the only place the item is spent. The food waits while
   something else holds the pet (evolving, hatch, an emote, the eating pose) and is cancelled if the pet sleeps,
   leaves or changes.
 - **Poops, gifts, egg.** Counts are saved in NVS; positions are RAM-only and re-scattered at boot. Up to 3 gift boxes
   are shown out of 8 held.
   - A poop tap calls `pet.cleanPoop`.
-  - A gift tap calls `openGiftTap` (`:12068`).
+  - A gift tap calls `openGiftTap` (`:12069`).
   - An egg tap shows the time left (the starter egg needs 3 taps instead).
-- **Bubbles.** `yardEventMsg` (`:11266`) picks a recent event; otherwise `yardNeedList` (`:11279`) lists needs below
+- **Bubbles.** `yardEventMsg` (`:11267`) picks a recent event; otherwise `yardNeedList` (`:11280`) lists needs below
   25 in rotation. The neglect text replaces all of them.
 - **HUD.** Battery, coins, and the dock: Play (amber), Bag (blue), Shop (pink, v3.3; `openShop()` opens the Bag screen on its Shop tab). The dock sits on an arc (backlog #10): r 24 circles, hit r 30, centres on a 179 px circle (`yDockX/yDockY`, `yard_ui.h`), middle lowest, size-2 labels Games / Bag / Shop above each (`S_DOCK_GAMES/BAG/SHOP`, hidden while a pet menu is open). The walk grid blocks `DOCK_ZONE` plus two label zones (`yard.h` `yardMaskFrame` = `tools/pack_yard.py`); `PM_BOTTOM` is the side buttons' hit top (`yDock` `:8339`; `yardDockOff`
-  `:11418` greys buttons for an egg or sleep).
+  `:11419` greys buttons for an egg or sleep).
 - **Panels** (`yard_panels.h`):
   - The Care panel is gone (v3.3): care is the pet menu.
   - Play: ball, battle, bag, sled, waterfall, travel. A minigame asks "Who plays?" (pet picker) when both home
@@ -993,7 +993,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   `static_assert` there). Maps 6-9 use the packer's v3.15 extras (several `hue:` lines, `sky:` void, a `decal:`
   layer of procedural painters). `MAP_BIOME` in `battleBiome` (`TamaPoke.ino`) gives a wild battle the backdrop of
   the map: volcano 3, power plant 6, sky tower 4 (mountain), toxic district 7 (swamp).
-  - `yardEnsureMap` (`:9831`) chooses, in order: the serial override, the shop preview, the travel preview, then
+  - `yardEnsureMap` (`:9832`) chooses, in order: the serial override, the shop preview, the travel preview, then
     `pet.yardMapWanted()`. Without the SD it falls back to map 1, then to a plain floor.
   - The palette is tinted by hour (`yardTintAt`), and the result is cached in PSRAM.
 
@@ -1001,7 +1001,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
 
 ## 8. Minigames
 
-All five games are launched from the Play panel (`playPanelTap` `TamaPoke.ino:8554`; v3.29: four cards on the top
+All five games are launched from the Play panel (`playPanelTap` `TamaPoke.ino:8555`; v3.29: four cards on the top
 row, ball | stages | bag | combos, and sled | waterfall | travel below). Each needs the pet awake and not an egg or
 ending; the sled also needs the IMU.
 
@@ -1074,8 +1074,8 @@ skipped while cake-full.
 - **Special** (`SpecialMeter` `:226`): 5 taps arm it, it adds +30 % power, then rests for 2 attacks. The player
   charges it by tapping during `BT_FIGHT`. The AI gets `aiTaps` per attack: minion 1 has 0, minion 2 has 1, the
   boss has 2, a wild foe has 1.
-- **How the `.ino` drives it** (`TamaPoke.ino:9360-9700`): `battleStep` (`:12468`) calls `run.attack()` once every
-  `ATTACK_MS` 1300. After a KO, `battleAfterKo` (`:12446`) calls `run.advance()`. Phases are `BT_INTRO` (VS card) →
+- **How the `.ino` drives it** (`TamaPoke.ino:9360-9700`): `battleStep` (`:12469`) calls `run.attack()` once every
+  `ATTACK_MS` 1300. After a KO, `battleAfterKo` (`:12447`) calls `run.advance()`. Phases are `BT_INTRO` (VS card) →
   `BT_FIGHT` ↔ `BT_SWAP` → `BT_END` (7 s; taps ignored for the first 1.8 s).
 
 ### Stages (`stage.h`)
@@ -1341,9 +1341,9 @@ stateDiagram-v2
   Back --> Home: tap the suitcase, banner, takeTravelResult
 ```
 
-**UI.** `openTravel` (`TamaPoke.ino:9255`) opens `PANEL_TRAVEL`. A running trip shows a countdown and a log
-(`travelEvent`) and cannot be cancelled. The returned pet is found by `trvBackSlot` (`:9553`); the banner is
-`drawReturnBanner` (`:9568`).
+**UI.** `openTravel` (`TamaPoke.ino:9256`) opens `PANEL_TRAVEL`. A running trip shows a countdown and a log
+(`travelEvent`) and cannot be cancelled. The returned pet is found by `trvBackSlot` (`:9554`); the banner is
+`drawReturnBanner` (`:9569`).
 
 ---
 
