@@ -115,7 +115,7 @@ TEST(travel, sin_raros_en_1h_y_el_resto_de_reglas) {
   CHECK_EQ(souv[2], N);
   CHECK_RANGE(rare[1] * 100.0 / souv[1], 6.0, 10.0);   // 8 % de los recuerdos de 3 h
   CHECK_RANGE(rare[2] * 100.0 / souv[2], 22.0, 28.0);  // 25 % de los de 6 h
-  // el reparto de objetos de 3 h: el peso de cada uno sale de TRV_POOL_W (tuning.h; la baya de color, repartida en 6)
+  // el reparto de objetos de 3 h: el peso de cada uno sale de TRV_POOL_W (tuning.h; la baya de color, repartida en 5)
   for (int i = 0; i < TRV_POOL_N; i++)
     if (TRV_POOL_ID[i] != TRV_POOL_BERRY)
       CHECK_RANGE(itemId[TRV_POOL_ID[i]] * 100.0 / item[1], TRV_POOL_W[i] - 3.0, TRV_POOL_W[i] + 3.0);
@@ -125,14 +125,16 @@ TEST(travel, sin_raros_en_1h_y_el_resto_de_reglas) {
   CHECK(berryW >= 0);
   for (int c = 0; c < TRV_BERRY_COLORS; c++) {
     colored += itemId[IT_BERRY_R + c];
-    CHECK(itemId[IT_BERRY_R + c] > 0);  // los seis colores salen
+    if (c == BERRY_GONE) CHECK_EQ(itemId[IT_BERRY_R + c], 0);  // v4.9: la amarilla, nunca
+    else CHECK(itemId[IT_BERRY_R + c] > 0);  // los cinco colores salen
   }
   CHECK_RANGE(colored * 100.0 / item[1], berryW - 3.0, berryW + 3.0);
   CHECK(itemId[IT_LURE] > 0);  // v3.14: el Cebo tambien sale de los viajes
   CHECK_EQ(itemId[IT_CHARM] + itemId[IT_EGG], 0);
 }
 
-// v3.2: la baya de color que trae un viaje sale de la semilla: siempre una de las seis, y la misma semilla, la misma
+// v3.2: la baya de color que trae un viaje sale de la semilla: siempre una de las cinco (v4.9: sin la amarilla), y la
+// misma semilla, la misma
 TEST(travel, la_baya_de_color_sale_de_la_semilla) {
   bool seen[TRV_BERRY_COLORS] = { false };
   for (uint32_t i = 0; i < 20000; i++) {
@@ -144,7 +146,7 @@ TEST(travel, la_baya_de_color_sale_de_la_semilla) {
     TravelResult again = travelRoll(seed, 1 + i % TRV_DESTS, 2, 0);
     CHECK_EQ(again.item, r.item);
   }
-  for (int c = 0; c < TRV_BERRY_COLORS; c++) CHECK(seen[c]);
+  for (int c = 0; c < TRV_BERRY_COLORS; c++) CHECK_EQ(seen[c], c != BERRY_GONE);
 }
 
 TEST(travel, prefiere_los_que_no_tiene_y_el_repetido_da_monedas) {

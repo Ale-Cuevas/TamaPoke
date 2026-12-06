@@ -641,10 +641,11 @@ TEST(encounter, el_objeto_sale_la_mitad_de_las_veces_y_nunca_monedas_ni_bolas) {
   CHECK_RANGE(n[IT_RARECANDY] * 100.0 / N, WDROP_RARECANDY - 1.0, WDROP_RARECANDY + 1.0);
   CHECK_RANGE(n[IT_REVIVE] * 100.0 / N, WDROP_REVIVE - 1.0, WDROP_REVIVE + 1.0);
   CHECK_RANGE(n[IT_CHARM] * 100.0 / N, WDROP_CHARM - 1.0, WDROP_CHARM + 1.0);
-  int colored = 0;  // v3.2: una baya de color al azar, de los seis
+  int colored = 0;  // v3.2: una baya de color al azar, de los cinco (v4.9: la amarilla, nunca)
   for (int c = 0; c < BERRY_COLORS; c++) {
     colored += n[IT_BERRY_R + c];
-    CHECK(n[IT_BERRY_R + c] > 0);
+    if (c == BERRY_GONE) CHECK_EQ(n[IT_BERRY_R + c], 0);
+    else CHECK(n[IT_BERRY_R + c] > 0);
   }
   CHECK_RANGE(colored * 100.0 / N, WDROP_COLORED - 1.5, WDROP_COLORED + 1.5);
   CHECK_RANGE(n[IT_EDRINK] * 100.0 / N, WDROP_EDRINK - 1.5, WDROP_EDRINK + 1.5);  // v3.33

@@ -49,7 +49,8 @@ TEST(food, los_objetos_de_las_bayas_van_al_final_de_la_mochila) {
 }
 
 // Pinea una PROMESA DE DISENO a proposito (no un mecanismo): la baya favorita que un bicho ya descubrio no cambia de
-// color al anadir especies. Valores de favBerryOf(1..151) en el commit 3fc1cc7 (antes de los bebes de v4.0)
+// color al anadir especies. Valores de favBerryOf(1..151) en el commit 3fc1cc7 (antes de los bebes de v4.0). La unica
+// excepcion, tambien a proposito: desde v4.9 la amarilla (3) ya no existe y esas lineas quieren la naranja (berryLive)
 static const uint8_t FAV_GEN1[151] = {
   3, 3, 3, 5, 5, 5, 2, 2, 2, 4, 4, 4, 1, 1, 1, 1, 1, 1, 4, 4, 0, 0, 5, 5, 2, 2, 5, 5, 2, 2,
   2, 5, 5, 5, 1, 1, 4, 4, 3, 3, 0, 0, 3, 3, 3, 5, 5, 2, 2, 5, 5, 4, 4, 1, 1, 4, 4, 1, 1, 0,
@@ -60,7 +61,7 @@ static const uint8_t FAV_GEN1[151] = {
 };
 
 TEST(food, la_baya_favorita_de_gen1_no_cambia_con_los_bebes_de_v4) {
-  for (int d = 1; d <= 151; d++) CHECK_EQ((int)favBerryOf(d), (int)FAV_GEN1[d - 1]);
+  for (int d = 1; d <= 151; d++) CHECK_EQ((int)favBerryOf(d), (int)berryLive(FAV_GEN1[d - 1]));
   // los bebes comparten la baya de su linea de Kanto
   CHECK_EQ(favBerryOf(172), favBerryOf(25));   // Pichu - Pikachu
   CHECK_EQ(favBerryOf(173), favBerryOf(35));   // Cleffa - Clefairy
@@ -73,13 +74,30 @@ TEST(food, la_favorita_sale_de_la_forma_base_y_no_cambia_al_evolucionar) {
   for (int d = 1; d <= DEX_COUNT; d++) {
     uint8_t f = favBerryOf(d);
     CHECK(f < BERRY_COLORS);
+    CHECK(f != BERRY_GONE);  // v4.9: nadie quiere la amarilla
     CHECK_EQ(f, favBerryOf(DEX_TBL[d].base));  // toda la linea, la misma
     if (DEX_TBL[d].evolvesTo) CHECK_EQ(f, favBerryOf(DEX_TBL[d].evolvesTo));
     seen[f] = true;
   }
-  for (int c = 0; c < BERRY_COLORS; c++) CHECK(seen[c]);  // los seis colores le tocan a alguna linea
+  for (int i = 0; i < BERRY_OFFERED; i++) CHECK(seen[berryOffered(i)]);  // los cinco colores le tocan a alguna linea
+  CHECK(!seen[BERRY_GONE]);
   CHECK_EQ(favBerryOf(0), favBerryOf(0));  // fuera de la dex no revienta
-  CHECK(favBerryOf(999) < BERRY_COLORS);
+  CHECK(favBerryOf(999) < BERRY_COLORS && favBerryOf(999) != BERRY_GONE);
+}
+
+// v4.9: los colores que salen son todos menos la amarilla, cada uno una vez
+TEST(food, los_colores_que_salen_saltan_la_amarilla) {
+  bool seen[BERRY_COLORS] = { false };
+  for (uint8_t i = 0; i < BERRY_OFFERED; i++) {
+    uint8_t c = berryOffered(i);
+    CHECK(c < BERRY_COLORS);
+    CHECK(c != BERRY_GONE);
+    CHECK(!seen[c]);
+    seen[c] = true;
+  }
+  CHECK_EQ(berryLive(BERRY_GONE), (uint8_t)BERRY_GONE_TO);
+  for (uint8_t c = 0; c < BERRY_COLORS; c++)
+    if (c != BERRY_GONE) CHECK_EQ(berryLive(c), c);
 }
 
 TEST(food, lo_que_da_cada_comida_sale_de_tuning) {
@@ -90,7 +108,7 @@ TEST(food, lo_que_da_cada_comida_sale_de_tuning) {
   CHECK_EQ((int)c.fullness, BERRY_FOOD);
   CHECK_EQ((int)c.joy, BERRY_JOY);
   CHECK_EQ((int)c.bond, 0);
-  FoodEffect f = foodEffect(FOOD_BERRY0 + 3, true);
+  FoodEffect f = foodEffect(FOOD_BERRY0 + 5, true);
   CHECK_EQ((int)f.fullness, FAV_BERRY_FOOD);
   CHECK_EQ((int)f.joy, FAV_BERRY_JOY);
   CHECK_EQ((int)f.bond, FAV_BERRY_BOND);
@@ -246,13 +264,59 @@ TEST(food, un_guardado_con_la_mochila_de_10_carga_con_bayas_a_cero) {
 TEST(food, las_bayas_sobreviven_a_un_reinicio) {
   Pet p;
   fBorn(p);
-  p.items[IT_BERRY_Y] = 3;
+  p.items[IT_BERRY_B] = 3;
   p.items[IT_BERRY_O] = 9;
   p.rename("X");
   Pet q;
   q.begin();
-  CHECK_EQ(q.items[IT_BERRY_Y], (uint8_t)3);
+  CHECK_EQ(q.items[IT_BERRY_B], (uint8_t)3);
   CHECK_EQ(q.items[IT_BERRY_O], (uint8_t)9);
+}
+
+// v4.9 (backlog #21): las amarillas de un guardado anterior pasan a naranjas al cargar (hasta el tope), queda
+// escrito en la NVS, y repetirlo no hace nada
+TEST(food, las_amarillas_de_un_guardado_viejo_pasan_a_naranjas) {
+  Pet p;
+  fBorn(p);
+  p.items[IT_BERRY_Y] = 4;
+  p.items[IT_BERRY_O] = 9;
+  p.rename("X");
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.items[IT_BERRY_Y], (uint8_t)0);
+  CHECK_EQ(q.items[IT_BERRY_O], (uint8_t)13);
+  Preferences raw;  // ya escrito: otro firmware (o un corte antes de guardar) lo lee convertido
+  raw.begin("tamapoke");
+  uint8_t b[PACK2_LEN];
+  CHECK_EQ(raw.getBytes("bpk2", b, sizeof(b)), (size_t)PACK2_LEN);
+  CHECK_EQ(b[IT_BERRY_Y - IT_BERRY_R], (uint8_t)0);
+  CHECK_EQ(b[IT_BERRY_O - IT_BERRY_R], (uint8_t)13);
+  raw.end();
+  Pet r;
+  r.begin();
+  CHECK_EQ(r.items[IT_BERRY_O], (uint8_t)13);  // idempotente
+  // lo que no cabe se pierde: el tope es itemCap
+  r.items[IT_BERRY_Y] = BERRY_MAX;
+  r.items[IT_BERRY_O] = BERRY_MAX - 2;
+  r.rename("Y");
+  Pet s;
+  s.begin();
+  CHECK_EQ(s.items[IT_BERRY_Y], (uint8_t)0);
+  CHECK_EQ(s.items[IT_BERRY_O], (uint8_t)itemCap(IT_BERRY_O));
+}
+
+// v4.9: un regalo envuelto con una amarilla trae una naranja
+TEST(food, un_regalo_amarillo_envuelto_pasa_a_naranja) {
+  Pet p;
+  fBorn(p);
+  CHECK(p.addGift(IT_CAKE));
+  CHECK(p.addGift(IT_BERRY_Y));
+  p.rename("X");
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.giftCount(), (uint8_t)2);
+  CHECK_EQ(q.giftItem(0), (uint8_t)IT_CAKE);
+  CHECK_EQ(q.giftItem(1), (uint8_t)IT_BERRY_O);
 }
 
 // un resultado de viaje guardado con un id de objeto desconocido se descarta, no indexa fuera de la mochila

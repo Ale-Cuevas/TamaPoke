@@ -1725,7 +1725,7 @@ void handleSerial() {
                     pet.ownsMap(n), pet.yardChosen == n, pet.yardMapWanted() == n, n == YARD_MAP_START ? " (start)" : "");
     Serial.println("DONE");
   } else if (line == "FEED" || line.startsWith("FEED ")) {  // FEED <comida> (v3.2): da de comer al del foco, sin el patio
-    // 0 baya normal, 1-6 bayas de colores (roja, azul, verde, amarilla, rosa, naranja), 7 tarta, 8 dorada
+    // 0 baya normal, 1-6 bayas de colores (roja, azul, verde, amarilla, rosa, naranja; la amarilla ya no sale, v4.9), 7 tarta, 8 dorada
     String fa = line.length() > 5 ? line.substring(5) : String("");
     fa.trim();
     bool num = fa.length() > 0;
@@ -5802,9 +5802,9 @@ void renderUserWalk() {
 // la Poke Ball: los dos son de los salvajes) y la Bebida energetica (v3.33, la ultima casilla de la 1.a pagina)
 static const uint8_t BAG_ORDER[] = { IT_GOLDEN, IT_CAKE, IT_RARECANDY, IT_PROTEIN, IT_IRON, IT_CARBOS,
                                      IT_CHARM, IT_EGG, IT_REVIVE, IT_BALL, IT_LURE, IT_EDRINK,
-                                     IT_BERRY_R, IT_BERRY_B, IT_BERRY_G, IT_BERRY_Y, IT_BERRY_P, IT_BERRY_O };  // v3.2: 2.a pagina
+                                     IT_BERRY_R, IT_BERRY_B, IT_BERRY_G, IT_BERRY_P, IT_BERRY_O };  // v3.2: 2.a pagina (v4.9: sin la amarilla)
 #define BAG_SLOTS (sizeof(BAG_ORDER) / sizeof(BAG_ORDER[0]))
-#define BAG_PAGE0 12   // casillas de la 1.a pagina (llena: 12); el resto (las 6 bayas de colores) van en la 2.a
+#define BAG_PAGE0 12   // casillas de la 1.a pagina (llena: 12); el resto (las 5 bayas de colores) van en la 2.a
 #define BAG_PAGES 2
 // v3.20 HOME: la Tienda tiene una pagina mas, Casa (SHOP_PAGES de shop.h); la mochila sigue con 2
 static int bagPages() { return bagTab == 1 ? SHOP_PAGES : BAG_PAGES; }
@@ -5812,7 +5812,7 @@ static int bagPages() { return bagTab == 1 ? SHOP_PAGES : BAG_PAGES; }
 static_assert(IT_COUNT < SHOP_UPG_ASK, "SHOP_UPG_ASK: los ids de objeto (1..IT_COUNT) no pueden llegar a los de las mejoras");
 #define BAG_PAGER_X (CX + 104)  // el "1/2" a la derecha de las monedas
 #define BAG_PAGER_Y (BAG_COIN_Y + 2)
-static_assert(BAG_SLOTS == IT_COUNT, "cada objeto tiene su casilla en la mochila");
+static_assert(BAG_SLOTS == IT_COUNT - 1, "cada objeto tiene su casilla en la mochila, menos la baya amarilla (v4.9)");
 
 // la casilla k de la mochila (o la tienda) en su pagina: las de la 2.a vuelven a empezar arriba a la izquierda
 static int bagPageOf(int k) { return k < BAG_PAGE0 ? 0 : 1; }
@@ -8927,7 +8927,7 @@ static uint8_t petFoods(uint8_t *out) {
   uint8_t n = 0;
   out[n++] = FOOD_PLAIN;
   for (uint8_t f = FOOD_BERRY0; f < FOOD_COUNT; f++)
-    if (pet.items[foodItem(f)]) out[n++] = f;
+    if (f != FOOD_BERRY0 + BERRY_GONE && pet.items[foodItem(f)]) out[n++] = f;  // v4.9: la amarilla, nunca
   return n;
 }
 

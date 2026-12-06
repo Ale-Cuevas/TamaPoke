@@ -208,10 +208,11 @@ TEST(battle_drop, la_tabla_y_el_huevo_es_lo_mas_raro) {
   near("caramelo", n[IT_RARECANDY], BDROP_RARECANDY);
   near("amuleto", n[IT_CHARM], BDROP_CHARM);
   near("huevo", n[IT_EGG], BDROP_EGG);
-  int colored = 0;  // v3.2: una baya de color al azar (los seis colores salen)
+  int colored = 0;  // v3.2: una baya de color al azar (los cinco colores salen; v4.9: la amarilla, nunca)
   for (int c = 0; c < BERRY_COLORS; c++) {
     colored += n[IT_BERRY_R + c];
-    CHECK(n[IT_BERRY_R + c] > 0);
+    if (c == BERRY_GONE) CHECK_EQ(n[IT_BERRY_R + c], 0);
+    else CHECK(n[IT_BERRY_R + c] > 0);
   }
   near("bayas de color", colored, BDROP_COLORED);
   near("cebo", n[IT_LURE], BDROP_LURE);  // v3.14
