@@ -6,6 +6,39 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.16] - 2026-12-06
+
+### Added
+
+- **Eggs in the Box.** An empty Box slot can hold an egg, so the 8 places (2 homes + 6 Box slots) can be eggs
+  too. A Box egg is frozen: its timer doesn't run. Tap an empty slot and pick **Add an egg** to move one from the
+  Backpack (the egg picker opens with **To Box**), or store the egg in your yard like a pet: it keeps the time it
+  has left and carries on when you wake it. Tap a Box egg to see it (its name for capture and heir eggs, otherwise
+  "Mystery egg", and the time left) and **Wake** it into an empty home; with both homes taken it says "Needs a free
+  home". A mystery egg from the Backpack stays a mystery in the Box and gets its species when it wakes; an egg from
+  the yard keeps its species and shiny roll, so moving it never re-rolls it.
+- **Tap the egg in the Backpack to see your eggs without hatching them.** The picker shows **Hatch** only when a
+  home is empty and **To Box** only when the Box has room (it goes to the first empty slot); with neither it is
+  just a list.
+- **You can now hold up to 30 eggs** in the Backpack (was 9). Up to 9 of them keep their name (capture and heir
+  eggs); an heir egg beyond that counts as a mystery egg. Captures still stop at 4 waiting, and the Poké Ball also
+  says there's no room while 9 named eggs are waiting, so a capture never turns into a mystery egg.
+- **Serial:** `BOX` lists egg slots as `egg <dex|?> <cap|heir|mystery> <min left>`; `EGGBOX <i|M> <k>` puts
+  Backpack egg i (or a mystery one) into Box slot k; `STORE <k> [s]` stores a yard egg and `WAKE <k> [s]` wakes a
+  Box egg into an empty home.
+- **Storing asks clearly:** storing the egg in your yard asks "Store the egg?", and the store dialog says "Home
+  stays empty" whenever no egg is waiting to take its place.
+
+### Changed
+
+- **Storing a pet in the Box leaves its home empty;** pick the next egg with **Hatch an egg**. Only an egg that
+  was waiting in that home's incubator comes back by itself.
+
+Save data: a Box egg uses the same 55-byte slot record with version 2 (pets keep version 1). Older firmware
+shows an egg slot as "?" and never overwrites it, so going back and forth keeps the egg. Going back to an older
+firmware keeps at most 9 eggs in the Backpack (it caps the count on load); Box eggs survive as "?". A new key `boxE` marks
+an egg move in progress; a power cut at any point leaves at most one extra egg, never a lost one.
+
 ## [4.15] - 2026-12-06
 
 ### Fixed

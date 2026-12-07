@@ -5,6 +5,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../box.h"
 #include "../dex.h"
 #include <string.h>
@@ -137,7 +138,7 @@ TEST(stage, medallas_y_equipo_sobreviven_a_eclosion_caja_soltar_despedida_y_muer
   p.stageDone(0, true, t, 1);
   p.setBadges(0x0F);
   checkKept(p, 0x0F, t, "al empezar");
-  CHECK(p.store(0));  // a la caja: en casa, un huevo de la mochila
+  CHECK(storePull(p, 0));  // a la caja: en casa, un huevo de la mochila
   CHECK(p.isEgg());
   checkKept(p, 0x0F, t, "guardar en la caja");
   sHatch(p);
@@ -633,7 +634,7 @@ TEST(stage, con_un_huevo_o_la_casa_vacia) {
   Pet p;
   sBorn(p);
   uint32_t first = p.uid;
-  CHECK(p.store(0));  // en casa, un huevo de la mochila
+  CHECK(storePull(p, 0));  // en casa, un huevo de la mochila
   CHECK(p.isEgg());
   CHECK(!p.teamCanFight(0));
   CHECK_EQ(p.teamSlotOf(0), (int8_t)-1);  // el huevo (uid 0) no es nadie
@@ -654,7 +655,7 @@ TEST(stage, con_un_huevo_o_la_casa_vacia) {
   sBorn(v);
   v.items[IT_EGG] = 0;
   uint32_t id = v.uid;
-  CHECK(v.store(1));
+  CHECK(storePull(v, 1));
   CHECK(v.isVacant());
   while (v.hasFound()) v.popFound();
   uint32_t u[1] = { id };

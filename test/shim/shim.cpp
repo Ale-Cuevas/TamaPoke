@@ -118,7 +118,7 @@ bool Preferences::isKey(const char *key) {
   return kv.find(key) != kv.end();
 }
 bool Preferences::remove(const char *key) {
-  if (!open_ || ro_ || !writeLands()) return false;
+  if (!open_ || ro_ || (!gFailKey.empty() && gFailKey == key) || !writeLands()) return false;  // (v4.16: tampoco se borra)
   return gStore[ns_].erase(key) > 0;
 }
 

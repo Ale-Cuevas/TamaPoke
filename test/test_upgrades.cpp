@@ -5,6 +5,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../upgrade.h"
 
 static const uint32_t UDAY = 21000;  // un dia cualquiera (numero de dia unix)
@@ -476,7 +477,7 @@ TEST(upgrades, un_upg_que_no_se_escribe_no_corta_el_resto_del_guardado) {
 static void uTwoPets(Pet &p) {
   uBorn(p, 10);
   p.items[IT_EGG] = ITEM_MAX;
-  CHECK(p.store(0, 0));  // el bicho a la caja; en el 0, un huevo de la mochila
+  CHECK(storePull(p, 0, 0));  // el bicho a la caja; en el 0, un huevo de la mochila
   p.eggTap();
   p.eggTap();
   p.eggTap();

@@ -7,6 +7,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../encounter.h"
 #include "../shop.h"
 
@@ -728,9 +729,18 @@ TEST(encounter, sin_bolas_o_sin_sitio_no_se_captura) {
   CHECK_EQ(p.captureBlock(), (uint8_t)CAP_NO_BALL);
   CHECK(!p.captureWild());
   p.items[IT_BALL] = 1;
-  p.items[IT_EGG] = ITEM_MAX;
+  p.items[IT_EGG] = EGG_MAX;
   CHECK_EQ(p.captureBlock(), (uint8_t)CAP_NO_ROOM);
   p.items[IT_EGG] = 0;
+  CHECK_EQ(p.captureBlock(), (uint8_t)CAP_OK);
+  // v4.16: la lista de conocidos llena (KEGG_MAX herederos) tampoco deja capturar: la captura no se volveria
+  // misteriosa sin avisar (con hueco en la mochila, EGG_MAX)
+  for (int i = 0; i < KEGG_MAX; i++) CHECK(p.addKnownEgg((int16_t)(100 + i), EGO_HEIR));
+  CHECK(p.items[IT_EGG] < EGG_MAX);
+  CHECK_EQ(p.captureBlock(), (uint8_t)CAP_NO_ROOM);
+  CHECK(!p.captureWild());
+  CHECK(!p.addKnownEgg(25, EGO_CAP));  // (serie KEGG: lo mismo)
+  p.setBagEggs(0);
   CHECK_EQ(p.captureBlock(), (uint8_t)CAP_OK);
   p.releaseWild();  // "no": vuelve a la hierba, la bola no se gasta
   CHECK_EQ(p.items[IT_BALL], (uint8_t)1);
@@ -839,7 +849,7 @@ TEST(encounter, el_huevo_de_captura_de_la_incubadora_vuelve_a_la_cola) {
   eSpawn(p, 151);  // Mew
   CHECK(p.encounterDone(true, p.uid).won);
   CHECK(p.captureWild());
-  CHECK(p.store(0));  // el de casa a la caja: sale el huevo de captura
+  CHECK(storePull(p, 0));  // el de casa a la caja: sale el huevo de captura
   CHECK(p.isEgg());
   CHECK_EQ(p.eggSpecies(), (int16_t)151);
   CHECK(p.eggIsCaptured());

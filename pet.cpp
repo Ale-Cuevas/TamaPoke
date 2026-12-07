@@ -103,7 +103,7 @@ void Pet::begin() {
   }
   boxBoot();  // la caja (v1.37)
   // un viaje cuyo bicho ya no esta en su hueco (BOXCLR con la placa apagada, hueco danado): se cancela
-  if (trvSlot != TRV_NONE && (trvSlot >= BOX_SLOTS || boxSt[trvSlot] != BOX_OK || boxRec[trvSlot].uid != trvUid))
+  if (trvSlot != TRV_NONE && (trvSlot >= BOX_SLOTS || !boxIsPet(trvSlot) || boxRec[trvSlot].uid != trvUid))
     travelCancel();
   // guardado anterior a la caja: el bicho de ahora recibe su identidad (FR-BOX.11)
   if (dying && (isEgg() || vacant)) dying = false;  // v1.60: solo se muere un bicho nacido
@@ -208,19 +208,15 @@ void Pet::hatchNow() {
 }
 
 // Guardar en la caja deja la casa libre. Huevos limitados (v1.39): vuelve el que esperaba en la
-// incubadora; si no, sale uno de la mochila (y se sortea ahora, con el amuleto si lo hay); si
-// tampoco, la casa se queda vacia.
+// incubadora; si no, la casa se queda vacia (v4.16: ya no sale uno de la mochila).
 void Pet::freeHome() {
   // v1.55: sin bicho no hay quien los abra, y un huevo envuelto cuenta para la casa. v3.0: solo si en el
   // otro hueco tampoco queda nadie (si no, los abre el)
   if (!other.hatched()) unwrapGifts();
-  if (eggHeldFlag) {
-    newEgg();
-  } else if (items[IT_EGG]) {
-    bagEggOut(true);
-  } else {
-    vacate();
-  }
+  // v4.16 (decision del usuario, 2026-12-06): ya no saca un huevo de la mochila. Solo vuelve el que esperaba en la
+  // incubadora; si no, el hueco se queda vacio y su boton "Abrir un huevo (N)" deja elegir cual (el selector)
+  if (eggHeldFlag) newEgg();
+  else vacate();
 }
 
 // un huevo de la mochila pasa a casa (v2.2; v4.14: el que se elige). pick: un indice de la lista de conocidos (con
@@ -256,8 +252,10 @@ bool Pet::bagEggOut(bool saveNow, int8_t pick) {
 // llama ya sumo el huevo a items[IT_EGG]
 void Pet::kegPush(int16_t dex, bool sh, uint8_t origin, bool front) {
   if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return;
-  if (!front && (kegN >= KEGG_MAX || (origin == EGO_CAP && captureEggs() >= CAP_EGG_MAX))) return;
-  if (kegN >= KEGG_MAX) kegN = KEGG_MAX - 1;  // (no deberia pasar: ITEM_MAX <= KEGG_MAX) se pierde el ultimo
+  if (!front && origin == EGO_CAP && captureEggs() >= CAP_EGG_MAX) return;
+  // v4.16: la lista llena (la mochila guarda hasta EGG_MAX huevos): el que llega cuenta como misterioso. Nunca se quita
+  // uno de la lista (el ultimo podria ser una captura shiny)
+  if (kegN >= KEGG_MAX) return;
   if (front) {
     for (uint8_t i = kegN; i > 0; i--) {
       kegDex[i] = kegDex[i - 1];
@@ -312,11 +310,11 @@ bool Pet::captureEggShiny(uint8_t i) const {
   return false;
 }
 
-// serie KEGG <dex> <cap|heir> (pruebas): un huevo conocido mas en la mochila, con los topes de siempre (ITEM_MAX
+// serie KEGG <dex> <cap|heir> (pruebas): un huevo conocido mas en la mochila, con los topes de siempre (EGG_MAX
 // huevos, CAP_EGG_MAX de captura). Su tirada shiny, como la de un huevo nuevo sin amuleto. Guarda
 bool Pet::addKnownEgg(int16_t dex, uint8_t origin) {
   if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return false;
-  if (items[IT_EGG] >= ITEM_MAX || (origin == EGO_CAP && captureEggs() >= CAP_EGG_MAX)) return false;
+  if (items[IT_EGG] >= EGG_MAX || (origin == EGO_CAP && (captureEggs() >= CAP_EGG_MAX || kegN >= KEGG_MAX))) return false;
   kegFit();
   items[IT_EGG]++;
   kegPush(dex, random(shinyOdds(false)) == 0, origin, false);
@@ -353,7 +351,7 @@ void Pet::endLife(uint8_t cer) {
     // mochila; si esta llena, se pierde y lo dice (como el premio de la despedida)
     if (eggHeldFlag) {
       eggHeldFlag = false;
-      if (items[IT_EGG] < ITEM_MAX) {
+      if (items[IT_EGG] < EGG_MAX) {
         items[IT_EGG]++;
         // v2.2: sigue siendo el de la captura; v4.14: o el heredero de una muerte (antes perdia la especie)
         if (eggCap || eggHeir) kegPush(eggTarget, eggShiny, eggCap ? EGO_CAP : EGO_HEIR, true);
@@ -366,7 +364,7 @@ void Pet::endLife(uint8_t cer) {
     return;
   }
   if (eggHeldFlag) {
-    if (items[IT_EGG] >= ITEM_MAX) {
+    if (items[IT_EGG] >= EGG_MAX) {
       if (items[IT_EGG] != eggsBefore || items[IT_LURE] != luresBefore) saveBag();  // (el de la despedida)
       newEgg();
       return;
@@ -378,7 +376,7 @@ void Pet::endLife(uint8_t cer) {
   }
   // v3.0: el de regalo, solo si el otro hueco tambien esta vacio, no hay huevos tuyos (mochila,
   // incubadoras, envueltos) y la caja esta vacia
-  if (other.isVacant() && !eggsOwned() && !giftEggs() && !boxHasPets()) giveFound(IT_EGG, true);
+  if (other.isVacant() && !eggsOwned() && !giftEggs() && !boxHasAny()) giveFound(IT_EGG, true);  // v4.16: un huevo de la caja cuenta
   // el huevo que esperaba, el de la despedida o el de regalo: a la mochila en la NVS antes de que el
   // hueco quede vacio ("hm1" va antes que "bpack" en save(), y "uid" tambien): un corte, uno de mas
   if (items[IT_EGG] != eggsBefore || items[IT_LURE] != luresBefore) saveBag();
@@ -386,6 +384,12 @@ void Pet::endLife(uint8_t cer) {
 }
 
 bool Pet::boxHasPets() const {
+  for (uint8_t k = 0; k < BOX_SLOTS; k++)
+    if (boxIsPet(k)) return true;
+  return false;
+}
+
+bool Pet::boxHasAny() const {
   for (uint8_t k = 0; k < BOX_SLOTS; k++)
     if (boxSt[k] == BOX_OK) return true;
   return false;
@@ -416,7 +420,7 @@ bool Pet::eggToHome(bool saveNow, int8_t pick) {
 }
 
 void Pet::setBagEggs(uint8_t n) {
-  items[IT_EGG] = n > ITEM_MAX ? ITEM_MAX : n;
+  items[IT_EGG] = n > EGG_MAX ? EGG_MAX : n;
   kegFit();  // v2.2: los conocidos son de los de la mochila
   save();  // v1.40: con la casa vacia se quedan en la mochila (el boton de la casa los abre)
 }
@@ -890,7 +894,7 @@ void Pet::medalsMigrate() {
     l.counted = bits;
   }
   for (uint8_t k = 0; k < BOX_SLOTS; k++) {
-    if (boxSt[k] != BOX_OK) continue;
+    if (!boxIsPet(k)) continue;  // v4.16: un huevo no cuenta
     const PetRecord &r = boxRec[k];
     uint8_t bits = (uint8_t)((((r.flags & REC_V3) ? r.medals : 0) | recReach(r)) & PMB_ALL);
     uint8_t none = 0;
@@ -1904,7 +1908,7 @@ static_assert(PACK_OLD + PACK2_LEN == IT_BERRY_O + 1 && PACK3_FIRST == IT_LURE, 
 static_assert(IT_EDRINK == ECO_ITEM_EDRINK && IT_EDRINK == PACK3_FIRST + 1, "economy.h / travel.h: la Bebida energetica es el 17 (2.o de \"bpk3\")");
 static_assert(ENERGY_DRINK_MAX <= 255 && DRINK_ENE <= 100, "items[] es de un byte; la ENE llega a 100");
 static_assert(IT_COUNT - PACK3_FIRST <= PACK3_LEN, "\"bpk3\" no se alarga: un objeto nuevo usa uno de sus huecos libres");
-static_assert(IT_CHARM == 4 && IT_BERRY_R == 10 && IT_BERRY_O == 15, "economy.h: itemCap / shopPackOf usan los ids a mano");
+static_assert(IT_CHARM == 4 && IT_EGG == 6 && IT_BERRY_R == 10 && IT_BERRY_O == 15, "economy.h: itemCap / shopPackOf usan los ids a mano");
 static_assert(IT_BERRY_R + BERRY_GONE == IT_BERRY_Y && IT_BERRY_R + BERRY_GONE_TO == IT_BERRY_O,
               "food.h: la baya que sale del juego (v4.9) y la que la sustituye");
 static_assert(BERRY_MAX <= 255, "items[] es de un byte");
@@ -2354,7 +2358,7 @@ void Pet::setSouvenirMask(uint64_t mask) {
 }
 
 bool Pet::canTravel(uint8_t slot, uint8_t dest, uint8_t tier) const {
-  return slot < BOX_SLOTS && boxSt[slot] == BOX_OK && trvSlot == TRV_NONE && tier < TRV_TIERS && ownsMap(dest) &&
+  return slot < BOX_SLOTS && boxIsPet(slot) && trvSlot == TRV_NONE && tier < TRV_TIERS && ownsMap(dest) &&
          eggClockKnown(lastSeenEpoch);  // sin hora no se sabe cuando vuelve
 }
 
@@ -2403,7 +2407,7 @@ void Pet::travelCheck() {
 // dos veces. Corte dentro de 3: parte del premio (cada clave es atomica) y quiza sin aviso.
 void Pet::travelComplete() {
   uint8_t k = trvSlot;
-  if (k >= BOX_SLOTS || boxSt[k] != BOX_OK || boxRec[k].uid != trvUid) {  // el bicho ya no esta (BOXCLR)
+  if (k >= BOX_SLOTS || !boxIsPet(k) || boxRec[k].uid != trvUid) {  // el bicho ya no esta (BOXCLR)
     travelCancel();
     return;
   }
@@ -2695,7 +2699,7 @@ uint8_t Pet::lureBlock() const {
   if (starterPick || home(0).busyEnding() || home(1).busyEnding()) return LURE_BUSY;
   if (!eggClockKnown(lastSeenEpoch)) return LURE_NO_CLOCK;
   bool fighter = homeCanFight(0) || homeCanFight(1);  // (muebles a mano: el que entrena no pelea)
-  for (uint8_t k = 0; k < BOX_SLOTS && !fighter; k++) fighter = boxSt[k] == BOX_OK && !slotTravelling(k);
+  for (uint8_t k = 0; k < BOX_SLOTS && !fighter; k++) fighter = boxIsPet(k) && !slotTravelling(k);
   if (!encCanRoll() || !fighter) return LURE_NO_FIGHTER;
   if (encShown()) return LURE_ENC;  // uno a la vez (tambien el vencido con la Poke Ball pendiente)
   return LURE_OK;
@@ -2787,7 +2791,8 @@ EncReward Pet::encounterDone(bool won, uint32_t fighter) {
 uint8_t Pet::captureBlock() const {
   if (!encWonPending()) return CAP_NONE;
   if (!items[IT_BALL]) return CAP_NO_BALL;
-  if (items[IT_EGG] >= ITEM_MAX || captureEggs() >= CAP_EGG_MAX) return CAP_NO_ROOM;
+  // v4.16: tambien con la lista de conocidos llena (KEGG_MAX): la captura no se convierte en misteriosa sin avisar
+  if (items[IT_EGG] >= EGG_MAX || captureEggs() >= CAP_EGG_MAX || kegN >= KEGG_MAX) return CAP_NO_ROOM;
   return CAP_OK;
 }
 
@@ -3656,7 +3661,7 @@ void Pet::migrateGrowthCurve() {
     }
     for (uint8_t k = 0; k < BOX_SLOTS; k++) {
       slotKey(key, k);
-      if (prefs.isKey(key) && prefs.getBytes(key, &r, sizeof(r)) == sizeof(r) && recordValid(r)) {
+      if (prefs.isKey(key) && prefs.getBytes(key, &r, sizeof(r)) == sizeof(r) && recordValid(r) && !recordIsEgg(r)) {
         m.slotUid[k] = r.uid;
         m.slotGrow[k] = growthFromCurveV1(r.growMin);
         any = true;
@@ -3818,20 +3823,27 @@ bool Pet::clearSlot(uint8_t k) {
   if (prefs.isKey(key)) return false;  // no se pudo borrar: sigue donde estaba
   memset(&boxRec[k], 0, sizeof(PetRecord));
   boxSt[k] = BOX_EMPTY;
+  boxEggStuck &= (uint8_t)~(1u << k);
   return true;
 }
 
 int8_t Pet::slotOf(uint32_t id) const {
   if (!id) return -1;
   for (uint8_t k = 0; k < BOX_SLOTS; k++)
-    if (boxSt[k] == BOX_OK && boxRec[k].uid == id) return (int8_t)k;
+    if (boxIsPet(k) && boxRec[k].uid == id) return (int8_t)k;  // v4.16: solo bichos (un huevo no es nadie)
   return -1;
+}
+
+bool Pet::boxUidUsed(uint32_t id) const {
+  for (uint8_t k = 0; k < BOX_SLOTS; k++)
+    if (boxSt[k] == BOX_OK && boxRec[k].uid == id) return true;
+  return false;
 }
 
 uint32_t Pet::newUid() const {
   for (;;) {
     uint32_t id = ((uint32_t)random(0x10000) << 16) | (uint32_t)random(0x10000);
-    if (id && id != home(0).uid && id != home(1).uid && slotOf(id) < 0) return id;  // v3.0: ni los dos de casa
+    if (id && id != home(0).uid && id != home(1).uid && !boxUidUsed(id)) return id;  // v3.0: ni los dos de casa (v4.16: ni un huevo)
   }
 }
 
@@ -3846,6 +3858,7 @@ bool Pet::store(uint8_t k, uint8_t s) {
   if (!canStore(k, s)) return false;
   FocusGuard g(*this, s);  // v3.0: el del hueco de casa s
   if (!g.ok) return false;
+  if (isEgg()) return storeEgg(k, s);  // v4.16: el huevo del patio (canStoreEgg)
   // (v3.0, hueco 1) lo que freeHome puede cambiar, por si "hm1" no llega a escribirse
   medalsUpdate();  // v3.4: lo pendiente, contado antes de la foto (asi deshacer no pierde nada del otro hueco)
   PetLife before = *this;
@@ -3860,7 +3873,7 @@ bool Pet::store(uint8_t k, uint8_t s) {
   memcpy(kegShinyB, kegShiny, sizeof(kegShiny));
   memcpy(kegOriginB, kegOrigin, sizeof(kegOrigin));
   if (!writeSlot(k, toRecord())) return false;  // 1. la copia entera, a su hueco
-  // 2. el huevo que esperaba, uno de la mochila o nadie; save() deja el uid (0) casi al final (hueco 0) o
+  // 2. el huevo que esperaba o nadie (v4.16: ya no uno de la mochila); save() deja el uid (0) casi al final (hueco 0) o
   // "hm1" (hueco 1)
   freeHome();
   if (s == 1 && !saveOk) {
@@ -3888,6 +3901,7 @@ bool Pet::wake(uint8_t k, uint8_t s) {
   if (!canWake(k, s)) return false;
   FocusGuard g(*this, s);  // v3.0: al hueco de casa s
   if (!g.ok) return false;
+  if (boxIsEgg(k)) return wakeEgg(k, s);  // v4.16: un huevo, a un hueco vacio
   PetRecord b = boxRec[k];
   medalsUpdate();  // v3.4: lo pendiente, contado antes de la foto (asi deshacer no pierde nada del otro hueco)
   PetLife before = *this;
@@ -3951,6 +3965,214 @@ bool Pet::wake(uint8_t k, uint8_t s) {
   return true;
 }
 
+// ---------- huevos en la caja (v4.16, docs/EGGS_V2.md §5) ----------
+// La regla de siempre: un corte de luz deja como mucho un huevo de mas, nunca uno de menos. "boxE" marca un movimiento
+// de huevo a medias (guardar el del patio, o meter uno de la mochila); despertar uno usa "boxT"/"boxTs" como un bicho
+
+PetRecord Pet::eggRecordOfHome(uint8_t s, uint32_t uid) const {
+  const PetLife &l = home(s);
+  uint8_t o = l.eggCap ? EGO_CAP : l.eggHeir ? EGO_HEIR : 0;
+  uint8_t cap = eggShakeCapFor(l.eggCap);
+  uint8_t saved = l.eggSaved > cap ? cap : l.eggSaved;
+  uint32_t left = 0;
+  if (yardEggOf(l)) {
+    left = eggMinutesLeftOf(l);  // lo que ya le quitaron las sacudidas va dentro (y aparte en trDef, por su tope)
+    if (!left) left = 1;         // (0 en el registro es "el temporizador entero")
+  }
+  return eggRecordOf(uid, l.eggTarget, l.eggShiny, o, left, l.eggTaps, saved, lastSeenEpoch);
+}
+
+// el hueco del foco pasa a tener el huevo de r: con especie, la suya y su tirada shiny (nunca se vuelve a sortear);
+// sin ella (uno misterioso de la mochila), se sortea ahora, con el amuleto, como bagEggOut. Su tiempo sigue donde
+// se quedo: se pone en el patio con la hora atrasada lo que ya llevaba (sin hora, se pone ahora entero)
+void Pet::eggFromRecord(const PetRecord &r) {
+  resetHome();
+  vacant = false;
+  eggHeldFlag = false;
+  uint8_t o = eggRecordOrigin(r);
+  if (r.speciesId > 0) {
+    eggTarget = r.speciesId;
+    eggShiny = (r.flags & REC_SHINY) != 0;
+  } else {
+    eggTarget = pickEggSpecies();
+    bool charm = items[IT_CHARM] != 0;
+    if (charm) items[IT_CHARM] = 0;
+    eggShiny = (random(shinyOdds(charm)) == 0);
+  }
+  eggCap = o == EGO_CAP;
+  eggHeir = o == EGO_HEIR;
+  eggTaps = r.trAtk;
+  uint8_t cap = eggShakeCapFor(eggCap);
+  eggSaved = r.trDef > cap ? cap : r.trDef;
+  eggPlaced = 0;
+  eggShakeHave = false;
+  if (!timedEggs) return;
+  uint32_t total = eggHatchMinFor(eggCap), left = eggRecordMinutesLeft(r);
+  if (!left || !eggClockKnown(lastSeenEpoch)) {
+    if (!left) eggSaved = 0;  // aun sin poner: el temporizador entero
+    placeEgg();
+    return;
+  }
+  if (left > total) left = total;
+  uint32_t done = total - left;
+  uint32_t elapsed = done > eggSaved ? done - eggSaved : 0;
+  if (done < eggSaved) eggSaved = (uint8_t)done;
+  eggPlaced = eggPlacedFor(lastSeenEpoch, elapsed);
+}
+
+// 1. "boxE" · 2. el registro del huevo en el hueco k · 3. el hueco de casa vacio (save: "vac" / "hm1") · 4. sin "boxE".
+// Con el foco en s (store). No saca otro huevo de la mochila: el hueco se queda vacio
+bool Pet::storeEgg(uint8_t k, uint8_t s) {
+  PetLife before = *this;
+  uint32_t id = newUid();
+  PetRecord r = eggRecordOfHome(s, id);
+  uint8_t e[BOXE_LEN] = { s, k };
+  memcpy(e + 2, &id, 4);
+  if (prefs.putBytes("boxE", e, sizeof(e)) != sizeof(e)) return false;
+  if (!writeSlot(k, r)) {
+    prefs.remove("boxE");
+    return false;
+  }
+  vacate(true);
+  if (s == 1 && !saveOk) {
+    // "hm1" no llego: el huevo sigue en casa. Se deshace en RAM y se vacia k (si no, el arranque lo hace con "boxE")
+    static_cast<PetLife &>(*this) = before;
+    if (clearSlot(k)) prefs.remove("boxE");
+    return false;
+  }
+  prefs.remove("boxE");
+  return true;
+}
+
+// como despertar a un bicho al hueco vacio: 0. "boxTs" (hueco 1) · 1. "boxT" = el registro · 2. el huevo en casa,
+// save() · 3. el hueco k libre · 4. sin "boxT"/"boxTs". El arranque mira el hueco de casa: con un huevo, hecho; vacio,
+// el huevo sigue en la caja
+bool Pet::wakeEgg(uint8_t k, uint8_t s) {
+  PetRecord b = boxRec[k];
+  PetLife before = *this;
+  uint8_t charmB = items[IT_CHARM];
+  if (s) {
+    if (prefs.putUChar("boxTs", s) != 1) return false;
+  } else if (prefs.isKey("boxTs")) {
+    prefs.remove("boxTs");
+    if (prefs.isKey("boxTs")) return false;
+  }
+  if (prefs.putBytes("boxT", &b, sizeof(b)) != sizeof(b)) {
+    if (s) prefs.remove("boxTs");
+    return false;
+  }
+  eggFromRecord(b);
+  save();
+  if (s == 1 && !saveOk) {  // "hm1" no llego: boxT y boxTs se quedan (el arranque deja el huevo en la caja)
+    static_cast<PetLife &>(*this) = before;
+    items[IT_CHARM] = charmB;
+    return false;
+  }
+  if (!clearSlot(k)) {  // (si falla, boxT se queda y lo hace el arranque; hasta entonces no se despierta otra vez)
+    boxEggStuck |= (uint8_t)(1u << k);
+    return true;
+  }
+  prefs.remove("boxT");
+  if (s) prefs.remove("boxTs");
+  return true;
+}
+
+// 1. "boxE" (con los huevos y los conocidos de antes) · 2. el registro en el hueco k · 3. la mochila sin el (un
+// conocido: la lista antes que "bpack", como en v4.14) · 4. sin "boxE"
+bool Pet::boxPutEgg(uint8_t k, int8_t pick) {
+  if (!canPutEgg(k)) return false;
+  kegFit();
+  if (pick == EGG_PICK_FIRST) pick = kegN ? 0 : EGG_PICK_MYSTERY;
+  int16_t dex = 0;
+  bool sh = false;
+  uint8_t o = 0;
+  if (pick == EGG_PICK_MYSTERY) {
+    if (!mysteryEggs()) return false;
+  } else if (pick < 0 || pick >= (int8_t)kegN) {
+    return false;
+  } else {
+    dex = kegDex[pick];
+    sh = kegShiny[pick];
+    o = kegOrigin[pick];
+  }
+  uint32_t id = newUid();
+  uint8_t e[BOXE_LEN] = { BOXE_BAG, k };
+  memcpy(e + 2, &id, 4);
+  e[6] = items[IT_EGG];
+  e[7] = kegN;
+  e[8] = (uint8_t)pick;
+  if (prefs.putBytes("boxE", e, sizeof(e)) != sizeof(e)) return false;
+  if (!writeSlot(k, eggRecordOf(id, dex, sh, o, 0, 0, 0, lastSeenEpoch))) {
+    prefs.remove("boxE");
+    return false;
+  }
+  if (pick >= 0) {
+    for (uint8_t i = (uint8_t)pick + 1; i < kegN; i++) {
+      kegDex[i - 1] = kegDex[i];
+      kegShiny[i - 1] = kegShiny[i];
+      kegOrigin[i - 1] = kegOrigin[i];
+    }
+    kegN--;
+  }
+  items[IT_EGG]--;
+  if (pick >= 0) saveKnownEggs();
+  putPack();
+  prefs.remove("boxE");
+  return true;
+}
+
+// un movimiento de huevo cortado ("boxE"): si el registro llego al hueco y el origen aun lo tiene, se deshace (el
+// hueco se vacia; un conocido que ya salio de la lista vuelve a su sitio); si el origen ya no lo tiene, se queda
+void Pet::boxBootEgg() {
+  if (!prefs.isKey("boxE")) return;
+  uint8_t e[BOXE_LEN] = { 0 };
+  if (prefs.getBytes("boxE", e, sizeof(e)) == sizeof(e)) {
+    uint8_t k = e[1];
+    uint32_t id;
+    memcpy(&id, e + 2, 4);
+    if (k < BOX_SLOTS && boxIsEgg(k) && boxRec[k].uid == id) {
+      PetRecord r = boxRec[k];
+      if (e[0] == BOXE_BAG) {
+        if (items[IT_EGG] == e[6]) {  // la mochila aun lo cuenta
+          if (eggRecordOrigin(r) && r.speciesId > 0 && kegN + 1 == e[7] && kegN < KEGG_MAX) {
+            uint8_t at = e[8] < kegN ? e[8] : kegN;  // salio de la lista y no de "bpack": vuelve a su sitio
+            for (uint8_t i = kegN; i > at; i--) {
+              kegDex[i] = kegDex[i - 1];
+              kegShiny[i] = kegShiny[i - 1];
+              kegOrigin[i] = kegOrigin[i - 1];
+            }
+            kegDex[at] = r.speciesId;
+            kegShiny[at] = (r.flags & REC_SHINY) != 0;
+            kegOrigin[at] = eggRecordOrigin(r);
+            kegN++;
+            kegFit();
+            saveKnownEggs();
+          }
+          if (!clearSlot(k)) return;  // ("boxE" se queda hasta que se pueda vaciar: el siguiente arranque)
+        }
+      } else if (e[0] < HOME_SLOTS) {
+        FocusGuard g(*this, e[0]);
+        if (!g.ok) return;
+        if (isEgg() && !vacant) {
+          // el hueco de casa aun tiene el huevo: se queda en casa y el hueco de la caja se vacia. Un save() cortado
+          // del hueco 0 pudo borrar su hora ("yegg") antes de "vac": entonces se rehace desde la copia, con la ultima
+          // hora guardada ("seen"; al arrancar aun no hay reloj)
+          if (!eggPlaced || (r.speciesId && eggTarget != r.speciesId)) {
+            uint32_t keep = lastSeenEpoch;
+            if (!lastSeenEpoch) lastSeenEpoch = prefs.getUInt("seen", 0);
+            eggFromRecord(r);
+            lastSeenEpoch = keep;
+            save();
+            if (e[0] == 1 && !saveOk) return;  // ("boxE" se queda: el siguiente arranque lo intenta otra vez)
+          }
+          if (!clearSlot(k)) return;  // (idem)
+        }
+      }
+    }
+  }
+  prefs.remove("boxE");
+}
+
 bool Pet::boxClear(uint8_t k) {
   if (k >= BOX_SLOTS) return false;
   if (slotTravelling(k)) travelCancel();  // Y5: forzar el borrado de un viajero cancela el viaje (antes que el hueco)
@@ -3968,6 +4190,7 @@ bool Pet::boxPut(uint8_t k, PetRecord r) {
 // del hueco 1 (v3.0), "hm1". "boxTs" dice a que hueco de casa iba un despertar cortado (sin el, al 0).
 void Pet::boxBoot() {
   for (uint8_t k = 0; k < BOX_SLOTS; k++) readSlot(k);
+  boxBootEgg();  // v4.16: un huevo a medias entre casa / la mochila y la caja
   bool hasTs = prefs.isKey("boxTs");
   uint8_t ts = hasTs ? (prefs.getUChar("boxTs", 0) & 1) : 0;
   PetRecord t;
@@ -3994,7 +4217,22 @@ void Pet::boxBoot() {
 
 // lo de un hueco de casa (el del foco). wakeHere: el despertar cortado ("boxT" = t) iba a este hueco
 void Pet::boxBootSlot(uint8_t s, bool wakeHere, const PetRecord &t, bool tOk) {
-  if (wakeHere) {
+  if (wakeHere && tOk && recordIsEgg(t)) {
+    // v4.16: un huevo que se despertaba (siempre a un hueco vacio). Con el huevo en casa, hecho: su copia de la caja
+    // se va ("ecap"/"eheir" van despues de "vac" en save(): se reponen desde el origen). Vacio: sigue en la caja
+    if (isEgg() && !vacant) {
+      for (uint8_t k = 0; k < BOX_SLOTS; k++)
+        if (boxSt[k] == BOX_OK && boxRec[k].uid == t.uid) clearSlot(k);
+      uint8_t o = eggRecordOrigin(t);
+      if (eggCap != (o == EGO_CAP) || eggHeir != (o == EGO_HEIR)) {
+        eggCap = o == EGO_CAP;
+        eggHeir = o == EGO_HEIR;
+        save();
+      }
+    } else if (vacant) {
+      vacate();  // (las claves del huevo que el save() cortado llego a escribir)
+    }
+  } else if (wakeHere) {
     if (tOk && uid == t.uid) {
       // el despertar llego a guardar a B: solo puede quedar su copia en el hueco (si habia huevo)
       for (uint8_t k = 0; k < BOX_SLOTS; k++)

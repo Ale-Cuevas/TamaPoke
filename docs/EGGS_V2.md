@@ -34,8 +34,15 @@ Rules derived from those (not asked, chosen to stay consistent):
 - A yard egg's species is already drawn (the yard tints it by `eggSpecies()`). Storing it keeps that species and
   shiny roll, so store/wake can never re-roll an egg. In the Box it keeps its tint; only capture/heir eggs show a
   name.
-- Storing a pet still pulls the next Backpack egg home automatically (`freeHome`, `pet.cpp:210`), as today; it takes
-  the first known egg, else a mystery one. Changing that is out of scope.
+- ~~Storing a pet still pulls the next Backpack egg home automatically.~~ **Changed by the user on 2026-12-06
+  (v4.16):** storing a pet no longer pulls a Backpack egg home. `freeHome` brings back only an egg waiting in that
+  slot's incubator; otherwise the slot goes vacant and "Hatch an egg (N)" opens the picker.
+- **Backpack egg cap (user, 2026-12-06, v4.16):** the Backpack holds up to `EGG_MAX` 30 eggs (`tuning.h`; was
+  `ITEM_MAX` 9). The known-egg list stays `KEGG_MAX` 9 (it sizes `cegg3`): with the list full, another known egg
+  counts as a mystery egg (review: never by dropping an entry; a capture is refused with `CAP_NO_ROOM` instead).
+- **View-only picker (user, 2026-12-06, v4.16):** tapping the Backpack egg cell always opens the picker in
+  `EGGPK_VIEW` mode (no "Use?" confirm, no instant hatch with one page). It replaces the "Backpack egg confirm card"
+  of §5.5.
 - The capture limit stays: at most `CAP_EGG_MAX` (4) capture eggs waiting in the Backpack (`captureBlock`,
   `pet.cpp:2717`). Heir eggs are counted separately.
 
@@ -102,7 +109,8 @@ Reuse the one-per-page map picker (`renderPicker` / `pickerTap`, `TamaPoke.ino:6
 - **A page:** `drawEggAt(cx, cy, s, 0, dex)` large (dex 0 + a "?" for the mystery page); title; origin line;
   hatch time line ("30 min" capture, "2 h" others, from `eggHatchMinFor`).
 - **Pill:** "Hatch" (hatch mode) or "To Box" (Box mode).
-- **One page only** (a single choice) → skip the picker and act at once.
+- **One page only** (a single choice) → skip the picker and act at once (hatch mode only; v4.16: the Box mode and the
+  view-only mode always show the page).
 - **Entry points:** vacant-home "Hatch an egg (N)" (`TamaPoke.ino:2400`) and the Backpack egg confirm
   (`TamaPoke.ino:6862`). The Backpack icon stays the classic cream egg; the count stays `eggsOwned()`.
 
@@ -149,15 +157,18 @@ Same 55-byte `PetRecord`, a second record version used **only for eggs**:
   (0 = a mystery egg not drawn yet).
 - Field use for an egg (everything else 0): `speciesId` = drawn species or 0; `REC_SHINY` = shiny roll (only
   meaningful when species ≠ 0); `geneAtk` = origin (0 mystery, `EGO_CAP`, `EGO_HEIR`); `ageMinutes` = minutes
-  left, frozen (0 = full timer, not placed yet); `trAtk` = `eggTaps`; `storedEpoch` as for pets; a fresh `uid`
-  from `newUid()`.
+  left, frozen (0 = full timer, not placed yet; a placed egg stores at least 1); `trAtk` = `eggTaps`; `trDef` =
+  `eggSaved` (shake minutes already taken, built: kept so a store/wake can't buy another hour of shaking past
+  `eggShakeCapFor`); `storedEpoch` as for pets; a fresh `uid` from `newUid()`.
 - Helpers in `box.h`: `recordIsEgg(r)`, `eggRecordOf(...)`, plus `Pet::boxIsPet(k)` /
   `Pet::boxIsEgg(k)`.
 
 ### 5.2 Moves and power-cut order
 
 The project rule: at worst something exists twice, never zero times. A new transfer key **`boxE`**
-(`[src, k, uid u32]`, src = home slot 0/1 or `0xFE` = Backpack) marks an egg move in progress.
+(`[src, k, uid u32 LE, eggs before, known before, pick]`, 9 bytes `BOXE_LEN`, src = home slot 0/1 or `0xFE` =
+Backpack) marks an egg move in progress. The last three bytes are used by the Backpack move only: on an undo
+where the known-egg list was already written without the egg, the egg goes back into the list at index `pick`.
 
 | Move | Write order | Boot repair (`boxBoot`) when `boxE` is left |
 |---|---|---|
@@ -166,8 +177,9 @@ The project rule: at worst something exists twice, never zero times. A new trans
 | Wake Box egg k into vacant slot s | as today's wake into a vacant slot: `boxTs` (slot 1), `boxT` = record, slot s becomes the egg, `save()`, clear Box k, delete `boxT`/`boxTs` | `boxT` holds an egg record: home s is an egg → clear Box k (done); home s vacant → keep Box k (undo) |
 
 Wake details: a species-0 record draws its species and shiny now (`pickEggSpecies`, Shiny Charm), exactly like a
-Backpack mystery egg. Then `eggPlaced = eggPlacedFor(now, hatchMin - minutesLeft)` so the remaining time resumes
-(minutes left 0 → `placeEgg()` fresh); `eggSaved = 0` because shake savings were folded into minutes left;
+Backpack mystery egg. Then `eggSaved = trDef` and `eggPlaced = eggPlacedFor(now, hatchMin - minutesLeft - eggSaved)`
+so the remaining time resumes (minutes left 0 → `placeEgg()` fresh; no clock → `placeEgg()`, the progress is lost);
+(built: `eggSaved` is restored rather than 0, see §5.1)
 `eggCap` / `eggHeir` from the origin; `eggTaps` restored.
 
 ### 5.3 Gates
@@ -198,8 +210,10 @@ Known places at `c456b21`:
 - Tapping an empty Box slot: if the focused home holds a storable pet or yard egg, store it (as today); if the
   Backpack has eggs, offer "To Box" too, which opens the egg picker in `EGGPK_BOX` mode. With both available, a
   two-button choice (pet name / "Add an egg").
-- The Backpack egg confirm card: "Hatch" (needs a vacant slot) and "To Box" (needs an empty Box slot); each
-  hidden when not possible.
+- ~~The Backpack egg confirm card~~ (replaced, user 2026-12-06): the Backpack egg cell opens the picker view-only
+  (`EGGPK_VIEW`): **Hatch** pill only when a home is vacant (into `vacantSlot()`), **To Box** only when the Box has an
+  empty slot (built: the first empty slot, no slot choice), neither → a dim "No free home or Box slot"
+  (`S_EGG_NO_ROOM`). One page is still shown (no instant hatch). Back returns to the Backpack.
 
 ### 5.6 Serial
 
@@ -220,7 +234,8 @@ Known places at `c456b21`:
 - v4.14: `KEGG 25 cap`, `KEGG 100 heir`, `EGG 4` → vacant home "Hatch" opens the picker with Pikachu, Voltorb and
   a Mystery ×2 page; tinted eggs and names; pick Voltorb → yard egg 2 h. Same in ES.
 - v4.16: store a half-done yard egg, power-cycle, wake it back → same time left; put a mystery Backpack egg in
-  the Box → cream "?"; wake → species drawn; Box full of eggs + a pet does not break trips/team picker.
+  the Box → cream "?"; wake → species drawn; Box full of eggs + a pet does not break trips/team picker; storing a
+  pet with Backpack eggs leaves the home empty; the Backpack egg cell opens the view-only picker; 30 eggs fit.
 
 ## 7. Docs to update on release
 

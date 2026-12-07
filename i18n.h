@@ -180,6 +180,11 @@ enum StrId : uint16_t {
   S_GUARD_TITLE, S_GUARD_HINT, S_GUARD_STATS_FMT,
   // v4.14: el selector de huevos: titulo, "Huevo de %s", el misterioso (y cuantos), el origen y la pastilla Abrir
   S_EGG_PICK_HDR, S_EGG_OF_FMT, S_EGG_MYSTERY, S_EGG_MYSTERY_N, S_EGG_ORIG_CAP, S_EGG_ORIG_HEIR, S_EGG_HATCH,
+  // v4.16: huevos en la caja: la pastilla "A la Caja", la nota sin casa libre, "Anadir un huevo" (hueco vacio de la
+  // caja), "Despertar" (un huevo de la caja) y la nota del selector de la mochila sin casa ni hueco libre
+  S_EGG_TO_BOX, S_EGG_NEED_HOME, S_EGG_ADD, S_EGG_WAKE, S_EGG_NO_ROOM,
+  // v4.16: "guardar el huevo?" (el del patio, a la caja) y la nota de la casa que se queda vacia con huevos en la mochila
+  S_STORE_EGG_Q, S_HOME_EMPTY_NOTE,
   STR_COUNT
 };
 

@@ -5,6 +5,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../medals.h"
 #include <string.h>
 #include <string>
@@ -278,7 +279,7 @@ TEST(medals, guardar_despertar_y_cambiar_de_hueco_nunca_cuenta_dos_veces) {
     for (uint8_t i = 0; i < PMB_COUNT; i++)
       CHECK_MSG(x.medalValue(i) == v[i], std::string(where) + ": medalla " + std::to_string(i));
   };
-  CHECK(p.store(0, 0));      // a la caja (en casa, un huevo de la mochila)
+  CHECK(storePull(p, 0, 0));      // a la caja (en casa, un huevo de la mochila)
   same(p, "guardado");
   CHECK(p.boxRecord(0).flags & REC_V3);
   CHECK_EQ((uint8_t)p.boxRecord(0).medals, want);
@@ -292,7 +293,7 @@ TEST(medals, guardar_despertar_y_cambiar_de_hueco_nunca_cuenta_dos_veces) {
   same(q, "reinicio");
   mTap3(q);  // el huevo del 0 nace
   CHECK(q.home(0).hatched());
-  CHECK(q.store(1, 1));      // el de casa a la caja otra vez
+  CHECK(storePull(q, 1, 1));      // el de casa a la caja otra vez
   same(q, "guardado desde el 1");
   CHECK(q.wake(1, 0));       // y se cambia con el del 0
   CHECK_EQ(q.home(0).uid, a);
@@ -515,7 +516,7 @@ TEST(medals, uno_de_la_caja_de_antes_no_cuenta_dos_veces_al_despertar) {
   w.begin();
   CHECK(w.wake(1, 1));
   CHECK_EQ(w.medalValue(MD_LV10), v[MD_LV10] + 1);
-  CHECK(w.store(2, 1));
+  CHECK(storePull(w, 2, 1));
   CHECK(w.wake(2, 1));
   CHECK_EQ(w.medalValue(MD_LV10), v[MD_LV10] + 1);
 }
