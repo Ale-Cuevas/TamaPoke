@@ -1501,6 +1501,12 @@ static const std::vector<Scene> &scenes() {
     { "box-add-ask", [] { pokemon(25, 13); boxThree(); pet.setBagEggs(2); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
     { "box-add-ask-es", [] { pokemon(25, 13); boxThree(); pet.setBagEggs(2); es(); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
     { "egg-pick-box", [] { pokemon(25, 13); boxThree(); pet.setBagEggs(0); pet.addKnownEgg(25, EGO_CAP); pet.items[IT_EGG] = 3; openBox(); openEggPickBox(2); } },
+    { "egg-pick-box-one", [] { pokemon(25, 13); boxThree(); pet.setBagEggs(1); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); boxTap(CX, BOX_ADD_ROW2_Y + 20); } },
+    { "egg-pick-box-one-es", [] { vacantNow(10); boxThree(); pet.setBagEggs(1); es(); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
+    // v4.16: guardar el huevo del patio ("Guardar el huevo?", la casa queda vacia)
+    { "box-store-egg-ask", [] { yardEggScene(40, 0, false); boxThree(); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
+    { "box-store-egg-ask-es", [] { yardEggScene(40, 0, false); boxThree(); es(); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
+    { "box-store-ask-egg-es", [] { pokemon(25, 13); pet.items[IT_EGG] = 1; boxThree(); es(); openBox(); boxAsk = 3; boxAskUntil = millis() + 10000; } },
     { "egg-pick-box-es", [] { pokemon(25, 13); boxThree(); pet.setBagEggs(0); pet.addKnownEgg(25, EGO_CAP); pet.items[IT_EGG] = 3; es(); openBox(); openEggPickBox(2); } },
     // v4.16: el selector solo para mirar desde la mochila: los dos de casa llenos y la caja llena (sin pastillas), con
     // sitio en la caja (A la Caja), con la casa vacia tambien (las dos); 30 huevos (EGG_MAX)

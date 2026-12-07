@@ -428,3 +428,58 @@ TEST(boxeggs, equipo_viajes_luchadores_y_regalo_no_cuentan_los_huevos) {
   CHECK_EQ(p.items[IT_EGG], (uint8_t)0);  // sin huevo de regalo
   CHECK(p.isVacant());
 }
+
+// v4.16: si la NVS no deja vaciar el hueco tras despertar un huevo (no es un corte: un fallo de escritura), ese hueco
+// no se vuelve a despertar en la sesion (el huevo saldria dos veces); el arranque lo arregla con "boxT"
+TEST(boxeggs, un_hueco_que_no_se_vacia_no_se_despierta_otra_vez) {
+  Pet p;
+  game(p);
+  p.setBagEggs(1);
+  CHECK(p.boxPutEgg(3, EGG_PICK_MYSTERY));
+  p.release();  // casa 0 vacia (el 1 ya lo esta)
+  mockAdvanceMillis(CEREMONY_MS + 1);
+  p.update(millis());
+  while (p.hasFound()) p.popFound();
+  CHECK(p.isVacant() && p.home(1).isVacant());
+  mockNvsFailKey("box3");
+  CHECK(p.wake(3, 0));          // el huevo, en casa; el hueco 3 no se pudo borrar
+  CHECK(p.boxIsEgg(3));
+  CHECK(!p.canWake(3, 1));      // no sale otra vez al hueco 1
+  CHECK(!p.wake(3, 1));
+  CHECK(p.home(1).isVacant());
+  mockNvsFailKey(nullptr);
+  Pet q;
+  boot(q);
+  CHECK(q.isEgg() && !q.isVacant());
+  CHECK_EQ(q.boxState(3), (uint8_t)BOX_EMPTY);  // el arranque termino el despertar
+  CHECK_EQ(eggsEverywhere(q), 1);
+}
+
+// v4.16: un "boxE" cuyo hueco no se puede vaciar al arrancar se queda hasta que se pueda
+TEST(boxeggs, boxE_se_queda_hasta_que_el_hueco_se_vacia) {
+  Pet p;
+  game(p);
+  p.setBagEggs(2);
+  mockNvsCutAfter(2);  // "boxE" y el hueco 1; la mochila no llega
+  p.boxPutEgg(1, EGG_PICK_MYSTERY);
+  mockNvsCutAfter(-1);
+  mockNvsFailKey("box1");
+  {
+    Pet q;
+    boot(q);
+    CHECK_EQ(q.items[IT_EGG], (uint8_t)2);
+    Preferences nv;
+    nv.begin("tamapoke", true);
+    CHECK(nv.isKey("boxE"));  // no se pudo deshacer: se queda
+    nv.end();
+  }
+  mockNvsFailKey(nullptr);
+  Pet r;
+  boot(r);
+  CHECK_EQ(r.items[IT_EGG], (uint8_t)2);
+  CHECK_EQ(r.boxState(1), (uint8_t)BOX_EMPTY);
+  Preferences nv;
+  nv.begin("tamapoke", true);
+  CHECK(!nv.isKey("boxE"));
+  nv.end();
+}

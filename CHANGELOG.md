@@ -21,10 +21,13 @@ keeps your Pokémon.
   home is empty and **To Box** only when the Box has room (it goes to the first empty slot); with neither it is
   just a list.
 - **You can now hold up to 30 eggs** in the Backpack (was 9). Up to 9 of them keep their name (capture and heir
-  eggs); more known eggs than that count as mystery eggs. Captures still stop at 4 waiting.
+  eggs); an heir egg beyond that counts as a mystery egg. Captures still stop at 4 waiting, and the Poké Ball also
+  says there's no room while 9 named eggs are waiting, so a capture never turns into a mystery egg.
 - **Serial:** `BOX` lists egg slots as `egg <dex|?> <cap|heir|mystery> <min left>`; `EGGBOX <i|M> <k>` puts
   Backpack egg i (or a mystery one) into Box slot k; `STORE <k> [s]` stores a yard egg and `WAKE <k> [s]` wakes a
   Box egg into an empty home.
+- **Storing asks clearly:** storing the egg in your yard asks "Store the egg?", and the store dialog says "Home
+  stays empty" whenever no egg is waiting to take its place.
 
 ### Changed
 
@@ -32,7 +35,8 @@ keeps your Pokémon.
   was waiting in that home's incubator comes back by itself.
 
 Save data: a Box egg uses the same 55-byte slot record with version 2 (pets keep version 1). Older firmware
-shows an egg slot as "?" and never overwrites it, so going back and forth keeps the egg. A new key `boxE` marks
+shows an egg slot as "?" and never overwrites it, so going back and forth keeps the egg. Going back to an older
+firmware keeps at most 9 eggs in the Backpack (it caps the count on load); Box eggs survive as "?". A new key `boxE` marks
 an egg move in progress; a power cut at any point leaves at most one extra egg, never a lost one.
 
 ## [4.15] - 2026-12-06

@@ -252,8 +252,10 @@ bool Pet::bagEggOut(bool saveNow, int8_t pick) {
 // llama ya sumo el huevo a items[IT_EGG]
 void Pet::kegPush(int16_t dex, bool sh, uint8_t origin, bool front) {
   if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return;
-  if (!front && (kegN >= KEGG_MAX || (origin == EGO_CAP && captureEggs() >= CAP_EGG_MAX))) return;
-  if (kegN >= KEGG_MAX) kegN = KEGG_MAX - 1;  // v4.16: lista llena (hasta EGG_MAX huevos): el ultimo pasa a misterioso
+  if (!front && origin == EGO_CAP && captureEggs() >= CAP_EGG_MAX) return;
+  // v4.16: la lista llena (la mochila guarda hasta EGG_MAX huevos): el que llega cuenta como misterioso. Nunca se quita
+  // uno de la lista (el ultimo podria ser una captura shiny)
+  if (kegN >= KEGG_MAX) return;
   if (front) {
     for (uint8_t i = kegN; i > 0; i--) {
       kegDex[i] = kegDex[i - 1];
@@ -312,7 +314,7 @@ bool Pet::captureEggShiny(uint8_t i) const {
 // huevos, CAP_EGG_MAX de captura). Su tirada shiny, como la de un huevo nuevo sin amuleto. Guarda
 bool Pet::addKnownEgg(int16_t dex, uint8_t origin) {
   if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return false;
-  if (items[IT_EGG] >= EGG_MAX || (origin == EGO_CAP && captureEggs() >= CAP_EGG_MAX)) return false;
+  if (items[IT_EGG] >= EGG_MAX || (origin == EGO_CAP && (captureEggs() >= CAP_EGG_MAX || kegN >= KEGG_MAX))) return false;
   kegFit();
   items[IT_EGG]++;
   kegPush(dex, random(shinyOdds(false)) == 0, origin, false);
@@ -2789,7 +2791,8 @@ EncReward Pet::encounterDone(bool won, uint32_t fighter) {
 uint8_t Pet::captureBlock() const {
   if (!encWonPending()) return CAP_NONE;
   if (!items[IT_BALL]) return CAP_NO_BALL;
-  if (items[IT_EGG] >= EGG_MAX || captureEggs() >= CAP_EGG_MAX) return CAP_NO_ROOM;
+  // v4.16: tambien con la lista de conocidos llena (KEGG_MAX): la captura no se convierte en misteriosa sin avisar
+  if (items[IT_EGG] >= EGG_MAX || captureEggs() >= CAP_EGG_MAX || kegN >= KEGG_MAX) return CAP_NO_ROOM;
   return CAP_OK;
 }
 
@@ -3820,6 +3823,7 @@ bool Pet::clearSlot(uint8_t k) {
   if (prefs.isKey(key)) return false;  // no se pudo borrar: sigue donde estaba
   memset(&boxRec[k], 0, sizeof(PetRecord));
   boxSt[k] = BOX_EMPTY;
+  boxEggStuck &= (uint8_t)~(1u << k);
   return true;
 }
 
@@ -4064,7 +4068,10 @@ bool Pet::wakeEgg(uint8_t k, uint8_t s) {
     items[IT_CHARM] = charmB;
     return false;
   }
-  if (!clearSlot(k)) return true;  // (si falla, boxT se queda y lo hace el arranque)
+  if (!clearSlot(k)) {  // (si falla, boxT se queda y lo hace el arranque; hasta entonces no se despierta otra vez)
+    boxEggStuck |= (uint8_t)(1u << k);
+    return true;
+  }
   prefs.remove("boxT");
   if (s) prefs.remove("boxTs");
   return true;
@@ -4141,7 +4148,7 @@ void Pet::boxBootEgg() {
             kegFit();
             saveKnownEggs();
           }
-          clearSlot(k);
+          if (!clearSlot(k)) return;  // ("boxE" se queda hasta que se pueda vaciar: el siguiente arranque)
         }
       } else if (e[0] < HOME_SLOTS) {
         FocusGuard g(*this, e[0]);
@@ -4158,7 +4165,7 @@ void Pet::boxBootEgg() {
             save();
             if (e[0] == 1 && !saveOk) return;  // ("boxE" se queda: el siguiente arranque lo intenta otra vez)
           }
-          clearSlot(k);
+          if (!clearSlot(k)) return;  // (idem)
         }
       }
     }

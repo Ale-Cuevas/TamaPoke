@@ -39,7 +39,7 @@ Rules derived from those (not asked, chosen to stay consistent):
   slot's incubator; otherwise the slot goes vacant and "Hatch an egg (N)" opens the picker.
 - **Backpack egg cap (user, 2026-12-06, v4.16):** the Backpack holds up to `EGG_MAX` 30 eggs (`tuning.h`; was
   `ITEM_MAX` 9). The known-egg list stays `KEGG_MAX` 9 (it sizes `cegg3`): with the list full, another known egg
-  counts as a mystery egg, like a fifth capture.
+  counts as a mystery egg (review: never by dropping an entry; a capture is refused with `CAP_NO_ROOM` instead).
 - **View-only picker (user, 2026-12-06, v4.16):** tapping the Backpack egg cell always opens the picker in
   `EGGPK_VIEW` mode (no "Use?" confirm, no instant hatch with one page). It replaces the "Backpack egg confirm card"
   of §5.5.
@@ -109,7 +109,8 @@ Reuse the one-per-page map picker (`renderPicker` / `pickerTap`, `TamaPoke.ino:6
 - **A page:** `drawEggAt(cx, cy, s, 0, dex)` large (dex 0 + a "?" for the mystery page); title; origin line;
   hatch time line ("30 min" capture, "2 h" others, from `eggHatchMinFor`).
 - **Pill:** "Hatch" (hatch mode) or "To Box" (Box mode).
-- **One page only** (a single choice) → skip the picker and act at once.
+- **One page only** (a single choice) → skip the picker and act at once (hatch mode only; v4.16: the Box mode and the
+  view-only mode always show the page).
 - **Entry points:** vacant-home "Hatch an egg (N)" (`TamaPoke.ino:2400`) and the Backpack egg confirm
   (`TamaPoke.ino:6862`). The Backpack icon stays the classic cream egg; the count stays `eggsOwned()`.
 

@@ -6685,15 +6685,14 @@ bool openEggPick(uint8_t s, bool fromBag) {
   return true;
 }
 
-// v4.16: "Anadir un huevo" en el hueco k (vacio) de la caja: el selector en modo caja (con uno solo, ese ya). La caja
+// v4.16: "Anadir un huevo" en el hueco k (vacio) de la caja: el selector en modo caja (siempre, con una pagina tambien). La caja
 // se cierra mientras y vuelve al cerrarlo
 bool openEggPickBox(uint8_t k) {
   if (!pet.canPutEgg(k)) {
     sfxPlay(SFX_DENY);
     return false;
   }
-  uint8_t n = eggPickPagesNow();
-  if (n <= 1) return eggPickToBox(k, eggPickOf(0, pet.knownEggs(), pet.mysteryEggs()));
+  uint8_t n = eggPickPagesNow();  // (v4.16: tambien con una sola pagina: meter un huevo siempre pide su "A la Caja")
   eggPickOpen = true;
   eggPickSlot = k;
   eggPickPage = 0;
@@ -8247,12 +8246,14 @@ void drawBoxAsk() {
     snprintf(q, sizeof(q), T(S_WAKE_Q_FMT), recName(pet.boxRecord(k)));
     if (!pet.home(boxHome).isEgg()) snprintf(note, sizeof(note), T(S_SWAP_NOTE_FMT), nm);
   } else {
-    snprintf(q, sizeof(q), T(S_STORE_Q_FMT), nm);
-    // v1.39: sin huevo que esperaba ni en la mochila, la casa se queda vacia
-    // (v1.55: un huevo envuelto tambien: freeHome lo desenvuelve y llega a casa)
-    // v4.16: guardar ya no saca un huevo de la mochila: la nota sale si no espera uno en la incubadora y no hay ninguno
-    if (!pet.home(boxHome).eggHeld() && !pet.home(boxHome).isEgg() && !pet.items[IT_EGG] && !pet.giftEggs())
-      snprintf(note, sizeof(note), "%s", T(S_NO_EGG_NOTE));
+    const PetLife &hs = pet.home(boxHome);
+    if (hs.isEgg()) snprintf(q, sizeof(q), "%s", T(S_STORE_EGG_Q));  // v4.16: el huevo del patio
+    else snprintf(q, sizeof(q), T(S_STORE_Q_FMT), nm);
+    // v1.39: sin huevo que esperaba la casa se queda vacia. v4.16: guardar ya no saca uno de la mochila (ni uno envuelto),
+    // y guardar el huevo del patio tambien la deja vacia. Sin huevos, "Sin huevo: casa vacia"; con huevos, "La casa
+    // queda vacia" (se abre otro con su boton; y guardando el huevo, que si hay)
+    if (hs.isEgg() || !hs.eggHeld())
+      snprintf(note, sizeof(note), "%s", T(hs.isEgg() || pet.items[IT_EGG] || pet.giftEggs() ? S_HOME_EMPTY_NOTE : S_NO_EGG_NOTE));
   }
   // panel del patio: tarjeta oscura con borde, sombra debajo; SI verde y NO rojo en el mismo sitio
   gfx->fillRoundRect(77, 166, 320, 160, 16, Y_SHADOW);

@@ -681,7 +681,7 @@ public:
   bool canStore(uint8_t k) const { return canStore(k, focusSlot); }
   // despertar: un bicho, como siempre; un huevo (v4.16), solo a un hueco de casa vacio (sin cambio)
   bool canWake(uint8_t k, uint8_t s) const {
-    if (boxIsEgg(k)) return s < HOME_SLOTS && home(s).isVacant() && canBoxMoveSlot(s);
+    if (boxIsEgg(k)) return s < HOME_SLOTS && home(s).isVacant() && canBoxMoveSlot(s) && !(boxEggStuck & (1u << k));
     return s < HOME_SLOTS && boxState(k) == BOX_OK && !slotTravelling(k) && canBoxMoveSlot(s);  // de viaje (Y5): no
   }
   bool canWake(uint8_t k) const { return canWake(k, focusSlot); }
@@ -826,7 +826,7 @@ private:
   void syncHome(uint32_t seen, uint32_t mins);  // el tiempo apagado del hueco del foco
   void hatch();
   void resetHome();                 // lo comun de un huevo nuevo y del hueco vacio
-  void freeHome();                  // guardar en la caja: huevo que esperaba, de la mochila, o vacio
+  void freeHome();                  // guardar en la caja: el huevo que esperaba en la incubadora, o vacio (v4.16: nunca uno de la mochila)
   void endLife(uint8_t cer);        // fin de una crianza (v1.41): el hueco, vacio; los huevos, a la mochila
   void vacate(bool saveNow = true); // el hueco del foco, vacio (v1.39)
   bool eggToHome(bool saveNow, int8_t pick = EGG_PICK_FIRST);  // con el hueco vacio: un huevo de la mochila pasa a el
@@ -836,6 +836,9 @@ private:
   void boxBoot();                   // al arrancar: lee la caja y arregla un movimiento cortado
   void boxBootSlot(uint8_t s, bool hasT, const PetRecord &t, bool tOk);  // lo de un hueco de casa
   void boxBootEgg();                // v4.16: un movimiento de huevo cortado ("boxE")
+  // v4.16: huecos cuyo huevo ya desperto pero no se pudieron vaciar (la NVS no borro la clave): no se vuelven a
+  // despertar en esta sesion (si no, el huevo saldria dos veces); "boxT" se queda y el arranque lo arregla
+  uint8_t boxEggStuck = 0;
   bool storeEgg(uint8_t k, uint8_t s);   // v4.16: el huevo del patio del hueco s (foco) al hueco k
   bool wakeEgg(uint8_t k, uint8_t s);    // v4.16: el huevo del hueco k al hueco de casa s (vacio, foco)
   void eggFromRecord(const PetRecord &r);  // v4.16: el hueco del foco pasa a tener el huevo de r (sin guardar)

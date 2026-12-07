@@ -669,3 +669,28 @@ TEST(eggs2, pastillas_del_selector) {
   a = eggPickPills(EGGPK_VIEW, false, false);
   CHECK(!a.hatch && !a.box);
 }
+
+// v4.16: un heredero que vuelve de la incubadora (endLife, al principio de la lista) con la lista llena cuenta como
+// misterioso; nunca se quita el ultimo de la lista (podria ser una captura shiny)
+TEST(eggs2, el_de_la_incubadora_con_la_lista_llena_no_quita_el_ultimo) {
+  Pet p;
+  born(p);
+  p.setBagEggs(0);
+  CHECK(p.addKnownEgg(100, EGO_HEIR));
+  CHECK(storePull(p, 0));  // sale el heredero Voltorb a casa
+  CHECK(p.eggIsHeir());
+  CHECK(p.wake(0));        // despierta al guardado: el heredero espera en la incubadora
+  CHECK(p.eggHeld());
+  for (int i = 0; i < KEGG_MAX - 1; i++) CHECK(p.addKnownEgg((int16_t)(1 + i), EGO_HEIR));
+  CHECK(p.addKnownEgg(25, EGO_CAP));  // el ultimo: una captura
+  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
+  p.release();
+  mockAdvanceMillis(CEREMONY_MS + 1);
+  p.update(millis());
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)(KEGG_MAX + 1));  // el de la incubadora, a la mochila
+  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
+  CHECK_EQ(p.knownEggSpecies(KEGG_MAX - 1), (int16_t)25);  // la captura sigue ahi
+  CHECK_EQ(p.knownEggOrigin(KEGG_MAX - 1), (uint8_t)EGO_CAP);
+  CHECK_EQ(p.knownEggSpecies(0), (int16_t)1);              // y el heredero no se puso delante
+  CHECK_EQ(p.mysteryEggs(), (uint8_t)1);
+}
