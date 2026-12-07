@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include "dex.h"  // DEX_COUNT: el ultimo numero de especie valido
 
 // La caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37). Logica pura, sin hardware, probada en el
@@ -15,6 +16,9 @@
 
 #define BOX_SLOTS 6         // huecos de la caja
 #define PET_RECORD_VER 1    // version del formato del registro (otra = hueco danado)
+// v4.16 (docs/EGGS_V2.md §5): un huevo en la caja usa el mismo registro de 55 bytes con la version 2 y REC_EGG.
+// Los bichos siguen en la 1: un firmware de antes ve el hueco del huevo como "?" (danado) y nunca lo pisa
+#define PET_RECORD_VER_EGG 2
 #define BOX_FX_MS 600UL     // efecto de guardar / despertar (la luz que vuela al hueco o sale de el)
 
 // estado de un hueco
@@ -28,8 +32,13 @@ enum : uint8_t { BOX_EMPTY = 0, BOX_OK, BOX_DAMAGED };
 // "ya contado" para las medallas del jugador (PMB_*, medals.h). Sin el, `medals` se ignora (ver pmLegacyBits)
 // REC_NIGHT (v3.19, sin cambiar la version): con REC_SLEEP, dormia de noche (se despierta solo a las WAKE_HOUR);
 // sin el es una siesta (un registro de antes tambien: una siesta que llega a la noche ya pasa a dormir de noche)
+// REC_EGG (v4.16, solo con PET_RECORD_VER_EGG): el hueco guarda un huevo, no un bicho (ver eggRecordOf)
 enum : uint8_t { REC_SHINY = 1 << 0, REC_BERRY = 1 << 1, REC_SLEEP = 1 << 2, REC_CARED = 1 << 3, REC_FAV6 = 1 << 4,
-                 REC_V3 = 1 << 5, REC_NIGHT = 1 << 6 };
+                 REC_V3 = 1 << 5, REC_NIGHT = 1 << 6, REC_EGG = 1 << 7 };
+
+// origen de un huevo conocido (v4.14; 0 = un huevo misterioso). En la mochila (lista "cegg3") y en el registro de
+// un huevo de la caja (v4.16, en geneAtk)
+enum : uint8_t { EGO_CAP = 1, EGO_HEIR = 2 };
 
 // Un bicho en un hueco de la caja: un putBytes de 55 bytes por hueco (unas 4 entradas de la
 // NVS). Empaquetado y en el orden de la memoria (la placa y el PC son little-endian).
@@ -64,15 +73,51 @@ inline uint16_t crc16(const uint8_t *p, size_t n) {
 
 inline uint16_t recordCrc(const PetRecord &r) { return crc16((const uint8_t *)&r, offsetof(PetRecord, crc)); }
 
-// pone la version y el CRC: lo ultimo antes de escribirlo
+// pone la version y el CRC: lo ultimo antes de escribirlo (v4.16: un huevo, REC_EGG, lleva la version 2)
 inline void recordSeal(PetRecord &r) {
-  r.ver = PET_RECORD_VER;
+  r.ver = (r.flags & REC_EGG) ? PET_RECORD_VER_EGG : PET_RECORD_VER;
   r.crc = recordCrc(r);
 }
 
-// un registro que se puede cargar: version conocida, CRC bueno y un bicho de verdad. Uno que
-// no lo es nunca se carga ni se sobrescribe (se ve como "?"); solo WIPE o BOXCLR lo borran.
+// un registro que se puede cargar: version conocida, CRC bueno y un bicho de verdad (v4.16: o un huevo, version 2
+// con REC_EGG, especie 0..DEX_COUNT; 0 = misterioso, aun sin sortear). Uno que no lo es nunca se carga ni se
+// sobrescribe (se ve como "?"); solo WIPE o BOXCLR lo borran.
 inline bool recordValid(const PetRecord &r) {
-  return r.ver == PET_RECORD_VER && r.crc == recordCrc(r) && r.uid != 0 && r.speciesId >= 1 &&
-         r.speciesId <= DEX_COUNT;
+  if (r.crc != recordCrc(r) || r.uid == 0) return false;
+  if (r.ver == PET_RECORD_VER) return r.speciesId >= 1 && r.speciesId <= DEX_COUNT;
+  return r.ver == PET_RECORD_VER_EGG && (r.flags & REC_EGG) && r.speciesId >= 0 && r.speciesId <= DEX_COUNT;
+}
+
+// --- huevos en la caja (v4.16, docs/EGGS_V2.md §5.1). Un huevo congelado: su tiempo no corre en la caja.
+// Lo que usa del registro (lo demas, 0): speciesId = su especie (0 = misterioso: se sortea al despertarlo, como uno
+// de la mochila); REC_SHINY = su tirada (solo con especie); geneAtk = el origen (0, EGO_CAP, EGO_HEIR); ageMinutes =
+// los minutos que le faltan (0 = el temporizador entero, aun sin poner en el patio); trAtk = sus toques (eggTaps);
+// trDef = los minutos que ya le quitaron las sacudidas (asi el tope de eggShakeCapFor sigue valiendo al despertarlo);
+// storedEpoch como un bicho; uid propio (newUid), solo para la caja y "boxE"
+inline bool recordIsEgg(const PetRecord &r) { return r.ver == PET_RECORD_VER_EGG && (r.flags & REC_EGG); }
+inline uint8_t eggRecordOrigin(const PetRecord &r) { return r.geneAtk <= EGO_HEIR ? r.geneAtk : 0; }
+inline uint32_t eggRecordMinutesLeft(const PetRecord &r) { return r.ageMinutes; }
+// con nombre en la caja: solo los de captura y los herederos (los demas son "Huevo misterioso", aunque ya
+// tengan especie y se vean de su color: el del patio)
+inline bool eggRecordNamed(const PetRecord &r) { return r.speciesId > 0 && eggRecordOrigin(r) != 0; }
+
+// "boxE" (v4.16): un movimiento de huevo en marcha, [origen, hueco k, uid u32 LE, huevos de la mochila antes,
+// conocidos antes, pick]. origen = el hueco de casa (0/1) o BOXE_BAG (de la mochila). Formato guardado: fijo
+#define BOXE_LEN 9
+#define BOXE_BAG 0xFE
+
+inline PetRecord eggRecordOf(uint32_t uid, int16_t dex, bool shiny, uint8_t origin, uint32_t minutesLeft, uint8_t taps,
+                             uint8_t shakeSaved, uint32_t epoch) {
+  PetRecord r;
+  memset(&r, 0, sizeof(r));
+  r.flags = REC_EGG | (shiny && dex > 0 ? REC_SHINY : 0);
+  r.uid = uid;
+  r.speciesId = dex > 0 && dex <= DEX_COUNT ? dex : 0;
+  r.geneAtk = origin <= EGO_HEIR ? origin : 0;
+  r.ageMinutes = minutesLeft;
+  r.trAtk = taps;
+  r.trDef = shakeSaved;
+  r.storedEpoch = epoch;
+  recordSeal(r);
+  return r;
 }

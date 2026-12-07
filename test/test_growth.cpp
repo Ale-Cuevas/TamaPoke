@@ -4,6 +4,7 @@
 #include "shim/Arduino.h"
 #include "../growth.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include <cmath>
 #include <string>
 
@@ -393,7 +394,7 @@ TEST(growth_pet, la_caja_y_boxT_pasan_a_la_curva_v2) {
   a.items[IT_EGG] = ITEM_MAX;
   a.growMin = levelStartV1(25) + 100;  // Lv 25 en la curva v1 (119 min)
   a.rename("CAJA");
-  CHECK(a.store(0));  // a la caja; a casa, un huevo de la mochila
+  CHECK(storePull(a, 0));  // a la caja; a casa, un huevo de la mochila
   a.eggTap();
   a.eggTap();
   a.eggTap();
@@ -448,7 +449,7 @@ TEST(growth_pet, un_corte_en_la_migracion_no_convierte_dos_veces) {
   a.items[IT_EGG] = ITEM_MAX;
   a.growMin = levelStartV1(60) + 120;
   a.rename("UNO");
-  CHECK(a.store(0));
+  CHECK(storePull(a, 0));
   a.eggTap();
   a.eggTap();
   a.eggTap();

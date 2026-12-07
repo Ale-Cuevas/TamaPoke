@@ -28,10 +28,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 ## Now
 
 ## Next
-30. [feat] Egg system: one egg picker for hatching and for the Box, capture/death eggs named and tinted (others stay
-    mystery), eggs in empty Box slots (frozen, yard egg keeps its time). L. Model: Opus (saved data). Plan:
-    `~/.claude/plans/create-a-plan-for-adaptive-backus.md`; spec [`docs/EGGS_V2.md`](EGGS_V2.md). v4.14 done
-    (known eggs + picker); v4.16 (eggs in the Box) pending.
 
 ## Later
 

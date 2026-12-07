@@ -4,6 +4,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../food.h"
 #include "../shop.h"
 
@@ -393,7 +394,7 @@ TEST(food, el_hueco_2_come_con_su_favorita_y_la_descubre_solo_el) {
   CHECK(dexB != 0);
   p.items[IT_EGG] = ITEM_MAX;
   p.setClock(20000u * 86400 + 10 * 3600);
-  CHECK(p.store(0, 0));  // A a la caja; en el 0, un huevo de la mochila
+  CHECK(storePull(p, 0, 0));  // A a la caja; en el 0, un huevo de la mochila
   p.eggTap();
   p.eggTap();
   p.eggTap();

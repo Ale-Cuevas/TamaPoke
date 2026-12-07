@@ -276,6 +276,7 @@ static void resetUi() {
   furnToastUntil = 0;
   pals = PalsState{};  // v3.22: ninguna escena de los dos a medias
   eggPickOpen = false;  // v4.14: el selector de huevos, cerrado
+  eggPickFromBox = false;  // v4.16
   if (gLang != LANG_EN) { setLang(LANG_EN); applyLangFont(); }
 }
 
@@ -512,6 +513,27 @@ static void eggPickScene() {
   pet.addKnownEgg(125, EGO_HEIR);
   pet.items[IT_EGG] += 2;
   openEggPick(0, false);
+}
+
+// v4.16: huevos en la caja. boxThree (Squirtle, Eevee shiny, BLAZE) mas Pikachu de captura en el 2, uno misterioso en
+// el 3 y un huevo del patio guardado (Bulbasaur, sin origen: su color pero sin nombre, 47 min) en el 5
+static void boxEggs() {
+  boxThree();
+  pet.setBagEggs(0);
+  pet.addKnownEgg(25, EGO_CAP);
+  pet.boxPutEgg(2, 0);
+  pet.setBagEggs(1);
+  pet.boxPutEgg(3, EGG_PICK_MYSTERY);
+  pet.boxPut(5, eggRecordOf(0, 1, false, 0, 47, 0, 0, 0));
+}
+// v4.16: la mochila con huevos (2 conocidos y misteriosos hasta n) y el selector solo para mirar
+static void eggViewScene(uint8_t n) {
+  pet.setBagEggs(0);
+  pet.addKnownEgg(25, EGO_CAP);
+  pet.addKnownEgg(100, EGO_HEIR);
+  pet.items[IT_EGG] = n;
+  openBag();
+  openEggView();
 }
 
 static void vacantNow(int hour) {
@@ -1466,6 +1488,32 @@ static const std::vector<Scene> &scenes() {
     { "egg-pick-mystery-es", [] { eggPickScene(); eggPickPage = 3; es(); } },
     { "egg-pick-long-es", [] { eggPickScene(); eggPickPage = 2; es(); } },
     { "egg-pick-bag", [] { eggPickScene(); closeEggPick(); openBag(); openEggPick(0, true); eggPickPage = 2; } },
+    // v4.16: huevos en la caja: la rejilla (de color, misterioso con "?", del patio sin nombre), la ficha de un huevo
+    // (con los dos de casa llenos: "Necesita una casa libre"; con la casa vacia: Despertar), anadir un huevo a un hueco
+    // vacio (guardar o anadir) y el selector en modo caja
+    { "box-eggs", [] { pokemon(25, 13); boxEggs(); openBox(); } },
+    { "box-eggs-es", [] { pokemon(25, 13); boxEggs(); es(); openBox(); } },
+    { "box-egg-ask-full", [] { pokemon(25, 13); secondPet(4, 14); boxEggs(); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
+    { "box-egg-ask-full-es", [] { pokemon(25, 13); secondPet(4, 14); boxEggs(); es(); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
+    { "box-egg-ask-wake", [] { vacantNow(10); boxEggs(); openBox(); boxTap(boxCellX(3) + BOX_CW / 2, boxCellY(3) + BOX_CH / 2); } },
+    { "box-egg-ask-wake-es", [] { vacantNow(10); boxEggs(); es(); openBox(); boxTap(boxCellX(3) + BOX_CW / 2, boxCellY(3) + BOX_CH / 2); } },
+    { "box-egg-wake-end", [] { vacantNow(10); boxEggs(); openBox(); boxStartMove(2, 0); }, 8 },
+    { "box-add-ask", [] { pokemon(25, 13); boxThree(); pet.setBagEggs(2); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
+    { "box-add-ask-es", [] { pokemon(25, 13); boxThree(); pet.setBagEggs(2); es(); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
+    { "egg-pick-box", [] { pokemon(25, 13); boxThree(); pet.setBagEggs(0); pet.addKnownEgg(25, EGO_CAP); pet.items[IT_EGG] = 3; openBox(); openEggPickBox(2); } },
+    { "egg-pick-box-es", [] { pokemon(25, 13); boxThree(); pet.setBagEggs(0); pet.addKnownEgg(25, EGO_CAP); pet.items[IT_EGG] = 3; es(); openBox(); openEggPickBox(2); } },
+    // v4.16: el selector solo para mirar desde la mochila: los dos de casa llenos y la caja llena (sin pastillas), con
+    // sitio en la caja (A la Caja), con la casa vacia tambien (las dos); 30 huevos (EGG_MAX)
+    { "egg-view-full", [] { pokemon(25, 13); secondPet(4, 14); boxThree(); boxPet(2, 16, 9); boxPet(3, 19, 5); boxPet(5, 54, 12); eggViewScene(5); } },
+    { "egg-view-full-es", [] { pokemon(25, 13); secondPet(4, 14); boxThree(); boxPet(2, 16, 9); boxPet(3, 19, 5); boxPet(5, 54, 12); eggViewScene(5); es(); } },
+    { "egg-view-tobox", [] { pokemon(25, 13); secondPet(4, 14); boxThree(); eggViewScene(5); } },
+    { "egg-view-tobox-es", [] { pokemon(25, 13); secondPet(4, 14); boxThree(); eggViewScene(5); es(); } },
+    { "egg-view-both", [] { vacantNow(10); boxThree(); eggViewScene(5); } },
+    { "egg-view-both-es", [] { vacantNow(10); boxThree(); eggViewScene(5); es(); } },
+    { "egg-view-30", [] { vacantNow(10); eggViewScene(EGG_MAX); eggPickPage = 2; } },
+    { "egg-view-30-es", [] { vacantNow(10); eggViewScene(EGG_MAX); eggPickPage = 2; es(); } },
+    { "bag-eggs-30", [] { vacantNow(10); pet.setBagEggs(EGG_MAX); openBag(); } },
+    { "home-vacant-eggs-30-es", [] { vacantNow(10); pet.setBagEggs(EGG_MAX); es(); } },
     // a farewell's egg (v1.41): "GIFT!" over the empty home, whose button now offers it
     { "farewell-gift", [] {
        pokemon(54, 15); boxThree(); pet.startFarewell();
@@ -1959,7 +2007,7 @@ static const std::vector<Scene> &scenes() {
     { "box-which-store-es", [] { pokemon(25, 13); secondPet(4, 14); boxThree(); es(); openBox(); boxTap(boxCellX(2) + BOX_CW / 2, boxCellY(2) + BOX_CH / 2); } },
     { "box-which-swap", [] { pokemon(25, 13); secondPet(4, 14); boxThree(); openBox(); boxTap(boxCellX(4) + BOX_CW / 2, boxCellY(4) + BOX_CH / 2); } },
     { "box-which-swap-es", [] { pokemon(25, 13); secondPet(4, 14); boxThree(); es(); openBox(); boxTap(boxCellX(4) + BOX_CW / 2, boxCellY(4) + BOX_CH / 2); } },
-    { "box-store-ask-egg", [] {  // an egg in the Backpack takes its place: no note (v1.39)
+    { "box-store-ask-egg", [] {  // an egg in the Backpack: no note (v4.16: the home still goes empty; hatch it from there)
        pokemon(25, 13);
        pet.items[IT_EGG] = 1;
        boxThree();

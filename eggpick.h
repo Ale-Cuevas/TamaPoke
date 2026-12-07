@@ -11,8 +11,20 @@
 #define EGG_PICK_MYSTERY ((int8_t)-2)  // uno misterioso (se sortea al salir)
 #define EGG_PICK_NONE ((int8_t)-3)     // esa pagina no existe
 
-// que hace el selector: abrir el huevo en un hueco de casa vacio (v4.14); v4.15 anadira "a la Caja"
-enum : uint8_t { EGGPK_HATCH = 0 };
+// que hace el selector: abrir el huevo en un hueco de casa vacio (v4.14); v4.16: meterlo en un hueco vacio de la caja
+// (EGGPK_BOX, desde la caja) o solo mirarlos desde la mochila (EGGPK_VIEW: sus pastillas, Abrir y A la Caja, solo
+// cuando se puede; con una sola pagina tambien se ensena)
+enum : uint8_t { EGGPK_HATCH = 0, EGGPK_BOX, EGGPK_VIEW };
+
+// las pastillas de una pagina: cuales se ven (canHatch / canBox) y en que modo
+struct EggPickPills {
+  bool hatch, box;
+};
+inline EggPickPills eggPickPills(uint8_t mode, bool canHatch, bool canBox) {
+  if (mode == EGGPK_HATCH) return { true, false };
+  if (mode == EGGPK_BOX) return { false, true };
+  return { canHatch, canBox };
+}
 
 inline uint8_t eggPickPages(uint8_t known, uint8_t mystery) { return (uint8_t)(known + (mystery ? 1 : 0)); }
 

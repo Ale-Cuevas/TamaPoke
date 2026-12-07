@@ -262,8 +262,8 @@ menu to it. It closes by itself after 30 s untouched.
 - **Eggs are limited (v1.39):** after the starter, you only get eggs by **walking**,
   one every 8000–15000 steps at random (about **3 a week at 5000 steps a day**, 2 to 4
   in any week). All steps count, also while the pet sleeps or an egg is at home. An
-  egg goes into the Backpack (up to 9). Storing the pet in the Box brings one home; after
-  an ending the home stays empty and you hatch one with its button (v1.41). With none, the home stays
+  egg goes into the Backpack (up to 30 since v4.16; was 9). Storing the pet in the Box leaves its home
+  empty (v4.16) unless an egg was waiting there; after an ending the home stays empty and you hatch one with its button (v1.41). With none, the home stays
   **empty** ("NO EGG", today's steps, the Pokédex, and a hint when the Box has pets
   to wake) until you find one; it then goes straight home.
 - **Never stuck (v1.40):** when a pet leaves and you have no egg and nobody in the Box, a
@@ -271,12 +271,15 @@ menu to it. It closes by itself after 30 s untouched.
 - **After an ending (v1.41)** the home is empty; with eggs it shows "Your eggs are waiting!"
   and a **Hatch an egg (N)** button.
 - **Choose the egg (v4.14):** with more than one kind of egg in the Backpack, **Hatch an egg (N)**
-  (and the Backpack's egg) opens an **egg picker**, one egg per page. Eggs you know are named and
+  opens an **egg picker**, one egg per page. Eggs you know are named and
   painted in their type colours: a wild capture's egg ("Pikachu egg", *Wild capture*, 30 min) and the
   egg a pet leaves when it dies (*Heir egg*, 2 h; it keeps its species if it goes back to the Backpack).
   Walking, gift, farewell and stage-loot eggs share one last page, **Mystery egg xN**: their species is
   drawn when they come home. The shiny roll stays hidden until the egg hatches. With only one choice
-  the egg comes home at once. Storing a pet still brings the first known egg home, else a mystery one.
+  the egg comes home at once. Up to 9 known eggs keep their name; more count as mystery eggs (v4.16).
+- **See your eggs (v4.16):** tap the egg in the Backpack to page through your eggs without hatching them.
+  **Hatch** shows only when a home is empty, **To Box** only when the Box has a free slot (the egg goes to
+  the first one); with neither, the page is just a list.
 - Every later egg rolls a **rarity tier** (over the ~79 base forms that come from eggs):
 
 | Tier | Base chance | After a proper goodbye | # species |
@@ -341,9 +344,9 @@ The Box has one page (v3.4: the battle **badges** moved to the [USER page](#the-
 were its second page). The pets in the Box can also fight in the
 battle stages as part of your team, and a boss reward gives them growth and bond right in their slot.
 - **Store:** tap an empty slot (it shows a "+" when the current pet fits) and confirm. The
-  pet goes in, and an egg takes its place: the egg that was waiting, or one from the
-  Backpack (v1.39). With neither, the dialog says "No egg: home stays empty" and the home
-  stays empty ("Now: Empty"); wake any stored pet to fill it again. Storing
+  pet goes in; the egg that was waiting comes back to its place, otherwise the home stays empty
+  ("Now: Empty", v4.16: also with eggs in the Backpack; hatch the next one with **Hatch an egg**, or wake
+  anyone stored). Storing
   is not an ending, so it doesn't change the next egg's odds. A sleeping pet can be stored
   and comes back asleep. Not while it's evolving or saying goodbye.
 - **Wake:** tap a stored pet and confirm. With a hatched pet active, the two **swap
@@ -359,6 +362,15 @@ battle stages as part of your team, and a boss reward gives them growth and bond
   day gives its +4 bond once a day, to whoever is active.
 - Slots show the pet dimmed with a "z", its name, level and a star if it's shiny. A slot
   whose data is damaged shows **"?"** and is never loaded or overwritten.
+- **Eggs in the Box (v4.16):** an empty slot can hold an egg too (the 8 places, 2 homes + 6 slots, can all be
+  eggs). With eggs in the Backpack, an empty slot offers **Add an egg** (the egg picker, **To Box**); the egg in
+  your yard can be stored like a pet. A Box egg is **frozen**: its timer stops and carries on from the same time
+  left when you wake it. Its slot shows the egg in its colours (cream with "?" for a mystery egg), the species
+  name only for capture and heir eggs, and the time left. Tap it for its card and **Wake** it into an empty home
+  (no swap; with both homes taken it says "Needs a free home"). A mystery egg from the Backpack gets its species
+  when it wakes (the Shiny Charm applies then); a yard egg keeps its species and shiny roll. A Box egg counts as
+  an egg you own, so releasing your last pet gives no gift egg while one is there. Box eggs never fight, travel or
+  grow. Older firmware shows an egg slot as "?" and keeps it.
 - Moving a pet writes to flash at once, right after a light flies between the pet and its
   slot; the write itself takes a fraction of a second. A power cut at any moment never loses a pet: the next boot finishes or
   undoes the move.

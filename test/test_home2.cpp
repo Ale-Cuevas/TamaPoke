@@ -4,6 +4,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../homerec.h"
 #include "../audio.h"
 #include <string.h>
@@ -34,7 +35,7 @@ static void twoPets(Pet &p, int16_t dexA = 4, int16_t dexB = 7, uint32_t epoch =
   hTap3(p);  // A en el 0
   p.speciesId = dexA;
   p.setClock(epoch);
-  CHECK(p.store(0, 0));  // A a la caja; en el 0, un huevo de la mochila
+  CHECK(storePull(p, 0, 0));  // A a la caja; en el 0, un huevo de la mochila
   hTap3(p);              // B en el 0
   p.speciesId = dexB;
   CHECK(p.home(1).isVacant());
@@ -155,7 +156,7 @@ TEST(home2, los_dos_huecos_pasan_el_minuto) {
 TEST(home2, un_huevo_en_el_hueco_2_eclosiona_solo) {
   Pet p;
   twoPets(p);
-  CHECK(p.store(1, 1));  // A a la caja: en el 1, un huevo de la mochila
+  CHECK(storePull(p, 1, 1));  // A a la caja: en el 1, un huevo de la mochila
   CHECK(p.home(1).isEgg());
   CHECK(!p.home(1).isVacant());
   hAdvance(p, STARTER_EGG_MIN + 1);  // (sin huevos del patio: el de antes, a los 3 min)
@@ -386,7 +387,7 @@ TEST(home2, el_que_despierta_de_la_caja_trae_las_cacas_recien_hechas) {
   l.dbgSetPoops(2);
   l.poopAt[0] = l.poopAt[1] = 10;  // viejisimas
   CHECK_EQ(l.stalePoops(), (uint8_t)2);
-  CHECK(p.store(0, 1));
+  CHECK(storePull(p, 0, 1));
   CHECK(p.wake(0, 1));
   CHECK_EQ(p.home(1).poops, (uint8_t)2);
   CHECK_EQ(p.home(1).stalePoops(), (uint8_t)0);  // la caja no lleva la edad de las cacas
@@ -615,12 +616,12 @@ TEST(home2, ganar_a_un_salvaje_con_el_del_hueco_2) {
 TEST(home2, hay_encuentros_con_cualquiera_de_casa) {
   Pet p;
   twoPets(p);
-  CHECK(p.store(0, 0));  // en el 0 un huevo; en el 1 sigue A, la caja con B
+  CHECK(storePull(p, 0, 0));  // en el 0 un huevo; en el 1 sigue A, la caja con B
   CHECK(p.boxClear(0));  // y la caja vacia
   CHECK(p.home(0).isEgg());
   CHECK(p.home(1).hatched());
   CHECK(p.encCanRoll());  // el del hueco 2 puede pelear
-  CHECK(p.store(1, 1));
+  CHECK(storePull(p, 1, 1));
   CHECK(p.boxClear(1));
   CHECK(!p.encCanRoll());  // ya nadie: dos huevos y la caja vacia
 }

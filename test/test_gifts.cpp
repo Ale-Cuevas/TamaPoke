@@ -6,6 +6,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 
 static const uint32_t GDAY = 20000;  // un dia cualquiera (numero de dia unix)
 
@@ -160,7 +161,7 @@ TEST(gifts, guardar_en_la_caja_usa_el_huevo_envuelto) {
   Pet p;
   gBorn(p);
   CHECK(p.addGift(IT_EGG));
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   CHECK(p.isEgg());
   CHECK(!p.isVacant());  // el huevo envuelto llego a casa
   CHECK_EQ(p.giftCount(), (uint8_t)0);
@@ -261,7 +262,7 @@ TEST(gifts, una_baya_de_color_envuelta_se_abre_en_la_mochila) {
 TEST(gifts, uno_que_no_cabe_no_tapa_a_los_de_detras) {
   Pet p;
   gBorn(p);
-  p.items[IT_EGG] = ITEM_MAX;
+  p.items[IT_EGG] = EGG_MAX;
   CHECK(p.addGift(IT_EGG));   // no cabe: los huevos solo salen de la mochila con la casa libre
   CHECK(p.addGift(IT_CAKE));
   bool full = true;

@@ -7,6 +7,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../eggpick.h"
 
 static const uint32_t DAY = 20000;
@@ -327,13 +328,18 @@ TEST(eggs2, un_huevo_que_no_hay_no_cambia_nada) {
   CHECK_EQ(p.knownEggs(), (uint8_t)1);
 }
 
-// storing a pet still pulls the first known egg home (EGG_PICK_FIRST), with its origin
-TEST(eggs2, guardar_trae_el_primer_conocido) {
+// v4.16: guardar ya no saca el primer conocido (la casa queda vacia, la lista igual); "Abrir un huevo" sin elegir
+// (EGG_PICK_FIRST) sigue sacando el primero, con su origen
+TEST(eggs2, guardar_deja_la_lista_y_abrir_trae_el_primer_conocido) {
   Pet p;
   born(p);
   CHECK(p.addKnownEgg(100, EGO_HEIR));
   p.items[IT_EGG]++;
   CHECK(p.store(0));
+  CHECK(p.isVacant());
+  CHECK_EQ(p.knownEggs(), (uint8_t)1);
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)2);
+  CHECK(p.hatchFromBag());
   CHECK_EQ(p.eggSpecies(), (int16_t)100);
   CHECK(p.eggIsHeir());
   CHECK_EQ(p.knownEggs(), (uint8_t)0);
@@ -351,10 +357,34 @@ TEST(eggs2, kegg_respeta_los_topes) {
   CHECK(!p.addKnownEgg(0, EGO_HEIR));
   CHECK(!p.addKnownEgg(DEX_COUNT + 1, EGO_HEIR));
   CHECK(!p.addKnownEgg(1, 0));
-  p.setBagEggs(ITEM_MAX);
+  p.setBagEggs(EGG_MAX);
   CHECK_EQ(p.knownEggs(), (uint8_t)(CAP_EGG_MAX + 1));
-  CHECK(!p.addKnownEgg(1, EGO_HEIR));  // la mochila llena
+  CHECK(!p.addKnownEgg(1, EGO_HEIR));  // la mochila llena (EGG_MAX)
   CHECK(p.knownEggs() <= p.items[IT_EGG]);
+}
+
+// v4.16: la mochila guarda EGG_MAX huevos (30) y la lista de conocidos solo KEGG_MAX (9, el tamano de "cegg3"). Con
+// la lista llena, un heredero mas cuenta como huevo (misterioso), como un quinto de captura; el 31 no cabe
+TEST(eggs2, la_lista_llena_los_de_mas_son_misteriosos) {
+  Pet p;
+  born(p);
+  p.setBagEggs(0);
+  for (int i = 0; i < KEGG_MAX; i++) CHECK(p.addKnownEgg((int16_t)(100 + i), EGO_HEIR));
+  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
+  CHECK(p.addKnownEgg(200, EGO_HEIR));  // cabe en la mochila, no en la lista
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)(KEGG_MAX + 1));
+  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
+  CHECK_EQ(p.mysteryEggs(), (uint8_t)1);
+  p.setBagEggs(EGG_MAX);
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)EGG_MAX);
+  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
+  CHECK_EQ(p.mysteryEggs(), (uint8_t)(EGG_MAX - KEGG_MAX));
+  CHECK(!p.addKnownEgg(1, EGO_HEIR));  // el 31: no cabe
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.items[IT_EGG], (uint8_t)EGG_MAX);  // "bpack" guarda la cuenta en un byte: 30 vuelve entero
+  CHECK_EQ(q.knownEggs(), (uint8_t)KEGG_MAX);
+  CHECK_EQ(q.knownEggSpecies(KEGG_MAX - 1), (int16_t)(100 + KEGG_MAX - 1));
 }
 
 // ---------------------------------------------------------------- el heredero de vuelta a la mochila
@@ -363,7 +393,7 @@ TEST(eggs2, kegg_respeta_los_topes) {
 static void holdHeirEgg(Pet &p) {
   p.setBagEggs(0);
   CHECK(p.addKnownEgg(100, EGO_HEIR));
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   CHECK(p.eggIsHeir());
   CHECK(p.wake(0));
   CHECK(p.eggHeld());
@@ -533,7 +563,7 @@ static void twoPets(Pet &p) {
   p.items[IT_EGG] = ITEM_MAX;
   hatchIt(p);
   p.setClock(DAY * 86400 + 10 * 3600);
-  CHECK(p.store(0, 0));
+  CHECK(storePull(p, 0, 0));
   hatchIt(p);
   p.speciesId = 7;
   CHECK(p.wake(0, 1));
@@ -551,7 +581,7 @@ TEST(eggs2, guardar_en_el_hueco_1_sin_hm1_devuelve_la_lista) {
   CHECK(p.addKnownEgg(25, EGO_CAP));
   bool sh0 = p.knownEggShiny(0), sh1 = p.knownEggShiny(1);
   mockNvsFailKey("hm1");
-  CHECK(!p.store(0, 1));
+  CHECK(!storePull(p, 0, 1));
   mockNvsFailKey(nullptr);
   CHECK(p.home(1).hatched());
   CHECK_EQ(p.items[IT_EGG], (uint8_t)2);
@@ -623,4 +653,19 @@ TEST(eggs2, paginas_del_selector) {
   CHECK_EQ(eggPickStep(0, 1, 3), (uint8_t)1);
   CHECK_EQ(eggPickStep(2, 1, 3), (uint8_t)2);
   CHECK_EQ(eggPickStep(2, -1, 3), (uint8_t)1);
+}
+
+// v4.16: las pastillas del selector. Abrir (casa vacia) y A la Caja (desde la caja) siempre la suya; solo para mirar
+// (la mochila), cada una cuando se puede, y ninguna si no hay sitio
+TEST(eggs2, pastillas_del_selector) {
+  EggPickPills a = eggPickPills(EGGPK_HATCH, false, true);
+  CHECK(a.hatch && !a.box);
+  a = eggPickPills(EGGPK_BOX, true, false);
+  CHECK(!a.hatch && a.box);
+  a = eggPickPills(EGGPK_VIEW, true, true);
+  CHECK(a.hatch && a.box);
+  a = eggPickPills(EGGPK_VIEW, false, true);
+  CHECK(!a.hatch && a.box);
+  a = eggPickPills(EGGPK_VIEW, false, false);
+  CHECK(!a.hatch && !a.box);
 }

@@ -5,6 +5,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../furn_use.h"
 #include "../yard_spots.h"
 
@@ -273,7 +274,7 @@ TEST(furn_use, a_la_caja_se_acaba) {
   p.items[IT_EGG] = ITEM_MAX;
   CHECK_EQ(p.gymSessStart(0, 1), (uint8_t)FU_OK);
   uint32_t uid = p.uid;
-  CHECK(p.store(0, 0));
+  CHECK(storePull(p, 0, 0));
   CHECK(p.gymSessOf(0).state != GS_RUN);
   CHECK(p.wake(0, 0));  // vuelve el mismo bicho al mismo hueco: sin sesion
   CHECK_EQ(p.uid, uid);
@@ -381,7 +382,7 @@ TEST(furn_use, rtc_hacia_atras_al_arrancar_tambien) {
 static void fTwoPets(Pet &p) {
   fBorn(p, 10);
   p.items[IT_EGG] = ITEM_MAX;
-  CHECK(p.store(0, 0));
+  CHECK(storePull(p, 0, 0));
   p.eggTap();
   p.eggTap();
   p.eggTap();

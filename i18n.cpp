@@ -143,6 +143,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BLOQUEO", "\255Bloquea por donde viene!", "%u paradas, %u perfectas",
     // v4.14: el selector de huevos
     "Elige un huevo", "Huevo de %s", "Huevo misterioso", "Huevo misterioso x%u", "Captura salvaje", "Huevo heredero", "Abrir",
+    // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
+    "A la Caja", "Necesita una casa libre", "A\244adir un huevo", "Despertar", "Sin casa ni hueco libre",
   },
   // ---------------- EN ----------------
   {
@@ -279,6 +281,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "GUARD", "Block where it comes from!", "%u blocked, %u perfect",
     // v4.14: el selector de huevos
     "Choose an egg", "%s egg", "Mystery egg", "Mystery egg x%u", "Wild capture", "Heir egg", "Hatch",
+    // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
+    "To Box", "Needs a free home", "Add an egg", "Wake", "No free home or Box slot",
   },
   // ---------------- FR ----------------
   {
@@ -415,6 +419,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "GARDE", "Bloque d'o\227 \207a vient!", "%u bloqu\202s, %u parfaits",
     // v4.14: el selector de huevos
     "Choisis un oeuf", "Oeuf de %s", "Oeuf myst\212re", "Oeuf myst\212re x%u", "Capture sauvage", "Oeuf h\202ritier", "\220clore",
+    // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
+    "Vers la Boite", "Il faut une maison libre", "Ajouter un oeuf", "R\202veiller", "Aucune place libre",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -556,6 +562,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ABWEHR", "Blocke, woher es kommt!", "%u geblockt, %u perfekt",
     // v4.14: el selector de huevos
     "W\204hle ein Ei", "%s-Ei", "R\204tsel-Ei", "R\204tsel-Ei x%u", "Wildfang", "Erben-Ei", "Ausbr\201ten",
+    // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
+    "In die Box", "Braucht ein freies Zuhause", "Ei hinzuf\201gen", "Wecken", "Kein freier Platz",
   },
   // ---------------- IT ----------------
   {
@@ -692,6 +700,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PARATA", "Para da dove arriva!", "%u parate, %u perfette",
     // v4.14: el selector de huevos
     "Scegli un uovo", "Uovo di %s", "Uovo misterioso", "Uovo misterioso x%u", "Cattura selvatica", "Uovo erede", "Schiudi",
+    // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
+    "Al Box", "Serve una casa libera", "Aggiungi un uovo", "Sveglia", "Nessun posto libero",
   },
   // ---------------- PT ----------------
   {
@@ -828,6 +838,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BLOQUEIO", "Bloqueia de onde vem!", "%u bloqueios, %u perfeitos",
     // v4.14: el selector de huevos
     "Escolhe um ovo", "Ovo de %s", "Ovo mist\202rio", "Ovo mist\202rio x%u", "Captura selvagem", "Ovo herdeiro", "Chocar",
+    // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
+    "Para a Caixa", "Precisa de casa livre", "Adicionar um ovo", "Acordar", "Sem lugar livre",
   },
   // ---------------- JA ----------------
   {
@@ -986,6 +998,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ガード", "くる ほうこうを ガード!", "ガード %u、パーフェクト %u",
     // v4.14: el selector de huevos
     "タマゴを えらぶ", "%sの タマゴ", "なぞの タマゴ", "なぞの タマゴ x%u", "やせいで つかまえた", "うけついだ タマゴ", "かえす",
+    // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
+    "ボックスへ", "あいた おうちが ひつよう", "タマゴを いれる", "おこす", "あきが ない",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1127,6 +1141,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "가드", "오는 쪽을 막아!", "막기 %u, 퍼펙트 %u",
     // v4.14: el selector de huevos
     "알을 고르자", "%s의 알", "수수께끼 알", "수수께끼 알 x%u", "야생 포획", "물려받은 알", "부화",
+    // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
+    "박스로", "빈 집이 필요해", "알 넣기", "깨우기", "빈 자리가 없어",
   },
 };
 

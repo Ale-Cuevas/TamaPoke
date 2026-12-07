@@ -6,6 +6,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../drink.h"
 #include "../furn_use.h"
 #include "../shop.h"
@@ -368,7 +369,7 @@ TEST(drink, a_la_caja_se_acaba_y_otro_bicho_no_la_hereda) {
   p.items[IT_EGG] = 1;
   CHECK(p.useItem(IT_EDRINK));
   uint32_t uid = p.uid;
-  CHECK(p.store(0, 0));
+  CHECK(storePull(p, 0, 0));
   CHECK_EQ(p.drinkSlots[0].uid, 0u);
   CHECK_EQ(p.drinkPhaseOf(0), (uint8_t)DRK_NONE);
   // vuelve de la caja: sin bebida
@@ -388,7 +389,7 @@ TEST(drink, en_el_hueco_1_solo_ese_bicho) {
   Pet p;
   dBorn(p, 10);
   p.items[IT_EGG] = ITEM_MAX;
-  CHECK(p.store(0, 0));
+  CHECK(storePull(p, 0, 0));
   p.eggTap();
   p.eggTap();
   p.eggTap();

@@ -4,6 +4,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 #include "../box.h"
 #include <string.h>
 #include <functional>
@@ -222,7 +223,7 @@ TEST(box, guardar_deja_un_huevo_y_no_es_un_final) {
   uint32_t a = p.uid;
   CHECK(a != 0);
   CHECK(p.canStore(0));
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   CHECK(p.isEgg());
   CHECK_EQ(p.uid, (uint32_t)0);
   CHECK(!p.awaitingStarter());
@@ -243,7 +244,7 @@ TEST(box, despertar_intercambia_en_el_mismo_hueco) {
   freshPet(p, 1);
   dress(p, 1);
   PetRecord b = p.toRecord();
-  CHECK(p.store(2));
+  CHECK(storePull(p, 2));
   hatchNow(p);
   dress(p, 2);
   PetRecord a = p.toRecord();
@@ -264,7 +265,7 @@ TEST(box, el_nivel_y_su_barra_vuelven_igual) {
   freshPet(p, 4);
   p.growMin = levelStart(14) + 25;  // Lv.14 y 25 minutos de su barra
   p.rename("");
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   hatchNow(p);
   CHECK(p.wake(0));
   CHECK_EQ(p.level(), (uint16_t)14);
@@ -276,7 +277,7 @@ TEST(box, dormido_se_guarda_y_vuelve_dormido) {
   freshPet(p, 7);
   p.toggleLight();
   CHECK(p.sleeping);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   CHECK(!p.sleeping);  // el huevo no duerme
   CHECK(p.wake(0));
   CHECK(p.sleeping);
@@ -303,7 +304,7 @@ TEST(box, una_siesta_guardada_sigue_siendo_siesta_al_despertarla_de_dia) {
   p.toggleLight();
   CHECK(p.sleeping);
   CHECK(!p.nightSlept());
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   hatchNow(p);
   p.lastSeenEpoch = DAY0 + (napH + 1) * 3600u;  // una hora despues, de dia
   CHECK(p.wake(0));
@@ -320,7 +321,7 @@ TEST(box, dormido_de_noche_guardado_amanece_al_despertarlo_de_dia) {
   p.lastSeenEpoch = DAY0 + BED_HOUR * 3600u;  // acostado a las BED_HOUR (23:00)
   p.toggleLight();
   CHECK(p.nightSlept());
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   CHECK((p.boxRecord(0).flags & REC_NIGHT) != 0);
   hatchNow(p);
   p.lastSeenEpoch = DAY0 + 86400u + (WAKE_HOUR + 1) * 3600u;  // a la mañana siguiente
@@ -358,9 +359,9 @@ TEST(box, un_registro_dormido_sin_REC_NIGHT_carga_como_siesta) {
 TEST(box, un_huevo_no_se_guarda_ni_durante_evolucion_o_despedida) {
   Pet p;
   freshPet(p, 4);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   CHECK(!p.canStore(1));  // es un huevo
-  CHECK(!p.store(1));
+  CHECK(!storePull(p, 1));
   CHECK(p.canWake(0));  // despertar con un huevo, si
   hatchNow(p);
   // evolucionando (Charmander, si el huevo era otro: se fuerza la especie)
@@ -372,20 +373,20 @@ TEST(box, un_huevo_no_se_guarda_ni_durante_evolucion_o_despedida) {
   p.evolve();
   CHECK(p.evolving());
   CHECK(!p.canStore(1));
-  CHECK(!p.store(1));
+  CHECK(!storePull(p, 1));
   CHECK(!p.wake(0));
   mockAdvanceMillis(EVOLVE_ANIM_MS + 1);
   CHECK(p.canStore(1));
   // despidiendose
   p.startFarewell();
-  CHECK(!p.store(1));
+  CHECK(!storePull(p, 1));
   CHECK(!p.wake(0));
 }
 
 TEST(box, el_huevo_que_espera_vuelve_con_sus_grietas) {
   Pet p;
   freshPet(p, 7);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   p.eggTap();  // una grieta
   int16_t eggT = p.eggSpecies();
   bool eggS = p.eggIsShiny();
@@ -397,7 +398,7 @@ TEST(box, el_huevo_que_espera_vuelve_con_sus_grietas) {
   Pet r;  // tambien tras un reinicio
   r.begin();
   CHECK(r.eggHeld());
-  CHECK(r.store(3));
+  CHECK(storePull(r, 3));
   CHECK(r.isEgg());
   CHECK(!r.eggHeld());
   CHECK_EQ(r.eggSpecies(), eggT);
@@ -409,24 +410,24 @@ TEST(box, el_amuleto_no_se_gasta_dos_veces) {
   Pet p;
   freshPet(p, 7);
   p.items[IT_CHARM] = 1;
-  CHECK(p.store(0));  // huevo nuevo: el amuleto se gasta en el
+  CHECK(storePull(p, 0));  // huevo nuevo: el amuleto se gasta en el
   CHECK_EQ(p.items[IT_CHARM], (uint8_t)0);
   CHECK(p.wake(0));
   p.items[IT_CHARM] = 1;  // encuentra otro
-  CHECK(p.store(1));  // vuelve el huevo de antes: no se tira otra vez ni gasta el nuevo
+  CHECK(storePull(p, 1));  // vuelve el huevo de antes: no se tira otra vez ni gasta el nuevo
   CHECK_EQ(p.items[IT_CHARM], (uint8_t)1);
 }
 
 TEST(box, guardar_y_despertar_20_veces_no_vuelve_a_tirar_el_huevo) {
   Pet p;
   freshPet(p, 1);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   int16_t eggT = p.eggSpecies();
   bool eggS = p.eggIsShiny();
   for (int i = 0; i < 20; i++) {
     CHECK(p.wake(0));
     CHECK_EQ(p.eggSpecies(), eggT);
-    CHECK(p.store(0));
+    CHECK(storePull(p, 0));
     CHECK_EQ(p.eggSpecies(), eggT);
     CHECK_EQ(p.eggIsShiny(), eggS);
   }
@@ -435,7 +436,7 @@ TEST(box, guardar_y_despertar_20_veces_no_vuelve_a_tirar_el_huevo) {
 TEST(box, un_final_devuelve_el_huevo_que_esperaba) {
   Pet p;
   freshPet(p, 4);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   int16_t eggT = p.eggSpecies();
   CHECK(p.wake(0));
   p.startFarewell();
@@ -486,7 +487,7 @@ TEST(box, la_caja_hiberna_durante_el_tiempo_apagado) {
   p.setClock(DAY0);
   dress(p, 4);
   PetRecord b = p.toRecord();
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   hatchNow(p);
   uint32_t ageA = p.ageMinutes;
   Pet q;  // dos dias apagada, como en setup()
@@ -507,7 +508,7 @@ TEST(box, el_primer_cuidado_del_dia_da_vinculo_a_cada_bicho_una_vez) {
   Pet p;
   freshPet(p, 1);
   p.setClock(DAY0 + 10 * 3600);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   hatchNow(p);  // A activo, B en la caja (sin cuidar hoy)
   uint8_t a0 = p.bond;
   uint16_t st0 = p.streak;
@@ -534,7 +535,7 @@ TEST(box, el_tope_diario_de_vinculo_es_de_cada_bicho) {
   Pet p;
   freshPet(p, 1);
   p.setClock(DAY0 + 10 * 3600);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   hatchNow(p);  // A
   for (int i = 0; i < 6; i++) p.play();  // +2 cada vez hasta el tope (10)
   CHECK_EQ(p.bondGainedToday(), (uint8_t)BOND_DAY_CAP);
@@ -555,7 +556,7 @@ TEST(box, un_intercambio_no_toca_nada_del_jugador) {
   Pet p;
   freshPet(p, 1);
   p.setClock(DAY0 + 3600);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   hatchNow(p);
   p.streak = 12;
   p.bestStreak = 20;
@@ -608,7 +609,7 @@ TEST(box, lo_contado_para_las_medallas_es_del_individuo) {
   advance(p, 1);  // el tick lo cuenta: Nv.10
   CHECK(p.counted & PMB_LV10);
   uint32_t n = p.medalValue(MD_LV10);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   CHECK_EQ(p.boxRecord(0).medals & PMB_LV10, (int)PMB_LV10);
   CHECK(p.boxRecord(0).flags & REC_V3);
   hatchNow(p);  // otro bicho: sin nada contado, el total del jugador sigue
@@ -623,7 +624,7 @@ TEST(box, lo_contado_para_las_medallas_es_del_individuo) {
 TEST(box, un_hueco_danado_no_se_carga_ni_se_pisa) {
   Pet p;
   freshPet(p, 25);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   std::vector<uint8_t> bad(sizeof(PetRecord));
   {
     Preferences raw;
@@ -643,7 +644,7 @@ TEST(box, un_hueco_danado_no_se_carga_ni_se_pisa) {
   for (uint8_t k = 0; k < 3; k++) {
     CHECK_EQ(q.boxState(k), (uint8_t)BOX_DAMAGED);
     CHECK(!q.canStore(k));
-    CHECK(!q.store(k));
+    CHECK(!storePull(q, k));
     CHECK(!q.canWake(k));
     CHECK(!q.wake(k));
   }
@@ -657,7 +658,7 @@ TEST(box, un_hueco_danado_no_se_carga_ni_se_pisa) {
   }
   CHECK(q.boxClear(0));  // BOXCLR
   CHECK_EQ(q.boxState(0), (uint8_t)BOX_EMPTY);
-  CHECK(q.store(0));
+  CHECK(storePull(q, 0));
 }
 
 TEST(box, un_guardado_anterior_carga_con_la_caja_vacia_y_recibe_uid) {
@@ -704,7 +705,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_guardar) {
   Pet p;
   freshPet(p, 1);
   dress(p, 1);
-  CHECK(p.store(1));  // un tercero que mira: B en el hueco 1
+  CHECK(storePull(p, 1));  // un tercero que mira: B en el hueco 1
   hatchNow(p);
   dress(p, 2);  // A activo
   std::vector<PetRecord> pets = { p.toRecord(), p.boxRecord(1) };
@@ -717,7 +718,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_guardar_con_huevo_que_espera) {
   Pet p;
   freshPet(p, 4);
   dress(p, 3);
-  CHECK(p.store(0));
+  CHECK(storePull(p, 0));
   p.eggTap();  // el huevo, con una grieta...
   int16_t eggT = p.eggSpecies();
   bool eggS = p.eggIsShiny();
@@ -737,10 +738,10 @@ TEST(box, corte_de_luz_en_cada_escritura_de_un_intercambio) {
   Pet p;
   freshPet(p, 1);
   dress(p, 1);
-  CHECK(p.store(2));  // B en el 2
+  CHECK(storePull(p, 2));  // B en el 2
   hatchNow(p);
   dress(p, 2);
-  CHECK(p.store(4));  // C en el 4 (mira)
+  CHECK(storePull(p, 4));  // C en el 4 (mira)
   hatchNow(p);
   dress(p, 3);  // A activo
   PetRecord a = p.toRecord(), b = p.boxRecord(2);
@@ -759,7 +760,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_despertar_con_un_huevo) {
   freshPet(p, 7);
   dress(p, 4);
   PetRecord b = p.toRecord();
-  CHECK(p.store(1));
+  CHECK(storePull(p, 1));
   p.eggTap();
   p.eggTap();  // el huevo activo, con dos grietas
   int16_t eggT = p.eggSpecies();
@@ -780,7 +781,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_guardar_dejando_la_casa_vacia) {
   Pet p;
   freshPet(p, 1);
   dress(p, 1);
-  CHECK(p.store(1));  // B en el 1 (mira)
+  CHECK(storePull(p, 1));  // B en el 1 (mira)
   hatchNow(p);
   p.items[IT_EGG] = 0;  // sin huevos: guardar deja la casa vacia
   dress(p, 2);          // A activo (dress guarda, mochila incluida)
@@ -794,27 +795,24 @@ TEST(box, corte_de_luz_en_cada_escritura_de_guardar_dejando_la_casa_vacia) {
   });
 }
 
-TEST(box, corte_de_luz_en_cada_escritura_de_guardar_con_un_huevo_de_la_mochila) {
+// v4.16 (decision del usuario, 2026-12-06): guardar con huevos en la mochila deja la casa vacia y no toca la mochila
+// (los huevos se eligen luego con "Abrir un huevo"). Ningun corte cambia la cuenta de huevos
+TEST(box, corte_de_luz_en_cada_escritura_de_guardar_con_huevos_en_la_mochila) {
   Pet p;
   freshPet(p, 4);
   p.items[IT_EGG] = 2;
   dress(p, 3);  // A activo, dos huevos en la mochila
   uint32_t a = p.uid;
   std::vector<PetRecord> pets = { p.toRecord() };
-  int extra = 0;
   cutEveryWrite([](Pet &x) { x.store(0); }, pets, [&](Pet &q, long n) {
     std::string at = "corte " + std::to_string(n) + ": ";
-    CHECK_MSG(!q.isVacant(), at + "la casa vacia con huevos en la mochila");
-    if (q.uid == a) {  // no llego a guardarse: la mochila, intacta
-      CHECK_MSG(q.items[IT_EGG] == 2, at + "A en casa y la mochila cambio");
-      return;
-    }
-    CHECK_MSG(q.isEgg(), at + "ni A ni un huevo en casa");
-    int eggs = q.items[IT_EGG] + 1;  // los de la mochila y el de casa
-    CHECK_MSG(eggs == 2 || eggs == 3, at + "huevos: " + std::to_string(eggs));
-    extra += (eggs == 3);
+    CHECK_MSG(q.items[IT_EGG] == 2, at + "la mochila cambio");
+    CHECK_MSG(q.uid == a || q.isVacant(), at + "ni A ni la casa vacia");
   });
-  CHECK_EQ(extra, 1);  // solo el corte entre el uid y la mochila: uno de mas, nunca uno perdido
+  Pet q;
+  q.begin();
+  CHECK(q.isVacant());  // sin corte: vacia, con sus dos huevos esperando en la mochila
+  CHECK_EQ(q.items[IT_EGG], (uint8_t)2);
 }
 
 TEST(box, corte_de_luz_en_cada_escritura_de_despertar_con_la_casa_vacia) {
@@ -823,7 +821,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_despertar_con_la_casa_vacia) {
   p.items[IT_EGG] = 0;
   dress(p, 4);
   PetRecord b = p.toRecord();
-  CHECK(p.store(1));
+  CHECK(storePull(p, 1));
   CHECK(p.isVacant());
   std::vector<PetRecord> pets = { b };
   cutEveryWrite([](Pet &x) { x.wake(1); }, pets, [&](Pet &q, long n) {
@@ -841,7 +839,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_despertar_con_la_casa_vacia) {
 static void twoHome(Pet &p) {
   freshPet(p, 1);
   dress(p, 1);  // A
-  CHECK(p.store(0, 0));
+  CHECK(storePull(p, 0, 0));
   hatchNow(p);
   dress(p, 2);  // B en el 0
   CHECK(p.wake(0, 1));  // A al hueco 1 (vacio)
@@ -853,7 +851,7 @@ TEST(box, guardar_y_despertar_con_el_hueco_2) {
   Pet p;
   twoHome(p);
   PetRecord a = p.home(1).record(0), b = p.toRecord();
-  CHECK(p.store(3, 1));
+  CHECK(storePull(p, 3, 1));
   CHECK_EQ(p.focusSlot, (uint8_t)0);
   CHECK(p.home(1).isEgg());  // un huevo de la mochila
   CHECK(sameIndividual(p.boxRecord(3), a));
@@ -881,15 +879,14 @@ TEST(box, corte_de_luz_en_cada_escritura_de_guardar_el_del_hueco_2) {
   std::vector<PetRecord> pets = { p.toRecord(), p.home(1).record(0) };
   cutEveryWrite([](Pet &x) { x.store(4, 1); }, pets, [&](Pet &q, long n) {
     std::string at = "corte " + std::to_string(n) + ": ";
-    CHECK_MSG(q.home(1).uid == a || q.home(1).isEgg(), at + "ni A ni un huevo en el hueco 2");
-    CHECK_MSG(!q.home(1).isVacant(), at + "el hueco 2 vacio con huevos en la mochila");
+    CHECK_MSG(q.home(1).uid == a || q.home(1).isVacant(), at + "ni A ni el hueco 2 vacio (v4.16: no saca huevo)");
   });
 }
 
 TEST(box, corte_de_luz_en_cada_escritura_de_un_intercambio_con_el_hueco_2) {
   Pet p;
   twoHome(p);
-  CHECK(p.store(2, 0));  // B a la caja (2)
+  CHECK(storePull(p, 2, 0));  // B a la caja (2)
   hatchNow(p);
   dress(p, 3);  // C en el 0
   PetRecord a = p.home(1).record(0), b = p.boxRecord(2);
@@ -908,7 +905,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_un_intercambio_con_el_hueco_2) {
 TEST(box, corte_de_luz_en_cada_escritura_de_despertar_al_hueco_2_con_un_huevo) {
   Pet p;
   twoHome(p);
-  CHECK(p.store(1, 1));  // A a la caja (1); en el hueco 2, un huevo de la mochila
+  CHECK(storePull(p, 1, 1));  // A a la caja (1); en el hueco 2, un huevo de la mochila
   p.onSlot(1, [&] { p.eggTap(); });  // con una grieta
   int16_t eggT = p.home(1).eggSpecies();
   bool eggS = p.home(1).eggIsShiny();
@@ -931,7 +928,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_despertar_al_hueco_2_vacio) {
   freshPet(p, 7);
   dress(p, 4);
   PetRecord a = p.toRecord();
-  CHECK(p.store(1, 0));  // A a la caja; en el 0 un huevo
+  CHECK(storePull(p, 1, 0));  // A a la caja; en el 0 un huevo
   hatchNow(p);
   dress(p, 5);  // B en el 0, el hueco 2 vacio
   CHECK(p.home(1).isVacant());
@@ -949,7 +946,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_despertar_al_hueco_2_vacio) {
 TEST(box, un_corte_entre_boxTs_y_boxT_no_cambia_nada) {
   Pet p;
   twoHome(p);
-  CHECK(p.store(2, 1));  // A a la caja (2); en el hueco 2 un huevo
+  CHECK(storePull(p, 2, 1));  // A a la caja (2); en el hueco 2 un huevo
   PetRecord a = p.boxRecord(2);
   int16_t eggT = p.home(1).eggSpecies();
   mockNvsSnapshot();
@@ -981,9 +978,9 @@ TEST(box, un_corte_entre_boxTs_y_boxT_no_cambia_nada) {
 TEST(box, un_despertar_al_hueco_1_no_deja_boxTs) {
   Pet p;
   twoHome(p);
-  CHECK(p.store(2, 1));
+  CHECK(storePull(p, 2, 1));
   CHECK(p.wake(2, 1));
-  CHECK(p.store(3, 0));
+  CHECK(storePull(p, 3, 0));
   CHECK(p.wake(3, 0));
   Preferences raw;
   raw.begin("tamapoke");
@@ -1074,7 +1071,7 @@ TEST(box, corte_de_luz_al_soltar_al_del_hueco_2_con_su_huevo_esperando) {
   Pet p;
   twoHome(p);
   p.items[IT_EGG] = 0;
-  CHECK(p.store(3, 1));  // A a la caja: el hueco 2 vacio (sin huevos)
+  CHECK(storePull(p, 3, 1));  // A a la caja: el hueco 2 vacio (sin huevos)
   p.items[IT_EGG] = 1;
   p.onSlot(1, [&] { CHECK(p.hatchFromBag()); });  // un huevo en el hueco 2...
   CHECK(p.wake(3, 1));                               // ...que espera mientras A esta despierto
@@ -1088,7 +1085,7 @@ TEST(box, corte_de_luz_al_morir_el_del_hueco_2_con_heredero_y_huevo_esperando) {
   Pet p;
   twoHome(p);
   p.items[IT_EGG] = 0;
-  CHECK(p.store(3, 1));
+  CHECK(storePull(p, 3, 1));
   p.items[IT_EGG] = 1;
   p.onSlot(1, [&] { CHECK(p.hatchFromBag()); });
   CHECK(p.wake(3, 1));
@@ -1121,7 +1118,7 @@ TEST(box, guardar_y_despertar_con_el_hueco_2_solo_dicen_que_si_si_quedo_escrito)
     Pet p;
     twoHome(p);
     if (mv) {
-      CHECK(p.store(2, 0));  // B a la caja (2): despertar al hueco 2 es un cambio
+      CHECK(storePull(p, 2, 0));  // B a la caja (2): despertar al hueco 2 es un cambio
       hatchNow(p);
     }
     PetRecord a = p.home(1).record(0);

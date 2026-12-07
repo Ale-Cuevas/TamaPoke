@@ -7,6 +7,7 @@
 #include "shim/Arduino.h"
 #include "shim/Preferences.h"
 #include "../pet.h"
+#include "store_pull.h"
 
 static const uint32_t T0 = 20000UL * 86400 + 10 * 3600;  // un dia cualquiera a las 10:00
 static const uint16_t H = EGG_HATCH_MIN;                 // lo que tarda sin sacudidas
@@ -284,7 +285,7 @@ TEST(yardegg, el_de_la_incubadora_conserva_su_hora) {
   CHECK(p.wake(5));  // despierta al de la caja: el huevo espera
   CHECK(p.eggHeld());
   CHECK(!p.isEgg());
-  CHECK(p.store(0));  // vuelve a la caja: el huevo vuelve con su hora
+  CHECK(storePull(p, 0));  // vuelve a la caja: el huevo vuelve con su hora
   CHECK(p.isEgg());
   CHECK(p.yardEgg());
   CHECK_EQ(p.eggPlacedEpoch(), placed);
