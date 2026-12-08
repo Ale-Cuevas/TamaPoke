@@ -194,13 +194,13 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "KABUTOPS", 0, 0, R_EVO, 0x9407, 60, 115, 105, 80, 1, TY_ROCA, TY_AGUA, 140 },  // 141 roca/agua
   { "AERODACTYL", 0, 0, R_ENCUENTRO, 0x9407, 80, 105, 65, 130, 4, TY_ROCA, TY_VOLADOR, 142 },  // 142 roca/volador
   { "SNORLAX", 0, 0, R_RARO, 0x8C4D, 160, 110, 65, 30, 0, TY_NORMAL, TY_NONE, 143 },  // 143 normal
-  { "ARTICUNO", 0, 0, R_LEGENDARIO, 0x4DB8, 90, 85, 100, 85, 5, TY_HIELO, TY_VOLADOR, 144 },  // 144 hielo/volador
-  { "ZAPDOS", 0, 0, R_LEGENDARIO, 0xBCA1, 90, 90, 85, 100, 6, TY_ELECTRICO, TY_VOLADOR, 145 },  // 145 electrico/volador
-  { "MOLTRES", 0, 0, R_LEGENDARIO, 0xEA87, 90, 100, 90, 90, 3, TY_FUEGO, TY_VOLADOR, 146 },  // 146 fuego/volador
+  { "ARTICUNO", 0, 0, R_ENCUENTRO, 0x4DB8, 90, 85, 100, 85, 5, TY_HIELO, TY_VOLADOR, 144 },  // 144 hielo/volador
+  { "ZAPDOS", 0, 0, R_ENCUENTRO, 0xBCA1, 90, 90, 85, 100, 6, TY_ELECTRICO, TY_VOLADOR, 145 },  // 145 electrico/volador
+  { "MOLTRES", 0, 0, R_ENCUENTRO, 0xEA87, 90, 100, 90, 90, 3, TY_FUEGO, TY_VOLADOR, 146 },  // 146 fuego/volador
   { "DRATINI", 148, 30, R_ENCUENTRO, 0x5A98, 41, 64, 45, 50, 1, TY_DRAGON, TY_NONE, 147 },  // 147 dragon
   { "DRAGONAIR", 149, 55, R_EVO, 0x5A98, 61, 84, 65, 70, 1, TY_DRAGON, TY_NONE, 147 },  // 148 dragon
   { "DRAGONITE", 0, 0, R_EVO, 0x5A98, 91, 134, 95, 80, 1, TY_DRAGON, TY_VOLADOR, 147 },  // 149 dragon/volador
-  { "MEWTWO", 0, 0, R_LEGENDARIO, 0xD28F, 106, 110, 90, 130, 8, TY_PSIQUICO, TY_NONE, 150 },  // 150 psiquico
+  { "MEWTWO", 0, 0, R_ENCUENTRO, 0xD28F, 106, 110, 90, 130, 8, TY_PSIQUICO, TY_NONE, 150 },  // 150 psiquico
   { "MEW", 0, 0, R_ENCUENTRO, 0xD28F, 100, 100, 100, 100, 8, TY_PSIQUICO, TY_NONE, 151 },  // 151 psiquico
   { "CHIKORITA", 153, 16, R_COMUN, 0x3C49, 45, 49, 65, 45, 2, TY_PLANTA, TY_NONE, 152 },  // 152 planta
   { "BAYLEEF", 154, 32, R_EVO, 0x3C49, 60, 62, 80, 60, 2, TY_PLANTA, TY_NONE, 152 },  // 153 planta
@@ -296,7 +296,7 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "RAIKOU", 0, 0, R_ENCUENTRO, 0xBCA1, 90, 85, 75, 115, 6, TY_ELECTRICO, TY_NONE, 243 },  // 243 electrico
   { "ENTEI", 0, 0, R_ENCUENTRO, 0xEA87, 115, 115, 85, 100, 3, TY_FUEGO, TY_NONE, 244 },  // 244 fuego
   { "SUICUNE", 0, 0, R_ENCUENTRO, 0x4C98, 100, 75, 115, 85, 1, TY_AGUA, TY_NONE, 245 },  // 245 agua
-  { "LARVITAR", 247, 30, R_RARO, 0x9407, 50, 64, 50, 41, 4, TY_ROCA, TY_TIERRA, 246 },  // 246 roca/tierra
+  { "LARVITAR", 247, 30, R_ENCUENTRO, 0x9407, 50, 64, 50, 41, 4, TY_ROCA, TY_TIERRA, 246 },  // 246 roca/tierra
   { "PUPITAR", 248, 55, R_EVO, 0x9407, 70, 84, 70, 51, 4, TY_ROCA, TY_TIERRA, 246 },  // 247 roca/tierra
   { "TYRANITAR", 0, 0, R_EVO, 0x9407, 100, 134, 110, 61, 4, TY_ROCA, TY_SINIESTRO, 246 },  // 248 roca/siniestro
   { "LUGIA", 0, 0, R_ENCUENTRO, 0xD28F, 106, 90, 130, 110, 8, TY_PSIQUICO, TY_VOLADOR, 249 },  // 249 psiquico/volador
@@ -395,9 +395,9 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "CRAWDAUNT", 0, 0, R_EVO, 0x4C98, 63, 120, 85, 55, 1, TY_AGUA, TY_SINIESTRO, 341 },  // 342 agua/siniestro
   { "BALTOY", 344, 36, R_COMUN, 0xB447, 40, 40, 55, 55, 4, TY_TIERRA, TY_PSIQUICO, 343 },  // 343 tierra/psiquico
   { "CLAYDOL", 0, 0, R_EVO, 0xB447, 60, 70, 105, 75, 4, TY_TIERRA, TY_PSIQUICO, 343 },  // 344 tierra/psiquico
-  { "LILEEP", 346, 40, R_RARO, 0x9407, 66, 41, 77, 23, 4, TY_ROCA, TY_PLANTA, 345 },  // 345 roca/planta
+  { "LILEEP", 346, 40, R_ENCUENTRO, 0x9407, 66, 41, 77, 23, 4, TY_ROCA, TY_PLANTA, 345 },  // 345 roca/planta
   { "CRADILY", 0, 0, R_EVO, 0x9407, 86, 81, 97, 43, 4, TY_ROCA, TY_PLANTA, 345 },  // 346 roca/planta
-  { "ANORITH", 348, 40, R_RARO, 0x9407, 45, 95, 50, 75, 4, TY_ROCA, TY_BICHO, 347 },  // 347 roca/bicho
+  { "ANORITH", 348, 40, R_ENCUENTRO, 0x9407, 45, 95, 50, 75, 4, TY_ROCA, TY_BICHO, 347 },  // 347 roca/bicho
   { "ARMALDO", 0, 0, R_EVO, 0x9407, 75, 125, 100, 45, 4, TY_ROCA, TY_BICHO, 347 },  // 348 roca/bicho
   { "FEEBAS", 350, 40, R_COMUN, 0x4C98, 20, 15, 20, 80, 1, TY_AGUA, TY_NONE, 349 },  // 349 agua
   { "MILOTIC", 0, 0, R_EVO, 0x4C98, 95, 60, 79, 81, 1, TY_AGUA, TY_NONE, 349 },  // 350 agua
@@ -421,10 +421,10 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "GOREBYSS", 0, 0, R_COMUN, 0x4C98, 55, 84, 105, 52, 1, TY_AGUA, TY_NONE, 368 },  // 368 agua
   { "RELICANTH", 0, 0, R_RARO, 0x4C98, 100, 90, 130, 55, 1, TY_AGUA, TY_ROCA, 369 },  // 369 agua/roca
   { "LUVDISC", 0, 0, R_COMUN, 0x4C98, 43, 30, 55, 97, 1, TY_AGUA, TY_NONE, 370 },  // 370 agua
-  { "BAGON", 372, 30, R_RARO, 0x5A98, 45, 75, 60, 50, 1, TY_DRAGON, TY_NONE, 371 },  // 371 dragon
+  { "BAGON", 372, 30, R_ENCUENTRO, 0x5A98, 45, 75, 60, 50, 1, TY_DRAGON, TY_NONE, 371 },  // 371 dragon
   { "SHELGON", 373, 50, R_EVO, 0x5A98, 65, 95, 100, 50, 1, TY_DRAGON, TY_NONE, 371 },  // 372 dragon
   { "SALAMENCE", 0, 0, R_EVO, 0x5A98, 95, 135, 80, 100, 1, TY_DRAGON, TY_VOLADOR, 371 },  // 373 dragon/volador
-  { "BELDUM", 375, 20, R_RARO, 0x6BF1, 40, 55, 80, 30, 4, TY_ACERO, TY_PSIQUICO, 374 },  // 374 acero/psiquico
+  { "BELDUM", 375, 20, R_ENCUENTRO, 0x6BF1, 40, 55, 80, 30, 4, TY_ACERO, TY_PSIQUICO, 374 },  // 374 acero/psiquico
   { "METANG", 376, 45, R_EVO, 0x6BF1, 60, 75, 100, 50, 4, TY_ACERO, TY_PSIQUICO, 374 },  // 375 acero/psiquico
   { "METAGROSS", 0, 0, R_EVO, 0x6BF1, 80, 135, 130, 70, 4, TY_ACERO, TY_PSIQUICO, 374 },  // 376 acero/psiquico
   { "REGIROCK", 0, 0, R_ENCUENTRO, 0x9407, 80, 100, 200, 50, 4, TY_ROCA, TY_NONE, 377 },  // 377 roca

@@ -425,12 +425,35 @@ static const uint16_t ENC_WALK_AT[ENC_WALK_TIERS] = { 2000, 4000, 6000, 8000, 10
 #define ENC_FIRST_MIN (9 * 60)    // la hora de la tirada base: de las 9:00...
 #define ENC_LAST_MIN (20 * 60)    // ...a las 20:00
 #define ENC_LIFETIME_MIN 360      // 6 h en el patio
-#define ENC_EXCL_PCT 5            // de cada 100 encuentros, 5 son de una especie exclusiva (encounter.h, ENC_EXCL)
-// peso de cada exclusiva dentro de ese 5 % (encounter.h, ENC_EXCL): fosiles y Dratini, Mew y los 16 legendarios de gen 2/3
+#define ENC_EXCL_PCT 5            // legado (v4.19: sustituido por ENC_FOSSIL_PCT / ENC_PSEUDO_PCT / ENC_LEGEND_PCT)
+// v4.19: probabilidad (%) de que un encuentro salvaje natural salga de cada grupo especial (si esta desbloqueado)
+#define ENC_FOSSIL_PCT 4          // fosiles (5): desbloqueados al reunir SHARD_FORGE_N Fragmentos Fosil
+#define ENC_PSEUDO_PCT 4          // pseudo-legendarios (4): desbloqueados al vencer el Gimnasio Dragon (fase 8)
+#define ENC_LEGEND_PCT 2          // legendarios (5/11/21 segun nivel): desbloqueados por recuerdos + medallas
+// peso de cada exclusiva dentro del legado ENC_EXCL (ya no se usa en el sorteo nuevo; se deja por compatibilidad)
 #define ENC_EXCL_W_COMMON 24
 #define ENC_EXCL_W_MEW 4
-#define ENC_EXCL_W_LEGEND 2       // la mitad que Mew: son 16
-#define ENC_MAP_WEIGHT 3          // las lineas del tipo del mapa salen 3 veces mas
+#define ENC_EXCL_W_LEGEND 2
+// v4.19: influencia del mapa del patio en los encuentros normales (%): 80 % del tipo del mapa en encuentros
+// naturales, 100 % al usar un Cebo normal (el suelo liso, mapa 0, sigue uniforme)
+#define ENC_MAP_MATCH_PCT 80
+#define ENC_LURE_MAP_MATCH_PCT 100
+#define ENC_MAP_WEIGHT 3          // legado (v4.19: sustituido por ENC_MAP_MATCH_PCT / ENC_LURE_MAP_MATCH_PCT)
+// v4.19: desbloqueos y cebos especiales
+#define SHARD_FORGE_N 5           // Fragmentos Fosil necesarios para forjar 1 Cebo Fosil (y desbloquear fosiles)
+#define SHARD_WALK_PCT 15         // % de encontrar 1 Fragmento Fosil extra con cada hallazgo al caminar
+#define PSEUDO_GYM_IDX 7          // Gimnasio Dragon (fase normal 8, indice 0..7): desbloquea pseudo-legendarios
+#define LEG_T1_SOUV 15            // Legendarios gen 1 (5): recuerdos y medallas normales
+#define LEG_T1_BADGES 4
+#define LEG_T2_SOUV 25            // Legendarios gen 2 (6): recuerdos y medallas normales
+#define LEG_T2_BADGES 8
+#define LEG_T3_SOUV 35            // Legendarios gen 3 (10): recuerdos y medallas expertas
+#define LEG_T3_HARD 4
+#define DRAGON_LURE_GYM_PCT 15    // % de Cebo Dragon extra al vencer el Gimnasio Dragon o un experto (desbloqueado)
+#define DRAGON_LURE_TRIP6_PCT 10  // % de Cebo Dragon extra en viajes de 6 h (desbloqueado)
+#define LEGEND_LURE_HARD_PCT 10   // % de Cebo Legendario extra al vencer un gimnasio experto (T1 desbloqueado)
+#define LEGEND_LURE_TRIP6_PCT 8   // % de Cebo Legendario extra en viajes de 6 h (T1 desbloqueado)
+#define LEGEND_LURE_GOAL3_PCT 15  // % de Cebo Legendario extra al cumplir la meta de 10000 pasos (T1 desbloqueado)
 #define ENC_LV_CENTER_NONE 10     // sin ningun estadio vencido, el nivel ronda el 10
 #define ENC_LV_SPREAD 7           // nivel = centro +-SPREAD +-SPREAD +-1 (dos tiradas: casi siempre cerca)
 #define ENC_LV_MIN 2
@@ -640,6 +663,9 @@ static const uint16_t TRV_COINS[TRV_TIERS] = { 100, 250, 500 };      // monedas 
 static const uint16_t TRV_GROW[TRV_TIERS] = { 30, 90, 180 };         // minutos de crecimiento
 static const uint8_t TRV_ITEM_PCT[TRV_TIERS] = { 25, 50, 100 };      // probabilidad de un objeto
 static const uint8_t TRV_SOUV_PCT[TRV_TIERS] = { 40, 75, 100 };      // probabilidad de un recuerdo
+// v4.19: probabilidad (%) de traer un huevo del tipo del destino y de encontrar un Fragmento Fosil por duracion
+static const uint8_t TRV_EGG_PCT[TRV_TIERS] = { 10, 25, 50 };
+static const uint8_t TRV_SHARD_PCT[TRV_TIERS] = { 10, 20, 35 };
 #define TRV_DUP_COINS 10          // un recuerdo repetido se cambia por monedas
 // peso de cada objeto que puede traer (suman 100), en el orden de TRV_POOL_ID (travel.h): baya dorada, tarta,
 // proteina, hierro, carburante, caramelo raro, revivir, Poke Ball, (v3.2) una baya de color (cual, al azar de la

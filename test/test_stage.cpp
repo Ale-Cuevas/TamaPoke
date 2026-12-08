@@ -158,7 +158,7 @@ TEST(stage, la_tabla_de_fases_cuadra_con_la_dex) {
       // ni legendarios ni exclusivas de encuentro, y con arte
       snprintf(msg, sizeof(msg), "fase %d: #%d %s no puede salir en una fase", s, dex, e.name);
       CHECK_MSG(e.rarity != R_LEGENDARIO && e.rarity != R_ENCUENTRO && speciesHasArt(dex), msg);
-      for (const auto &x : ENC_EXCL) CHECK_MSG(x.dex != dex, msg);
+      CHECK_MSG(!encIsLegendWild(dex), msg);
     }
   }
 }
@@ -257,7 +257,7 @@ TEST(stage, la_tabla_de_expertos_cuadra_con_la_dex) {
       for (int j = 0; j < i; j++) CHECK(d.pool[j] != dex);  // sin repetidos
       snprintf(msg, sizeof(msg), "experto %d: #%d %s no puede salir en una fase", h + 1, dex, e.name);
       CHECK_MSG(e.rarity != R_LEGENDARIO && e.rarity != R_ENCUENTRO && speciesHasArt(dex), msg);
-      for (const auto &x : ENC_EXCL) CHECK_MSG(x.dex != dex, msg);
+      CHECK_MSG(!encIsLegendWild(dex), msg);
     }
   }
   // las normales siguen siendo normales; fuera de rango, el ultimo experto

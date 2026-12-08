@@ -37,7 +37,7 @@ inline uint8_t coinsForGoal(uint8_t tier) { return tier >= 1 && tier <= ECO_GOAL
 // Objetos de la mochila, por su id de pet.h (IT_GOLDEN=0, PROTEIN, IRON, CARBOS, CHARM, RARECANDY, EGG, CAKE, REVIVE,
 // BALL, (v3.2) las seis bayas de colores BERRY_R..O, (v3.14) LURE y (v3.33) EDRINK). 0 = no se vende (el huevo,
 // el amuleto shiny y el Cebo).
-#define ECO_ITEMS 18
+#define ECO_ITEMS 22
 static const uint16_t ECO_ITEM_PRICE[ECO_ITEMS] = {
   PRICE_GOLDEN,     // IT_GOLDEN  baya dorada
   PRICE_PROTEIN,    // IT_PROTEIN
@@ -57,6 +57,10 @@ static const uint16_t ECO_ITEM_PRICE[ECO_ITEMS] = {
   PRICE_BERRY,      // IT_BERRY_O
   0,                // IT_LURE    el Cebo (v3.14): no se vende, sale del jefe y de los viajes
   PRICE_ENERGY_DRINK,  // IT_EDRINK la Bebida energetica (v3.33): un paquete de ENERGY_DRINK_PACK
+  0,                // IT_SHARD        (v4.19) Fragmento Fosil: no se vende
+  0,                // IT_FOSSIL_LURE  (v4.19) Cebo Fosil: no se vende
+  0,                // IT_DRAGON_LURE  (v4.19) Cebo Dragon: no se vende
+  0,                // IT_LEGEND_LURE  (v4.19) Cebo Legendario: no se vende
 };
 inline uint16_t priceOfItem(uint8_t itemId) { return itemId < ECO_ITEMS ? ECO_ITEM_PRICE[itemId] : 0; }
 

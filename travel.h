@@ -78,6 +78,11 @@ struct __attribute__((packed)) TravelResult {
   char nick[12];
   uint32_t seed;       // la semilla del viaje (los sucesos salen de ella)
   uint8_t rollItem, rollSouv;  // las tiradas 0..99 (para el registro)
+  // v4.19: huevo del tipo del destino, Fragmento Fosil y cebo especial extra (rellenados en Pet::travelComplete)
+  int16_t eggDex;      // especie sorteada del huevo de viaje, o 0 si no trajo huevo
+  uint8_t eggLost;     // 1 = mochila llena (EGG_MAX): el huevo se perdio
+  uint8_t shard;       // 1 = encontro un Fragmento Fosil
+  uint8_t bonusLure;   // IT_DRAGON_LURE / IT_LEGEND_LURE si encontro uno extra, o TRV_NONE
 };
 
 // El sorteo (puro): semilla, mapa 1..TRV_DESTS, duracion 0..2 y los recuerdos que ya tiene (bit id, 64 bits).
@@ -94,6 +99,7 @@ inline TravelResult travelRoll(uint32_t seed, uint8_t dest, uint8_t tier, uint64
   r.seed = seed;
   r.item = TRV_NONE;
   r.souvenir = TRV_NONE;
+  r.bonusLure = TRV_NONE;
   r.coins = TRV_COINS[tier];
   r.growMin = TRV_GROW[tier];
   uint32_t s = seed ^ 0xA5A5C0DEu;

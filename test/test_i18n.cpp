@@ -107,6 +107,9 @@ static const ExpectedFmt EXPECTED[] = {
   { S_GYM_LEFT_FMT,    "%u" },
   { S_GYM_BED_FMT,     "%u" },
   { S_CB_ROUND_FMT,    "%u" },  // v3.29: la ronda de los combos
+  { S_SHARD_HINT_FMT,  "%u,%u" },  // v4.19: fragmentos y desbloqueos
+  { S_UNLK_FOSSIL_REQ, "%u,%u" },
+  { S_UNLK_LEG_REQ,    "%u,%u,%u,%u" },
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 

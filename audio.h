@@ -32,6 +32,7 @@ enum Sfx : uint8_t {
   SFX_MISS,     // la bola cae al suelo en el minijuego (v3.18): un golpe sordo que cae, mas grave que HIT y OOPS
   SFX_BUY,      // compra hecha en la tienda (v3.21): "cha-ching" de monedas, distinto de la subida de nivel
   SFX_STAR,     // PERFECTO del saco (v3.30): destello agudo que sube, mas brillante que LEVEL y PLAY
+  SFX_LEGEND,   // v4.19: aparece un legendario en el patio (arpegio mistico agudo)
   SFX_COUNT
 };
 

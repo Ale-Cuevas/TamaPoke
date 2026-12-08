@@ -156,6 +156,8 @@ static const Note N_BUY[]     = {{1319, 40}, {0, 20}, {1976, 50}, {0, 15}, {2637
 
 // PERFECTO del saco (v3.30): tres notas que suben hasta lo agudo (como BUY, pero sin el hueco)
 static const Note N_STAR[]    = {{1047, 40}, {1568, 40}, {2093, 150}};
+// v4.19: legendario en el patio: acorde mistico ascendente con brillo final
+static const Note N_LEGEND[]  = {{659, 65}, {784, 65}, {988, 65}, {1319, 85}, {0, 30}, {1568, 95}, {1976, 220}};
 
 struct SfxDef { const Note *n; uint8_t len; };
 #define SFX_ENTRY(n) { n, (uint8_t)(sizeof(n) / sizeof(n[0])) }
@@ -168,7 +170,7 @@ static const SfxDef SFX[] = {
   SFX_ENTRY(N_BATTLE), SFX_ENTRY(N_HIT), SFX_ENTRY(N_CRIT), SFX_ENTRY(N_SPECIAL), SFX_ENTRY(N_WIN),
   SFX_ENTRY(N_LOSE), SFX_ENTRY(N_LEVELUP), SFX_ENTRY(N_OOPS), SFX_ENTRY(N_STORE), SFX_ENTRY(N_WAKE),
   SFX_ENTRY(N_POOP), SFX_ENTRY(N_ALERT), SFX_ENTRY(N_MORNING), SFX_ENTRY(N_WILD),
-  SFX_ENTRY(N_NEED), SFX_ENTRY(N_MISS), SFX_ENTRY(N_BUY), SFX_ENTRY(N_STAR),
+  SFX_ENTRY(N_NEED), SFX_ENTRY(N_MISS), SFX_ENTRY(N_BUY), SFX_ENTRY(N_STAR), SFX_ENTRY(N_LEGEND),
 };
 static_assert(sizeof(SFX) / sizeof(SFX[0]) == SFX_COUNT, "SFX[] tiene que tener un efecto por cada Sfx");
 

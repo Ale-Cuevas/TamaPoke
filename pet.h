@@ -50,7 +50,11 @@
 // El Cebo (v3.14) va detras de las bayas: usarlo desde la mochila hace salir ya un salvaje (useLure).
 // La Bebida energetica (v3.33) va detras del Cebo (el 2.o hueco de "bpk3"): se usa en un bicho (drink.h).
 enum : uint8_t { IT_GOLDEN = 0, IT_PROTEIN, IT_IRON, IT_CARBOS, IT_CHARM, IT_RARECANDY, IT_EGG, IT_CAKE, IT_REVIVE, IT_BALL,
-       IT_BERRY_R, IT_BERRY_B, IT_BERRY_G, IT_BERRY_Y, IT_BERRY_P, IT_BERRY_O, IT_LURE, IT_EDRINK, IT_COUNT };
+       IT_BERRY_R, IT_BERRY_B, IT_BERRY_G, IT_BERRY_Y, IT_BERRY_P, IT_BERRY_O, IT_LURE, IT_EDRINK,
+       IT_SHARD, IT_FOSSIL_LURE, IT_DRAGON_LURE, IT_LEGEND_LURE, IT_COUNT };
+static inline bool itemIsLure(uint8_t it) {
+  return it == IT_LURE || it == IT_FOSSIL_LURE || it == IT_DRAGON_LURE || it == IT_LEGEND_LURE;
+}
 
 // La mochila se guarda por posicion en tres blobs, que NUNCA se alargan: un firmware anterior lee cada uno en
 // un buffer de su tamano y getBytes no lee nada de un blob mas largo (se quedaria sin esos objetos). No son
@@ -96,8 +100,8 @@ enum : uint8_t { ENCF_SHINY = 1, ENCF_EXCL = 2, ENCF_WON = 4 };
 // por que no se puede lanzar la Poke Ball
 enum : uint8_t { CAP_OK = 0, CAP_NO_BALL, CAP_NO_ROOM, CAP_NONE };
 // el Cebo (v3.14, useLure): se puede usar o por que no. LURE_BUSY = el inicial por elegir o una despedida o un
-// Revivir en casa; LURE_ENC = ya hay un salvaje en el patio (tambien uno vencido con la Poke Ball pendiente)
-enum : uint8_t { LURE_OK = 0, LURE_NONE, LURE_BUSY, LURE_NO_CLOCK, LURE_NO_FIGHTER, LURE_ENC };
+// Revivir en casa; LURE_ENC = ya hay un salvaje en el patio; LURE_LOCKED = grupo especial aun bloqueado (v4.19)
+enum : uint8_t { LURE_OK = 0, LURE_NONE, LURE_BUSY, LURE_NO_CLOCK, LURE_NO_FIGHTER, LURE_ENC, LURE_LOCKED };
 // la Bebida energetica (v3.33, drinkWhy): se puede tomar o por que no. DRW_NOPET = un huevo o el hueco vacio;
 // DRW_BUSY = una despedida, el Revivir o la ceremonia
 enum : uint8_t { DRW_OK = 0, DRW_NONE, DRW_NOPET, DRW_BUSY, DRW_ASLEEP, DRW_NO_CLOCK };
@@ -605,7 +609,7 @@ public:
   // el dia, las tiradas hechas, el salvaje y cuando salio; "cegg" los huevos de captura de la mochila
   void encCheck();           // el tick, syncClock y los pasos: dia nuevo, tiradas, y se va a las 6 h
   bool encCanRoll() const;   // hay alguien con quien pelear (y la partida empezo): de casa o de la caja
-  void encTravelRoll(uint16_t hours);  // un viaje acaba de volver: su tirada (3 % por hora)
+  void encTravelRoll(uint16_t hours, uint8_t dest = 0);  // un viaje acaba de volver: su tirada (3 % por hora, usa dest)
   bool encActive() const;    // hay uno en el patio sin pelear (vivo)
   bool encWonPending() const { return encSpawnAt && (encFlags & ENCF_WON); }  // ganado: falta la Poke Ball
   bool encShown() const { return encActive() || encWonPending(); }  // se ve en el patio
@@ -617,23 +621,31 @@ public:
   uint32_t encSpawnEpoch() const { return encSpawnAt; }
   uint16_t encMinutesLeft() const;
   uint8_t encRolledMask() const { return encDay == today() ? encRolled : 0; }  // serie ENC?
-  // acaba de salir: la UI lo lee (despierto) y suena SFX_WILD una vez
+  // acaba de salir: la UI lo lee (despierto) y suena SFX_WILD / SFX_LEGEND una vez
   bool encSoundPending() const { return encSound && encShown(); }
   void takeEncSound() { encSound = false; }
   bool encSpawnNow(int16_t dex = 0);   // serie ENC [dex] y renderizador: sale ya (dex 0 = sorteo)
   void encClear();                     // serie ENCEND: se va sin mas
-  // el Cebo (v3.14): hace salir ya un salvaje al azar (como cualquiera: encRollWild), que no gasta las tiradas del
-  // dia. Solo con hora, sin otro salvaje en el patio y con alguien que pueda pelear ahora mismo. Se gasta solo si
-  // sale el salvaje; guarda (es un toque). La UI abre luego su pantalla (openEncounter)
-  uint8_t lureBlock() const;           // LURE_OK o por que no
-  bool useLure();
+  // el Cebo (v3.14) y cebos especiales (v4.19): IT_LURE (100 % tipo del mapa), IT_FOSSIL_LURE, IT_DRAGON_LURE,
+  // IT_LEGEND_LURE (prioridad a no registrados). Solo con hora, sin otro salvaje y con luchador disponible.
+  uint8_t lureBlock(uint8_t it = IT_LURE) const;
+  bool useLure(uint8_t it = IT_LURE);
+  // v4.19: desbloqueos especiales ("unlk") y Fragmentos Fosil
+  uint8_t unlockMask() const { return unlocks; }
+  bool isUnlocked(uint8_t bit) const { return (unlocks & bit) != 0; }
+  uint8_t takeUnlockNews() { uint8_t m = unlockNewsMask; unlockNewsMask = 0; return m; }
+  bool takeShardForged() { bool f = shardForgedNews; shardForgedNews = false; return f; }
+  bool addFossilShard(bool saveNow = false);  // suma 1 Fragmento Fosil; al llegar a SHARD_FORGE_N forja 1 Cebo Fosil
+  void checkUnlocks();                        // comprueba Gimnasio Dragon y tramos de recuerdos+medallas
+  int16_t pickTravelEggSpecies(uint8_t dest); // especie normal del tipo del destino (sesgo a lineas incompletas)
+  void setUnlocks(uint8_t mask) { unlocks = mask; prefs.putUChar("unlk", unlocks); }
   void dbgEncSet(uint8_t lv, bool sh) {  // renderizador: el nivel y el shiny del que hay
     encLv = lv ? lv : encLv;
     encFlags = sh ? (encFlags | ENCF_SHINY) : (encFlags & ~ENCF_SHINY);
   }
-  // fin del combate contra el salvaje (una vez; guarda). Perder: se escapa. Ganar: el premio al uid que
-  // peleo y queda pendiente de la Poke Ball (encWonPending)
-  EncReward encounterDone(bool won, uint32_t fighter);
+  // fin del combate contra el salvaje (una vez; guarda). Perder: se escapa. Ganar: el premio a los luchadores
+  // (1 normal, hasta 2 contra legendarios, v4.19) y queda pendiente de la Poke Ball (encWonPending)
+  EncReward encounterDone(bool won, uint32_t fighter, uint32_t fighter2 = 0);
   uint8_t captureBlock() const;        // CAP_OK o por que no
   bool captureWild();                  // la Poke Ball: un huevo de captura a la mochila; guarda
   void releaseWild();                  // sin Poke Ball (o "no"): vuelve a la hierba; guarda
@@ -807,13 +819,18 @@ private:
   uint8_t encFlags = 0;      // ENCF_*
   uint8_t encTr[3] = { 0, 0, 0 };
   bool encSound = false;     // solo RAM: acaba de salir y aun no sono
+  // v4.19: mascara de desbloqueos especiales ("unlk") y avisos de celebracion en RAM
+  uint8_t unlocks = 0;
+  uint8_t unlockNewsMask = 0;
+  bool shardForgedNews = false;
   // v4.14: los huevos conocidos de la mochila (antes capN/capDex/capShiny, solo los de captura). kegN <= items[IT_EGG]
   uint8_t kegN = 0;
   int16_t kegDex[KEGG_MAX] = { 0 };
   bool kegShiny[KEGG_MAX] = { false };
   uint8_t kegOrigin[KEGG_MAX] = { 0 };
   bool kegOut = false;  // solo RAM: salio un huevo conocido de la mochila desde el ultimo save() (la lista va antes que "bpack")
-  void encStart(int16_t dex, uint32_t rng, bool countsAsDaily = true);
+  void encStart(int16_t dex, uint32_t rng, bool countsAsDaily = true, uint8_t mapOverride = 0,
+                uint8_t mapMatchPct = ENC_MAP_MATCH_PCT, uint8_t forceSpecial = 0, bool useUnlockMask = true);
   void encEnd();
   void kegPush(int16_t dex, bool sh, uint8_t origin, bool front);
   void kegFit();  // los invariantes: kegN <= items[IT_EGG] y KEGG_MAX

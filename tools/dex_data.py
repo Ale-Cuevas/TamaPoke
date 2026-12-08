@@ -513,14 +513,18 @@ CLASSIC = [1, 4, 7, 25, 133]
 # Elekid y Magby, que son raros)
 RARE = {58, 77, 83, 88, 95, 107, 108, 111, 113, 114, 115, 122, 123,
         127, 128, 131, 132, 137, 143}
-LEGENDARY = {144, 145, 146, 150}
-# solo por encuentro salvaje (v2.2, encounter.h): no salen de huevos al azar. Se capturan con una Poke
-# Ball y su huevo nace en la forma base. Antes eran raros (fosiles y Dratini) y legendario (Mew)
-ENCOUNTER_ONLY = {138, 140, 142, 147, 151}
+# v4.19: todos los legendarios (incluidas las aves de gen 1 y Mewtwo), fosiles (gen 1 y gen 3) y
+# pseudo-legendarios (Dratini, Larvitar, Bagon, Beldum) van a ENCOUNTER_ONLY y se desbloquean por hitos
+LEGENDARY = set()
+# solo por encuentro salvaje (v2.2 / v4.19, encounter.h): no salen de huevos misteriosos al azar
+ENCOUNTER_ONLY = {
+    138, 140, 142, 345, 347,                                         # fosiles (5)
+    147, 246, 371, 374,                                              # pseudo-legendarios (4)
+    144, 145, 146, 150, 151,                                         # legendarios gen 1 (5)
+}
 # --- rarezas de 152-386: generado por tools/import_gen23.py
-RARE |= {152, 155, 158, 182, 186, 190, 198, 199, 200, 211, 214, 225, 227, 234, 235, 236, 237, 238, 239, 240, 241, 246, 252, 255, 258, 292, 302, 303, 337, 338, 345, 347, 351, 359, 369, 371, 374}
-# los legendarios de gen 2/3 (LEGENDARY del clon) son solo de encuentro, como Mew
-# (encounter.h ENC_EXCL), asi que LEGENDARY no gana ninguno
+RARE |= {152, 155, 158, 182, 186, 190, 198, 199, 200, 211, 214, 225, 227, 234, 235, 236, 237, 238, 239, 240, 241, 252, 255, 258, 292, 302, 303, 337, 338, 351, 359, 369}
+# los legendarios de gen 2/3 son solo de encuentro, como los de gen 1
 ENCOUNTER_ONLY |= {243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386}
 # --- fin de lo generado por tools/import_gen23.py
 # los iniciales de gen 2/3 son comunes, como Bulbasaur, Charmander y Squirtle (el clon los tenia raros)

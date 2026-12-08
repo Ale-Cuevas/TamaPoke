@@ -37,7 +37,9 @@ TEST(food, los_objetos_de_las_bayas_van_al_final_de_la_mochila) {
   CHECK_EQ((int)IT_BERRY_O, 15);
   CHECK_EQ((int)IT_LURE, 16);  // v3.14: el Cebo, detras de las bayas
   CHECK_EQ((int)IT_EDRINK, 17);  // v3.33: la Bebida energetica, detras del Cebo
-  CHECK_EQ((int)IT_COUNT, 18);
+  CHECK_EQ((int)IT_SHARD, 18);  // v4.19: fragmentos y cebos especiales en bpk3
+  CHECK_EQ((int)IT_LEGEND_LURE, 21);
+  CHECK_EQ((int)IT_COUNT, 22);
   for (uint8_t c = 0; c < BERRY_COLORS; c++) {
     CHECK_EQ(foodItem(FOOD_BERRY0 + c), (uint8_t)(IT_BERRY_R + c));
     CHECK_EQ(foodOfItem(IT_BERRY_R + c), (uint8_t)(FOOD_BERRY0 + c));
