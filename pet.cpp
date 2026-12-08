@@ -252,9 +252,8 @@ bool Pet::bagEggOut(bool saveNow, int8_t pick) {
 // llama ya sumo el huevo a items[IT_EGG]
 void Pet::kegPush(int16_t dex, bool sh, uint8_t origin, bool front) {
   if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return;
-  if (!front && origin == EGO_CAP && captureEggs() >= CAP_EGG_MAX) return;
-  // v4.16: la lista llena (la mochila guarda hasta EGG_MAX huevos): el que llega cuenta como misterioso. Nunca se quita
-  // uno de la lista (el ultimo podria ser una captura shiny)
+  // v4.17: la lista cubre la mochila entera (KEGG_MAX >= EGG_MAX), sin tope de capturas. Por si acaso, llena: el que
+  // llega cuenta como misterioso; nunca se quita uno de la lista (el ultimo podria ser una captura shiny)
   if (kegN >= KEGG_MAX) return;
   if (front) {
     for (uint8_t i = kegN; i > 0; i--) {
@@ -271,25 +270,14 @@ void Pet::kegPush(int16_t dex, bool sh, uint8_t origin, bool front) {
     kegOrigin[kegN] = origin;
   }
   kegN++;
-  kegFit();  // (al principio, un quinto de captura: se pierde la especie del ultimo, como antes de v4.14)
+  kegFit();
 }
 
-// los invariantes de la lista: no mas conocidos que huevos en la mochila (sobran los ultimos) y como mucho
-// CAP_EGG_MAX de captura (el de mas, desde el final, pasa a ser un huevo misterioso)
+// el invariante de la lista: no mas conocidos que huevos en la mochila (sobran los ultimos). v4.17: sin tope de
+// capturas (antes CAP_EGG_MAX: el de mas pasaba a ser misterioso)
 void Pet::kegFit() {
   if (kegN > items[IT_EGG]) kegN = items[IT_EGG];
-  uint8_t caps = 0;
-  for (uint8_t i = 0; i < kegN; i++) caps += kegOrigin[i] == EGO_CAP;
-  for (int8_t i = (int8_t)kegN - 1; i >= 0 && caps > CAP_EGG_MAX; i--) {
-    if (kegOrigin[i] != EGO_CAP) continue;
-    for (uint8_t j = (uint8_t)i + 1; j < kegN; j++) {
-      kegDex[j - 1] = kegDex[j];
-      kegShiny[j - 1] = kegShiny[j];
-      kegOrigin[j - 1] = kegOrigin[j];
-    }
-    kegN--;
-    caps--;
-  }
+  if (kegN > KEGG_MAX) kegN = KEGG_MAX;
 }
 
 uint8_t Pet::captureEggs() const {
@@ -310,11 +298,11 @@ bool Pet::captureEggShiny(uint8_t i) const {
   return false;
 }
 
-// serie KEGG <dex> <cap|heir> (pruebas): un huevo conocido mas en la mochila, con los topes de siempre (EGG_MAX
-// huevos, CAP_EGG_MAX de captura). Su tirada shiny, como la de un huevo nuevo sin amuleto. Guarda
+// serie KEGG <dex> <cap|heir> (pruebas): un huevo conocido mas en la mochila, con el tope de siempre (EGG_MAX
+// huevos; v4.17: sin tope de capturas). Su tirada shiny, como la de un huevo nuevo sin amuleto. Guarda
 bool Pet::addKnownEgg(int16_t dex, uint8_t origin) {
   if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return false;
-  if (items[IT_EGG] >= EGG_MAX || (origin == EGO_CAP && (captureEggs() >= CAP_EGG_MAX || kegN >= KEGG_MAX))) return false;
+  if (items[IT_EGG] >= EGG_MAX) return false;
   kegFit();
   items[IT_EGG]++;
   kegPush(dex, random(shinyOdds(false)) == 0, origin, false);
@@ -2791,13 +2779,13 @@ EncReward Pet::encounterDone(bool won, uint32_t fighter) {
 uint8_t Pet::captureBlock() const {
   if (!encWonPending()) return CAP_NONE;
   if (!items[IT_BALL]) return CAP_NO_BALL;
-  // v4.16: tambien con la lista de conocidos llena (KEGG_MAX): la captura no se convierte en misteriosa sin avisar
-  if (items[IT_EGG] >= EGG_MAX || captureEggs() >= CAP_EGG_MAX || kegN >= KEGG_MAX) return CAP_NO_ROOM;
+  // v4.17: el unico tope es la mochila (EGG_MAX); la lista de conocidos la cubre entera (KEGG_MAX, pet.h)
+  if (items[IT_EGG] >= EGG_MAX) return CAP_NO_ROOM;
   return CAP_OK;
 }
 
 // la Poke Ball: el salvaje (en su forma base) a la cola de los huevos de captura y un huevo mas en la mochila.
-// Todo en un save(): la mochila (bola gastada, huevo nuevo) antes que "cegg3" y "enc"
+// Todo en un save(): la mochila (bola gastada, huevo nuevo) antes que la lista ("cegg4") y "enc"
 bool Pet::captureWild() {
   if (captureBlock() != CAP_OK) return false;
   int16_t base = DEX_TBL[encDexV].base;
@@ -3015,7 +3003,7 @@ void Pet::save() {
   prefs.putBool("eggH", h.eggHeldFlag);
   // encuentros (v2.2), despues de la mochila: los huevos de captura son de los de la mochila (un corte
   // entre las dos deja un huevo de mas sin su especie, nunca una especie sin huevo: load los ajusta)
-  if (!kegFirst) saveKnownEggs();  // v4.14: "cegg2" (espejo) y "cegg3"
+  if (!kegFirst) saveKnownEggs();  // v4.17: los espejos "cegg2"/"cegg3" y luego "cegg4"
   kegOut = false;
   prefs.putBool("ecap", h.eggCap);
   prefs.putBool("eheir", h.eggHeir);  // v4.14: el huevo de casa es el heredero de una muerte
@@ -3025,115 +3013,153 @@ void Pet::save() {
   else if (prefs.isKey("trvR")) prefs.remove("trvR");
 }
 
-// "cegg3" (v4.14): los huevos conocidos de la mochila, [n, (dex int16 little-endian, shiny, origen) x KEGG_MAX].
-// "cegg2" (v4.0-v4.13, [n, (dex int16, shiny) x CAP_EGG_MAX]) se sigue escribiendo como espejo de los de captura
-// (los CAP_EGG_MAX primeros, en orden) y nunca se borra: un firmware de antes lo lee y lo reescribe, y la carga de
-// este lo nota (loadKnownEggs). Va ANTES que "cegg3": un corte entre los dos deja "cegg2" nuevo y "cegg3" viejo, y
-// la carga toma los de captura de "cegg2" (como mucho un heredero desfasado, nunca una captura vieja). El "cegg"
-// de antes (el dex en un byte) se borra al final
+// v4.17: los huevos conocidos de la mochila van en tres blobs, en este orden (saveKnownEggs):
+// 1. "cegg2" [n | CEGG_MIRROR, (dex int16 LE, shiny) x CAP_EGG_MAX]: los de captura de las CEGG3_N primeras
+//    entradas, en orden (los CAP_EGG_MAX primeros). Es lo que lee un firmware de v4.0-v4.13
+// 2. "cegg3" [n | CEGG_MIRROR, (dex int16 LE, shiny, origen) x CEGG3_N]: las CEGG3_N primeras. Lo que lee v4.14-v4.16
+//    (con "cegg2", una partida suya coherente: su "cegg2" eran los de captura de su lista)
+// 3. "cegg4" [n, (dex int16 LE, shiny, origen) x KEGG_MAX]: la lista entera, la que manda
+// Los espejos van ANTES (como "cegg2" antes que "cegg3" en v4.14): la lista cambia de verdad al escribir "cegg4". Un
+// corte entre un espejo y "cegg4" deja espejos con la marca que no coinciden con "cegg4": la carga los ignora (manda
+// "cegg4", el estado de antes de ese save, lo mismo que un corte antes de escribir la lista) y los reescribe. Un
+// firmware de antes los lee igual (su bucle para en CAP_EGG_MAX / su KEGG_MAX 9) y los reescribe sin la marca: asi
+// sabe la carga de este que lo que dicen es mas nuevo (loadKnownEggs). El "cegg" de antes (el dex en un byte) se
+// borra al final
+void Pet::kegBlobs(uint8_t *c2, uint8_t *c3, uint8_t *c4) const {
+  memset(c2, 0, CEGG2_LEN);
+  memset(c3, 0, CEGG3_LEN);
+  memset(c4, 0, CEGG4_LEN);
+  uint8_t n = kegN < KEGG_MAX ? kegN : KEGG_MAX;
+  uint8_t n3 = n < CEGG3_N ? n : CEGG3_N, n2 = 0;
+  for (uint8_t i = 0; i < n; i++) {
+    uint8_t *e = c4 + 1 + 4 * i;
+    e[0] = (uint8_t)(kegDex[i] & 0xFF);
+    e[1] = (uint8_t)((uint16_t)kegDex[i] >> 8);
+    e[2] = kegShiny[i] ? 1 : 0;
+    e[3] = kegOrigin[i];
+    if (i >= n3) continue;
+    memcpy(c3 + 1 + 4 * i, e, 4);
+    if (kegOrigin[i] == EGO_CAP && n2 < CAP_EGG_MAX) {
+      memcpy(c2 + 1 + 3 * n2, e, 3);
+      n2++;
+    }
+  }
+  c4[0] = n;
+  c3[0] = CEGG_MIRROR | n3;
+  c2[0] = CEGG_MIRROR | n2;
+}
+
 void Pet::saveKnownEggs() {
-  uint8_t c2[CEGG2_LEN] = { 0 };
-  for (uint8_t i = 0; i < kegN && c2[0] < CAP_EGG_MAX; i++) {
-    if (kegOrigin[i] != EGO_CAP) continue;
-    uint8_t k = c2[0]++;
-    c2[1 + 3 * k] = (uint8_t)(kegDex[i] & 0xFF);
-    c2[2 + 3 * k] = (uint8_t)((uint16_t)kegDex[i] >> 8);
-    c2[3 + 3 * k] = kegShiny[i] ? 1 : 0;
-  }
+  uint8_t c2[CEGG2_LEN], c3[CEGG3_LEN], c4[CEGG4_LEN];
+  kegBlobs(c2, c3, c4);
   if (prefs.putBytes("cegg2", c2, sizeof(c2)) != sizeof(c2)) return;
-  uint8_t c[CEGG3_LEN] = { kegN };
-  for (uint8_t i = 0; i < kegN && i < KEGG_MAX; i++) {
-    c[1 + 4 * i] = (uint8_t)(kegDex[i] & 0xFF);
-    c[2 + 4 * i] = (uint8_t)((uint16_t)kegDex[i] >> 8);
-    c[3 + 4 * i] = kegShiny[i] ? 1 : 0;
-    c[4 + 4 * i] = kegOrigin[i];
-  }
-  if (prefs.putBytes("cegg3", c, sizeof(c)) != sizeof(c)) return;
+  if (prefs.putBytes("cegg3", c3, sizeof(c3)) != sizeof(c3)) return;
+  if (prefs.putBytes("cegg4", c4, sizeof(c4)) != sizeof(c4)) return;
   if (prefs.isKey("cegg")) prefs.remove("cegg");
 }
 
-// lee "cegg2" (los de captura, en orden) en dex/sh; devuelve cuantos validos (-1 = no esta o mal tamano)
-static int readCegg2(Preferences &pr, int16_t *dex, bool *sh) {
+// lee "cegg2" (los de captura validos, en orden) en dex/sh; mirror = lo escribio v4.17+ (CEGG_MIRROR). -1 = no esta
+// o mal tamano
+static int readCegg2(Preferences &pr, int16_t *dex, bool *sh, bool *mirror) {
   if (!pr.isKey("cegg2")) return -1;
   uint8_t c[CEGG2_LEN] = { 0 };
   if (pr.getBytes("cegg2", c, sizeof(c)) != sizeof(c)) return -1;
-  int n = 0;
-  for (uint8_t i = 0; i < c[0] && i < CAP_EGG_MAX; i++) {
+  *mirror = (c[0] & CEGG_MIRROR) != 0;
+  uint8_t n = c[0] & (uint8_t)~CEGG_MIRROR;
+  int k = 0;
+  for (uint8_t i = 0; i < n && i < CAP_EGG_MAX; i++) {
     int16_t d = (int16_t)(c[1 + 3 * i] | (c[2 + 3 * i] << 8));
     if (d < 1 || d > DEX_COUNT) continue;
-    dex[n] = d;
-    sh[n++] = c[3 + 3 * i] != 0;
+    dex[k] = d;
+    sh[k++] = c[3 + 3 * i] != 0;
   }
-  return n;
+  return k;
 }
 
-// los huevos conocidos: "cegg3" manda para los herederos; los de captura salen de "cegg2" si no coincide con los de
-// captura de "cegg3" (en orden): lo escribio despues un firmware de antes (v4.14 -> v4.13 -> v4.14), que no conoce
-// "cegg3". Sin "cegg3", los de "cegg2" (v4.0-v4.13) o del "cegg" de antes (el dex en un byte), como EGO_CAP. Una
-// especie fuera de 1..DEX_COUNT o un origen desconocido se salta. Despues, los invariantes (kegFit); si hubo que
-// migrar o mezclar, se reescriben los dos ya
+// lee una lista [n, (dex int16 LE, shiny, origen) x cap] ("cegg3" o "cegg4"), sin las entradas con una especie fuera
+// de 1..DEX_COUNT o un origen desconocido; mirror = CEGG_MIRROR en su n. -1 = no esta o mal tamano
+static int readKegBlob(Preferences &pr, const char *key, uint8_t cap, int16_t *dex, bool *sh, uint8_t *org,
+                       bool *mirror) {
+  if (!pr.isKey(key)) return -1;
+  uint8_t c[CEGG4_LEN] = { 0 };
+  size_t len = 1 + 4 * (size_t)cap;
+  if (len > sizeof(c) || pr.getBytes(key, c, len) != len) return -1;
+  if (mirror) *mirror = (c[0] & CEGG_MIRROR) != 0;
+  uint8_t n = c[0] & (uint8_t)~CEGG_MIRROR;
+  int k = 0;
+  for (uint8_t i = 0; i < n && i < cap; i++) {
+    int16_t d = (int16_t)(c[1 + 4 * i] | (c[2 + 4 * i] << 8));
+    uint8_t o = c[4 + 4 * i];
+    if (d < 1 || d > DEX_COUNT || (o != EGO_CAP && o != EGO_HEIR)) continue;
+    dex[k] = d;
+    sh[k] = c[3 + 4 * i] != 0;
+    org[k++] = o;
+  }
+  return k;
+}
+
+// el blob key ya es want (len bytes)
+static bool blobIs(Preferences &pr, const char *key, const uint8_t *want, size_t len) {
+  uint8_t r[CEGG4_LEN];
+  return len <= sizeof(r) && pr.isKey(key) && pr.getBytes(key, r, len) == len && memcmp(r, want, len) == 0;
+}
+
+// los huevos conocidos (v4.17): "cegg4" manda. Un espejo SIN la marca CEGG_MIRROR lo reescribio despues un firmware
+// de antes (v4.17 -> v4.16 / v4.13 -> v4.17), y lo que dice es mas nuevo para la parte de la lista que ese firmware
+// veia; lo demas (para el, huevos misteriosos) se queda:
+// - "cegg3" sin marca (v4.14-v4.16): sus entradas ocupan el sitio de las CEGG3_N primeras de "cegg4"; las de "cegg4"
+//   desde CEGG3_N van detras
+// - "cegg2" sin marca (v4.0-v4.16): los de captura que veia (los CAP_EGG_MAX primeros de esa ventana: las entradas de
+//   su "cegg3", o las CEGG3_N primeras) se cambian por los suyos en orden; si tiene menos sobran los ultimos de esos,
+//   si tiene mas van al final. Los herederos y los demas de captura se quedan
+// Un espejo CON la marca lo escribio este firmware: con "cegg4" se ignora (un corte antes de "cegg4"). Sin "cegg4"
+// (una partida de v4.14-v4.16, o un corte en su migracion) manda "cegg3"; sin el, "cegg2" (v4.0-v4.13) o el "cegg" de
+// antes (el dex en un byte), como EGO_CAP. Despues kegFit; si lo guardado no es lo que escribiria saveKnownEggs
+// (migracion, mezcla, espejos de un corte o de un firmware de antes) se reescribe ya
 void Pet::loadKnownEggs() {
   kegN = 0;
+  bool old1 = prefs.isKey("cegg");
   int16_t d2[CAP_EGG_MAX];
-  bool s2[CAP_EGG_MAX];
-  int n2 = readCegg2(prefs, d2, s2);
-  bool old1 = prefs.isKey("cegg"), rewrite = old1;
-  uint8_t c[CEGG3_LEN] = { 0 };
-  if (prefs.isKey("cegg3") && prefs.getBytes("cegg3", c, sizeof(c)) == sizeof(c)) {
-    for (uint8_t i = 0; i < c[0] && i < KEGG_MAX; i++) {
-      int16_t d = (int16_t)(c[1 + 4 * i] | (c[2 + 4 * i] << 8));
-      uint8_t o = c[4 + 4 * i];
-      if (d < 1 || d > DEX_COUNT || (o != EGO_CAP && o != EGO_HEIR)) continue;
-      kegDex[kegN] = d;
-      kegShiny[kegN] = c[3 + 4 * i] != 0;
-      kegOrigin[kegN++] = o;
-    }
-    if (n2 >= 0) {
-      // los de captura de "cegg3" (los CAP_EGG_MAX primeros, como el espejo) frente a "cegg2"
-      int k = 0;
-      bool same = true;
-      for (uint8_t i = 0; i < kegN && k < CAP_EGG_MAX; i++) {
-        if (kegOrigin[i] != EGO_CAP) continue;
-        same &= k < n2 && kegDex[i] == d2[k] && kegShiny[i] == s2[k];
-        k++;
-      }
-      same &= k == n2;
+  bool s2[CAP_EGG_MAX], m2 = false;
+  int n2 = readCegg2(prefs, d2, s2, &m2);
+  int16_t d3[CEGG3_N];
+  bool s3[CEGG3_N], m3 = false;
+  uint8_t o3[CEGG3_N];
+  int n3 = readKegBlob(prefs, "cegg3", CEGG3_N, d3, s3, o3, &m3);
+  int n4 = readKegBlob(prefs, "cegg4", KEGG_MAX, kegDex, kegShiny, kegOrigin, nullptr);
+  bool any = old1 || n2 >= 0 || n3 >= 0 || n4 >= 0;
+  uint8_t win = 0;  // las primeras entradas de la lista que veia quien escribio "cegg2"
+  if (n4 >= 0) {
+    kegN = (uint8_t)n4;
+    win = kegN < CEGG3_N ? kegN : CEGG3_N;
+    if (n3 >= 0 && !m3) {
+      bool same = n3 == win;
+      for (int i = 0; same && i < n3; i++)
+        same = d3[i] == kegDex[i] && s3[i] == kegShiny[i] && o3[i] == kegOrigin[i];
       if (!same) {
-        // los de captura de "cegg2" ocupan los huecos de captura de "cegg3" en orden; los herederos se quedan
-        int16_t nd[KEGG_MAX];
-        bool ns[KEGG_MAX];
-        uint8_t no[KEGG_MAX], nn = 0;
-        k = 0;
-        for (uint8_t i = 0; i < kegN; i++) {
-          if (kegOrigin[i] == EGO_CAP) {
-            if (k >= n2) continue;
-            nd[nn] = d2[k];
-            ns[nn] = s2[k++];
-          } else {
-            nd[nn] = kegDex[i];
-            ns[nn] = kegShiny[i];
-          }
-          no[nn++] = kegOrigin[i];
-        }
-        for (; k < n2 && nn < KEGG_MAX; k++) {  // los que sobren, al final
-          nd[nn] = d2[k];
-          ns[nn] = s2[k];
-          no[nn++] = EGO_CAP;
-        }
-        kegN = nn;
-        memcpy(kegDex, nd, sizeof(int16_t) * nn);
-        memcpy(kegShiny, ns, sizeof(bool) * nn);
-        memcpy(kegOrigin, no, nn);
-        rewrite = true;
+        uint8_t tail = kegN > CEGG3_N ? kegN - CEGG3_N : 0;  // n3 <= CEGG3_N: la cola se mueve hacia delante
+        memmove(kegDex + n3, kegDex + CEGG3_N, tail * sizeof(int16_t));
+        memmove(kegShiny + n3, kegShiny + CEGG3_N, tail * sizeof(bool));
+        memmove(kegOrigin + n3, kegOrigin + CEGG3_N, tail);
+        memcpy(kegDex, d3, n3 * sizeof(int16_t));
+        memcpy(kegShiny, s3, n3 * sizeof(bool));
+        memcpy(kegOrigin, o3, n3);
+        kegN = (uint8_t)(n3 + tail);
       }
+      win = (uint8_t)n3;
     }
+  } else if (n3 >= 0) {
+    memcpy(kegDex, d3, n3 * sizeof(int16_t));
+    memcpy(kegShiny, s3, n3 * sizeof(bool));
+    memcpy(kegOrigin, o3, n3);
+    kegN = win = (uint8_t)n3;
   } else if (n2 >= 0) {
     for (int i = 0; i < n2; i++) {
       kegDex[kegN] = d2[i];
       kegShiny[kegN] = s2[i];
       kegOrigin[kegN++] = EGO_CAP;
     }
-    rewrite = true;
+    n2 = -1;  // (ya es la lista: nada que comparar)
   } else if (old1) {
     uint8_t o[CEGG_OLD_LEN] = { 0 };
     if (prefs.getBytes("cegg", o, sizeof(o)) == sizeof(o))
@@ -3145,8 +3171,53 @@ void Pet::loadKnownEggs() {
         kegOrigin[kegN++] = EGO_CAP;
       }
   }
+  if (n2 >= 0 && !m2) {
+    // los de captura que veia (los CAP_EGG_MAX primeros de la ventana) frente a "cegg2"
+    int v = 0;
+    bool same = true;
+    for (uint8_t i = 0; i < win && v < CAP_EGG_MAX; i++) {
+      if (kegOrigin[i] != EGO_CAP) continue;
+      same &= v < n2 && kegDex[i] == d2[v] && kegShiny[i] == s2[v];
+      v++;
+    }
+    same &= v == n2;
+    if (!same) {
+      int16_t nd[KEGG_MAX];
+      bool ns[KEGG_MAX];
+      uint8_t no[KEGG_MAX], nn = 0;
+      int k = 0;
+      for (uint8_t i = 0; i < kegN; i++) {
+        if (i < win && kegOrigin[i] == EGO_CAP && k < v) {  // uno de los que veia: el suyo, en orden
+          if (k >= n2) {
+            k++;
+            continue;
+          }
+          nd[nn] = d2[k];
+          ns[nn] = s2[k++];
+        } else {
+          nd[nn] = kegDex[i];
+          ns[nn] = kegShiny[i];
+        }
+        no[nn++] = kegOrigin[i];
+      }
+      for (k = v; k < n2 && nn < KEGG_MAX; k++) {  // los que sobren, al final
+        nd[nn] = d2[k];
+        ns[nn] = s2[k];
+        no[nn++] = EGO_CAP;
+      }
+      kegN = nn;
+      memcpy(kegDex, nd, sizeof(int16_t) * nn);
+      memcpy(kegShiny, ns, sizeof(bool) * nn);
+      memcpy(kegOrigin, no, nn);
+    }
+  }
   kegFit();
-  if (rewrite) saveKnownEggs();  // migracion, mezcla tras una version de antes, o limpieza tras un corte
+  if (!any) return;  // una partida nueva: lo escribe el primer save()
+  uint8_t c2[CEGG2_LEN], c3[CEGG3_LEN], c4[CEGG4_LEN];
+  kegBlobs(c2, c3, c4);
+  if (old1 || !blobIs(prefs, "cegg4", c4, CEGG4_LEN) || !blobIs(prefs, "cegg3", c3, CEGG3_LEN) ||
+      !blobIs(prefs, "cegg2", c2, CEGG2_LEN))
+    saveKnownEggs();  // migracion, mezcla tras una version de antes, o limpieza tras un corte
 }
 
 // la Pokedex (v4.0): "dexr2" (criados) y "dexs2" (shinies), DEX_BYTES cada una. Sin la nueva (una partida de antes
@@ -3371,7 +3442,7 @@ void Pet::load() {
     prefs.putBool("ballg", true);
   }
   // encuentros (v2.2): un guardado anterior no trae las claves (sin encuentro, sin huevos de captura)
-  loadKnownEggs();  // v4.14: "cegg3" (migra "cegg2" y el "cegg" con el dex en un byte)
+  loadKnownEggs();  // v4.17: "cegg4" (migra "cegg3", "cegg2" y el "cegg" con el dex en un byte)
   h.eggCap = prefs.getBool("ecap", false);
   h.eggHeir = prefs.getBool("eheir", false) && !h.eggCap;  // (y abajo, tras "vac", solo con un huevo en el hueco)
   encDay = 0;

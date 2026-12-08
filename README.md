@@ -276,7 +276,7 @@ menu to it. It closes by itself after 30 s untouched.
   egg a pet leaves when it dies (*Heir egg*, 2 h; it keeps its species if it goes back to the Backpack).
   Walking, gift, farewell and stage-loot eggs share one last page, **Mystery egg xN**: their species is
   drawn when they come home. The shiny roll stays hidden until the egg hatches. With only one choice
-  the egg comes home at once. Up to 9 known eggs keep their name; more count as mystery eggs (v4.16).
+  the egg comes home at once. Every known egg keeps its name, up to the full Backpack (30, v4.17).
 - **See your eggs (v4.16):** tap the egg in the Backpack to page through your eggs without hatching them.
   **Hatch** shows only when a home is empty, **To Box** only when the Box has a free slot (the egg goes to
   the first one); with neither, the page is just a list.
@@ -566,7 +566,7 @@ Battles between two boards over the air are next (see the roadmap).
 - **Poké Ball:** then "Throw a Poké Ball?" (Throw / NO). A throw **always catches**: the ball shakes three
   times and clicks, and an **egg** goes into the Backpack. It hatches the **first form** of the caught pet's
   line (a Dragonite gives a Dratini) at **Lv 1**, shiny if it was, and hatches in the yard in **30 min** (other eggs take 2 h). Captured eggs come out of the Backpack
-  before the others; up to 4 can wait, and the egg's bubble says "Captured egg!". NO lets it go. Balls: 3 to
+  before the others; they can fill the whole Backpack (30 eggs, v4.17), and the egg's bubble says "Captured egg!". NO lets it go. Balls: 3 to
   start (and once on updating), Shop 100 coins, stage boss loot (8 %), travel finds.
 - **Lose** (or quit the fight with USER / PWR): it **flees**. Leaving the intro or the picker with back keeps it
   in the yard.

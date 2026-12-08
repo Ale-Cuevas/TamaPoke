@@ -67,17 +67,24 @@ enum : uint8_t { IT_GOLDEN = 0, IT_PROTEIN, IT_IRON, IT_CARBOS, IT_CHARM, IT_RAR
 // --- encuentros salvajes (v2.2, encounter.h). Ganar da al que peleo crecimiento, al de casa felicidad y a
 // veces un objeto (nunca monedas ni Poke Balls): los numeros en tuning.h. Despues, una Poke Ball lo captura
 // seguro: un huevo de su forma base a la mochila, que nace a nivel 1. Perder: se escapa.
-#define CAP_EGG_MAX 4   // huevos de captura esperando en la mochila (el tamano de los blobs "cegg2"/"cegg" de antes)
+#define CAP_EGG_MAX 4   // las entradas de los blobs "cegg2"/"cegg" de antes (v4.17: ya no es un tope de capturas)
 // v4.0: "cegg2" = [n, (dex int16 LE, shiny) x CAP_EGG_MAX]; el "cegg" de antes llevaba el dex en un byte
 #define CEGG2_LEN (1 + 3 * CAP_EGG_MAX)
 #define CEGG_OLD_LEN (1 + 2 * CAP_EGG_MAX)
 // v4.14 (huevos v2): los huevos conocidos de la mochila (de captura y los herederos de una muerte), con su especie,
-// su tirada shiny y su origen, en el orden en que llegaron. "cegg3" = [n, (dex int16 LE, shiny, origen) x KEGG_MAX].
-// KEGG_MAX fija el tamano del blob (37 bytes): no va en tuning.h. v4.16: la mochila guarda hasta EGG_MAX (30) huevos y
-// la lista solo KEGG_MAX: con ella llena, uno conocido mas cuenta como misterioso (como un quinto de captura)
-#define KEGG_MAX 9
-#define CEGG3_LEN (1 + 4 * KEGG_MAX)
-static_assert(CAP_EGG_MAX <= KEGG_MAX, "los de captura caben en la lista");
+// su tirada shiny y su origen, en el orden en que llegaron. v4.14-v4.16 los guardaban en "cegg3" = [n, (dex int16
+// LE, shiny, origen) x CEGG3_N] (37 bytes). v4.17: la lista entera va en "cegg4" = [n, (dex int16 LE, shiny, origen)
+// x KEGG_MAX] (121 bytes); "cegg3" (las CEGG3_N primeras) y "cegg2" (los de captura de esas, CAP_EGG_MAX como mucho)
+// se siguen escribiendo como espejos para un firmware de antes, con CEGG_MIRROR en su n (saveKnownEggs). Fijan el
+// tamano de lo guardado: no van en tuning.h
+#define CEGG3_N 9
+#define CEGG3_LEN (1 + 4 * CEGG3_N)
+#define KEGG_MAX 30
+#define CEGG4_LEN (1 + 4 * KEGG_MAX)
+#define CEGG_MIRROR 0x80  // en el n de "cegg3"/"cegg2": lo escribio v4.17+ (espejo de "cegg4"); sin el, un firmware de antes
+static_assert(KEGG_MAX >= EGG_MAX, "la lista de conocidos cubre la mochila entera");
+static_assert(KEGG_MAX < CEGG_MIRROR, "el n de los espejos lleva la marca aparte");
+static_assert(CAP_EGG_MAX <= CEGG3_N, "el espejo de captura sale del de la lista");
 // EGO_CAP / EGO_HEIR (el origen de un huevo conocido): box.h (v4.16: tambien el de un huevo de la caja)
 // cual sale de la mochila (EGG_PICK_*): eggpick.h
 // v4.0: la Pokedex de criados (y la de shinies) es un bitmap de DEX_BYTES bytes ("dexr2" / "dexs2"); antes de
@@ -779,7 +786,7 @@ private:
   uint8_t stageMaskH = 0;
   uint32_t team[TEAM_MAX] = { 0 };
   bool payStageDay(uint8_t stage);  // marca el premio de hoy en la NVS; false = no se pudo (no se paga)
-  // encuentros salvajes (v2.2): "enc" (16 bytes); los huevos conocidos, "cegg3" (v4.14, KEGG_MAX)
+  // encuentros salvajes (v2.2): "enc" (16 bytes); los huevos conocidos, "cegg4" (v4.17, KEGG_MAX)
   uint32_t encDay = 0;       // dia de encRolled
   uint8_t encRolled = 0;     // tiradas hechas ese dia (ENC_ROLL_*) y si ya salio uno
   uint32_t encSpawnAt = 0;   // cuando salio (epoch); 0 = no hay
@@ -797,7 +804,8 @@ private:
   void encStart(int16_t dex, uint32_t rng, bool countsAsDaily = true);
   void encEnd();
   void kegPush(int16_t dex, bool sh, uint8_t origin, bool front);
-  void kegFit();  // los invariantes: kegN <= items[IT_EGG], como mucho CAP_EGG_MAX de captura
+  void kegFit();  // los invariantes: kegN <= items[IT_EGG] y KEGG_MAX
+  void kegBlobs(uint8_t *c2, uint8_t *c3, uint8_t *c4) const;  // "cegg2"/"cegg3"/"cegg4" tal como los escribe saveKnownEggs
   // un huevo de la mochila al hueco del foco (v4.14: pick = indice de la lista, EGG_PICK_MYSTERY o EGG_PICK_FIRST).
   // false = no hay ese huevo (nada cambia)
   bool bagEggOut(bool saveNow, int8_t pick = EGG_PICK_FIRST);
@@ -856,9 +864,9 @@ private:
   // "bpk3" tal como se leyo: los bytes de objetos que este firmware no conoce (de uno mas nuevo) se vuelven a
   // escribir tal cual, asi volver a una version anterior y despues a la nueva no los pierde
   uint8_t pack3Raw[PACK3_LEN] = { 0 };
-  void saveBag();                   // "bpack" y "cegg3" ya (endLife: un huevo de casa a la mochila)
-  void saveKnownEggs();             // "cegg2" (espejo de los de captura) y "cegg3" (v4.14); borra el "cegg" de antes
-  void loadKnownEggs();             // "cegg3" + "cegg2" (si una version de antes lo cambio), o "cegg" (migracion)
+  void saveBag();                   // "bpack" y la lista de conocidos ya (endLife: un huevo de casa a la mochila)
+  void saveKnownEggs();             // los espejos "cegg2"/"cegg3" y luego "cegg4" (v4.17); borra el "cegg" de antes
+  void loadKnownEggs();             // "cegg4" (+ los espejos si una version de antes los cambio), o migra cegg3/cegg2/cegg
   void loadDexBits();               // "dexr2"/"dexs2", o los "dexreg"/"dexsh" de 19 bytes de antes (migracion)
   void saveDexBits();               // "dexr2"/"dexs2" (y borra los de 19 bytes si quedaban)
   bool dexKeep[2] = { false, false };  // la clave existia pero no se leyo entera: no se pisa en esta sesion

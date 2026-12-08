@@ -36,7 +36,7 @@ enum : uint8_t { BOX_EMPTY = 0, BOX_OK, BOX_DAMAGED };
 enum : uint8_t { REC_SHINY = 1 << 0, REC_BERRY = 1 << 1, REC_SLEEP = 1 << 2, REC_CARED = 1 << 3, REC_FAV6 = 1 << 4,
                  REC_V3 = 1 << 5, REC_NIGHT = 1 << 6, REC_EGG = 1 << 7 };
 
-// origen de un huevo conocido (v4.14; 0 = un huevo misterioso). En la mochila (lista "cegg3") y en el registro de
+// origen de un huevo conocido (v4.14; 0 = un huevo misterioso). En la mochila (lista "cegg4") y en el registro de
 // un huevo de la caja (v4.16, en geneAtk)
 enum : uint8_t { EGO_CAP = 1, EGO_HEIR = 2 };
 

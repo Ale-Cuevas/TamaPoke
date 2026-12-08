@@ -40,11 +40,13 @@ Rules derived from those (not asked, chosen to stay consistent):
 - **Backpack egg cap (user, 2026-12-06, v4.16):** the Backpack holds up to `EGG_MAX` 30 eggs (`tuning.h`; was
   `ITEM_MAX` 9). The known-egg list stays `KEGG_MAX` 9 (it sizes `cegg3`): with the list full, another known egg
   counts as a mystery egg (review: never by dropping an entry; a capture is refused with `CAP_NO_ROOM` instead).
+  **Changed in v4.17 (bug fix):** the known-egg list holds `KEGG_MAX` 30 (≥ `EGG_MAX`, saved as `cegg4`, with
+  `cegg3`/`cegg2` kept as mirrors), so the only egg limit is `EGG_MAX` Backpack eggs.
 - **View-only picker (user, 2026-12-06, v4.16):** tapping the Backpack egg cell always opens the picker in
   `EGGPK_VIEW` mode (no "Use?" confirm, no instant hatch with one page). It replaces the "Backpack egg confirm card"
   of §5.5.
-- The capture limit stays: at most `CAP_EGG_MAX` (4) capture eggs waiting in the Backpack (`captureBlock`,
-  `pet.cpp:2717`). Heir eggs are counted separately.
+- ~~The capture limit stays: at most `CAP_EGG_MAX` (4) capture eggs waiting in the Backpack.~~ **Removed in
+  v4.17:** capture and heir eggs can each fill the Backpack; `captureBlock` refuses only at `EGG_MAX`.
 
 ## 3. Today (pointers at `c456b21`)
 
