@@ -517,7 +517,7 @@ static const uint8_t ECO_GOAL_COINS[ECO_GOAL_TIERS] = { 10, 20, 40 };  // metas 
 // toxico): el prado es gratis y de salida
 #define YARD_MAPS 18              // (estructura: los .bin de la SD; 18 cabe en "ybgO2", u32)
 static const uint16_t ECO_MAP_PRICE[] = { 0,   150, 150, 200, 250, 250, 300, 350, 400,
-                                          400, 400, 400, 400, 400, 400, 400, 400, 400 };
+                                          400, 400, 400, 400, 400, 800, 400, 400, 400 };  // mapa 15 (Santuario Dragon): 800
 static_assert(sizeof(ECO_MAP_PRICE) / sizeof(ECO_MAP_PRICE[0]) == YARD_MAPS, "ECO_MAP_PRICE: un precio por mapa");
 
 // --------------------------------------------------------------------------------------------
