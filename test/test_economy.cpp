@@ -74,7 +74,7 @@ TEST(economy, precios) {
   // v3.15: volcan, central, torre del cielo, distrito toxico (de tuning.h); el 10 no existe
   for (uint8_t n = 6; n <= YARD_MAPS; n++) {
     CHECK_EQ(priceOfMap(n), ECO_MAP_PRICE[n - 1]);
-    CHECK(priceOfMap(n) >= priceOfMap(n - 1));  // promesa de diseno: los mapas nuevos no bajan de precio
+    if (n != 16) CHECK(priceOfMap(n) >= priceOfMap(n - 1));  // promesa de diseno (salvo Santuario Dragon, mapa 15: 800)
   }
   CHECK_EQ(YARD_MAPS, 18);
   CHECK_EQ(priceOfMap(YARD_MAPS + 1), (uint16_t)0);
