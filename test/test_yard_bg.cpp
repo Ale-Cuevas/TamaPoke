@@ -71,6 +71,13 @@ TEST(yard_bg, expande_a_480_a_escala_2_4) {
   CHECK_EQ(YBG_ZOOM10, 24);
   // promesa de diseno (v3.8): los bichos a escala entera 2 quedan a 2,6, algo mas grandes que el mapa (2,4)
   CHECK_EQ(2 * YARD_PET_SCALE10, 26);
+  // v4.18: los sprites pequenos (p. ej. Kabuto 14 px, Taillow 16 px) mantienen escala 2 como Larvitar (22 px)
+  // y no saltan a 3 (3,9x); solo los enormes (> 52 px) bajan a 1
+  CHECK_EQ(yardPmdScale(14), 2);
+  CHECK_EQ(yardPmdScale(16), 2);
+  CHECK_EQ(yardPmdScale(22), 2);
+  CHECK_EQ(yardPmdScale(52), 2);
+  CHECK_EQ(yardPmdScale(53), 1);
   auto d = tpy1(63);
   CHECK_EQ(yardBgParse(d.data(), d.size(), &view), YBG_OK);
   std::vector<uint16_t> full(YBG_FULL * YBG_FULL + 1, 0xBEEF);

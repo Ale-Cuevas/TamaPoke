@@ -6,6 +6,15 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.18] - 2026-12-08
+
+### Fixed
+
+- **Small pets in the yard are no longer oversized.** Sprites with an idle height of 16 px or less (such as Taillow,
+  Krabby, Diglett, Voltorb, Igglybuff, Trapinch, Spheal, and others) used to jump to integer scale 3 (3.9x with the
+  yard's 1.3x multiplier), making them noticeably larger than bigger pets like Larvitar (2.6x). All normal and small
+  sprites now share the same 2.6x scale in the yard; only huge sprites (> 52 px) scale down to 1.3x.
+
 ## [4.17] - 2026-12-08
 
 ### Fixed
