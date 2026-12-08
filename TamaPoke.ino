@@ -68,7 +68,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.16"
+#define FW_VERSION "4.17"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -1123,7 +1123,7 @@ void handleSerial() {
     o.trim();
     uint8_t org = (o == "cap" || o == "CAP") ? EGO_CAP : (o == "heir" || o == "HEIR") ? EGO_HEIR : 0;
     if (!org) Serial.println("usage: KEGG <dex> <cap|heir>");
-    else Serial.printf("KEGG %d %s %s\n", dex, o.c_str(), pet.addKnownEgg(dex, org) ? "ok" : "refused (dex or caps)");
+    else Serial.printf("KEGG %d %s %s\n", dex, o.c_str(), pet.addKnownEgg(dex, org) ? "ok" : "refused (dex or bag full)");
     knownEggsReport();
     Serial.println("DONE");
   } else if (line.startsWith("EGGPICK ")) {  // EGGPICK <i|M> (v4.14): ese huevo de la mochila al primer hueco vacio de casa

@@ -1,6 +1,6 @@
 // Huevos v2, v4.14 (docs/EGGS_V2.md §4): la lista de huevos conocidos de la mochila (los de captura y los
-// herederos de una muerte, con su especie, su tirada shiny y su origen) en "cegg3", su migracion desde "cegg2" /
-// "cegg", el huevo que se elige al abrir (bagEggOut / hatchFromBag con pick), la marca de heredero de un huevo de
+// herederos de una muerte, con su especie, su tirada shiny y su origen) en "cegg4" (v4.17; "cegg3" en v4.14-v4.16),
+// su migracion desde "cegg3" / "cegg2" / "cegg", los espejos para un firmware de antes, el huevo que se elige al abrir (bagEggOut / hatchFromBag con pick), la marca de heredero de un huevo de
 // casa ("eheir" en el hueco 0, HRF_EGG_HEIR en "hm1") y las paginas del selector (eggpick.h).
 #include <string>
 #include "framework.h"
@@ -68,14 +68,15 @@ static void putCegg2(Preferences &nv, std::initializer_list<int16_t> dex, std::i
 // ---------------------------------------------------------------- la migracion
 
 // una partida de v4.0-v4.13 ("cegg2", solo los de captura) carga los mismos huevos como EGO_CAP, en su orden y con
-// su shiny; la carga escribe "cegg3" (37 bytes) y deja "cegg2" igual (el espejo); otra carga no cambia nada
-TEST(eggs2, migracion_de_cegg2_a_cegg3) {
+// su shiny; la carga escribe "cegg4" (121 bytes) y los espejos; otra carga no cambia nada
+TEST(eggs2, migracion_de_cegg2_a_cegg4) {
   Pet p;
   born(p);
   p.setBagEggs(3);
   Preferences nv;
   nv.begin("tamapoke", false);
   nv.remove("cegg3");
+  nv.remove("cegg4");
   putCegg2(nv, { 25, 384 }, { 1, 0 });
   Pet q;
   q.begin();
@@ -90,14 +91,16 @@ TEST(eggs2, migracion_de_cegg2_a_cegg3) {
   CHECK_EQ(q.mysteryEggs(), (uint8_t)1);
   CHECK(nv.isKey("cegg2"));
   CHECK_EQ(nv.getBytesLength("cegg3"), (size_t)CEGG3_LEN);
-  CHECK_EQ((int)CEGG3_LEN, 37);  // el tamano del blob es un formato guardado (KEGG_MAX 9)
-  uint8_t a[CEGG3_LEN], b[CEGG3_LEN];
-  CHECK_EQ(nv.getBytes("cegg3", a, sizeof(a)), (size_t)CEGG3_LEN);
+  CHECK_EQ(nv.getBytesLength("cegg4"), (size_t)CEGG4_LEN);
+  CHECK_EQ((int)CEGG3_LEN, 37);   // el tamano de los blobs es un formato guardado (CEGG3_N 9 de v4.14-v4.16...)
+  CHECK_EQ((int)CEGG4_LEN, 121);  // ...y KEGG_MAX 30 de v4.17)
+  uint8_t a[CEGG4_LEN], b[CEGG4_LEN];
+  CHECK_EQ(nv.getBytes("cegg4", a, sizeof(a)), (size_t)CEGG4_LEN);
   Pet r;
   r.begin();
   CHECK_EQ(r.knownEggs(), (uint8_t)2);
   CHECK_EQ(r.knownEggSpecies(1), (int16_t)384);
-  CHECK_EQ(nv.getBytes("cegg3", b, sizeof(b)), (size_t)CEGG3_LEN);
+  CHECK_EQ(nv.getBytes("cegg4", b, sizeof(b)), (size_t)CEGG4_LEN);
   CHECK(memcmp(a, b, sizeof(a)) == 0);
   nv.end();
 }
@@ -140,7 +143,7 @@ TEST(eggs2, tras_volver_de_una_version_anterior_manda_su_cegg2) {
   CHECK_EQ(r.knownEggSpecies(2), (int16_t)143);
   uint8_t c2[CEGG2_LEN];
   CHECK_EQ(nv.getBytes("cegg2", c2, sizeof(c2)), (size_t)CEGG2_LEN);
-  CHECK_EQ(c2[0], (uint8_t)2);
+  CHECK_EQ(c2[0], (uint8_t)(CEGG_MIRROR | 2));  // v4.17: con la marca de espejo (un firmware de antes lee 2)
   CHECK_EQ(c2[1] | (c2[2] << 8), 133);
   CHECK_EQ(c2[3], (uint8_t)1);
   CHECK_EQ(c2[4] | (c2[5] << 8), 143);
@@ -155,7 +158,7 @@ TEST(eggs2, tras_volver_de_una_version_anterior_manda_su_cegg2) {
 }
 
 // la migracion con un corte tras cada escritura de la carga: los huevos nunca se pierden (o los lee "cegg2", o
-// "cegg3" ya esta entero)
+// "cegg3"/"cegg4" ya estan enteros)
 TEST(eggs2, la_migracion_con_un_corte_tras_cada_escritura) {
   Pet p;
   born(p);
@@ -165,6 +168,7 @@ TEST(eggs2, la_migracion_con_un_corte_tras_cada_escritura) {
     Preferences nv;
     nv.begin("tamapoke", false);
     nv.remove("cegg3");
+    nv.remove("cegg4");
     putCegg2(nv, { 25, 133, 147 }, { 0, 1, 0 });
     nv.end();
   }
@@ -193,13 +197,13 @@ TEST(eggs2, la_migracion_con_un_corte_tras_cada_escritura) {
     CHECK_MSG(r.knownEggShiny(1) && !r.knownEggShiny(0), at);
     Preferences nv;
     nv.begin("tamapoke", true);
-    CHECK_MSG(nv.isKey("cegg3") && nv.isKey("cegg2"), at + ": la segunda carga termina la migracion");
+    CHECK_MSG(nv.isKey("cegg4") && nv.isKey("cegg3") && nv.isKey("cegg2"), at + ": la segunda carga termina la migracion");
     nv.end();
   }
 }
 
-// lo que no vale se salta al cargar: especie fuera de 1..DEX_COUNT u origen desconocido; y los invariantes: no mas
-// conocidos que huevos en la mochila, ni mas de CAP_EGG_MAX de captura
+// lo que no vale se salta al cargar: especie fuera de 1..DEX_COUNT u origen desconocido; y el invariante: no mas
+// conocidos que huevos en la mochila (v4.17: sin tope de capturas). Una partida de v4.14-v4.16 (sin "cegg4")
 TEST(eggs2, cegg3_con_basura_se_limpia_al_cargar) {
   Pet p;
   born(p);
@@ -219,16 +223,18 @@ TEST(eggs2, cegg3_con_basura_se_limpia_al_cargar) {
   put(5, 7, 0, EGO_HEIR);
   put(6, 10, 0, EGO_CAP);
   put(7, 13, 0, EGO_CAP);
-  put(8, 16, 0, EGO_CAP);  // el quinto de captura: sobra
+  put(8, 16, 0, EGO_CAP);  // el quinto de captura: v4.17, se queda
   c[0] = 9;
   Preferences nv;
   nv.begin("tamapoke", false);
   nv.putBytes("cegg3", c, sizeof(c));
   nv.remove("cegg2");  // (sin espejo: solo cuenta "cegg3")
+  nv.remove("cegg4");
   Pet q;
   q.begin();
-  CHECK_EQ(q.knownEggs(), (uint8_t)5);
-  CHECK_EQ(q.captureEggs(), (uint8_t)CAP_EGG_MAX);
+  CHECK_EQ(q.knownEggs(), (uint8_t)6);
+  CHECK_EQ(q.captureEggs(), (uint8_t)5);
+  CHECK_EQ(q.knownEggSpecies(5), (int16_t)16);
   CHECK_EQ(q.knownEggSpecies(0), (int16_t)1);
   CHECK(q.knownEggShiny(0));
   CHECK_EQ(q.knownEggSpecies(2), (int16_t)7);
@@ -246,6 +252,7 @@ TEST(eggs2, cegg3_con_basura_se_limpia_al_cargar) {
   c[0] = 9;
   nv.putBytes("cegg3", c, sizeof(c));
   nv.remove("cegg2");
+  nv.remove("cegg4");
   Pet s;
   s.begin();
   CHECK_EQ(s.knownEggs(), (uint8_t)2);
@@ -348,43 +355,261 @@ TEST(eggs2, guardar_deja_la_lista_y_abrir_trae_el_primer_conocido) {
 
 // ---------------------------------------------------------------- los topes
 
+// v4.17: el unico tope es la mochila (EGG_MAX): los de captura ya no tienen el suyo (antes CAP_EGG_MAX)
 TEST(eggs2, kegg_respeta_los_topes) {
   Pet p;
   born(p);
-  for (int i = 0; i < CAP_EGG_MAX; i++) CHECK(p.addKnownEgg(25, EGO_CAP));
-  CHECK(!p.addKnownEgg(25, EGO_CAP));  // los de captura, como mucho CAP_EGG_MAX (captureBlock)
-  CHECK(p.addKnownEgg(1, EGO_HEIR));   // los herederos van aparte
+  p.setBagEggs(0);
+  for (int i = 0; i < CAP_EGG_MAX + 2; i++) CHECK(p.addKnownEgg(25, EGO_CAP));
+  CHECK_EQ(p.captureEggs(), (uint8_t)(CAP_EGG_MAX + 2));
+  CHECK(p.addKnownEgg(1, EGO_HEIR));
   CHECK(!p.addKnownEgg(0, EGO_HEIR));
   CHECK(!p.addKnownEgg(DEX_COUNT + 1, EGO_HEIR));
   CHECK(!p.addKnownEgg(1, 0));
   p.setBagEggs(EGG_MAX);
-  CHECK_EQ(p.knownEggs(), (uint8_t)(CAP_EGG_MAX + 1));
+  CHECK_EQ(p.knownEggs(), (uint8_t)(CAP_EGG_MAX + 3));
   CHECK(!p.addKnownEgg(1, EGO_HEIR));  // la mochila llena (EGG_MAX)
+  CHECK(!p.addKnownEgg(25, EGO_CAP));
   CHECK(p.knownEggs() <= p.items[IT_EGG]);
 }
 
-// v4.16: la mochila guarda EGG_MAX huevos (30) y la lista de conocidos solo KEGG_MAX (9, el tamano de "cegg3"). Con
-// la lista llena, un heredero mas cuenta como huevo (misterioso), como un quinto de captura; el 31 no cabe
-TEST(eggs2, la_lista_llena_los_de_mas_son_misteriosos) {
+// la lista de pruebas: n conocidos, de captura (dex 1+i) y herederos (dex 200+i) alternos
+static int16_t fillDex(int i) { return (int16_t)(i % 2 == 0 ? 1 + i : 200 + i); }
+static uint8_t fillOrg(int i) { return i % 2 == 0 ? EGO_CAP : EGO_HEIR; }
+static void fillKnown(Pet &p, int n) {
+  for (int i = 0; i < n; i++) CHECK(p.addKnownEgg(fillDex(i), fillOrg(i)));
+}
+
+// v4.17: la lista de conocidos cubre la mochila entera (KEGG_MAX >= EGG_MAX): EGG_MAX huevos conocidos, de captura
+// o herederos, se guardan todos en su orden y vuelven enteros tras reiniciar; el siguiente no cabe
+TEST(eggs2, la_lista_guarda_toda_la_mochila_en_orden) {
+  CHECK(KEGG_MAX >= EGG_MAX);
   Pet p;
   born(p);
   p.setBagEggs(0);
-  for (int i = 0; i < KEGG_MAX; i++) CHECK(p.addKnownEgg((int16_t)(100 + i), EGO_HEIR));
-  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
-  CHECK(p.addKnownEgg(200, EGO_HEIR));  // cabe en la mochila, no en la lista
-  CHECK_EQ(p.items[IT_EGG], (uint8_t)(KEGG_MAX + 1));
-  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
-  CHECK_EQ(p.mysteryEggs(), (uint8_t)1);
-  p.setBagEggs(EGG_MAX);
+  fillKnown(p, EGG_MAX);
   CHECK_EQ(p.items[IT_EGG], (uint8_t)EGG_MAX);
-  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
-  CHECK_EQ(p.mysteryEggs(), (uint8_t)(EGG_MAX - KEGG_MAX));
+  CHECK_EQ(p.knownEggs(), (uint8_t)EGG_MAX);
+  CHECK_EQ(p.mysteryEggs(), (uint8_t)0);
   CHECK(!p.addKnownEgg(1, EGO_HEIR));  // el 31: no cabe
+  CHECK(!p.addKnownEgg(1, EGO_CAP));
   Pet q;
   q.begin();
   CHECK_EQ(q.items[IT_EGG], (uint8_t)EGG_MAX);  // "bpack" guarda la cuenta en un byte: 30 vuelve entero
-  CHECK_EQ(q.knownEggs(), (uint8_t)KEGG_MAX);
-  CHECK_EQ(q.knownEggSpecies(KEGG_MAX - 1), (int16_t)(100 + KEGG_MAX - 1));
+  CHECK_EQ(q.knownEggs(), (uint8_t)EGG_MAX);
+  bool order = true;
+  for (int i = 0; i < EGG_MAX; i++)
+    order &= q.knownEggSpecies((uint8_t)i) == fillDex(i) && q.knownEggOrigin((uint8_t)i) == fillOrg(i) &&
+             q.knownEggShiny((uint8_t)i) == p.knownEggShiny((uint8_t)i);
+  CHECK(order);
+}
+
+// v4.17: los espejos son lo que guardaria una v4.14-v4.16 con las CEGG3_N primeras: "cegg3" esas entradas y "cegg2"
+// los de captura de esas (CAP_EGG_MAX como mucho), los dos con CEGG_MIRROR en su n. Un firmware de antes lee como
+// mucho CEGG3_N / CAP_EGG_MAX, asi que la marca no le cambia nada
+TEST(eggs2, los_espejos_son_una_partida_de_antes) {
+  Pet p;
+  born(p);
+  p.setBagEggs(0);
+  CHECK(p.addKnownEgg(300, EGO_HEIR));
+  fillKnown(p, 13);  // 14: herederos y de captura alternos (7 de captura, 5 de ellos en las 9 primeras)
+  Preferences nv;
+  nv.begin("tamapoke", true);
+  uint8_t c3[CEGG3_LEN], c2[CEGG2_LEN];
+  CHECK_EQ(nv.getBytes("cegg3", c3, sizeof(c3)), (size_t)CEGG3_LEN);
+  CHECK_EQ(nv.getBytes("cegg2", c2, sizeof(c2)), (size_t)CEGG2_LEN);
+  nv.end();
+  CHECK_EQ(c3[0], (uint8_t)(CEGG_MIRROR | CEGG3_N));
+  bool same = true;
+  for (int i = 0; i < CEGG3_N; i++)
+    same &= (int16_t)(c3[1 + 4 * i] | (c3[2 + 4 * i] << 8)) == p.knownEggSpecies((uint8_t)i) &&
+            c3[4 + 4 * i] == p.knownEggOrigin((uint8_t)i);
+  CHECK(same);
+  CHECK_EQ(c2[0], (uint8_t)(CEGG_MIRROR | CAP_EGG_MAX));
+  for (int k = 0; k < CAP_EGG_MAX; k++) CHECK_EQ(c2[1 + 3 * k] | (c2[2 + 3 * k] << 8), (int)p.captureEggSpecies((uint8_t)k));
+}
+
+// una partida de v4.14-v4.16 ("cegg3" + "cegg2" sin marca, sin "cegg4") con la lista llena (9) y mas huevos: carga
+// los 9 en su orden, los demas misteriosos; la carga escribe "cegg4" y los espejos con la marca. Despues ya se
+// capturan mas de CAP_EGG_MAX y la lista pasa de 9
+TEST(eggs2, migracion_de_una_partida_de_v416) {
+  Pet p;
+  born(p);
+  p.setBagEggs(12);
+  uint8_t c3[CEGG3_LEN] = { CEGG3_N };
+  for (int i = 0; i < CEGG3_N; i++) {
+    c3[1 + 4 * i] = (uint8_t)fillDex(i);  // (todos < 256)
+    c3[3 + 4 * i] = i == 2;
+    c3[4 + 4 * i] = fillOrg(i);
+  }
+  Preferences nv;
+  nv.begin("tamapoke", false);
+  nv.remove("cegg4");
+  nv.putBytes("cegg3", c3, sizeof(c3));
+  putCegg2(nv, { fillDex(0), fillDex(2), fillDex(4), fillDex(6) }, { 0, 1, 0, 0 });  // los de captura, como v4.16
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.knownEggs(), (uint8_t)CEGG3_N);
+  CHECK_EQ(q.mysteryEggs(), (uint8_t)(12 - CEGG3_N));
+  bool order = true;
+  for (int i = 0; i < CEGG3_N; i++)
+    order &= q.knownEggSpecies((uint8_t)i) == fillDex(i) && q.knownEggOrigin((uint8_t)i) == fillOrg(i);
+  CHECK(order);
+  CHECK(q.knownEggShiny(2));
+  CHECK_EQ(nv.getBytesLength("cegg4"), (size_t)CEGG4_LEN);
+  uint8_t r3[CEGG3_LEN];
+  CHECK_EQ(nv.getBytes("cegg3", r3, sizeof(r3)), (size_t)CEGG3_LEN);
+  CHECK_EQ(r3[0], (uint8_t)(CEGG_MIRROR | CEGG3_N));
+  nv.end();
+  for (int i = 0; i < 3; i++) CHECK(q.addKnownEgg((int16_t)(150 + i), EGO_CAP));
+  CHECK_EQ(q.knownEggs(), (uint8_t)(CEGG3_N + 3));
+  CHECK_EQ(q.captureEggs(), (uint8_t)(5 + 3));
+  Pet r;
+  r.begin();
+  CHECK_EQ(r.knownEggs(), (uint8_t)(CEGG3_N + 3));
+  CHECK_EQ(r.knownEggSpecies(CEGG3_N + 2), (int16_t)152);
+}
+
+// v4.17 -> v4.16 -> v4.17: la v4.16 solo ve las 9 primeras ("cegg3"); abrio la primera y capturo una (al final de las
+// suyas) y lo reescribe sin la marca. Al volver, sus 9 ocupan el sitio de las 9 primeras y la cola de "cegg4" (para
+// ella, huevos misteriosos) va detras: nada se pierde ni se repite
+TEST(eggs2, tras_volver_de_v416_su_cegg3_y_la_cola) {
+  Pet p;
+  born(p);
+  p.setBagEggs(0);
+  fillKnown(p, 12);
+  uint8_t c3[CEGG3_LEN] = { CEGG3_N };
+  for (int i = 0; i < CEGG3_N - 1; i++) {  // las 8 que le quedan (1..8) y la nueva captura
+    c3[1 + 4 * i] = (uint8_t)fillDex(i + 1);
+    c3[4 + 4 * i] = fillOrg(i + 1);
+  }
+  c3[1 + 4 * (CEGG3_N - 1)] = 133;
+  c3[4 + 4 * (CEGG3_N - 1)] = EGO_CAP;
+  Preferences nv;
+  nv.begin("tamapoke", false);
+  nv.putBytes("cegg3", c3, sizeof(c3));
+  putCegg2(nv, { fillDex(2), fillDex(4), fillDex(6), fillDex(8) }, { 0, 0, 0, 0 });
+  nv.end();
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.items[IT_EGG], (uint8_t)12);
+  CHECK_EQ(q.knownEggs(), (uint8_t)12);
+  bool order = true;
+  for (int i = 0; i < CEGG3_N - 1; i++) order &= q.knownEggSpecies((uint8_t)i) == fillDex(i + 1);
+  CHECK(order);
+  CHECK_EQ(q.knownEggSpecies(CEGG3_N - 1), (int16_t)133);
+  for (int i = CEGG3_N; i < 12; i++) CHECK_EQ(q.knownEggSpecies((uint8_t)i), fillDex(i));
+  Pet r;  // reescritos: otra carga da lo mismo
+  r.begin();
+  CHECK_EQ(r.knownEggs(), (uint8_t)12);
+  CHECK_EQ(r.knownEggSpecies(CEGG3_N - 1), (int16_t)133);
+  CHECK_EQ(r.knownEggSpecies(11), fillDex(11));
+}
+
+// v4.17 -> v4.13 -> v4.17: la v4.13 solo ve "cegg2" (los 4 primeros de captura de las 9 primeras); abrio el primero
+// y capturo uno. Al volver, esos 4 sitios toman los suyos en orden; los demas de captura y los herederos se quedan
+TEST(eggs2, tras_volver_de_v413_su_cegg2_con_mas_de_4_de_captura) {
+  Pet p;
+  born(p);
+  p.setBagEggs(0);
+  fillKnown(p, 14);  // de captura: 1, 3, 5, 7, 9 (en las 9 primeras), 11, 13
+  Preferences nv;
+  nv.begin("tamapoke", false);
+  putCegg2(nv, { fillDex(2), fillDex(4), fillDex(6), 143 }, { 0, 0, 0, 1 });
+  nv.end();
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.knownEggs(), (uint8_t)14);
+  CHECK_EQ(q.captureEggs(), (uint8_t)7);
+  int16_t want[14] = { fillDex(2), fillDex(1), fillDex(4), fillDex(3), fillDex(6), fillDex(5), 143,
+                       fillDex(7), fillDex(8), fillDex(9), fillDex(10), fillDex(11), fillDex(12), fillDex(13) };
+  bool order = true;
+  for (int i = 0; i < 14; i++) order &= q.knownEggSpecies((uint8_t)i) == want[i];
+  CHECK(order);
+  CHECK(q.knownEggShiny(6));
+}
+
+// v4.17: capturar con una lista larga y un corte tras cada escritura: la lista vuelve como antes (la captura queda
+// como un huevo misterioso de mas) o con la captura al final; nunca pierde ni repite uno de antes
+TEST(eggs2, capturar_con_la_lista_larga_y_un_corte_tras_cada_escritura) {
+  Pet base;
+  born(base);
+  base.setBagEggs(0);
+  fillKnown(base, 12);
+  base.flushSave();
+  mockNvsSnapshot();
+  long total = 0;
+  {
+    Pet p;
+    p.begin();
+    long w0 = mockNvsWrites();
+    CHECK(p.addKnownEgg(133, EGO_CAP));
+    total = mockNvsWrites() - w0;
+  }
+  CHECK(total >= 4);
+  for (long n = 0; n <= total; n++) {
+    mockNvsRestore();
+    {
+      Pet p;
+      p.begin();
+      mockNvsCutAfter(n);
+      p.addKnownEgg(133, EGO_CAP);
+      mockNvsCutAfter(-1);
+    }
+    Pet q;
+    q.begin();
+    std::string at = "corte tras " + std::to_string(n) + " de " + std::to_string(total);
+    CHECK_MSG(q.knownEggs() == 12 || q.knownEggs() == 13, at);
+    bool old = true;
+    for (int i = 0; i < 12; i++) old &= q.knownEggSpecies((uint8_t)i) == fillDex(i);
+    CHECK_MSG(old, at + ": los de antes, en su orden");
+    if (q.knownEggs() == 13) CHECK_MSG(q.knownEggSpecies(12) == 133, at);
+    CHECK_MSG(q.knownEggs() <= q.items[IT_EGG], at);
+    Pet r;  // y la carga lo dejo coherente: otra da lo mismo
+    r.begin();
+    CHECK_MSG(r.knownEggs() == q.knownEggs(), at);
+  }
+}
+
+// v4.17: sacar el primero de una lista larga (la lista antes que "bpack") con un corte tras cada escritura: o sigue
+// en la lista (un huevo de mas, como antes de v4.17) o salio y los demas siguen en su orden; nunca uno repetido
+TEST(eggs2, sacar_de_la_lista_larga_con_un_corte_tras_cada_escritura) {
+  Pet base;
+  vacantHome(base);
+  fillKnown(base, 12);
+  base.flushSave();
+  mockNvsSnapshot();
+  long total = 0;
+  {
+    Pet p;
+    p.begin();
+    long w0 = mockNvsWrites();
+    CHECK(p.hatchFromBag(0));
+    total = mockNvsWrites() - w0;
+  }
+  CHECK(total > 4);
+  for (long n = 0; n <= total; n++) {
+    mockNvsRestore();
+    {
+      Pet p;
+      p.begin();
+      mockNvsCutAfter(n);
+      p.hatchFromBag(0);
+      mockNvsCutAfter(-1);
+    }
+    Pet q;
+    q.begin();
+    std::string at = "corte tras " + std::to_string(n) + " de " + std::to_string(total);
+    int from = q.knownEggs() == 12 ? 0 : 1;
+    CHECK_MSG(q.knownEggs() == 12 || q.knownEggs() == 11, at);
+    bool order = true;
+    for (int i = from; i < 12; i++) order &= q.knownEggSpecies((uint8_t)(i - from)) == fillDex(i);
+    CHECK_MSG(order, at + ": los demas, en su orden y sin repetir");
+    bool home = q.isEgg() && !q.isVacant();
+    int eggs = q.items[IT_EGG] + (home ? 1 : 0);
+    CHECK_MSG(eggs >= 12 && eggs <= 13, at + ": " + std::to_string(eggs) + " huevos");
+    CHECK_MSG(q.knownEggs() <= q.items[IT_EGG], at);
+  }
 }
 
 // ---------------------------------------------------------------- el heredero de vuelta a la mochila
@@ -670,9 +895,9 @@ TEST(eggs2, pastillas_del_selector) {
   CHECK(!a.hatch && !a.box);
 }
 
-// v4.16: un heredero que vuelve de la incubadora (endLife, al principio de la lista) con la lista llena cuenta como
-// misterioso; nunca se quita el ultimo de la lista (podria ser una captura shiny)
-TEST(eggs2, el_de_la_incubadora_con_la_lista_llena_no_quita_el_ultimo) {
+// v4.17: un heredero que vuelve de la incubadora (endLife, al principio de la lista) con la mochila casi llena entra
+// el primero y la lista llega a EGG_MAX: nada se vuelve misterioso ni se quita el ultimo (una captura)
+TEST(eggs2, el_de_la_incubadora_con_la_mochila_casi_llena_va_delante) {
   Pet p;
   born(p);
   p.setBagEggs(0);
@@ -681,16 +906,17 @@ TEST(eggs2, el_de_la_incubadora_con_la_lista_llena_no_quita_el_ultimo) {
   CHECK(p.eggIsHeir());
   CHECK(p.wake(0));        // despierta al guardado: el heredero espera en la incubadora
   CHECK(p.eggHeld());
-  for (int i = 0; i < KEGG_MAX - 1; i++) CHECK(p.addKnownEgg((int16_t)(1 + i), EGO_HEIR));
+  for (int i = 0; i < EGG_MAX - 2; i++) CHECK(p.addKnownEgg((int16_t)(1 + i), EGO_HEIR));
   CHECK(p.addKnownEgg(25, EGO_CAP));  // el ultimo: una captura
-  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
+  CHECK_EQ(p.knownEggs(), (uint8_t)(EGG_MAX - 1));
   p.release();
   mockAdvanceMillis(CEREMONY_MS + 1);
   p.update(millis());
-  CHECK_EQ(p.items[IT_EGG], (uint8_t)(KEGG_MAX + 1));  // el de la incubadora, a la mochila
-  CHECK_EQ(p.knownEggs(), (uint8_t)KEGG_MAX);
-  CHECK_EQ(p.knownEggSpecies(KEGG_MAX - 1), (int16_t)25);  // la captura sigue ahi
-  CHECK_EQ(p.knownEggOrigin(KEGG_MAX - 1), (uint8_t)EGO_CAP);
-  CHECK_EQ(p.knownEggSpecies(0), (int16_t)1);              // y el heredero no se puso delante
-  CHECK_EQ(p.mysteryEggs(), (uint8_t)1);
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)EGG_MAX);  // el de la incubadora, a la mochila
+  CHECK_EQ(p.knownEggs(), (uint8_t)EGG_MAX);
+  CHECK_EQ(p.knownEggSpecies(0), (int16_t)100);  // delante
+  CHECK_EQ(p.knownEggOrigin(0), (uint8_t)EGO_HEIR);
+  CHECK_EQ(p.knownEggSpecies(EGG_MAX - 1), (int16_t)25);  // la captura sigue ahi
+  CHECK_EQ(p.knownEggOrigin(EGG_MAX - 1), (uint8_t)EGO_CAP);
+  CHECK_EQ(p.mysteryEggs(), (uint8_t)0);
 }

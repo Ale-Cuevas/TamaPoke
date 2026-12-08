@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.17] - 2026-12-08
+
+### Fixed
+
+- **Catching works until the Backpack holds 30 eggs.** After beating a wild pet, the Poké Ball no longer says
+  "No room for another egg" once 4 capture eggs (or 9 capture and heir eggs) are waiting. Every egg in the Backpack,
+  up to 30, keeps its species and shows by name in the egg picker. Saves from earlier versions carry over.
+
 ## [4.16] - 2026-12-06
 
 ### Added

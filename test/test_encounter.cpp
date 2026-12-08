@@ -733,30 +733,38 @@ TEST(encounter, sin_bolas_o_sin_sitio_no_se_captura) {
   CHECK_EQ(p.captureBlock(), (uint8_t)CAP_NO_ROOM);
   p.items[IT_EGG] = 0;
   CHECK_EQ(p.captureBlock(), (uint8_t)CAP_OK);
-  // v4.16: la lista de conocidos llena (KEGG_MAX herederos) tampoco deja capturar: la captura no se volveria
-  // misteriosa sin avisar (con hueco en la mochila, EGG_MAX)
-  for (int i = 0; i < KEGG_MAX; i++) CHECK(p.addKnownEgg((int16_t)(100 + i), EGO_HEIR));
-  CHECK(p.items[IT_EGG] < EGG_MAX);
-  CHECK_EQ(p.captureBlock(), (uint8_t)CAP_NO_ROOM);
-  CHECK(!p.captureWild());
-  CHECK(!p.addKnownEgg(25, EGO_CAP));  // (serie KEGG: lo mismo)
-  p.setBagEggs(0);
-  CHECK_EQ(p.captureBlock(), (uint8_t)CAP_OK);
   p.releaseWild();  // "no": vuelve a la hierba, la bola no se gasta
   CHECK_EQ(p.items[IT_BALL], (uint8_t)1);
   CHECK(!p.encShown());
-  // la cola de huevos de captura tiene tope
-  for (int i = 0; i < CAP_EGG_MAX; i++) {
+  // v4.17: el unico tope es la mochila (EGG_MAX): mas de CAP_EGG_MAX de captura y mas de los 9 conocidos de antes
+  // (la lista de v4.14-v4.16) se capturan igual
+  for (int i = 0; i < CAP_EGG_MAX + 1; i++) {
     p.items[IT_BALL] = 1;
     eSpawn(p, 19);
     CHECK(p.encounterDone(true, p.uid).won);
     CHECK(p.captureWild());
   }
-  CHECK_EQ(p.captureEggs(), (uint8_t)CAP_EGG_MAX);
+  CHECK_EQ(p.captureEggs(), (uint8_t)(CAP_EGG_MAX + 1));
+  for (int i = 0; i < 6; i++) CHECK(p.addKnownEgg((int16_t)(100 + i), EGO_HEIR));
+  CHECK(p.knownEggs() > 9);
   p.items[IT_BALL] = 1;
   eSpawn(p, 19);
   CHECK(p.encounterDone(true, p.uid).won);
+  CHECK_EQ(p.captureBlock(), (uint8_t)CAP_OK);
+  CHECK(p.captureWild());
+  CHECK_EQ(p.captureEggs(), (uint8_t)(CAP_EGG_MAX + 2));
+  // hasta llenar la mochila con capturas: la de EGG_MAX entra, la siguiente no
+  while (p.items[IT_EGG] < EGG_MAX - 1) CHECK(p.addKnownEgg(19, EGO_CAP));
+  p.items[IT_BALL] = 2;
+  eSpawn(p, 19);
+  CHECK(p.encounterDone(true, p.uid).won);
+  CHECK(p.captureWild());
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)EGG_MAX);
+  CHECK_EQ(p.knownEggs(), (uint8_t)EGG_MAX);
+  eSpawn(p, 19);
+  CHECK(p.encounterDone(true, p.uid).won);
   CHECK_EQ(p.captureBlock(), (uint8_t)CAP_NO_ROOM);
+  CHECK(!p.captureWild());
 }
 
 TEST(encounter, el_huevo_de_captura_sale_primero_y_nace_a_nivel_1_con_su_shiny) {
@@ -931,7 +939,8 @@ TEST(encounter, dos_salvajes_con_el_mismo_reloj_cuentan_cada_uno_para_la_medalla
 
 // v4.0: los huevos de captura pasan de "cegg" (el dex en un byte) a "cegg2" (int16); v4.14: los dos migran a
 // "cegg3" (la lista de huevos conocidos). Una partida de antes carga los mismos huevos, en el mismo orden y con su
-// shiny; la carga escribe "cegg3" y borra "cegg"; otra carga no cambia nada. (cegg2 -> cegg3: test_eggs2.cpp)
+// shiny; la carga escribe "cegg3" (v4.17: "cegg4" y los espejos) y borra "cegg"; otra carga no cambia nada.
+// (cegg2 -> cegg4: test_eggs2.cpp)
 TEST(encounter, migracion_de_cegg_a_cegg3) {
   Pet p;
   eBorn(p);
@@ -941,6 +950,7 @@ TEST(encounter, migracion_de_cegg_a_cegg3) {
   nv.begin("tamapoke", false);
   nv.remove("cegg2");
   nv.remove("cegg3");  // v4.14: la partida de antes no la tenia
+  nv.remove("cegg4");  // v4.17: tampoco
   const uint8_t old[1 + 2 * CAP_EGG_MAX] = { 3, 147, 0, 1, 1, 133, 0, 0, 0 };  // como lo dejaba la v3.34
   nv.putBytes("cegg", old, sizeof(old));
   Pet q;
@@ -991,8 +1001,9 @@ TEST(encounter, un_huevo_de_captura_de_gen_3_sobrevive_a_un_reinicio) {
   CHECK_EQ(b.captureEggSpecies(b.captureEggs() - 1), (int16_t)384);
   Preferences nv;
   nv.begin("tamapoke", true);
-  CHECK(nv.isKey("cegg3"));  // v4.14: la lista de huevos conocidos
-  CHECK(nv.isKey("cegg2"));  // y el espejo de los de captura
+  CHECK(nv.isKey("cegg4"));  // v4.17: la lista de huevos conocidos
+  CHECK(nv.isKey("cegg3"));  // y los espejos para un firmware de antes
+  CHECK(nv.isKey("cegg2"));
   CHECK(!nv.isKey("cegg"));
   nv.end();
 }
