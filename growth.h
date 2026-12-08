@@ -22,7 +22,7 @@
 #define GROW_SLOW_MIN 120     // Lv 90+ (2 h; 180 hasta la v1.49)
 #define GROW_CURVE_FIRST 11   // primer nivel de la curva (LV_COST[0])
 #define GROW_CURVE_LAST 90    // ultimo nivel de la tabla (cost = GROW_SLOW_MIN)
-#define LEVEL_MAX 999         // tope del nivel (como antes: ya no da la vuelta)
+#define LEVEL_MAX 100         // tope del nivel
 #define LEGACY_MINUTES_PER_LEVEL 60  // hasta la v1.34: 1 nivel por hora de edad (migracion)
 #define GROW_SLOW_MIN_V1 180  // Lv 90+ en la curva v1 (v1.35-v1.49; migracion)
 #define GROW_CURVE_VER 2      // version de la curva (clave NVS "gcv"); sin la clave = v1
@@ -152,7 +152,7 @@ inline uint16_t levelForV1(uint32_t g) {
 
 // growMin de la curva v1 -> curva v2: el mismo nivel y la barra igual de llena
 // (minutos dentro del nivel * coste nuevo / coste viejo, siempre por debajo del coste nuevo). En
-// el tope (999) se queda al principio de LEVEL_MAX, como growthFromLegacyAge.
+// el tope (LEVEL_MAX) se queda al principio de LEVEL_MAX, como growthFromLegacyAge.
 inline uint32_t growthFromCurveV1(uint32_t g) {
   uint16_t lv = levelForV1(g);
   if (lv >= LEVEL_MAX) return levelStart(LEVEL_MAX);

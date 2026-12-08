@@ -76,9 +76,8 @@ TEST(economy, precios) {
     CHECK_EQ(priceOfMap(n), ECO_MAP_PRICE[n - 1]);
     CHECK(priceOfMap(n) >= priceOfMap(n - 1));  // promesa de diseno: los mapas nuevos no bajan de precio
   }
-  CHECK_EQ(YARD_MAPS, 9);
+  CHECK_EQ(YARD_MAPS, 18);
   CHECK_EQ(priceOfMap(YARD_MAPS + 1), (uint16_t)0);
-  CHECK_EQ(priceOfMap(10), (uint16_t)0);
   CHECK_EQ(YARD_MAP_START, 1);
 }
 
@@ -362,9 +361,24 @@ TEST(economy, la_nvs_guarda_y_un_guardado_viejo_carga_a_cero) {
   CHECK_EQ(q.coins, coins);
   CHECK(q.ownsMap(other));
   CHECK_EQ(q.yardChosen, other);
-  CHECK_EQ(q.yardOwned, (uint16_t)(1u << other));
+  CHECK_EQ(q.yardOwned, (uint32_t)(1u << other));
   q.lastSeenEpoch = ET;
   CHECK_EQ(q.coinsEarnedToday(), (uint16_t)120);  // el contador del dia tambien
+  {  // migracion: un guardado viejo solo con "ybgO" (u16) se lee al arrancar
+    Preferences nv;
+    nv.begin("tamapoke", false);
+    nv.remove("ybgO2");
+    nv.putUShort("ybgO", (uint16_t)((1u << 2) | (1u << 5)));
+    nv.end();
+    Pet mig;
+    mig.begin();
+    CHECK(mig.ownsMap(2) && mig.ownsMap(5) && !mig.ownsMap(10));
+    mig.chooseMap(5);  // al guardar pasa a "ybgO2" y limpia "ybgO"
+    Preferences nv2;
+    nv2.begin("tamapoke", true);
+    CHECK(nv2.isKey("ybgO2") && !nv2.isKey("ybgO"));
+    nv2.end();
+  }
   {  // un guardado de antes: sin ninguna clave de monedas
     Preferences nv;
     nv.begin("tamapoke", false);
@@ -372,13 +386,14 @@ TEST(economy, la_nvs_guarda_y_un_guardado_viejo_carga_a_cero) {
     nv.remove("cnD");
     nv.remove("cnT");
     nv.remove("ybgO");
+    nv.remove("ybgO2");
     nv.remove("ybg");
     nv.end();
   }
   Pet r;
   r.begin();
   CHECK_EQ(r.coins, (uint16_t)0);
-  CHECK_EQ(r.yardOwned, (uint16_t)0);
+  CHECK_EQ(r.yardOwned, (uint32_t)0);
   CHECK_EQ(r.yardChosen, (uint8_t)0);
   r.lastSeenEpoch = ET;
   CHECK_EQ(r.coinsEarnedToday(), (uint16_t)0);

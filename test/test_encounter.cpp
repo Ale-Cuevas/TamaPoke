@@ -105,8 +105,11 @@ TEST(encounter, el_objeto_del_patio_depende_del_mapa) {
   CHECK_EQ(encMapObject(3), (uint8_t)ENC_OBJ_BUSH);
   CHECK_EQ(encMapObject(4), (uint8_t)ENC_OBJ_SAND);
   CHECK_EQ(encMapObject(5), (uint8_t)ENC_OBJ_ROCK);
-  // v3.15: volcan, central, torre del cielo (suelo de piedra) y distrito toxico
-  for (uint8_t m = 6; m <= YARD_MAPS; m++) CHECK_EQ(encMapObject(m), (uint8_t)ENC_OBJ_ROCK);
+  // mapas 6-18: arena en dojo (11) y dunas (12), arbusto en claro ambar (14) y encantado (18), piedra en el resto
+  for (uint8_t m = 6; m <= YARD_MAPS; m++) {
+    uint8_t exp = (m == 11 || m == 12) ? ENC_OBJ_SAND : (m == 14 || m == 18) ? ENC_OBJ_BUSH : ENC_OBJ_ROCK;
+    CHECK_EQ(encMapObject(m), exp);
+  }
   CHECK_EQ(encMapObject(0), (uint8_t)ENC_OBJ_BUSH);
 }
 
@@ -231,16 +234,26 @@ TEST(encounter, el_mapa_hace_mas_probables_sus_tipos) {
   CHECK_EQ(encLineWeight(2, 1), (uint8_t)0);                // Ivysaur: evolucion
   CHECK_EQ(encLineWeight(150, 1), (uint8_t)0);              // Mewtwo: legendario
   CHECK_EQ(encLineWeight(147, 4), (uint8_t)0);              // Dratini: solo por el 5 %
-  // v3.15: los mapas nuevos y su tipo
+  // los 18 mapas cubren los 18 tipos (uno por mapa, con 05-ruins re-etiquetado a fantasma)
   uint8_t t1, t2;
+  uint32_t seenTypes = 0;
+  for (uint8_t m = 1; m <= YARD_MAPS; m++) {
+    encMapTypes(m, t1, t2);
+    CHECK(t1 < TY_COUNT && t2 == TY_NONE);
+    seenTypes |= (1u << t1);
+  }
+  CHECK_EQ(seenTypes, (uint32_t)((1u << TY_COUNT) - 1u));
+  encMapTypes(5, t1, t2);
+  CHECK(t1 == TY_FANTASMA && t2 == TY_NONE);
   encMapTypes(6, t1, t2);
-  CHECK(t1 == TY_FUEGO && t2 == TY_ROCA);
+  CHECK(t1 == TY_FUEGO && t2 == TY_NONE);
   encMapTypes(7, t1, t2);
-  CHECK(t1 == TY_ELECTRICO && t2 == TY_ACERO);  // v4.0: y el acero
+  CHECK(t1 == TY_ELECTRICO && t2 == TY_NONE);
   encMapTypes(8, t1, t2);
   CHECK(t1 == TY_VOLADOR && t2 == TY_NONE);
   encMapTypes(9, t1, t2);
-  CHECK(t1 == TY_VENENO && t2 == TY_SINIESTRO);  // v4.0: y lo siniestro
+  CHECK(t1 == TY_VENENO && t2 == TY_NONE);
+  CHECK_EQ(encLineWeight(92, 5), (uint8_t)ENC_MAP_WEIGHT);   // Gastly en las ruinas (fantasma)
   CHECK_EQ(encLineWeight(4, 6), (uint8_t)ENC_MAP_WEIGHT);    // Charmander en el volcan
   CHECK_EQ(encLineWeight(4, 1), (uint8_t)1);
   CHECK_EQ(encLineWeight(81, 7), (uint8_t)ENC_MAP_WEIGHT);   // Magnemite en la central
@@ -861,16 +874,18 @@ TEST(encounter, el_huevo_de_captura_de_la_incubadora_vuelve_a_la_cola) {
   CHECK(p.isEgg());
   CHECK_EQ(p.eggSpecies(), (int16_t)151);
   CHECK(p.eggIsCaptured());
-  CHECK(p.wake(4));  // Pikachu a casa: el huevo espera en la incubadora
-  CHECK(p.eggHeld());
-  p.release();  // se va Pikachu: el huevo de la incubadora vuelve a la mochila...
+  CHECK(p.wake(4));  // v4.18: Pikachu a casa, el huevo de Mew pasa al hueco 4 de la caja
+  CHECK(!p.eggHeld());
+  CHECK(p.boxIsEgg(4));
+  CHECK_EQ(p.boxRecord(4).speciesId, (int16_t)151);
+  CHECK_EQ(eggRecordOrigin(p.boxRecord(4)), (uint8_t)EGO_CAP);
+  p.release();  // se va Pikachu: el huevo de Mew sigue en la caja 4
   mockAdvanceMillis(CEREMONY_MS + 1);
   p.update(millis());
   CHECK(p.isVacant());
-  CHECK_EQ(p.captureEggs(), (uint8_t)1);  // ...como huevo de captura
-  CHECK_EQ(p.captureEggSpecies(0), (int16_t)151);
-  CHECK(p.hatchFromBag());
+  CHECK(p.wake(4));
   CHECK_EQ(p.eggSpecies(), (int16_t)151);
+  CHECK(p.eggIsCaptured());
 }
 
 TEST(encounter, las_exclusivas_ya_no_salen_de_huevos) {

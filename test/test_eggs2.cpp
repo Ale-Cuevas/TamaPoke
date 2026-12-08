@@ -614,41 +614,39 @@ TEST(eggs2, sacar_de_la_lista_larga_con_un_corte_tras_cada_escritura) {
 
 // ---------------------------------------------------------------- el heredero de vuelta a la mochila
 
-// un huevo heredero que esperaba en la incubadora (sale al guardar, espera al despertar a otro)
+// v4.18: despertar sobre un huevo heredero lo pasa a la caja 0 con su especie, tirada y origen
 static void holdHeirEgg(Pet &p) {
   p.setBagEggs(0);
   CHECK(p.addKnownEgg(100, EGO_HEIR));
   CHECK(storePull(p, 0));
   CHECK(p.eggIsHeir());
   CHECK(p.wake(0));
-  CHECK(p.eggHeld());
-  CHECK(p.eggIsHeir());
+  CHECK(!p.eggHeld());
+  CHECK(p.boxIsEgg(0));
+  CHECK_EQ(p.boxRecord(0).speciesId, (int16_t)100);
+  CHECK_EQ(eggRecordOrigin(p.boxRecord(0)), (uint8_t)EGO_HEIR);
   CHECK_EQ(p.items[IT_EGG], (uint8_t)0);
 }
 
-// antes de v4.14 perdia su especie al volver a la mochila (solo los de captura la guardaban)
 TEST(eggs2, el_heredero_de_la_incubadora_vuelve_a_la_mochila_con_su_especie) {
   Pet p;
   born(p);
   holdHeirEgg(p);
-  bool sh = p.eggIsShiny();
+  bool sh = (p.boxRecord(0).flags & REC_SHINY) != 0;
   releaseAndWait(p);
   CHECK(p.isVacant());
-  CHECK(!p.eggIsHeir());
-  CHECK_EQ(p.items[IT_EGG], (uint8_t)1);
-  CHECK_EQ(p.knownEggs(), (uint8_t)1);
-  CHECK_EQ(p.knownEggSpecies(0), (int16_t)100);
-  CHECK_EQ(p.knownEggOrigin(0), (uint8_t)EGO_HEIR);
-  CHECK_EQ(p.knownEggShiny(0), sh);
+  CHECK(p.boxIsEgg(0));
+  CHECK_EQ(p.boxRecord(0).speciesId, (int16_t)100);
+  CHECK_EQ(eggRecordOrigin(p.boxRecord(0)), (uint8_t)EGO_HEIR);
+  CHECK_EQ((p.boxRecord(0).flags & REC_SHINY) != 0, sh);
   Pet q;  // y sobrevive a un reinicio
   q.begin();
-  CHECK_EQ(q.knownEggs(), (uint8_t)1);
-  CHECK_EQ(q.knownEggSpecies(0), (int16_t)100);
-  CHECK_EQ(q.knownEggOrigin(0), (uint8_t)EGO_HEIR);
+  CHECK(q.boxIsEgg(0));
+  CHECK_EQ(q.boxRecord(0).speciesId, (int16_t)100);
+  CHECK_EQ(eggRecordOrigin(q.boxRecord(0)), (uint8_t)EGO_HEIR);
 }
 
-// una muerte con huevo mientras otro heredero esperaba: el nuevo va a casa (heredero) y el que esperaba, a la
-// mochila con su especie
+// una muerte con huevo mientras otro heredero esta en la caja: el nuevo va a casa (heredero) y el de la caja sigue ahi
 TEST(eggs2, una_muerte_con_un_heredero_esperando_lo_guarda_en_la_mochila) {
   Pet p;
   born(p);
@@ -666,9 +664,9 @@ TEST(eggs2, una_muerte_con_un_heredero_esperando_lo_guarda_en_la_mochila) {
   CHECK_EQ(p.eggSpecies(), heir);
   CHECK(p.eggIsHeir());
   CHECK(!p.eggIsCaptured());
-  CHECK_EQ(p.knownEggs(), (uint8_t)1);
-  CHECK_EQ(p.knownEggSpecies(0), (int16_t)100);
-  CHECK_EQ(p.knownEggOrigin(0), (uint8_t)EGO_HEIR);
+  CHECK(p.boxIsEgg(0));
+  CHECK_EQ(p.boxRecord(0).speciesId, (int16_t)100);
+  CHECK_EQ(eggRecordOrigin(p.boxRecord(0)), (uint8_t)EGO_HEIR);
 }
 
 // ---------------------------------------------------------------- la marca en la NVS
@@ -895,28 +893,28 @@ TEST(eggs2, pastillas_del_selector) {
   CHECK(!a.hatch && !a.box);
 }
 
-// v4.17: un heredero que vuelve de la incubadora (endLife, al principio de la lista) con la mochila casi llena entra
-// el primero y la lista llega a EGG_MAX: nada se vuelve misterioso ni se quita el ultimo (una captura)
+// v4.17/v4.18: un heredero viejo de la incubadora (eggHeldFlag) con la mochila casi llena y la caja llena vuelve
+// delante en la lista al arrancar (boxBootLegacyHeld): nada se vuelve misterioso ni se quita el ultimo (una captura)
 TEST(eggs2, el_de_la_incubadora_con_la_mochila_casi_llena_va_delante) {
   Pet p;
   born(p);
   p.setBagEggs(0);
-  CHECK(p.addKnownEgg(100, EGO_HEIR));
-  CHECK(storePull(p, 0));  // sale el heredero Voltorb a casa
-  CHECK(p.eggIsHeir());
-  CHECK(p.wake(0));        // despierta al guardado: el heredero espera en la incubadora
-  CHECK(p.eggHeld());
+  for (uint8_t k = 0; k < BOX_SLOTS; k++) CHECK(p.boxPut(k, p.toRecord()));  // caja llena
   for (int i = 0; i < EGG_MAX - 2; i++) CHECK(p.addKnownEgg((int16_t)(1 + i), EGO_HEIR));
   CHECK(p.addKnownEgg(25, EGO_CAP));  // el ultimo: una captura
   CHECK_EQ(p.knownEggs(), (uint8_t)(EGG_MAX - 1));
-  p.release();
-  mockAdvanceMillis(CEREMONY_MS + 1);
-  p.update(millis());
-  CHECK_EQ(p.items[IT_EGG], (uint8_t)EGG_MAX);  // el de la incubadora, a la mochila
-  CHECK_EQ(p.knownEggs(), (uint8_t)EGG_MAX);
-  CHECK_EQ(p.knownEggSpecies(0), (int16_t)100);  // delante
-  CHECK_EQ(p.knownEggOrigin(0), (uint8_t)EGO_HEIR);
-  CHECK_EQ(p.knownEggSpecies(EGG_MAX - 1), (int16_t)25);  // la captura sigue ahi
-  CHECK_EQ(p.knownEggOrigin(EGG_MAX - 1), (uint8_t)EGO_CAP);
-  CHECK_EQ(p.mysteryEggs(), (uint8_t)0);
+  p.eggHeldFlag = true;
+  p.eggTarget = 100;
+  p.eggHeir = true;
+  p.rename("A");  // guarda
+  Pet q;
+  q.begin();  // boxBootLegacyHeld: caja llena -> devuelve el heredero delante en la mochila
+  CHECK(!q.eggHeld());
+  CHECK_EQ(q.items[IT_EGG], (uint8_t)EGG_MAX);
+  CHECK_EQ(q.knownEggs(), (uint8_t)EGG_MAX);
+  CHECK_EQ(q.knownEggSpecies(0), (int16_t)100);  // delante
+  CHECK_EQ(q.knownEggOrigin(0), (uint8_t)EGO_HEIR);
+  CHECK_EQ(q.knownEggSpecies(EGG_MAX - 1), (int16_t)25);  // la captura sigue ahi
+  CHECK_EQ(q.knownEggOrigin(EGG_MAX - 1), (uint8_t)EGO_CAP);
+  CHECK_EQ(q.mysteryEggs(), (uint8_t)0);
 }

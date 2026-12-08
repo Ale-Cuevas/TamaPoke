@@ -568,6 +568,328 @@ def paint_banner(w, h, rng):
     return im
 
 
+def paint_wisp(w, h, rng):
+    """Fuego fatuo fantasmal: llama magenta-morada intensa con halo brillante y dos chispas."""
+    im, d = _canvas(w, h)
+    # halo exterior magenta intenso (sobrevive al tinte y niebla de las ruinas)
+    d.ellipse((1, 2, 14, 15), fill=(255, 20, 185, 115))
+    d.ellipse((3, 4, 12, 14), fill=(255, 45, 210, 190))
+    # cuerpo de la llama (forma de gota)
+    d.polygon([(8, 1), (11, 7), (11, 11), (8, 13), (5, 11), (5, 7)], fill=(255, 36, 196, 255), outline=(88, 8, 92, 255))
+    d.polygon([(8, 4), (10, 8), (9, 11), (7, 11), (6, 8)], fill=(255, 120, 232, 255))
+    d.rectangle((7, 7, 8, 9), fill=(255, 225, 248, 255))
+    # chispas magenta flotando arriba
+    d.point((3, 3), fill=(255, 70, 220, 255))
+    d.point((12, 4), fill=(255, 130, 235, 255))
+    return im
+
+
+def paint_ice_crack(w, h, rng):
+    """Grieta en el hielo: linea quebrada azul glacial con brillo blanco."""
+    im, d = _canvas(w, h)
+    W, H = w * TILE, h * TILE
+    x, y = rng.randint(1, 3), rng.randint(4, H - 5)
+    pts = []
+    while x < W - 2:
+        pts.append((x, y))
+        x += rng.choice((1, 1, 2))
+        y = max(2, min(H - 3, y + rng.choice((-1, 0, 1))))
+    if len(pts) > 4:
+        bx, by = pts[len(pts) // 2]
+        sgn = rng.choice((-1, 1))
+        for i in range(1, 5):
+            pts.append((bx + i // 2, max(2, min(H - 3, by + sgn * i))))
+    for px_, py_ in pts:
+        d.point((px_, py_ + 1), fill=(235, 250, 255, 255))
+    for px_, py_ in pts:
+        d.point((px_, py_), fill=(78, 146, 204, 255))
+    return im
+
+
+def paint_ice_crystal(w, h, rng):
+    """Racimo de cristales de hielo altos (1x2): facetas cian, brillo blanco y contorno azul oscuro."""
+    im, d = _canvas(w, h)
+    dark, mid, lit, white = (32, 68, 118, 255), (104, 198, 244, 255), (186, 238, 255, 255), (245, 253, 255, 255)
+    # sombra en la base
+    d.ellipse((1, 25, 14, 30), fill=(70, 118, 168, 140))
+    # cristal central alto
+    d.polygon([(8, 2), (11, 9), (11, 27), (5, 27), (5, 9)], fill=mid, outline=dark)
+    d.polygon([(8, 3), (10, 9), (10, 26), (8, 26)], fill=lit)
+    d.line((7, 5, 7, 22), fill=white)
+    # cristal izquierdo pequeno
+    d.polygon([(3, 12), (6, 17), (6, 28), (2, 27), (1, 18)], fill=mid, outline=dark)
+    d.line((3, 14, 3, 24), fill=lit)
+    # cristal derecho mediano
+    d.polygon([(12, 10), (14, 16), (14, 27), (10, 28), (10, 16)], fill=lit, outline=dark)
+    d.line((12, 12, 12, 24), fill=white)
+    return im
+
+
+def paint_dojo_ring(w, h, rng):
+    """Tatami / tatami circular de dojo (3x3): borde de madera, suelo claro y emblema rojo central."""
+    im, d = _canvas(w, h)
+    W, H = w * TILE, h * TILE
+    cx, cy = W // 2, H // 2
+    r = min(W, H) // 2 - 1
+    dark, wood, mat, line_c, red, gold = (
+        (56, 34, 24, 255), (148, 92, 50, 255), (222, 196, 142, 255),
+        (178, 148, 96, 255), (188, 48, 44, 255), (236, 196, 76, 255)
+    )
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=dark)
+    d.ellipse((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), fill=wood)
+    d.ellipse((cx - r + 5, cy - r + 5, cx + r - 5, cy + r - 5), fill=dark)
+    d.ellipse((cx - r + 6, cy - r + 6, cx + r - 6, cy + r - 6), fill=mat)
+    # linea de combate y circulo interior
+    d.line((cx - r + 8, cy, cx + r - 8, cy), fill=line_c, width=1)
+    d.ellipse((cx - 8, cy - 8, cx + 8, cy + 8), outline=red, width=2)
+    d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=red, outline=dark)
+    d.rectangle((cx - 1, cy - 1, cx + 1, cy + 1), fill=gold)
+    return im
+
+
+def paint_dummy(w, h, rng):
+    """Muneco de entrenamiento de madera (1x2): poste con brazos, cuerda y base."""
+    im, d = _canvas(w, h)
+    dark, wood, lit, rope = (52, 32, 20, 255), (156, 102, 56, 255), (196, 142, 86, 255), (226, 202, 146, 255)
+    # sombra y peana
+    d.ellipse((2, 26, 13, 31), fill=(40, 28, 18, 120))
+    d.rectangle((3, 25, 12, 29), fill=wood, outline=dark)
+    # poste
+    d.rectangle((6, 5, 9, 26), fill=wood, outline=dark)
+    d.line((7, 6, 7, 25), fill=lit)
+    # cabeza redondeada
+    d.ellipse((5, 2, 10, 8), fill=wood, outline=dark)
+    d.point((7, 4), fill=lit)
+    # brazos cruzados
+    d.rectangle((1, 11, 14, 14), fill=wood, outline=dark)
+    d.line((2, 12, 13, 12), fill=lit)
+    # vendaje de cuerda en el torso
+    d.rectangle((6, 15, 9, 20), fill=rope, outline=dark)
+    d.line((6, 17, 9, 17), fill=dark)
+    return im
+
+
+def paint_cactus(w, h, rng):
+    """Cactus saguaro (1x2): verde desertico con brazos y una flor roja arriba."""
+    im, d = _canvas(w, h)
+    dark, body, lit = (26, 62, 34, 255), (72, 150, 74, 255), (118, 194, 102, 255)
+    d.ellipse((3, 26, 12, 30), fill=(90, 56, 30, 110))
+    # brazo izquierdo
+    d.rectangle((2, 12, 5, 19), fill=body, outline=dark)
+    d.rectangle((3, 16, 6, 19), fill=body)
+    d.line((3, 13, 3, 18), fill=lit)
+    # brazo derecho
+    d.rectangle((10, 10, 13, 17), fill=body, outline=dark)
+    d.rectangle((9, 14, 12, 17), fill=body)
+    d.line((11, 11, 11, 16), fill=lit)
+    # tronco central
+    d.rectangle((5, 5, 10, 28), fill=body, outline=dark)
+    d.line((7, 6, 7, 27), fill=lit)
+    # flor roja arriba
+    d.rectangle((6, 3, 9, 5), fill=(232, 74, 68, 255), outline=dark)
+    d.point((7, 4), fill=(255, 220, 90, 255))
+    return im
+
+
+def paint_dune_crack(w, h, rng):
+    """Grieta de tierra seca / arcilla reseca en el desierto."""
+    im, d = _canvas(w, h)
+    dark, lit = (112, 62, 36, 255), (232, 184, 124, 255)
+    cx, cy = rng.randint(5, 10), rng.randint(5, 10)
+    branches = [(-5, -3), (5, -2), (-2, 5), (4, 4)]
+    for dx, dy in branches:
+        d.line((cx, cy + 1, cx + dx, cy + dy + 1), fill=lit)
+        d.line((cx, cy, cx + dx, cy + dy), fill=dark)
+    return im
+
+
+def paint_psychic_rune(w, h, rng):
+    """Circulo runico psiquico (3x3): anillo magenta-cian luminoso y estrella arcana."""
+    im, d = _canvas(w, h)
+    W, H = w * TILE, h * TILE
+    cx, cy = W // 2, H // 2
+    r = min(W, H) // 2 - 2
+    dark, mag, pink, cyan, white = (
+        (38, 20, 68, 255), (176, 68, 224, 255), (242, 134, 255, 255),
+        (110, 232, 255, 255), (252, 240, 255, 255)
+    )
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=dark, width=3)
+    d.ellipse((cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1), outline=mag, width=2)
+    d.ellipse((cx - r + 5, cy - r + 5, cx + r - 5, cy + r - 5), outline=cyan, width=1)
+    # estrella de 4 puntas + rombo girado
+    k = r - 4
+    d.polygon([(cx, cy - k), (cx + 5, cy - 5), (cx + k, cy), (cx + 5, cy + 5),
+               (cx, cy + k), (cx - 5, cy + 5), (cx - k, cy), (cx - 5, cy - 5)],
+              fill=(78, 36, 126, 220), outline=pink)
+    # ojo central brillante
+    d.ellipse((cx - 6, cy - 4, cx + 6, cy + 4), fill=cyan, outline=dark)
+    d.ellipse((cx - 2, cy - 3, cx + 2, cy + 3), fill=dark)
+    d.point((cx - 1, cy - 1), fill=white)
+    # puntos cardinales
+    for ox, oy in ((0, -r + 3), (0, r - 3), (-r + 3, 0), (r - 3, 0)):
+        d.rectangle((cx + ox - 1, cy + oy - 1, cx + ox + 1, cy + oy + 1), fill=white)
+    return im
+
+
+def paint_giant_shroom(w, h, rng):
+    """Seta gigante moteada (2x2): tallo crema y sombrero ambar-rojo con lunares."""
+    im, d = _canvas(w, h)
+    dark, stem, stem_s = (54, 28, 24, 255), (236, 222, 190, 255), (192, 174, 140, 255)
+    cap, cap_l, spot = (214, 92, 46, 255), (242, 146, 68, 255), (255, 238, 192, 255)
+    # sombra
+    d.ellipse((6, 25, 25, 30), fill=(36, 42, 24, 120))
+    # tallo grueso
+    d.rectangle((11, 15, 20, 28), fill=stem, outline=dark)
+    d.rectangle((17, 16, 19, 27), fill=stem_s)
+    # sombrero ancho
+    d.ellipse((2, 4, 29, 19), fill=cap, outline=dark)
+    d.arc((4, 5, 27, 16), 200, 340, fill=cap_l, width=2)
+    # lunares
+    for ox, oy, r in ((9, 10, 2), (17, 8, 2), (23, 12, 2), (14, 14, 1)):
+        d.ellipse((ox - r, oy - r, ox + r, oy + r), fill=spot)
+    return im
+
+
+def paint_honeycomb(w, h, rng):
+    """Panal / polen dorado en el suelo (1x1): celdas hexagonales doradas."""
+    im, d = _canvas(w, h)
+    dark, honey, lit = (116, 68, 16, 255), (238, 178, 42, 255), (255, 226, 110, 255)
+    for cx, cy in ((5, 6), (10, 6), (7, 10)):
+        d.polygon([(cx, cy - 3), (cx + 3, cy - 1), (cx + 3, cy + 2),
+                   (cx, cy + 3), (cx - 3, cy + 2), (cx - 3, cy - 1)], fill=honey, outline=dark)
+        d.point((cx - 1, cy - 1), fill=lit)
+    return im
+
+
+def paint_dragon_altar(w, h, rng):
+    """Medallon de santuario dragon (3x3): piedra oscura, aro dorado/jade y orbe carmesi."""
+    im, d = _canvas(w, h)
+    W, H = w * TILE, h * TILE
+    cx, cy = W // 2, H // 2
+    r = min(W, H) // 2 - 1
+    dark, slate, jade, gold, orb, glint = (
+        (28, 32, 44, 255), (72, 82, 102, 255), (52, 156, 134, 255),
+        (232, 188, 66, 255), (214, 58, 72, 255), (255, 224, 180, 255)
+    )
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=dark)
+    d.ellipse((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), fill=gold)
+    d.ellipse((cx - r + 4, cy - r + 4, cx + r - 4, cy + r - 4), fill=slate)
+    d.ellipse((cx - r + 7, cy - r + 7, cx + r - 7, cy + r - 7), fill=jade, outline=dark)
+    # 8 escamas doradas alrededor
+    for ox, oy in ((0, -12), (0, 12), (-12, 0), (12, 0), (-8, -8), (8, -8), (-8, 8), (8, 8)):
+        d.rectangle((cx + ox - 1, cy + oy - 1, cx + ox + 1, cy + oy + 1), fill=gold)
+    # orbe central
+    d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), fill=orb, outline=dark)
+    d.rectangle((cx - 3, cy - 3, cx - 1, cy - 1), fill=glint)
+    return im
+
+
+def paint_banner_purple(w, h, rng):
+    """Estandarte morado (tipo Dragon) con franja dorada y cola de golondrina."""
+    im, d = _canvas(w, h)
+    W, H = w * TILE, h * TILE
+    dark, pole = (36, 20, 56, 255), (120, 80, 50, 255)
+    px0 = W // 2 - 6
+    d.rectangle((px0, 3, px0 + 1, H - 2), fill=pole, outline=dark)
+    d.ellipse((px0 - 1, 0, px0 + 2, 3), fill=(240, 200, 80, 255), outline=dark)
+    x0, x1, y0, y1 = px0 + 2, px0 + 11, 5, H - 8
+    d.polygon([(x0, y0), (x1, y0), (x1, y1), ((x0 + x1) // 2, y1 - 4), (x0, y1)], fill=(126, 68, 198, 255), outline=dark)
+    d.line((x0 + 1, y0 + 4, x1 - 1, y0 + 4), fill=(240, 200, 80, 255))
+    d.line((x0 + 1, y0 + 5, x1 - 1, y0 + 5), fill=(240, 200, 80, 255))
+    d.rectangle((x0 + 3, y0 + 8, x1 - 3, y0 + 10), fill=(242, 224, 255, 255))
+    return im
+
+
+def paint_lantern(w, h, rng):
+    """Farol de hierro oscuro (1x2): poste de forja con luz anaranjada calida en la noche."""
+    im, d = _canvas(w, h)
+    dark, iron, glow, core = (20, 22, 34, 255), (62, 70, 92, 255), (255, 146, 40, 255), (255, 224, 132, 255)
+    # halo anaranjado calido alrededor del farol
+    d.ellipse((0, 1, 15, 16), fill=(255, 132, 32, 90))
+    # poste y base
+    d.rectangle((4, 26, 11, 29), fill=iron, outline=dark)
+    d.rectangle((7, 13, 8, 27), fill=iron, outline=dark)
+    # caja del farol
+    d.rectangle((4, 5, 11, 13), fill=glow, outline=dark)
+    d.rectangle((6, 7, 9, 11), fill=core)
+    # tejadillo
+    d.polygon([(3, 5), (8, 2), (12, 5)], fill=iron, outline=dark)
+    return im
+
+
+def paint_forge_grate(w, h, rng):
+    """Rejilla de fundicion (2x2): acero remachado con brillo de metal fundido debajo."""
+    im, d = _canvas(w, h)
+    dark, steel, lit, lava, hot = (
+        (28, 30, 38, 255), (96, 102, 114, 255), (154, 162, 176, 255),
+        (238, 102, 26, 255), (255, 214, 88, 255)
+    )
+    d.rectangle((1, 1, 30, 30), fill=steel, outline=dark)
+    d.rectangle((3, 3, 28, 28), fill=lava, outline=dark)
+    d.rectangle((7, 7, 24, 24), fill=hot)
+    for y in (6, 11, 16, 21, 26):
+        d.rectangle((3, y, 28, y + 1), fill=dark)
+    for x in (10, 21):
+        d.rectangle((x, 3, x + 1, 28), fill=steel)
+    # remaches en las esquinas
+    for rx, ry in ((2, 2), (29, 2), (2, 29), (29, 29)):
+        d.point((rx, ry), fill=lit)
+    return im
+
+
+def paint_gear(w, h, rng):
+    """Engranaje metalico incrustado en el suelo (1x1)."""
+    im, d = _canvas(w, h)
+    dark, metal, lit = (36, 40, 50, 255), (132, 140, 154, 255), (192, 200, 212, 255)
+    # dientes
+    for ox, oy in ((7, 1), (7, 13), (1, 7), (13, 7), (3, 3), (11, 3), (3, 11), (11, 11)):
+        d.rectangle((ox - 1, oy - 1, ox + 1, oy + 1), fill=metal, outline=dark)
+    d.ellipse((3, 3, 12, 12), fill=metal, outline=dark)
+    d.arc((4, 4, 11, 11), 200, 330, fill=lit)
+    d.ellipse((6, 6, 9, 9), fill=dark)
+    return im
+
+
+def paint_fairy_ring(w, h, rng):
+    """Anillo de hadas (3x3): circulo de setitas pastel y destellos dorados alrededor de un claro."""
+    im, d = _canvas(w, h)
+    W, H = w * TILE, h * TILE
+    cx, cy = W // 2, H // 2
+    dark, cap1, cap2, stem, glint = (
+        (96, 52, 88, 255), (248, 152, 210, 255), (196, 156, 252, 255),
+        (252, 242, 232, 255), (255, 246, 170, 255)
+    )
+    # aro de luz muy suave
+    d.ellipse((6, 6, W - 7, H - 7), outline=(255, 224, 246, 140), width=2)
+    pts = [(24, 6), (36, 11), (41, 23), (36, 36), (24, 41), (11, 36), (6, 23), (11, 11)]
+    for i, (mx, my) in enumerate(pts):
+        col = cap1 if i % 2 == 0 else cap2
+        d.rectangle((mx - 1, my, mx + 1, my + 2), fill=stem, outline=dark)
+        d.ellipse((mx - 3, my - 3, mx + 3, my + 1), fill=col, outline=dark)
+        d.point((mx - 1, my - 2), fill=(255, 255, 255, 255))
+    # destellos en el centro y borde
+    for sx, sy in ((24, 18), (18, 27), (30, 26), (24, 32)):
+        d.line((sx - 2, sy, sx + 2, sy), fill=glint)
+        d.line((sx, sy - 2, sx, sy + 2), fill=glint)
+        d.point((sx, sy), fill=(255, 255, 255, 255))
+    return im
+
+
+def paint_sparkle(w, h, rng):
+    """Destellos magicos de 4 puntas (1x1)."""
+    im, d = _canvas(w, h)
+    gold, white, pink = (255, 238, 140, 255), (255, 255, 255, 255), (255, 186, 236, 255)
+    x1, y1 = rng.randint(4, 7), rng.randint(4, 7)
+    d.line((x1 - 2, y1, x1 + 2, y1), fill=gold)
+    d.line((x1, y1 - 2, x1, y1 + 2), fill=gold)
+    d.point((x1, y1), fill=white)
+    x2, y2 = rng.randint(9, 12), rng.randint(9, 12)
+    d.line((x2 - 1, y2, x2 + 1, y2), fill=pink)
+    d.line((x2, y2 - 1, x2, y2 + 1), fill=pink)
+    d.point((x2, y2), fill=white)
+    return im
+
+
 # nombre -> (pintor, tamano por defecto en celdas)
 PAINTERS = {
     'lava_crack': (paint_lava_crack, (1, 1)),
@@ -580,6 +902,23 @@ PAINTERS = {
     'floor_crack': (paint_floor_crack, (1, 1)),
     'compass': (paint_compass, (3, 3)),
     'banner': (paint_banner, (1, 2)),
+    'wisp': (paint_wisp, (1, 1)),
+    'ice_crack': (paint_ice_crack, (1, 1)),
+    'ice_crystal': (paint_ice_crystal, (1, 2)),
+    'dojo_ring': (paint_dojo_ring, (3, 3)),
+    'dummy': (paint_dummy, (1, 2)),
+    'cactus': (paint_cactus, (1, 2)),
+    'dune_crack': (paint_dune_crack, (1, 1)),
+    'psychic_rune': (paint_psychic_rune, (3, 3)),
+    'giant_shroom': (paint_giant_shroom, (2, 2)),
+    'honeycomb': (paint_honeycomb, (1, 1)),
+    'dragon_altar': (paint_dragon_altar, (3, 3)),
+    'banner_purple': (paint_banner_purple, (1, 2)),
+    'lantern': (paint_lantern, (1, 2)),
+    'forge_grate': (paint_forge_grate, (2, 2)),
+    'gear': (paint_gear, (1, 1)),
+    'fairy_ring': (paint_fairy_ring, (3, 3)),
+    'sparkle': (paint_sparkle, (1, 1)),
 }
 
 
@@ -594,11 +933,11 @@ def atmosphere(img, meta, map_path, seed):
     """
     from PIL import Image, ImageDraw, ImageFilter
     for spec in meta.get('hues', []):
-        m = re.fullmatch(r'(\d+)-(\d+)\s+(\d+)(?:\s+(keep|dark|murk))?', spec)
+        m = re.fullmatch(r'(\d+)-(\d+)\s+(\d+)(?:\s+(keep|dark|murk|pale|pastel))?', spec)
         if not m:
-            raise MapError(f'{map_path}: expected "hue: from-to target [keep|dark|murk]" (degrees)')
+            raise MapError(f'{map_path}: expected "hue: from-to target [keep|dark|murk|pale|pastel]" (degrees)')
         lo, hi, tgt = (int(v) for v in m.groups()[:3])
-        flag = m.group(4)   # None: apagado; keep: igual; dark: igual de vivo pero mas oscuro
+        flag = m.group(4)   # None: apagado; keep: igual; dark: mas oscuro; murk: turbio; pale: nieve; pastel: hada
         mid = (lo + hi) / 2
         hsv = img.convert('HSV')
         hd, sd, vd = (bytearray(c.tobytes()) for c in hsv.split())
@@ -614,6 +953,12 @@ def atmosphere(img, meta, map_path, seed):
                 elif flag == 'murk':   # liquido turbio: poca saturacion y casi negro
                     sd[i] = sd[i] * 55 // 100
                     vd[i] = vd[i] * 30 // 100
+                elif flag == 'pale':   # nieve / hielo: muy poca saturacion y luminoso
+                    sd[i] = sd[i] * 18 // 100
+                    vd[i] = min(255, vd[i] + (255 - vd[i]) * 68 // 100)
+                elif flag == 'pastel': # prado hada: suave y luminoso
+                    sd[i] = sd[i] * 55 // 100
+                    vd[i] = min(255, vd[i] + (255 - vd[i]) * 45 // 100)
         chans = [Image.frombytes('L', img.size, bytes(c)) for c in (hd, sd, vd)]
         img = Image.merge('HSV', chans).convert('RGB')
     if 'tint' in meta:

@@ -105,6 +105,8 @@ inline bool eggRecordNamed(const PetRecord &r) { return r.speciesId > 0 && eggRe
 // conocidos antes, pick]. origen = el hueco de casa (0/1) o BOXE_BAG (de la mochila). Formato guardado: fijo
 #define BOXE_LEN 9
 #define BOXE_BAG 0xFE
+// bit en "boxTs" (v4.18): el despertar es un intercambio con un hueco de casa ocupado (bicho o huevo), no a un hueco vacio
+#define BOX_TS_SWAP 0x80
 
 inline PetRecord eggRecordOf(uint32_t uid, int16_t dex, bool shiny, uint8_t origin, uint32_t minutesLeft, uint8_t taps,
                              uint8_t shakeSaved, uint32_t epoch) {

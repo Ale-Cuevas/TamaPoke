@@ -79,7 +79,7 @@ static World worldOf(Pet &p) {
   if (!p.isEgg()) w.pets.push_back(p.toRecord());
   if (p.home(1).hatched()) w.pets.push_back(p.home(1).record(p.lastSeenEpoch));  // v3.0: el del hueco 2 ("hm1")
   for (uint8_t k = 0; k < BOX_SLOTS; k++) {
-    if (p.boxState(k) == BOX_OK) w.pets.push_back(p.boxRecord(k));
+    if (p.boxIsPet(k)) w.pets.push_back(p.boxRecord(k));
     else if (p.boxState(k) == BOX_DAMAGED) w.damaged++;
   }
   return w;
@@ -390,17 +390,20 @@ TEST(box, el_huevo_que_espera_vuelve_con_sus_grietas) {
   p.eggTap();  // una grieta
   int16_t eggT = p.eggSpecies();
   bool eggS = p.eggIsShiny();
-  CHECK(p.wake(0));
+  CHECK(p.wake(0));  // v4.18: intercambio bicho <-> huevo (sin incubadora)
   CHECK(!p.isEgg());
   CHECK_EQ(p.speciesId, (int16_t)7);
-  CHECK(p.eggHeld());
-  CHECK_EQ(p.boxState(0), (uint8_t)BOX_EMPTY);  // su hueco queda libre
+  CHECK(!p.eggHeld());
+  CHECK(p.boxIsEgg(0));
+  CHECK_EQ(p.boxRecord(0).speciesId, eggT);
   Pet r;  // tambien tras un reinicio
   r.begin();
-  CHECK(r.eggHeld());
-  CHECK(storePull(r, 3));
+  CHECK(!r.eggHeld());
+  CHECK(r.boxIsEgg(0));
+  CHECK(r.wake(0));  // el huevo vuelve a casa, el bicho a la caja
   CHECK(r.isEgg());
   CHECK(!r.eggHeld());
+  CHECK(r.boxIsPet(0));
   CHECK_EQ(r.eggSpecies(), eggT);
   CHECK_EQ(r.eggIsShiny(), eggS);
   CHECK_EQ(r.eggCracks(), (uint8_t)1);
@@ -412,9 +415,10 @@ TEST(box, el_amuleto_no_se_gasta_dos_veces) {
   p.items[IT_CHARM] = 1;
   CHECK(storePull(p, 0));  // huevo nuevo: el amuleto se gasta en el
   CHECK_EQ(p.items[IT_CHARM], (uint8_t)0);
-  CHECK(p.wake(0));
+  CHECK(p.wake(0));  // el huevo pasa a la caja (con su especie y tirada)
+  CHECK(p.boxIsEgg(0));
   p.items[IT_CHARM] = 1;  // encuentra otro
-  CHECK(storePull(p, 1));  // vuelve el huevo de antes: no se tira otra vez ni gasta el nuevo
+  CHECK(p.wake(0));  // vuelve el huevo de antes: no se tira otra vez ni gasta el nuevo
   CHECK_EQ(p.items[IT_CHARM], (uint8_t)1);
 }
 
@@ -425,9 +429,11 @@ TEST(box, guardar_y_despertar_20_veces_no_vuelve_a_tirar_el_huevo) {
   int16_t eggT = p.eggSpecies();
   bool eggS = p.eggIsShiny();
   for (int i = 0; i < 20; i++) {
-    CHECK(p.wake(0));
-    CHECK_EQ(p.eggSpecies(), eggT);
-    CHECK(storePull(p, 0));
+    CHECK(p.wake(0));  // bicho a casa, huevo a caja 0
+    CHECK(p.boxIsEgg(0));
+    CHECK_EQ(p.boxRecord(0).speciesId, eggT);
+    CHECK(p.wake(0));  // huevo a casa, bicho a caja 0
+    CHECK(p.isEgg());
     CHECK_EQ(p.eggSpecies(), eggT);
     CHECK_EQ(p.eggIsShiny(), eggS);
   }
@@ -722,15 +728,21 @@ TEST(box, corte_de_luz_en_cada_escritura_de_guardar_con_huevo_que_espera) {
   p.eggTap();  // el huevo, con una grieta...
   int16_t eggT = p.eggSpecies();
   bool eggS = p.eggIsShiny();
-  CHECK(p.wake(0));  // ...espera mientras A esta despierto
-  CHECK(p.eggHeld());
+  CHECK(p.wake(0));  // v4.18: intercambio -> el huevo pasa a la caja 0
+  CHECK(p.boxIsEgg(0));
   std::vector<PetRecord> pets = { p.toRecord() };
-  cutEveryWrite([](Pet &x) { x.store(2); }, pets, [&](Pet &q, long n) {
+  cutEveryWrite([](Pet &x) { x.wake(0); }, pets, [&](Pet &q, long n) {
     std::string at = "corte " + std::to_string(n) + ": ";
-    // el huevo nunca se pierde ni se vuelve a tirar: o es el activo, o sigue esperando
-    CHECK_MSG(q.isEgg() || q.eggHeld(), at + "el huevo que esperaba se perdio");
-    CHECK_MSG(q.eggSpecies() == eggT && q.eggIsShiny() == eggS, at + "el huevo cambio");
-    CHECK_MSG(q.eggCracks() == 1, at + "el huevo perdio su grieta");
+    bool before = !q.isEgg() && q.boxIsEgg(0);
+    bool after = q.isEgg() && !q.isVacant() && q.boxIsPet(0);
+    CHECK_MSG(before || after, at + "ni antes ni despues del intercambio");
+    if (after) {
+      CHECK_MSG(q.eggSpecies() == eggT && q.eggIsShiny() == eggS, at + "el huevo cambio");
+      CHECK_MSG(q.eggCracks() == 1, at + "el huevo perdio su grieta");
+    } else {
+      CHECK_MSG(q.boxRecord(0).speciesId == eggT && ((q.boxRecord(0).flags & REC_SHINY) != 0) == eggS, at + "el huevo de la caja cambio");
+      CHECK_MSG(q.boxRecord(0).trAtk == 1, at + "el huevo de la caja perdio su grieta");
+    }
   });
 }
 
@@ -768,11 +780,17 @@ TEST(box, corte_de_luz_en_cada_escritura_de_despertar_con_un_huevo) {
   std::vector<PetRecord> pets = { b };
   cutEveryWrite([](Pet &x) { x.wake(1); }, pets, [&](Pet &q, long n) {
     std::string at = "corte " + std::to_string(n) + ": ";
-    CHECK_MSG(q.isEgg() || q.uid == b.uid, at + "el activo no es ni el huevo ni B");
-    CHECK_MSG(!q.isVacant(), at + "el huevo se perdio: la casa quedo vacia (v1.39)");
-    CHECK_MSG(q.isEgg() || q.eggHeld(), at + "B despierto pero el huevo no espera");
-    CHECK_MSG(q.eggSpecies() == eggT && q.eggIsShiny() == eggS, at + "el huevo cambio");
-    CHECK_MSG(q.eggCracks() == 2, at + "el huevo perdio sus grietas");
+    bool before = q.isEgg() && !q.isVacant() && q.boxIsPet(1) && q.boxRecord(1).uid == b.uid;
+    bool after = q.uid == b.uid && q.boxIsEgg(1);
+    CHECK_MSG(before || after, at + "ni antes ni despues del intercambio bicho<->huevo");
+    CHECK_MSG(!q.eggHeld(), at + "no usa incubadora");
+    if (before) {
+      CHECK_MSG(q.eggSpecies() == eggT && q.eggIsShiny() == eggS, at + "el huevo cambio");
+      CHECK_MSG(q.eggCracks() == 2, at + "el huevo perdio sus grietas");
+    } else {
+      CHECK_MSG(q.boxRecord(1).speciesId == eggT && ((q.boxRecord(1).flags & REC_SHINY) != 0) == eggS, at + "el huevo en caja cambio");
+      CHECK_MSG(q.boxRecord(1).trAtk == 2, at + "el huevo en caja perdio sus grietas");
+    }
   });
 }
 
@@ -860,15 +878,16 @@ TEST(box, guardar_y_despertar_con_el_hueco_2) {
   q.begin();
   CHECK(q.home(1).isEgg());
   CHECK(sameIndividual(q.boxRecord(3), a));
-  CHECK(q.wake(3, 1));  // vuelve al 1: el huevo espera en su incubadora
+  CHECK(q.wake(3, 1));  // v4.18: vuelve al 1, el huevo pasa al hueco 3 de la caja
   CHECK(sameIndividual(q.home(1).record(0), a));
-  CHECK(q.home(1).eggHeld());
-  CHECK(!q.eggHeld());  // la del 0, no
-  CHECK_EQ(q.boxState(3), (uint8_t)BOX_EMPTY);
+  CHECK(!q.home(1).eggHeld());
+  CHECK(!q.eggHeld());
+  CHECK(q.boxIsEgg(3));
   Pet r;
   r.begin();
   CHECK(sameIndividual(r.home(1).record(0), a));
-  CHECK(r.home(1).eggHeld());
+  CHECK(!r.home(1).eggHeld());
+  CHECK(r.boxIsEgg(3));
   CHECK(!r.home(1).isVacant());
 }
 
@@ -914,12 +933,17 @@ TEST(box, corte_de_luz_en_cada_escritura_de_despertar_al_hueco_2_con_un_huevo) {
   cutEveryWrite([](Pet &x) { x.wake(1, 1); }, pets, [&](Pet &q, long n) {
     std::string at = "corte " + std::to_string(n) + ": ";
     const PetLife &h = q.home(1);
-    CHECK_MSG(h.isEgg() || h.uid == a.uid, at + "el hueco 2 no es ni el huevo ni A");
-    CHECK_MSG(!h.isVacant(), at + "el huevo se perdio");
-    CHECK_MSG(h.isEgg() || h.eggHeld(), at + "A despierto pero el huevo no espera");
-    CHECK_MSG(h.eggSpecies() == eggT && h.eggIsShiny() == eggS, at + "el huevo cambio");
-    CHECK_MSG(h.eggTaps == 1, at + "el huevo perdio su grieta");
-    CHECK_MSG(!q.eggHeld(), at + "el huevo paso a la incubadora del hueco 1");
+    bool before = h.isEgg() && !h.isVacant() && q.boxIsPet(1) && q.boxRecord(1).uid == a.uid;
+    bool after = h.uid == a.uid && q.boxIsEgg(1);
+    CHECK_MSG(before || after, at + "ni antes ni despues del intercambio en el hueco 2");
+    CHECK_MSG(!q.eggHeld() && !h.eggHeld(), at + "no usa incubadora");
+    if (before) {
+      CHECK_MSG(h.eggSpecies() == eggT && h.eggIsShiny() == eggS, at + "el huevo cambio");
+      CHECK_MSG(h.eggTaps == 1, at + "el huevo perdio su grieta");
+    } else {
+      CHECK_MSG(q.boxRecord(1).speciesId == eggT && ((q.boxRecord(1).flags & REC_SHINY) != 0) == eggS, at + "el huevo en caja cambio");
+      CHECK_MSG(q.boxRecord(1).trAtk == 1, at + "el huevo en caja perdio su grieta");
+    }
   });
 }
 
@@ -1017,6 +1041,7 @@ static int eggsOf(Pet &q) {
     n += l.eggHeldFlag ? 1 : 0;
     if (l.isEgg() && !l.isVacant()) n += 1;
   }
+  for (uint8_t k = 0; k < BOX_SLOTS; k++) n += q.boxIsEgg(k) ? 1 : 0;
   return n;
 }
 
@@ -1074,8 +1099,8 @@ TEST(box, corte_de_luz_al_soltar_al_del_hueco_2_con_su_huevo_esperando) {
   CHECK(storePull(p, 3, 1));  // A a la caja: el hueco 2 vacio (sin huevos)
   p.items[IT_EGG] = 1;
   p.onSlot(1, [&] { CHECK(p.hatchFromBag()); });  // un huevo en el hueco 2...
-  CHECK(p.wake(3, 1));                               // ...que espera mientras A esta despierto
-  CHECK(p.home(1).eggHeld());
+  CHECK(p.wake(3, 1));                               // v4.18: intercambio -> el huevo pasa a la caja 3
+  CHECK(p.boxIsEgg(3));
   CHECK(p.boxClear(0));
   p.rename("B");
   cutEveryWriteEnd(1, [](Pet &x) { x.release(); }, 0);

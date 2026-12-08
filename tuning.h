@@ -374,7 +374,7 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 // --------------------------------------------------------------------------------------------
 // Combate (battle.h) y estadios (pet.cpp stageDone). Los estadios en si: stage.h, STAGES.
 // --------------------------------------------------------------------------------------------
-#define BATTLE_LEVEL_CAP 100   // nivel que entra en las cuentas (a nivel 999 decidiria todo)
+#define BATTLE_LEVEL_CAP 100   // nivel que entra en las cuentas (coincide con LEVEL_MAX)
 #define ATK_POWER 40           // potencia de un ataque normal
 #define SPECIAL_POWER_PCT 130  // el especial: +30 %
 #define SPECIAL_TAPS 5         // toques para cargarlo
@@ -492,8 +492,9 @@ static const uint8_t ECO_GOAL_COINS[ECO_GOAL_TIERS] = { 10, 20, 40 };  // metas 
 #define PRICE_ENERGY_DRINK 50     // v3.33: cada compra de Bebida energetica (paquete de ENERGY_DRINK_PACK)
 // mapas del patio 1..9 (prado, cantera, bosque, playa, ruinas, volcan, central, torre del cielo, distrito
 // toxico): el prado es gratis y de salida
-#define YARD_MAPS 9               // (estructura: los .bin de la SD; 9 cabe en "ybgO", u16, y en "trv" / "trvR")
-static const uint16_t ECO_MAP_PRICE[] = { 0, 150, 150, 200, 250, 250, 300, 350, 400 };
+#define YARD_MAPS 18              // (estructura: los .bin de la SD; 18 cabe en "ybgO2", u32)
+static const uint16_t ECO_MAP_PRICE[] = { 0,   150, 150, 200, 250, 250, 300, 350, 400,
+                                          400, 400, 400, 400, 400, 400, 400, 400, 400 };
 static_assert(sizeof(ECO_MAP_PRICE) / sizeof(ECO_MAP_PRICE[0]) == YARD_MAPS, "ECO_MAP_PRICE: un precio por mapa");
 
 // --------------------------------------------------------------------------------------------

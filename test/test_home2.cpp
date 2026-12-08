@@ -195,11 +195,12 @@ TEST(home2, guardar_y_cargar_da_lo_mismo_con_cualquier_foco) {
     CHECK_EQ(q.home(1).nightSleep, true);
     CHECK_EQ(q.home(1).satedUntil, (uint32_t)5000);
     CHECK_EQ(q.home(1).careDay, (uint32_t)1234);
-    CHECK(q.home(1).eggHeld());
-    CHECK_EQ(q.home(1).eggSpecies(), (int16_t)25);
-    CHECK(q.home(1).eggIsShiny());
-    CHECK_EQ(q.home(1).eggTaps, (uint8_t)2);
-    CHECK_EQ(q.eggsOwned(), (uint8_t)(q.items[IT_EGG] + 1));
+    // v4.18: un huevo viejo en la incubadora (eggHeldFlag) se migra al primer hueco vacio de la caja al arrancar
+    CHECK(!q.home(1).eggHeld());
+    CHECK(q.boxIsEgg(0));
+    CHECK_EQ(q.boxRecord(0).speciesId, (int16_t)25);
+    CHECK((q.boxRecord(0).flags & REC_SHINY) != 0);
+    CHECK_EQ(q.boxRecord(0).trAtk, (uint8_t)2);
   }
 }
 

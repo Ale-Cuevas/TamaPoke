@@ -65,8 +65,10 @@ TEST(growth, nivel_y_comienzo_son_inversos) {
   }
 }
 
-TEST(growth, el_tope_es_999_y_no_da_la_vuelta) {
+TEST(growth, el_tope_es_100_y_no_da_la_vuelta) {
+  CHECK_EQ((uint16_t)LEVEL_MAX, (uint16_t)100);
   CHECK_EQ(levelFor(levelStart(LEVEL_MAX)), (uint16_t)LEVEL_MAX);
+  CHECK_EQ(levelFor(levelStart(LEVEL_MAX) + 2UL * GROW_SLOW_MIN), (uint16_t)LEVEL_MAX);  // guardado >100 (ej. 102) baja a 100
   CHECK_EQ(levelFor(0xFFFFFFFFUL), (uint16_t)LEVEL_MAX);
   CHECK(levelInto(0xFFFFFFFFUL) < levelCost(LEVEL_MAX));  // la barra no se sale
   CHECK_EQ(levelStart(LEVEL_MAX + 5), levelStart(LEVEL_MAX));
@@ -91,7 +93,7 @@ TEST(growth, subir_niveles_conserva_lo_lleno_de_la_barra) {
 }
 
 TEST(growth, subir_niveles_se_para_en_el_tope) {
-  CHECK_EQ(levelFor(addLevels(levelStart(998) + 90, 2)), (uint16_t)LEVEL_MAX);
+  CHECK_EQ(levelFor(addLevels(levelStart(LEVEL_MAX - 1) + 90, 2)), (uint16_t)LEVEL_MAX);
   uint32_t top = levelStart(LEVEL_MAX) + 7;
   CHECK_EQ(addLevels(top, 1), top);  // ya en el tope: no cambia
 }
@@ -101,7 +103,7 @@ TEST(growth, migracion_mismo_nivel_y_misma_barra) {
   uint32_t g = growthFromLegacyAge(30 * 60 + 15);
   CHECK_EQ(levelFor(g), (uint16_t)31);
   CHECK_EQ(levelInto(g), (uint16_t)(15 * 89 / 60));
-  // cualquier edad: el nivel es el de antes (1 + edad / 60, tope 999)
+  // cualquier edad: el nivel es el de antes (1 + edad / 60, tope LEVEL_MAX)
   for (uint32_t age = 0; age < 1200UL * 60; age += 7) {
     uint32_t old = 1 + age / 60;
     if (old > LEVEL_MAX) old = LEVEL_MAX;
@@ -153,7 +155,7 @@ TEST(growth, de_la_curva_v1_conserva_nivel_y_barra) {
   CHECK_EQ(growthFromCurveV1(levelStartV1(LEVEL_MAX)), levelStart(LEVEL_MAX));
   CHECK_EQ(growthFromCurveV1(levelStartV1(LEVEL_MAX) + 50), levelStart(LEVEL_MAX));
   CHECK_EQ(growthFromCurveV1(0xFFFFFFFFUL), levelStart(LEVEL_MAX));
-  CHECK_EQ(levelFor(growthFromCurveV1(levelStartV1(998) + 179)), (uint16_t)998);
+  CHECK_EQ(levelFor(growthFromCurveV1(levelStartV1(LEVEL_MAX - 1) + 179)), (uint16_t)(LEVEL_MAX - 1));
   // nunca sube: la curva nueva es mas barata, el contador baja o se queda
   for (uint32_t g = 0; g < 20000; g += 13) CHECK(growthFromCurveV1(g) <= g);
 }

@@ -121,7 +121,8 @@ enum StrId : uint16_t {
   // la tienda de la mochila y los fondos (v2.0, Y4)
   S_TAB_ITEMS, S_BACKGROUNDS, S_BUY_FMT, S_NOT_ENOUGH, S_BAG_FULL,
   S_MAP_1, S_MAP_2, S_MAP_3, S_MAP_4, S_MAP_5,
-  S_MAP_6, S_MAP_7, S_MAP_8, S_MAP_9,  // v3.15: volcan, central, torre del cielo, distrito toxico (el primero + mapa - 1)
+  S_MAP_6, S_MAP_7, S_MAP_8, S_MAP_9,
+  S_MAP_10, S_MAP_11, S_MAP_12, S_MAP_13, S_MAP_14, S_MAP_15, S_MAP_16, S_MAP_17, S_MAP_18,  // un mapa por tipo (el primero + mapa - 1)
   S_USING, S_NOT_ON_SD, S_SHOP_HINT,
   // los viajes del patio (v2.0, Y5): los recuerdos (el primero + su id, 0..SOUV_COUNT-1; v3.15: 45) y las plantillas de
   // sucesos (el primero + la plantilla; travel.h; v3.15: 17)

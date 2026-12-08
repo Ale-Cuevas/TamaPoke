@@ -32,6 +32,15 @@ static const YardSpots YARD_SPOTS[YARD_MAPS + 1] = {
   { 4, 7, 11, 7, 8, 10 },  // 7: central electrica
   { 4, 9, 9, 7, 5, 7 },    // 8: torre del cielo
   { 3, 8, 8, 5, 7, 9 },    // 9: distrito toxico
+  { 6, 4, 11, 7, 8, 9 },   // 10: glaciar helado (hielo)
+  { 6, 4, 10, 7, 4, 8 },   // 11: patio dojo (lucha)
+  { 6, 4, 10, 7, 5, 9 },   // 12: dunas del canon (tierra)
+  { 6, 4, 10, 7, 5, 9 },   // 13: santuario astral (psiquico)
+  { 7, 5, 4, 7, 8, 9 },    // 14: claro ambar (bicho)
+  { 6, 4, 10, 7, 5, 9 },   // 15: santuario dragon (dragon)
+  { 6, 5, 9, 7, 5, 9 },    // 16: claro lunar (siniestro)
+  { 5, 4, 10, 7, 8, 9 },   // 17: fundicion (acero)
+  { 6, 4, 10, 6, 5, 9 },   // 18: claro encantado (hada)
 };
 
 // px que cada cama se aparta de su celda hacia fuera de la pareja: dos camas de 64 px en celdas de 38 px

@@ -524,11 +524,13 @@ TEST(level, sale_del_crecimiento_no_de_la_edad) {
 TEST(level, no_desborda_con_mascotas_longevas) {
   Pet p;
   makePet(p, 4);
-  p.setLevel(255);
+  p.setLevel(LEVEL_MAX);
   uint16_t before = p.level();
-  CHECK_EQ(before, (uint16_t)255);
-  p.setLevel(256);  // nivel 256 -> deberia seguir subiendo (o saturar)
-  CHECK_MSG(p.level() >= before, "el nivel nunca deberia bajar al crecer");
+  CHECK_EQ(before, (uint16_t)LEVEL_MAX);
+  p.growMin = levelStart(LEVEL_MAX) + 2UL * GROW_SLOW_MIN;  // guardado antiguo por encima de 100 (ej. 102)
+  CHECK_EQ(p.level(), (uint16_t)LEVEL_MAX);
+  p.setLevel(256);
+  CHECK_EQ(p.level(), (uint16_t)LEVEL_MAX);
   p.growMin = 0xFFFFFFF0UL;
   CHECK_EQ(p.level(), (uint16_t)LEVEL_MAX);
 }
@@ -2696,6 +2698,12 @@ TEST(items, el_caramelo_raro_sube_un_nivel_y_abre_la_evolucion) {
   CHECK_EQ(p.level(), (uint16_t)10);
   CHECK(p.counted & PMB_LV10);
   CHECK_EQ(p.items[IT_RARECANDY], (uint8_t)0);
+  // en el tope (LEVEL_MAX = 100) no se puede gastar un Caramelo Raro
+  p.setLevel(LEVEL_MAX);
+  p.items[IT_RARECANDY] = 1;
+  CHECK(!p.canUseItem(IT_RARECANDY));
+  CHECK(!p.useItem(IT_RARECANDY));
+  CHECK_EQ(p.items[IT_RARECANDY], (uint8_t)1);
 }
 
 TEST(save, metas_y_caramelo_sobreviven_y_un_guardado_de_la_v124_migra) {

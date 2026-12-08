@@ -41,7 +41,7 @@ static void tReboot(Pet &p, uint32_t now) {
 
 // ---------------------------------------------------------------- logica pura
 TEST(travel, tablas_coherentes) {
-  CHECK_EQ(TRV_DESTS, YARD_MAPS);
+  CHECK(TRV_DESTS <= YARD_MAPS);
   CHECK_EQ(SOUV_COUNT, 45);  // v3.15: 9 mapas x 5
   CHECK(SOUV_COUNT <= 64);   // caben en la mascara de 64 bits ("souv2")
   CHECK_EQ(SOUV_ALL, (1ull << SOUV_COUNT) - 1);

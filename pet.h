@@ -312,6 +312,15 @@ public:
   // hueco vacio: el boton "Abrir un huevo" (uno de la mochila al hueco del foco). v4.14: pick = cual (el selector
   // de huevos): un indice de la lista de conocidos, EGG_PICK_MYSTERY o EGG_PICK_FIRST. Uno que no hay: false
   bool hatchFromBag(int8_t pick = EGG_PICK_FIRST);
+  // v4.18: abrir un huevo de la mochila en el hueco s; si s esta ocupado pero la caja tiene hueco libre, guarda
+  // primero al de casa s en el primer hueco vacio de la caja y pone el huevo en s
+  bool canHatchFromBagTo(uint8_t s) const {
+    if (s >= HOME_SLOTS || !items[IT_EGG] || starterPick || home(s).busyEnding()) return false;
+    if (home(s).isVacant()) return true;
+    int8_t k = boxFirstEmpty();
+    return k >= 0 && canStore((uint8_t)k, s);
+  }
+  bool hatchFromBagTo(uint8_t s, int8_t pick = EGG_PICK_FIRST);
   uint8_t eggCracksOf(const PetLife &l) const { return yardEggOf(l) ? eggCracksFor(eggMinutesLeftOf(l), l.eggCap) : l.eggTaps; }
   uint8_t eggCracks() const { return eggCracksOf(*this); }
   // el huevo del patio (v2.0, Y3; eggtimer.h). La UI pone timedEggs antes de begin(): cada huevo
@@ -389,7 +398,7 @@ public:
 
   // --- monedas (v2.0, Y4; economy.h). Las claves de la NVS que faltan valen 0 (partidas de antes)
   uint16_t coins = 0;          // "cn": la cartera, 0..COIN_MAX
-  uint16_t yardOwned = 0;      // "ybgO": bit n = mapa n comprado (del jugador, sirve para todos los bichos)
+  uint32_t yardOwned = 0;      // "ybgO2" (u32; antes "ybgO", u16): bit n = mapa n comprado (del jugador, sirve para todos los bichos)
   uint8_t yardChosen = 0;      // "ybg": 0 = el inicial (YARD_MAP_START); si no, el mapa n (solo uno que se tenga)
   // suma n; capped = cuenta para el tope diario (ECO_DAILY_CAP; minijuegos y estadios repetidos), si no
   // (primeras veces, metas de pasos) entra entera. Devuelve lo que de verdad entro (tope diario y COIN_MAX)
@@ -686,10 +695,13 @@ public:
            canStoreEgg(k, s);
   }
   bool canStore(uint8_t k) const { return canStore(k, focusSlot); }
-  // despertar: un bicho, como siempre; un huevo (v4.16), solo a un hueco de casa vacio (sin cambio)
+  // despertar: simetrico para bichos y huevos (v4.18): a un hueco vacio, o intercambiado con un bicho o un huevo de casa
   bool canWake(uint8_t k, uint8_t s) const {
-    if (boxIsEgg(k)) return s < HOME_SLOTS && home(s).isVacant() && canBoxMoveSlot(s) && !(boxEggStuck & (1u << k));
-    return s < HOME_SLOTS && boxState(k) == BOX_OK && !slotTravelling(k) && canBoxMoveSlot(s);  // de viaje (Y5): no
+    if (s >= HOME_SLOTS || boxState(k) != BOX_OK || slotTravelling(k) || !canBoxMoveSlot(s)) return false;
+    if (boxIsEgg(k) && (boxEggStuck & (1u << k))) return false;
+    const PetLife &l = home(s);
+    if (l.isEgg() && !l.isVacant() && timedEggs && !yardEggOf(l)) return false;
+    return true;
   }
   bool canWake(uint8_t k) const { return canWake(k, focusSlot); }
   // v4.16: un huevo de la mochila al hueco k (vacio) de la caja
@@ -842,8 +854,9 @@ private:
   PetRecord boxRec[BOX_SLOTS];      // copia en RAM de cada hueco (la UI la dibuja sin leer flash)
   uint8_t boxSt[BOX_SLOTS] = { 0 };
   void boxBoot();                   // al arrancar: lee la caja y arregla un movimiento cortado
-  void boxBootSlot(uint8_t s, bool hasT, const PetRecord &t, bool tOk);  // lo de un hueco de casa
+  void boxBootSlot(uint8_t s, bool wakeHere, bool wakeSwap, const PetRecord &t, bool tOk);  // lo de un hueco de casa
   void boxBootEgg();                // v4.16: un movimiento de huevo cortado ("boxE")
+  void boxBootLegacyHeld();         // v4.18: migra un huevo viejo de la incubadora (eggHeldFlag) a la caja o mochila
   // v4.16: huecos cuyo huevo ya desperto pero no se pudieron vaciar (la NVS no borro la clave): no se vuelven a
   // despertar en esta sesion (si no, el huevo saldria dos veces); "boxT" se queda y el arranque lo arregla
   uint8_t boxEggStuck = 0;

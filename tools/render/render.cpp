@@ -737,10 +737,10 @@ static void upgAskNow(uint8_t line) {
   shopBuyUntil = millis() + 10000;
 }
 // the background picker on map n
-static void pickerOpen(uint8_t n, uint16_t coins, uint16_t owned = 0) {
+static void pickerOpen(uint8_t n, uint16_t coins, uint32_t owned = 0) {
   shopOpen(coins);
   for (uint8_t m = 1; m <= YARD_MAPS; m++)
-    if (owned & (1u << m)) pet.yardOwned |= (uint16_t)(1u << m);
+    if (owned & (1u << m)) pet.yardOwned |= (uint32_t)(1u << m);
   yardMapPreview = n;
 }
 static void es() {
@@ -750,7 +750,7 @@ static void es() {
 
 // travel and the collection (Y5b)
 static void ownMaps(std::initializer_list<uint8_t> maps) {
-  for (uint8_t m : maps) pet.yardOwned |= (uint16_t)(1u << m);
+  for (uint8_t m : maps) pet.yardOwned |= (uint32_t)(1u << m);
 }
 // `n` pets in the Box (the first six of a fixed list), the given maps owned, the Play panel open and its Travel card tapped
 static void travelSetup(int n, std::initializer_list<uint8_t> maps) {

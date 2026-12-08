@@ -16,7 +16,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "HUEVO", "Huevo legendario!?", "Huevo raro!", "Toca el huevo...", "Se mueve!", "Est\240 a punto!",
     "POKEDEX %u/%u",
     "%s%s Nv.%u",
-    "Soltar a %s?", "SI", "NO",
+    "Liberar a %s?", "SI", "NO",
     "%u GOLPES", "ATK +%u", "NUEVO RECORD!", "RECORD: %u",
     "PUNTOS: %u", "Qu\202 felicidad!", "+felicidad",
     "AJUSTAR HORA", "HORA", "MIN", "desliza arriba: cancelar", "Idioma",
@@ -92,6 +92,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "OBJETOS", "Fondos", "Comprar %s?", "Faltan monedas", "Mochila llena",
     "Pradera", "Cantera", "Bosque", "Playa", "Ruinas",
     "Volc\240n", "Central el\202ctrica", "Torre del cielo", "Distrito t\242xico",
+    "Glaciar helado", "Patio dojo", "Dunas del ca\244\242n", "Santuario astral", "Claro \240mbar",
+    "Santuario drag\242n", "Claro lunar", "Fundici\242n", "Claro encantado",
     "En uso", "No esta en la SD", "Toca para comprar",
     // los viajes del patio (v2.0, Y5; v3.15 9 mapas): 45 recuerdos (5 por mapa; el 5.o es el raro) y 17 sucesos del camino
     "Tr\202bol de cuatro hojas", "Corona de margaritas", "Pluma", "Tarro de miel", "Bellota dorada",
@@ -126,7 +128,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Casa", "Camas", "Entrenamiento", "Juguete",
     "Cama de paja", "Cama de cojin", "Cama real", "Pesas de tronco", "Mancuernas", "Equipo completo", "Pelota de goma", "Cuerda", "Columpio",
     "Duerme: ENE +%u/min", "Entrena hasta %u", "Juega: Alegria +%u", "MAX", "Comprar %s por %u?",
-    "Soltar", "Mant\202n para soltar", "Ahora no se puede soltar",
+    "Liberar", "Mant\202n para liberar", "Ahora no se puede liberar",
     // usar los muebles a mano (furn_use.h)
     "\250Qui\202n juega?", "\250Qui\202n entrena?", "\250Cu\240nto rato?", "%u h", "ENE -%u", "est\240 dormido", "est\240 entrenando", "acaba de jugar", "no puede entrenar m\240s aqu\241", "est\240 muy cansado", "Ahora no", "\255%s entren\242!", "entrena %u h", "Parar", "%u min", "es tarde para entrenar", "A dormir a las %u:00",
     // v3.29: los juegos de fuerza
@@ -231,6 +233,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ITEMS", "Backgrounds", "Buy %s?", "Not enough coins", "Backpack full",
     "Meadow", "Quarry", "Forest", "Beach", "Ruins",
     "Volcano", "Power Plant", "Sky Tower", "Toxic District",
+    "Frozen Glacier", "Dojo Courtyard", "Canyon Dunes", "Astral Sanctum", "Amber Hollow",
+    "Dragon Shrine", "Moonlit Hollow", "Iron Foundry", "Enchanted Glade",
     "In use", "Not on SD card", "Tap to buy",
     // los viajes del patio (v2.0, Y5; v3.15 9 mapas): 45 recuerdos (5 por mapa; el 5.o es el raro) y 17 sucesos del camino
     "Four-leaf clover", "Daisy crown", "Feather", "Honey jar", "Golden acorn",
@@ -370,6 +374,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "OBJETS", "Fonds", "Acheter %s?", "Pas assez de pieces", "Sac plein",
     "Prairie", "Carriere", "Foret", "Plage", "Ruines",
     "Volcan", "Centrale", "Tour celeste", "Quartier toxique",
+    "Glacier gele", "Cour du dojo", "Dunes du canyon", "Sanctuaire astral", "Clairiere ambre",
+    "Sanctuaire dragon", "Clairiere lunaire", "Fonderie", "Clairiere feerique",
     "Utilise", "Pas sur la SD", "Touche: acheter",
     // los viajes del patio (v2.0, Y5; v3.15 9 mapas): 45 recuerdos (5 por mapa; el 5.o es el raro) y 17 sucesos del camino
     "Trefle a quatre feuilles", "Couronne de marguerites", "Plume", "Pot de miel", "Gland dore",
@@ -514,6 +520,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "DINGE", "Hintergruende", "%s kaufen?", "Zu wenig Muenzen", "Rucksack voll",
     "Wiese", "Steinbruch", "Wald", "Strand", "Ruinen",
     "Vulkan", "Kraftwerk", "Himmelsturm", "Giftviertel",
+    "Gletscher", "Dojo-Hof", "Canyon-Dunen", "Astralschrein", "Bernsteinlichtung",
+    "Drachenschrein", "Mondlichtung", "Eisengiesserei", "Feenlichtung",
     "Aktiv", "Nicht auf SD", "Tippen: kaufen",
     // los viajes del patio (v2.0, Y5; v3.15 9 mapas): 45 recuerdos (5 por mapa; el 5.o es el raro) y 17 sucesos del camino
     "Kleeblatt", "Gaensebluemchenkranz", "Feder", "Honigglas", "Goldene Eichel",
@@ -653,6 +661,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "OGGETTI", "Sfondi", "Comprare %s?", "Monete insufficienti", "Zaino pieno",
     "Prato", "Cava", "Bosco", "Spiaggia", "Rovine",
     "Vulcano", "Centrale", "Torre del cielo", "Distretto tossico",
+    "Ghiacciaio", "Cortile dojo", "Dune del canyon", "Santuario astrale", "Radura ambra",
+    "Santuario drago", "Radura lunare", "Fonderia", "Radura fatata",
     "In uso", "Non sulla SD", "Tocca per comprare",
     // los viajes del patio (v2.0, Y5; v3.15 9 mapas): 45 recuerdos (5 por mapa; el 5.o es el raro) y 17 sucesos del camino
     "Quadrifoglio", "Corona di margherite", "Piuma", "Barattolo di miele", "Ghianda dorata",
@@ -792,6 +802,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ITENS", "Fundos", "Comprar %s?", "Faltam moedas", "Mochila cheia",
     "Prado", "Pedreira", "Floresta", "Praia", "Ruinas",
     "Vulcao", "Usina", "Torre do ceu", "Distrito toxico",
+    "Geleira", "Patio do dojo", "Dunas do canion", "Santuario astral", "Clareira ambar",
+    "Santuario dragao", "Clareira lunar", "Fundicao", "Clareira encantada",
     "Em uso", "Nao esta no SD", "Toque para comprar",
     // los viajes del patio (v2.0, Y5; v3.15 9 mapas): 45 recuerdos (5 por mapa; el 5.o es el raro) y 17 sucesos del camino
     "Trevo de quatro folhas", "Coroa de margaridas", "Pena", "Pote de mel", "Bolota dourada",
@@ -953,6 +965,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "どうぐ", "はいけい", "%sをかう?", "コインがたりない", "バッグがいっぱい",
     "そうげん", "さいせきじょう", "もり", "ビーチ", "いせき",
     "かざん", "はつでんしょ", "そらのとう", "どくのまち",
+    "ひょうが", "どうじょう", "さばく", "せいざのしろ", "こはくのもり",
+    "りゅうのほこら", "つきよのもり", "てつこうじょう", "ようせいのもり",
     "つかいちゅう", "SDカードにない", "タップでかう",
     // los viajes del patio (v2.0, Y5; v3.15 9 mapas): 45 recuerdos (5 por mapa; el 5.o es el raro) y 17 sucesos del camino
     "よつばのクローバー", "デイジーのかんむり", "はね", "はちみつのびん", "きんのどんぐり",
@@ -1097,6 +1111,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "물건", "배경", "%s 살까요?", "코인이 부족해요", "가방이 가득 찼어요",
     "초원", "채석장", "숲", "해변", "유적",
     "화산", "발전소", "하늘 탑", "독성 지구",
+    "빙하", "도장 마당", "협곡 사막", "성운 신전", "호박 숲",
+    "드래곤 신전", "달빛 숲", "철강 주조소", "요정의 숲",
     "사용 중", "SD 카드에 없음", "눌러서 구매",
     // los viajes del patio (v2.0, Y5; v3.15 9 mapas): 45 recuerdos (5 por mapa; el 5.o es el raro) y 17 sucesos del camino
     "네잎클로버", "데이지 화관", "깃털", "꿀단지", "황금 도토리",

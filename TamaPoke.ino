@@ -311,8 +311,13 @@ bool eggPickBag = false;
 // v4.16: EGGPK_BOX = eggPickSlot es un hueco de la caja (se abrio desde ella: la caja se cierra mientras y vuelve al
 // cerrarlo, eggPickFromBox); EGGPK_VIEW = desde la mochila, solo para mirar (Abrir / A la Caja si se puede)
 bool eggPickFromBox = false;
+// v4.18: desde la mochila con las dos casas ocupadas (y la caja con sitio): pregunta cual de casa pasa a la caja
+bool eggPickEvict = false;
+int8_t eggPickEvictPick = EGG_PICK_NONE;
+uint32_t eggPickEvictUntil = 0;
 bool eggViewCanHatch();  // (definidas con el selector; la clave de la pantalla las usa antes)
 bool eggViewCanBox();
+const char *homeLabel(uint8_t s, char *buf, size_t n, int maxW);
 void openTravel();
 void travelTap(int16_t x, int16_t y);
 void renderTravel();
@@ -1129,12 +1134,18 @@ void handleSerial() {
   } else if (line.startsWith("EGGPICK ")) {  // EGGPICK <i|M> (v4.14): ese huevo de la mochila al primer hueco vacio de casa
     String a = line.substring(8);
     a.trim();
-    bool num = a.length() > 0 && a.length() <= 2;
-    for (unsigned i = 0; i < a.length(); i++) num &= a[i] >= '0' && a[i] <= '9';  // sin signo: nada negativo
-    int8_t pick = (a == "M" || a == "m") ? EGG_PICK_MYSTERY : num ? (int8_t)a.toInt() : EGG_PICK_NONE;
-    if (pick == EGG_PICK_NONE) Serial.println("usage: EGGPICK <i|M> (i = known egg 0..n-1)");
-    else if (pet.vacantSlot() < 0) Serial.println("EGGPICK refused: no vacant home slot");
-    else eggPickHatch((uint8_t)pet.vacantSlot(), pick, bagOpen);  // v4.15: el hueco vacio, como la mochila (el foco no se queda en uno vacio)
+    int sp = a.indexOf(' ');
+    String p = sp > 0 ? a.substring(0, sp) : a;
+    String ss = sp > 0 ? a.substring(sp + 1) : String("");
+    ss.trim();
+    bool num = p.length() > 0 && p.length() <= 2;
+    for (unsigned i = 0; i < p.length(); i++) num &= p[i] >= '0' && p[i] <= '9';  // sin signo: nada negativo
+    int8_t pick = (p == "M" || p == "m") ? EGG_PICK_MYSTERY : num ? (int8_t)p.toInt() : EGG_PICK_NONE;
+    int8_t hs = (ss.length() == 1 && (ss[0] == '0' || ss[0] == '1')) ? (int8_t)(ss[0] - '0') : pet.vacantSlot();
+    if (hs < 0) hs = pet.canHatchFromBagTo(pet.focusSlot) ? (int8_t)pet.focusSlot : (pet.canHatchFromBagTo(pet.focusSlot ^ 1) ? (int8_t)(pet.focusSlot ^ 1) : -1);
+    if (pick == EGG_PICK_NONE) Serial.println("usage: EGGPICK <i|M> [0|1] (i = known egg 0..n-1)");
+    else if (hs < 0 || !pet.canHatchFromBagTo((uint8_t)hs)) Serial.println("EGGPICK refused: no free home or Box slot");
+    else eggPickHatch((uint8_t)hs, pick, bagOpen);
     knownEggsReport();
     Serial.println("DONE");
   } else if (line.startsWith("EGGBOX ")) {  // EGGBOX <i|M> <k> (v4.16): ese huevo de la mochila al hueco k de la caja
@@ -1623,7 +1634,7 @@ void handleSerial() {
     }
     else Serial.printf("%s: no se puede (hueco 0-%u %s; sin despedida, evolucion ni eleccion de inicial)\n",
                        toStore ? "store" : "wake", BOX_SLOTS - 1,
-                       toStore ? "vacio y un bicho nacido o un huevo del patio" : "con un bicho; un huevo, a un hueco de casa vacio");
+                       toStore ? "vacio y un bicho nacido o un huevo del patio" : "con un bicho o huevo");
     boxReport();
     Serial.println("DONE");
   } else if (line == "BOXFILL") {  // bichos inventados en los huecos vacios (pruebas, capturas)
@@ -1802,8 +1813,8 @@ void handleSerial() {
       pet.setCoins((uint16_t)(n < 0 ? 0 : (n > COIN_MAX ? COIN_MAX : n)));
       wakeUI();
     }
-    Serial.printf("coins=%u earnedToday=%u/%u owned=0x%X chosen=%u\n", pet.coins, pet.coinsEarnedToday(),
-                  ECO_DAILY_CAP, pet.yardOwned, pet.yardChosen);
+    Serial.printf("coins=%u earnedToday=%u/%u owned=0x%lX chosen=%u\n", pet.coins, pet.coinsEarnedToday(),
+                  ECO_DAILY_CAP, (unsigned long)pet.yardOwned, pet.yardChosen);
     Serial.println("DONE");
   } else if (line == "HOMESHOP") {  // v3.20: abre la tienda en la pagina Casa (pruebas)
     openShop();
@@ -1967,8 +1978,8 @@ void handleSerial() {
     Serial.printf("ngl=%u dth=%u dying=%d dym=%u degg=%d revive=%u lend=%u\n", pet.neglectMinutes(),
                   pet.deathMinutes(), pet.isDying() ? 1 : 0, pet.dyingMinutes(), pet.deathEggSpecies(),
                   pet.items[IT_REVIVE], pet.lastEnd);
-    Serial.printf("coins=%u earnedToday=%u/%u maps owned=0x%X chosen=%u wanted=%u\n", pet.coins,
-                  pet.coinsEarnedToday(), ECO_DAILY_CAP, pet.yardOwned, pet.yardChosen, pet.yardMapWanted());
+    Serial.printf("coins=%u earnedToday=%u/%u maps owned=0x%lX chosen=%u wanted=%u\n", pet.coins,
+                  pet.coinsEarnedToday(), ECO_DAILY_CAP, (unsigned long)pet.yardOwned, pet.yardChosen, pet.yardMapWanted());
     Serial.printf("travel %s slot=%d map=%u tier=%u left=%lus souvenirs=%u/%u mask=0x%llX pending=%d\n",
                   pet.travelling() ? "away" : "none", pet.travelling() ? (int)pet.travelSlot() : -1, pet.travelDest(),
                   pet.travelTier(), (unsigned long)pet.travelSecondsLeft(), pet.souvenirCount(), SOUV_COUNT,
@@ -3101,7 +3112,7 @@ static uint32_t screenKey() {
   if (eggPickOpen) {  // v4.14: el selector de huevos: la pagina y la mochila (cuantos y cuales)
     h = mixKey(h, (uint32_t)eggPickPage | ((uint32_t)pet.items[IT_EGG] << 8) | ((uint32_t)pet.knownEggs() << 16) |
                       ((uint32_t)eggPickMode << 24));
-    h = mixKey(h, (uint32_t)eggViewCanHatch() | ((uint32_t)eggViewCanBox() << 1));  // v4.16: las pastillas
+    h = mixKey(h, (uint32_t)eggViewCanHatch() | ((uint32_t)eggViewCanBox() << 1) | ((uint32_t)eggPickEvict << 2));  // v4.16/v4.18: las pastillas y el dialogo
     for (uint8_t i = 0; i < pet.knownEggs(); i++) h = mixKey(h, (uint32_t)(uint16_t)pet.knownEggSpecies(i) | ((uint32_t)pet.knownEggOrigin(i) << 16));
   } else if (petPick) {  // v3.3: el selector de bicho: que elige y los dos de casa (especie, nombre, nivel)
     h = mixKey(h, (uint32_t)petPick | ((uint32_t)petPickArg << 8));
@@ -6625,6 +6636,7 @@ static uint8_t eggPickPagesNow() { return eggPickPages(pet.knownEggs(), pet.myst
 void closeEggPick() {
   if (eggPickOpen) Serial.println("EGGPICK close");
   eggPickOpen = false;
+  eggPickEvict = false;
   if (eggPickFromBox) {  // v4.16: de vuelta a la caja (con su hueco ya ocupado si salio bien)
     eggPickFromBox = false;
     boxOpen = true;
@@ -6632,10 +6644,10 @@ void closeEggPick() {
   }
 }
 
-// el huevo pick de la mochila al hueco s (vacio). Con la mochila debajo, se cierra; el huevo que llega se dibuja ya
+// el huevo pick de la mochila al hueco s (vacio, o guardando al de casa s en la caja si hay sitio).
+// Con la mochila debajo, se cierra; el huevo que llega se dibuja ya
 bool eggPickHatch(uint8_t s, int8_t pick, bool fromBag) {
-  bool ok = false;
-  pet.onSlot(s, [&] { ok = pet.hatchFromBag(pick); });
+  bool ok = pet.hatchFromBagTo(s, pick);
   Serial.printf("EGGPICK slot=%u pick=%d %s\n", s, pick, ok ? "hatched" : "refused");
   sfxPlay(ok ? SFX_TAP : SFX_DENY);
   if (!ok) return false;
@@ -6657,11 +6669,8 @@ bool eggPickToBox(uint8_t k, int8_t pick) {
   return true;
 }
 
-// v4.16: lo que se puede hacer desde el selector solo para mirar (la mochila)
-bool eggViewCanHatch() {
-  int8_t vs = pet.vacantSlot();
-  return vs >= 0 && pet.items[IT_EGG] && !pet.awaitingStarter() && !pet.home((uint8_t)vs).busyEnding();
-}
+// v4.16/v4.18: lo que se puede hacer desde el selector solo para mirar (la mochila): Abrir tambien con casa llena si la caja tiene sitio
+bool eggViewCanHatch() { return pet.canHatchFromBagTo(0) || pet.canHatchFromBagTo(1); }
 bool eggViewCanBox() { return pet.boxFirstEmpty() >= 0 && pet.canPutEgg((uint8_t)pet.boxFirstEmpty()); }
 static EggPickPills eggPickPillsNow() { return eggPickPills(eggPickMode, eggViewCanHatch(), eggViewCanBox()); }
 
@@ -6679,6 +6688,7 @@ bool openEggPick(uint8_t s, bool fromBag) {
   eggPickPage = 0;
   eggPickMode = EGGPK_HATCH;
   eggPickBag = fromBag;
+  eggPickEvict = false;
   itemConfirm = 0;
   sfxPlay(SFX_TAP);
   Serial.printf("EGGPICK open slot=%u pages=%u\n", s, n);
@@ -6699,6 +6709,7 @@ bool openEggPickBox(uint8_t k) {
   eggPickMode = EGGPK_BOX;
   eggPickBag = false;
   eggPickFromBox = true;
+  eggPickEvict = false;
   boxOpen = false;
   boxAsk = 0;
   sfxPlay(SFX_TAP);
@@ -6707,7 +6718,7 @@ bool openEggPickBox(uint8_t k) {
 }
 
 // v4.16: la casilla del huevo de la mochila: el selector solo para mirar, siempre (tambien con una pagina). Abrir
-// (al hueco de casa vacio) y A la Caja (al primer hueco vacio de la caja) solo si se puede
+// (al hueco de casa vacio, o moviendo uno a la caja) y A la Caja (al primer hueco vacio de la caja) solo si se puede
 bool openEggView() {
   if (!pet.items[IT_EGG]) {
     sfxPlay(SFX_DENY);
@@ -6718,6 +6729,7 @@ bool openEggView() {
   eggPickPage = 0;
   eggPickMode = EGGPK_VIEW;
   eggPickBag = true;
+  eggPickEvict = false;
   itemConfirm = 0;
   sfxPlay(SFX_TAP);
   Serial.printf("EGGPICK open view pages=%u\n", eggPickPagesNow());
@@ -6729,10 +6741,12 @@ static bool eggPickStale() {
   if (pet.ceremony || pet.isDying() || !pet.items[IT_EGG]) return true;
   if (eggPickMode == EGGPK_HATCH) return !pet.home(eggPickSlot).isVacant();
   if (eggPickMode == EGGPK_BOX) return pet.boxState(eggPickSlot) != BOX_EMPTY;
+  if (eggPickEvict && (!timeLeft(eggPickEvictUntil) || !eggViewCanHatch())) eggPickEvict = false;
   return false;
 }
 
 void eggPickSwipe(int dir) {
+  if (eggPickEvict) return;
   uint8_t m = eggPickStep(eggPickPage, dir > 0 ? -1 : 1, eggPickPagesNow());  // a la derecha = la anterior
   if (m != eggPickPage) {
     eggPickPage = m;
@@ -6820,10 +6834,34 @@ void renderEggPick() {
     printTight(T(S_EGG_NO_ROOM), CX, PICK_PILL_Y + 10, 2 * (Y_SAFE_R - 40));
   }
   yBackBtn();
+  if (eggPickEvict) {  // v4.18: las dos casas ocupadas: preguntar cual va a la caja para hacer hueco al huevo
+    gfx->fillRoundRect(77, 166, 320, 160, 16, Y_SHADOW);
+    gfx->fillRoundRect(73, 160, 320, 160, 16, Y_CARD);
+    gfx->drawRoundRect(73, 160, 320, 160, 16, C565(0x4a, 0x4f, 0x6a));
+    gfx->setTextColor(Y_TEXT);
+    printTight(T(S_BOX_WHICH_STORE), CX, 198, 296);
+    for (uint8_t s = 0; s < HOME_SLOTS; s++) {
+      int bx = s ? 238 : 88;
+      bool can = pet.canHatchFromBagTo(s);
+      gfx->fillRoundRect(bx, 252, 140, 52, 12, can ? Y_ACCENT_GO : Y_CARD_HI);
+      gfx->setTextColor(Y_TEXT);
+      char lb[48];
+      printTight(homeLabel(s, lb, sizeof(lb), 128), bx + 70, 270, 128);
+    }
+  }
   gfx->flush();
 }
 
 void eggPickTap(int16_t x, int16_t y) {
+  if (eggPickEvict) {  // v4.18: elegir cual de casa pasa a la caja (fuera = cancelar)
+    eggPickEvict = false;
+    int8_t pick = eggPickEvictPick;
+    if (!timeLeft(eggPickEvictUntil)) return;
+    int s = (y >= 252 && y <= 304) ? (x >= 88 && x <= 228 ? 0 : (x >= 238 && x <= 378 ? 1 : -1)) : -1;
+    if (s >= 0 && pet.canHatchFromBagTo((uint8_t)s)) eggPickHatch((uint8_t)s, pick, true);
+    else if (s >= 0) sfxPlay(SFX_DENY);
+    return;
+  }
   if (yBackHit(x, y)) {
     closeEggPick();
     return;
@@ -6852,9 +6890,18 @@ void eggPickTap(int16_t x, int16_t y) {
     if (!eggPickHatch(eggPickSlot, pick, eggPickBag)) closeEggPick();
   } else if (eggPickMode == EGGPK_BOX) {
     if (!eggPickToBox(eggPickSlot, pick)) closeEggPick();
-  } else if (hatch) {  // v4.16, solo para mirar: Abrir en el hueco de casa vacio (no el del foco)
+  } else if (hatch) {  // v4.16/v4.18: Abrir en casa vacia, o preguntar cual va a la caja si las dos estan ocupadas
     int8_t vs = pet.vacantSlot();
-    if (vs < 0 || !eggPickHatch((uint8_t)vs, pick, true)) sfxPlay(SFX_DENY);
+    if (vs >= 0) {
+      if (!eggPickHatch((uint8_t)vs, pick, true)) sfxPlay(SFX_DENY);
+    } else if (eggViewCanHatch()) {
+      eggPickEvict = true;
+      eggPickEvictPick = pick;
+      eggPickEvictUntil = millis() + 10000;
+      sfxPlay(SFX_TAP);
+    } else {
+      sfxPlay(SFX_DENY);
+    }
   } else {  // A la Caja: el primer hueco vacio (vuelve a la mochila)
     int8_t k = pet.boxFirstEmpty();
     if (k < 0 || !eggPickToBox((uint8_t)k, pick)) sfxPlay(SFX_DENY);
@@ -6948,7 +6995,7 @@ void bagSwipe(int dir) {
 // en una rejilla de 5 x 5: dos paginas (mapas 1-5 y 6-9), con el "1/2" bajo el titulo y las flechas < > del
 // selector de fondos a los lados; tocar el "1/2" pasa a la otra, y deslizar arriba / abajo tambien.
 // Los textos salen de S_MAP_1 + mapa - 1 y S_SOUV_0 + id: los ids nuevos van seguidos
-static_assert(S_MAP_9 == S_MAP_1 + YARD_MAPS - 1 && S_USING == S_MAP_1 + YARD_MAPS, "i18n.h: un S_MAP_ por mapa, seguidos");
+static_assert(S_MAP_18 == S_MAP_1 + YARD_MAPS - 1 && S_USING == S_MAP_1 + YARD_MAPS, "i18n.h: un S_MAP_ por mapa, seguidos");
 static_assert(S_SOUV_44 == S_SOUV_0 + SOUV_COUNT - 1 && S_TRV_EV_0 == S_SOUV_0 + SOUV_COUNT, "i18n.h: un S_SOUV_ por recuerdo");
 static_assert(S_TRV_EV_16 == S_TRV_EV_0 + TRV_TEMPLATES - 1 && S_TRV_TITLE == S_TRV_EV_0 + TRV_TEMPLATES,
               "i18n.h: un S_TRV_EV_ por plantilla de travel.h");
@@ -7892,15 +7939,35 @@ const char *homeName(uint8_t s) {
   if (l.isEgg()) return T(S_EGG_HDR);
   return l.nick[0] ? l.nick : dexName(l.speciesId);
 }
+// v4.18: etiqueta de un hueco de casa para botones de guardar / cambiar: bicho = su nombre; huevo conocido =
+// "Huevo de X" (o solo X si no cabe); huevo misterioso = "Huevo (45m)" para distinguir dos huevos en casa
+const char *homeLabel(uint8_t s, char *buf, size_t n, int maxW) {
+  const PetLife &l = pet.home(s);
+  if (l.isVacant()) return T(S_BOX_EMPTY);
+  if (l.isEgg()) {
+    if ((l.eggIsCaptured() || l.eggIsHeir()) && l.eggSpecies() > 0) {
+      snprintf(buf, n, T(S_EGG_OF_FMT), dexName(l.eggSpecies()));
+      if (textW(buf, 2) > maxW) snprintf(buf, n, "%s", dexName(l.eggSpecies()));
+      return buf;
+    }
+    if (pet.yardEggOf(l)) {
+      char tm[16];
+      eggLeftText(tm, sizeof(tm), pet.eggMinutesLeftOf(l));
+      snprintf(buf, n, "%s (%s)", T(S_EGG_HDR), tm);
+      if (textW(buf, 2) > maxW) snprintf(buf, n, "%s %s", T(S_EGG_HDR), tm);
+      return buf;
+    }
+    return T(S_EGG_HDR);
+  }
+  return l.nick[0] ? l.nick : dexName(l.speciesId);
+}
 // el hueco de casa que ve la caja: el del movimiento en marcha, o el elegido
 uint8_t boxView() { return boxMove ? boxMoveHome : boxHome; }
-// a que hueco de casa va un despertar del hueco k: el primero vacio, si no uno con un huevo (que espera);
-// -1 = los dos tienen un bicho (hay que preguntar con cual se cambia) o no se puede
+// a que hueco de casa va un despertar del hueco k sin preguntar: solo a un hueco vacio (v4.18: un huevo en casa
+// ya se intercambia como un bicho, sin incubadora); -1 = los dos estan ocupados o no se puede
 int8_t boxWakeTarget(uint8_t k) {
   for (uint8_t s = 0; s < HOME_SLOTS; s++)
     if (pet.home(s).isVacant() && pet.canWake(k, s)) return (int8_t)s;
-  for (uint8_t s = 0; s < HOME_SLOTS; s++)
-    if (pet.home(s).isEgg() && pet.canWake(k, s)) return (int8_t)s;
   return -1;
 }
 // a la caja (hueco k vacio): el unico de casa que se puede guardar, o -1 si son los dos (o ninguno)
@@ -8145,8 +8212,9 @@ void drawBoxLanding(int x, int y, float t) {
 // v4.16: los dialogos de los huevos de la caja. La ficha de un huevo (su color, nombre, lo que le falta y Despertar,
 // o "Necesita una casa libre") y, en un hueco vacio con alguien que guardar y huevos en la mochila, cual de las dos
 #define BOX_EGG_DLG_Y 120
-#define BOX_EGG_DLG_H 230
-#define BOX_EGG_PILL_Y 306
+#define BOX_EGG_DLG_H 236
+#define BOX_EGG_PILL_Y 296
+#define BOX_EGG_SWAP_Y 284
 #define BOX_ADD_ROW1_Y 222  // los de casa que se pueden guardar
 #define BOX_ADD_ROW2_Y 284  // "Anadir un huevo"
 
@@ -8159,17 +8227,28 @@ static void boxEggDlgCard() {
 void drawBoxEggAsk(uint8_t k) {
   const PetRecord &r = pet.boxRecord(k);
   boxEggDlgCard();
-  drawEggAt(CX, BOX_EGG_DLG_Y + 52, 2, 0, r.speciesId);
-  if (!r.speciesId) yShadowText(CX - textW("?", 3) / 2, BOX_EGG_DLG_Y + 44, "?", 3, Y_TEXT);
+  drawEggAt(CX, BOX_EGG_DLG_Y + 44, 2, 0, r.speciesId);
+  if (!r.speciesId) yShadowText(CX - textW("?", 3) / 2, BOX_EGG_DLG_Y + 36, "?", 3, Y_TEXT);
   char nm[48], tm[16];
   gfx->setTextColor(Y_TEXT);
-  printTight(boxEggName(r, nm, sizeof(nm), 296), CX, BOX_EGG_DLG_Y + 98, 296);
+  printTight(boxEggName(r, nm, sizeof(nm), 296), CX, BOX_EGG_DLG_Y + 84, 296);
   boxEggLeft(r, tm, sizeof(tm));
   gfx->setTextColor(Y_TEXT_DIM);
-  printTight(tm, CX, BOX_EGG_DLG_Y + 128, 296);
+  printTight(tm, CX, BOX_EGG_DLG_Y + 108, 296);
   if (boxWakeTarget(k) >= 0) {
     int w = yPillWidth(T(S_EGG_WAKE));
     yPill(CX - w / 2, BOX_EGG_PILL_Y, T(S_EGG_WAKE), Y_ACCENT_GO);
+  } else if (pet.canWake(k, 0) || pet.canWake(k, 1)) {  // v4.18: las dos casas ocupadas: cambiar directo
+    gfx->setTextColor(Y_TEXT_DIM);
+    printTight(T(S_BOX_WHICH_SWAP), CX, BOX_EGG_DLG_Y + 136, 296);
+    for (uint8_t s = 0; s < HOME_SLOTS; s++) {
+      int bx = s ? 238 : 88;
+      bool can = pet.canWake(k, s);
+      gfx->fillRoundRect(bx, BOX_EGG_SWAP_Y, 140, 52, 12, can ? Y_ACCENT_GO : Y_CARD_HI);
+      gfx->setTextColor(Y_TEXT);
+      char lb[48];
+      printTight(homeLabel(s, lb, sizeof(lb), 128), bx + 70, BOX_EGG_SWAP_Y + 18, 128);
+    }
   } else {
     gfx->setTextColor(Y_TEXT_DIM);
     printTight(T(S_EGG_NEED_HOME), CX, BOX_EGG_PILL_Y + 6, 296);
@@ -8187,7 +8266,8 @@ void drawBoxAddAsk(uint8_t k) {
     int bx = (c0 && c1) ? (s ? 238 : 88) : CX - 70;
     gfx->fillRoundRect(bx, BOX_ADD_ROW1_Y, 140, 52, 12, Y_ACCENT_GO);
     gfx->setTextColor(Y_TEXT);
-    printTight(homeName(s), bx + 70, BOX_ADD_ROW1_Y + 18, 128);
+    char lb[48];
+    printTight(homeLabel(s, lb, sizeof(lb), 128), bx + 70, BOX_ADD_ROW1_Y + 18, 128);
   }
   gfx->fillRoundRect(88, BOX_ADD_ROW2_Y, 290, 52, 12, Y_ACCENT_GO);
   gfx->setTextColor(Y_TEXT);
@@ -8220,7 +8300,7 @@ void drawBoxAsk() {
     if (wake) snprintf(q, sizeof(q), T(S_WAKE_Q_FMT), recName(pet.boxRecord(k)));
     gfx->fillRoundRect(77, 166, 320, 160, 16, Y_SHADOW);
     gfx->fillRoundRect(73, 160, 320, 160, 16, Y_CARD);
-    gfx->drawRoundRect(73, 160, 320, 160, 16, BOX_DLG_LINE);
+    gfx->drawRoundRect(73, 160, 320, 160, 16, C565(0x4a, 0x4f, 0x6a));
     gfx->setTextColor(Y_TEXT);
     if (wake) {
       printTight(q, CX, 182, 296);
@@ -8234,17 +8314,19 @@ void drawBoxAsk() {
       bool can = wake ? pet.canWake(k, s) : pet.canStore(k, s);
       gfx->fillRoundRect(bx, 252, 140, 52, 12, can ? Y_ACCENT_GO : Y_CARD_HI);
       gfx->setTextColor(Y_TEXT);
-      printTight(homeName(s), bx + 70, 270, 128);
+      char lb[48];
+      printTight(homeLabel(s, lb, sizeof(lb), 128), bx + 70, 270, 128);
     }
     return;
   }
-  const char *nm = homeName(boxHome);
+  char nmBuf[48];
+  const char *nm = homeLabel(boxHome, nmBuf, sizeof(nmBuf), 240);
   char q[64];
   char note[64];
   note[0] = 0;
   if (wake) {
     snprintf(q, sizeof(q), T(S_WAKE_Q_FMT), recName(pet.boxRecord(k)));
-    if (!pet.home(boxHome).isEgg()) snprintf(note, sizeof(note), T(S_SWAP_NOTE_FMT), nm);
+    if (!pet.home(boxHome).isVacant()) snprintf(note, sizeof(note), T(S_SWAP_NOTE_FMT), nm);
   } else {
     const PetLife &hs = pet.home(boxHome);
     if (hs.isEgg()) snprintf(q, sizeof(q), "%s", T(S_STORE_EGG_Q));  // v4.16: el huevo del patio
@@ -8331,9 +8413,7 @@ void renderBox() {
   bool vacant = hv.isVacant();
   if (outcome) {
     nowRec = boxMove == BOXMV_STORE ? nullptr : &pet.boxRecord(mk);
-    // despertar: con un huevo, el huevo espera; con la casa vacia, nada. Guardar: el huevo que
-    // esperaba o uno de la mochila; si no hay, la casa queda vacia (v1.39)
-    if (boxMove == BOXMV_WAKE) held = !vacant;
+    if (boxMove == BOXMV_WAKE || boxMove == BOXMV_SWAP) held = false;
     else if (boxMove == BOXMV_STORE) held = false;
     // v4.16: guardar deja el hueco vacio salvo el huevo que esperaba en la incubadora (ya no sale de la mochila)
     if (boxMove == BOXMV_STORE) vacant = homeEgg || !hv.eggHeld();
@@ -8386,7 +8466,7 @@ void boxStartMove(uint8_t k, uint8_t s) {
     return;
   }
   boxMoveHome = s;
-  boxMove = toStore ? BOXMV_STORE : (pet.home(s).isEgg() ? BOXMV_WAKE : BOXMV_SWAP);
+  boxMove = toStore ? BOXMV_STORE : (pet.home(s).isVacant() ? BOXMV_WAKE : BOXMV_SWAP);
   boxMoveSlot = k;
   boxMoveStart = millis();
   boxMoveDrawnEnd = false;
@@ -8410,10 +8490,15 @@ void boxTap(int16_t x, int16_t y) {
     boxAskPick = false;
     boxAskAdd = false;
     if (!timeLeft(boxAskUntil)) return;
-    if (pet.boxIsEgg(k)) {  // v4.16: la ficha del huevo: Despertar (al hueco de casa vacio)
-      int w = yPillWidth(T(S_EGG_WAKE));
+    if (pet.boxIsEgg(k)) {  // v4.16/v4.18: la ficha del huevo: Despertar (hueco vacio) o Cambiar directo con casa 0/1
       int8_t s = boxWakeTarget(k);
-      if (s >= 0 && yPillHit(x, y, CX - w / 2, BOX_EGG_PILL_Y, w)) boxStartMove(k, (uint8_t)s);
+      if (s >= 0) {
+        int w = yPillWidth(T(S_EGG_WAKE));
+        if (yPillHit(x, y, CX - w / 2, BOX_EGG_PILL_Y, w)) boxStartMove(k, (uint8_t)s);
+      } else if (y >= BOX_EGG_SWAP_Y && y <= BOX_EGG_SWAP_Y + 52) {
+        int hs = (x >= 88 && x <= 228) ? 0 : (x >= 238 && x <= 378 ? 1 : -1);
+        if (hs >= 0) boxStartMove(k, (uint8_t)hs);
+      }
       return;
     }
     if (add) {  // v4.16: guardar a uno de casa o anadir un huevo
@@ -13511,8 +13596,8 @@ static void btThumb(const uint8_t *b, int x, int y, int s, bool sil) {
 // el bioma de la fase: el del jefe (planta: bosque, agua: playa, fuego: volcan...)
 uint8_t battleBiome() {
   if (bt.wild) {  // v2.2: el del mapa del patio (prado, cantera = montana, bosque, playa, ruinas, ...)
-    // v3.15: volcan = volcan, central = central, torre del cielo = montana, distrito toxico = pantano
-    static const uint8_t MAP_BIOME[] = { 0, 0, 4, 2, 1, 8, 3, 6, 4, 7 };
+    // bioma de combate por mapa (0 prado, 1 playa, 2 bosque, 3 volcan, 4 montana, 5 nieve, 6 central, 7 pantano, 8 ruinas)
+    static const uint8_t MAP_BIOME[] = { 0, 0, 4, 2, 1, 8, 3, 6, 4, 7, 5, 4, 4, 8, 2, 4, 8, 6, 0 };
     static_assert(sizeof(MAP_BIOME) == YARD_MAPS + 1, "MAP_BIOME: el suelo liso y un bioma por mapa");
     uint8_t m = pet.yardMapWanted();
     return MAP_BIOME[m <= YARD_MAPS ? m : 0];

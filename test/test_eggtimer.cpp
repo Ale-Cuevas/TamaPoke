@@ -276,19 +276,22 @@ TEST(yardegg, un_huevo_a_medias_del_sistema_de_antes_sigue_a_toques) {
   CHECK(!q.isEgg());
 }
 
-// la incubadora: el huevo que espera conserva su hora (y la sigue contando)
+// v4.18: despertar un bicho encima de un huevo lo pasa a la caja (congelado); al volver a casa sigue donde estaba
 TEST(yardegg, el_de_la_incubadora_conserva_su_hora) {
   Pet p;
   vacantWithEgg(p);
   CHECK(p.hatchFromBag());
-  uint32_t placed = p.eggPlacedEpoch();
-  CHECK(p.wake(5));  // despierta al de la caja: el huevo espera
-  CHECK(p.eggHeld());
+  p.dbgEggElapsed(30);
+  uint16_t left = p.eggMinutesLeft();
+  CHECK(p.wake(5));  // despierta al de la caja: el huevo pasa al hueco 5 congelado
+  CHECK(!p.eggHeld());
   CHECK(!p.isEgg());
-  CHECK(storePull(p, 0));  // vuelve a la caja: el huevo vuelve con su hora
+  CHECK(p.boxIsEgg(5));
+  CHECK_EQ(eggRecordMinutesLeft(p.boxRecord(5)), (uint32_t)left);
+  CHECK(p.wake(5));  // el huevo vuelve a casa, el bicho a la caja 5
   CHECK(p.isEgg());
   CHECK(p.yardEgg());
-  CHECK_EQ(p.eggPlacedEpoch(), placed);
+  CHECK_EQ(p.eggMinutesLeft(), left);
 }
 
 // sin timedEggs (los huevos del patio apagados) todo sigue como antes: 3 toques o solo a los 3 min

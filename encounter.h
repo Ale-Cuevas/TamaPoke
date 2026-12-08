@@ -100,9 +100,16 @@ static inline uint8_t encMapObject(uint8_t map) {
     case 6:
     case 7:
     case 8:
-    case 9: return ENC_OBJ_ROCK;  // cantera, ruinas y (v3.15) volcan, central, torre del cielo (suelo de piedra) y distrito
-    case 4: return ENC_OBJ_SAND;  // playa
-    default: return ENC_OBJ_BUSH; // prado, bosque y el suelo liso
+    case 9:
+    case 10:
+    case 13:
+    case 15:
+    case 16:
+    case 17: return ENC_OBJ_ROCK;  // cantera, ruinas, volcan, central, torre, distrito, glaciar, astral, dragon, lunar, fundicion
+    case 4:
+    case 11:
+    case 12: return ENC_OBJ_SAND;  // playa, patio dojo, dunas del canon
+    default: return ENC_OBJ_BUSH;  // prado, bosque, claro ambar, claro encantado y el suelo liso
   }
 }
 
@@ -110,15 +117,24 @@ static inline uint8_t encMapObject(uint8_t map) {
 static inline void encMapTypes(uint8_t map, uint8_t &t1, uint8_t &t2) {
   t1 = t2 = TY_NONE;
   switch (map) {
-    case 1: t1 = TY_NORMAL; t2 = TY_PLANTA; break;  // prado
-    case 2: t1 = TY_ROCA; t2 = TY_TIERRA; break;    // cantera
-    case 3: t1 = TY_BICHO; t2 = TY_PLANTA; break;   // bosque
-    case 4: t1 = TY_AGUA; break;                    // playa
-    case 5: t1 = TY_ROCA; t2 = TY_TIERRA; break;    // ruinas
-    case 6: t1 = TY_FUEGO; t2 = TY_ROCA; break;     // volcan (v3.15)
-    case 7: t1 = TY_ELECTRICO; t2 = TY_ACERO; break;  // central (v4.0: y el acero)
-    case 8: t1 = TY_VOLADOR; break;                   // torre del cielo
-    case 9: t1 = TY_VENENO; t2 = TY_SINIESTRO; break; // distrito toxico (v4.0: y lo siniestro)
+    case 1:  t1 = TY_NORMAL; break;     // prado
+    case 2:  t1 = TY_ROCA; break;       // cantera
+    case 3:  t1 = TY_PLANTA; break;     // bosque
+    case 4:  t1 = TY_AGUA; break;       // playa
+    case 5:  t1 = TY_FANTASMA; break;   // ruinas (re-etiquetado a fantasma)
+    case 6:  t1 = TY_FUEGO; break;      // volcan
+    case 7:  t1 = TY_ELECTRICO; break;  // central electrica
+    case 8:  t1 = TY_VOLADOR; break;    // torre del cielo
+    case 9:  t1 = TY_VENENO; break;     // distrito toxico
+    case 10: t1 = TY_HIELO; break;      // glaciar helado
+    case 11: t1 = TY_LUCHA; break;      // patio dojo
+    case 12: t1 = TY_TIERRA; break;     // dunas del canon
+    case 13: t1 = TY_PSIQUICO; break;   // santuario astral
+    case 14: t1 = TY_BICHO; break;      // claro ambar
+    case 15: t1 = TY_DRAGON; break;     // santuario dragon
+    case 16: t1 = TY_SINIESTRO; break;  // claro lunar
+    case 17: t1 = TY_ACERO; break;      // fundicion
+    case 18: t1 = TY_HADA; break;       // claro encantado
   }
 }
 

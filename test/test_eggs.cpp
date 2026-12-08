@@ -46,12 +46,13 @@ static void farewellAndWait(Pet &p) {
 // vacia en vez de traer el huevo de regalo
 static void boxSomeone(Pet &p, uint8_t k = 5) { CHECK(p.boxPut(k, p.toRecord())); }
 
-// un huevo esperando en la incubadora: sale de la mochila al guardar y espera al despertar
+// v4.18: un huevo intercambiado a la caja 0 (sin incubadora oculta)
 static void holdAnEgg(Pet &p) {
   p.items[IT_EGG] = 1;
   CHECK(storePull(p, 0));
   CHECK(p.wake(0));
-  CHECK(p.eggHeld());
+  CHECK(!p.eggHeld());
+  CHECK(p.boxIsEgg(0));
   CHECK_EQ(p.items[IT_EGG], (uint8_t)0);
 }
 
@@ -304,10 +305,11 @@ TEST(eggs, guardar_usa_antes_el_huevo_que_esperaba_que_la_mochila) {
   CHECK_EQ(p.items[IT_EGG], (uint8_t)0);
   int16_t eggT = p.eggSpecies();
   p.eggTap();
-  CHECK(p.wake(0));  // A vuelve, el huevo espera
-  CHECK(p.eggHeld());
+  CHECK(p.wake(0));  // v4.18: A vuelve, el huevo pasa a la caja 0
+  CHECK(!p.eggHeld());
+  CHECK(p.boxIsEgg(0));
   p.items[IT_EGG] = 3;
-  CHECK(storePull(p, 1));
+  CHECK(p.wake(0));  // el huevo vuelve a casa (A a la caja 0), sin tocar la mochila
   CHECK(!p.isVacant());
   CHECK_EQ(p.eggSpecies(), eggT);  // el mismo, con su grieta
   CHECK_EQ(p.eggCracks(), (uint8_t)1);
@@ -411,28 +413,30 @@ TEST(eggs, un_final_lleva_el_huevo_que_esperaba_a_la_mochila) {
   Pet p;
   born(p, 1);
   holdAnEgg(p);
-  CHECK_EQ(p.eggsOwned(), (uint8_t)1);
+  CHECK(p.boxIsEgg(0));
   releaseAndWait(p);
   CHECK(p.isVacant());
   CHECK(!p.eggHeld());
-  CHECK_EQ(p.items[IT_EGG], (uint8_t)1);
-  CHECK(!p.hasFound());  // es tuyo: ni regalo ni hallazgo
+  CHECK(p.boxIsEgg(0));  // v4.18: sigue intacto en la caja 0
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)0);
+  CHECK(!p.hasFound());  // ya tiene un huevo en la caja: sin regalo
   Pet q;
   q.begin();
   CHECK(q.isVacant());
   CHECK(!q.eggHeld());
-  CHECK_EQ(q.items[IT_EGG], (uint8_t)1);
+  CHECK(q.boxIsEgg(0));
 }
 
 TEST(eggs, con_la_mochila_llena_el_que_esperaba_no_cabe_y_vuelve_a_casa) {
   Pet p;
   born(p, 1);
-  holdAnEgg(p);
-  int16_t eggT = p.eggSpecies();
+  // compatibilidad de un guardado viejo con eggHeldFlag (cuando caja y mochila estan llenas)
+  p.eggHeldFlag = true;
+  p.eggTarget = 25;
   p.items[IT_EGG] = EGG_MAX;
   releaseAndWait(p);
   CHECK(p.isEgg() && !p.isVacant());
-  CHECK_EQ(p.eggSpecies(), eggT);
+  CHECK_EQ(p.eggSpecies(), (int16_t)25);
   CHECK(!p.eggHeld());
   CHECK_EQ(p.items[IT_EGG], (uint8_t)EGG_MAX);
 }
@@ -477,14 +481,16 @@ TEST(eggs, la_despedida_deja_un_huevo_de_premio_en_la_mochila) {
 TEST(eggs, la_despedida_con_un_huevo_esperando_deja_los_dos_en_la_mochila) {
   Pet p;
   born(p, 1);
-  holdAnEgg(p);
+  holdAnEgg(p);  // huevo en caja 0
   farewellAndWait(p);
   CHECK(p.isVacant());
   CHECK(!p.eggHeld());
-  CHECK_EQ(p.items[IT_EGG], (uint8_t)2);
+  CHECK(p.boxIsEgg(0));                   // el de la caja sigue ahi
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)1);  // y el premio de la despedida en la mochila
   Pet q;
   q.begin();
-  CHECK_EQ(q.items[IT_EGG], (uint8_t)2);
+  CHECK(q.boxIsEgg(0));
+  CHECK_EQ(q.items[IT_EGG], (uint8_t)1);
 }
 
 TEST(eggs, la_despedida_con_la_mochila_llena_pierde_el_premio_y_lo_dice) {
@@ -535,12 +541,11 @@ TEST(eggs, la_muerte_sin_huevos_ni_caja_tambien_da_el_regalo) {
   CHECK_EQ(r.items[IT_EGG], (uint8_t)0);
 }
 
-// v1.60: el huevo que deja al morir va a casa; el de la incubadora, a la mochila (con ella llena, se
-// pierde y lo dice)
+// v1.60/v4.18: el huevo que deja al morir va a casa; un huevo guardado en la caja sigue en la caja
 TEST(eggs, el_huevo_de_la_muerte_va_a_casa_y_el_que_esperaba_a_la_mochila) {
   Pet p;
   born(p, 4);
-  holdAnEgg(p);
+  holdAnEgg(p);  // huevo en caja 0
   p.setLevel(DEATH_EGG_LEVEL);
   mockForceRandom(0);
   p.startDying();
@@ -553,25 +558,8 @@ TEST(eggs, el_huevo_de_la_muerte_va_a_casa_y_el_que_esperaba_a_la_mochila) {
   CHECK(!p.isVacant());
   CHECK(!p.eggHeld());
   CHECK_EQ(p.eggSpecies(), heir);
-  CHECK_EQ(p.items[IT_EGG], (uint8_t)1);
+  CHECK(p.boxIsEgg(0));  // el de la caja sigue intacto
   CHECK(!p.hasFound());
-
-  Pet q;
-  born(q, 4);
-  holdAnEgg(q);
-  q.setBagEggs(EGG_MAX);
-  q.setLevel(DEATH_EGG_LEVEL);
-  mockForceRandom(0);
-  q.startDying();
-  mockClearForcedRandom();
-  q.letGo();
-  mockAdvanceMillis(CEREMONY_MS + 1);
-  q.update(millis());
-  CHECK_EQ(q.eggSpecies(), (int16_t)4);
-  CHECK_EQ(q.items[IT_EGG], (uint8_t)EGG_MAX);
-  bool full = false;
-  CHECK_EQ(q.peekFound(&full), (uint8_t)IT_EGG);
-  CHECK(full);
 }
 
 // v4.16 (decision del usuario, 2026-12-06): guardar deja la casa vacia aunque haya huevos en la mochila (antes sacaba
@@ -624,7 +612,7 @@ TEST(eggs, un_final_con_un_huevo_esperando_y_un_corte_tras_cada_escritura) {
     }
     Pet q;
     q.begin();
-    int eggs = q.eggsOwned() + ((q.isEgg() && !q.isVacant()) ? 1 : 0);
+    int eggs = q.eggsOwned() + ((q.isEgg() && !q.isVacant()) ? 1 : 0) + (q.boxIsEgg(0) ? 1 : 0);
     std::string at = "corte tras " + std::to_string(n) + " de " + std::to_string(total);
     CHECK_MSG(eggs >= 1, at + ": se perdio el huevo");
     CHECK_MSG(eggs <= 2, at + ": " + std::to_string(eggs) + " huevos");

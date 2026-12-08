@@ -656,7 +656,8 @@ changes (`palRoll`); stored in NVS `pal`. Tests: `test/test_pal_perks.cpp`.
 - Level comes from `growMin`, which counts every minute alive (awake or asleep, and offline). Care does not speed
   it up.
 - **Cost per level** (`growth.h` `levelCost` `:56`): 20 min for levels 1–10, the `LV_COST[]` table for 11–90
-  (20 → 120 min, log curve), and 120 min from 90.
+  (20 → 120 min, log curve), and 120 min from 90. Max level is `LEVEL_MAX` = 100 (`levelFor` clamps any higher
+  `growMin` to 100, `canUseItem(IT_RARECANDY)` requires `level() < LEVEL_MAX`).
 - **Jumps:** `addLevels` keeps the bar fill. It is used by Rare Candy, walk goals (+1/+1/+2) and, via growth
   minutes, by stage bosses and wild wins (+60 min).
 - **Migration:** `gcv` is the curve version. `migrateGrowthCurve` (`pet.cpp:3715`) converts the home pet, every Box
@@ -771,11 +772,13 @@ stateDiagram-v2
   egg (N)" (`EGGPK_HATCH`) and, v4.16, an empty Box slot's "Add an egg" (`openEggPickBox`, `EGGPK_BOX`, always shown
   even with one page, so an egg never enters the Box without its tap on the **To Box**
   pill, `eggPickToBox` → `boxPutEgg`; the Box closes while it is open and comes back with `closeEggPick`). From the
-  Backpack (v4.16) a tap on the egg cell always opens it view-only (`openEggView`, `EGGPK_VIEW`, no "Use?" confirm
-  and no instant hatch with one page): `eggPickPills` (`eggpick.h`) shows **Hatch** only when a home is vacant
-  (`eggViewCanHatch`, into `vacantSlot()`) and **To Box** only when the Box has an empty slot (`eggViewCanBox`, the
-  first empty slot; then back to the Backpack); with neither, the dim line `S_EGG_NO_ROOM`. Back returns to the
-  Backpack.
+  Backpack (v4.16/v4.18) a tap on the egg cell always opens it view-only (`openEggView`, `EGGPK_VIEW`, no "Use?" confirm
+  and no instant hatch with one page): `eggPickPills` (`eggpick.h`) shows **Hatch** whenever a home is vacant OR both
+  homes are occupied and the Box has an empty slot (`eggViewCanHatch` → `canHatchFromBagTo`: if vacant, puts it straight
+  into `vacantSlot()`; if full, `eggPickEvict` asks `S_BOX_WHICH_STORE` to store a home pet/egg to the first empty Box
+  slot and place the egg there via `hatchFromBagTo`) and **To Box** whenever the Box has an empty slot (`eggViewCanBox`,
+  the first empty slot; then back to the Backpack); with neither (8/8 full), the dim line `S_EGG_NO_ROOM`. Back returns
+  to the Backpack.
   It closes if the slot stops being vacant or the eggs run out. The Backpack icon stays the classic egg and its
   count `eggsOwned()`.
 
@@ -839,19 +842,21 @@ and wild rewards and trips add growth directly to the slot record. Since v4.16 a
   The cake effect and cooldowns are not saved.
 - **RAM copies.** `pet.boxRec[]` and `boxSt[]` mean the UI never reads flash.
 - **NVS keys.** `box0`–`box5` hold the slots. `boxT` is a transfer copy whose presence means a move was cut off.
-  `eggH` means an egg waits in slot 0 while a pet is out (slot 1 keeps that flag inside `hm1`). `boxTs` (v3.0)
-  names the home slot of a cut wake (absent = slot 0). Also `vac` and `uid`.
+  `boxTs` (v3.0) names the home slot of a cut wake (absent = slot 0); bit `BOX_TS_SWAP` (`0x80`, v4.18) marks a swap
+  with an occupied home slot (pet or egg). `eggH` is legacy (pre-v4.18 hidden incubator; migrated on boot by
+  `boxBootLegacyHeld`). Also `vac` and `uid`.
 - **Gates.** Every move names a home slot: `store(k, s)`, `wake(k, s)`, `canStore(k, s)`, `canWake(k, s)`; the
   one-argument forms use the focused slot. `canBoxMove()` = not ending, not evolving, not choosing a starter.
   `canStore` also needs an empty Box slot and a hatched pet (v4.16: or a yard egg, `canStoreEgg`). Pets on a trip
-  cannot move. `canWake` for a Box egg: the home slot must be vacant (no swap).
+  cannot move. `canWake` (v4.18) is symmetric for pets and Box eggs: works on a vacant home slot OR swaps with a home
+  pet or yard egg (rejects a 3-tap starter egg when `timedEggs` is on, and rejects stuck egg slots `boxEggStuck`).
 
 **Power-cut-safe writes** (tested by `test/test_box.cpp` with a cut after every write). The rule is: write the full
 copy of the moving pet first, delete the surplus last. A home slot commits at one key: `uid` for slot 0 (written
 last among its keys), the atomic `hm1` blob for slot 1. At worst a pet exists twice, never zero times.
 
 `save()` order (v3.4): `medalsUpdate()` in RAM → slot-0 keys (incl. `pcd`, `pmc`) → player keys → `uid` → `hm1`
-(only if changed) → `pm` (only if changed) → `cn`/`cnD`/`cnT` (only if changed) → `bpack`/`bpk2`/`bpk3` → `ybgO`/`ybg` →
+(only if changed) → `pm` (only if changed) → `cn`/`cnD`/`cnT` (only if changed) → `bpack`/`bpk2`/`bpk3` → `ybgO2`/`ybg` →
 `upg` (only if changed) → `pal` (only if changed) → `gifts` → `eggH` → `cegg2`/`cegg3`/`cegg4` → `ecap` → `eheir` → `enc` → `trvR` (v4.14: the list moves to just
 before `bpack` when a known egg left the Backpack, §13). If the `hm1`, `pm` or coin write fails, `save()` stops there and
 keeps `pendingSave`; coins are cached as saved only when all three coin keys were written, so a purchase is never
@@ -859,15 +864,17 @@ free.
 
 | Move (home slot s) | Write order |
 |---|---|
-| Store A into Box slot k | 1. `box k = A` · 2. slot s gets back the egg waiting in its incubator, or goes vacant (v4.16: never a Backpack egg), `save()` (commit `uid` / `hm1`). A failed `hm1` write rolls RAM back and returns false |
-| Wake B with A in slot s (swap) | 1. `boxTs = s` (slot 1 only) · 2. `boxT = B` · 3. `box k = A` · 4. B into s, `save()` · 5. delete `boxT` · 6. delete `boxTs` |
-| Wake B into an egg or vacant slot s | 1. `boxTs` · 2. egg-held flag (`eggH`, or `hm1` with held = 1) **before** `boxT` · 3. `boxT = B` · 4. B into s, `save()` · 5. clear Box slot k · 6. delete `boxT` · 7. delete `boxTs` |
+| Store A (pet or egg) into Box slot k | 1. `box k = A` (or `boxE` + `box k` for `storeEgg`) · 2. slot s goes vacant (`save()`, commit `uid` / `hm1`). A failed `hm1` write rolls RAM back and returns false |
+| Wake B (pet or egg) into vacant slot s | 1. `boxTs = s` (slot 1 only) · 2. `boxT = B` · 3. B into s, `save()` · 4. clear Box slot k · 5. delete `boxT` · 6. delete `boxTs` |
+| Swap B (pet or egg) with occupied slot s (pet or egg) | 1. `boxTs = s \| BOX_TS_SWAP` · 2. `boxT = B` · 3. `box k = home s` (pet or frozen egg record) · 4. B into s, `save()` · 5. delete `boxT` · 6. delete `boxTs` |
 
 A failed commit keeps `boxT`/`boxTs`, so the next boot finishes or undoes the move.
 
-`boxBoot()` (`pet.cpp:4262`, per slot in `boxBootSlot` `:4290`) reconciles at boot. It reads `boxTs`, finishes or
-undoes a cut move in that slot, makes a Box copy win over a duplicate in either home slot, vacates slot 1 if it
-duplicates slot 0 (bringing a waiting egg home), and clears stray keys and egg-held flags per slot.
+`boxBoot()` (per slot in `boxBootSlot`) reconciles at boot. It reads `boxTs` (slot + `BOX_TS_SWAP`), finishes or
+undoes a cut move in that slot (for swaps: if `B`'s uid is still in the Box, `writeSlot` never happened so undo;
+otherwise `B` exists only in `boxT` so finish), makes a Box copy win over a duplicate in either home slot, vacates
+slot 1 if it duplicates slot 0, and runs `boxBootLegacyHeld()` to migrate any legacy pre-v4.18 incubator egg
+(`eggHeldFlag`) into an empty Box slot (or back to the Backpack if the Box is full).
 
 ### Eggs in the Box (v4.16, `docs/EGGS_V2.md` §5)
 
@@ -892,23 +899,23 @@ duplicates slot 0 (bringing a waiting egg home), and clears stray keys and egg-h
 |---|---|---|
 | Store the yard egg of home s into Box k (`storeEgg`) | 1. `boxE` = `[s, k, uid]` · 2. `box k` = egg record · 3. slot s vacant, `save()` (`vac` / `hm1`) · 4. delete `boxE` | `boxBootEgg`: Box k holds the uid and home s is still an egg → clear Box k (the home egg is rebuilt from the record only if a cut slot-0 save already zeroed its `yegg`, with the saved `seen` time); home s vacant → keep. Delete `boxE` |
 | Backpack egg (pick) into Box k (`boxPutEgg`) | 1. `boxE` = `[0xFE, k, uid, eggs before, known before, pick]` · 2. `box k` · 3. a known egg: `cegg2`/`cegg3`/`cegg4` first, then `bpack`/`bpk2`/`bpk3` (`putPack`) · 4. delete `boxE` | Backpack count unchanged → clear Box k, and if the list already lost the known egg, put it back at its index; count dropped → keep. Delete `boxE` |
-| Wake Box egg k into vacant slot s (`wakeEgg`) | 1. `boxTs` (slot 1) · 2. `boxT` = record · 3. `eggFromRecord`, `save()` · 4. clear Box k (if the NVS refuses, `boxEggStuck` bit k blocks `canWake(k)` for the session and `boxT` stays) · 5. delete `boxT`/`boxTs` | `boxBootSlot`: `boxT` is an egg and home s is an egg → clear Box k and set `eggCap`/`eggHeir` from the origin (`ecap`/`eheir` are written after `vac`); home s vacant → `vacate()`, Box k keeps it |
+| Wake / swap Box egg k into slot s (`wakeEgg`) | Vacant: 1. `boxTs` (slot 1) · 2. `boxT` = record · 3. `eggFromRecord`, `save()` · 4. clear Box k (if NVS refuses, `boxEggStuck` blocks `canWake(k)` for the session and `boxT` stays) · 5. delete `boxT`/`boxTs`. Occupied (v4.18 swap with pet or egg): 1. `boxTs = s \| BOX_TS_SWAP` · 2. `boxT` = record · 3. `box k` = home pet or frozen egg record · 4. `eggFromRecord`, `save()` · 5. delete `boxT`/`boxTs` | `boxBootSlot`: vacant wake as before; swap (`BOX_TS_SWAP`): if `boxUidUsed(t.uid)` then `writeSlot` never happened (undo, leave Box k intact), else finish `eggFromRecord(t)` + `save()` in home s |
 
 `boxBootEgg` keeps `boxE` until the undo's `clearSlot` succeeds. `BOXE_LEN` 9 and `BOXE_BAG` `0xFE` are save-format
 sizes (`box.h`). Tests: `test/test_boxeggs.cpp` (a cut after every
 write for all three moves, record round-trip, time resumes, no re-roll, pets-only loops, gift egg).
 
-**UI.** `boxTap` (`TamaPoke.ino:8404`) → `boxStartMove` (`:8382`, `BOXMV_STORE/WAKE/SWAP`). Storing with two
-hatched pets asks which one goes in; a wake goes to the first vacant slot, then into an egg's slot (the egg waits in
-its incubator), and otherwise asks which pet to swap with. The light animation
-plays for 600 ms, then `boxTick` (`:8499`) calls `pet.store()` or `pet.wake()` while the last frame is on screen.
-v4.16: an egg slot is drawn by `drawBoxSlot` with `drawEggAt` (tinted, or cream with "?"), the name only for capture
-and heir eggs (else "EGG") and the time left (`boxEggLeft`). Tapping it opens its card (`drawBoxEggAsk`: name via
-`boxEggName`, time left, a **Wake** pill to the first vacant home, or `S_EGG_NEED_HOME`). An empty slot with eggs
-in the Backpack: with nobody to store it opens the picker in Box mode (`openEggPickBox`); with someone to store, a
-card with one button per storable home and **Add an egg** (`boxAskAdd`, `drawBoxAddAsk`, `boxAddHit`). The store
-dialog asks `S_STORE_EGG_Q` ("Store the egg?") for a yard egg, and its note says the home goes empty whenever no
-incubator egg comes back: `S_NO_EGG_NOTE` with no eggs at all, `S_HOME_EMPTY_NOTE` otherwise.
+**UI.** `boxTap` → `boxStartMove` (`BOXMV_STORE/WAKE/SWAP`). Storing with two storable homes asks which one goes in;
+waking a pet or egg goes to the first vacant slot (`boxWakeTarget`), and if both homes are occupied (pets or eggs) asks
+which one to swap with (`homeLabel` shows species for known eggs and remaining time `"Egg (45m)"` for mystery eggs).
+The light animation plays for 600 ms, then `boxTick` calls `pet.store()` or `pet.wake()` while the last frame is on
+screen. v4.16/v4.18: an egg slot is drawn by `drawBoxSlot` with `drawEggAt` (tinted, or cream with "?"), the name only
+for capture and heir eggs (else "EGG") and the time left (`boxEggLeft`). Tapping it opens its card (`drawBoxEggAsk`:
+name via `boxEggName`, time left, a **Wake** pill to the first vacant home, or direct **Swap with** `[Home 0] [Home 1]`
+buttons when both homes are occupied). An empty slot with eggs in the Backpack: with nobody to store it opens the picker
+in Box mode (`openEggPickBox`); with someone to store, a card with one button per storable home and **Add an egg**
+(`boxAskAdd`, `drawBoxAddAsk`, `boxAddHit`). The store dialog asks `S_STORE_EGG_Q` ("Store the egg?") for a yard egg,
+and its note says the home goes empty: `S_NO_EGG_NOTE` with no eggs at all, `S_HOME_EMPTY_NOTE` otherwise.
 
 ---
 
@@ -1102,11 +1109,14 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   `yardCellCenter` / `yardCellEdge`). `yardBg`
   keeps the whole 480×480 map (`yardBgExpandFull`); the canvas is its window at (7, 7) (`yardBgCanvasRow`), and
   since v2.5 the rest shows around the round frame on the 2.16 (§14). All yard logic, the walk mask and taps stay
-  in canvas coordinates inside the circle. They are built by `tools/pack_yard.py`. There are 9 maps (`YARD_MAPS`, v3.15): meadow (free), quarry, forest,
-  beach, ruins, volcano, power plant, sky tower, toxic district (`ECO_MAP_PRICE` in `tuning.h`, checked by a
-  `static_assert` there). Maps 6-9 use the packer's v3.15 extras (several `hue:` lines, `sky:` void, a `decal:`
-  layer of procedural painters). `MAP_BIOME` in `battleBiome` (`TamaPoke.ino`) gives a wild battle the backdrop of
-  the map: volcano 3, power plant 6, sky tower 4 (mountain), toxic district 7 (swamp).
+  in canvas coordinates inside the circle. They are built by `tools/pack_yard.py`. There are 18 maps (`YARD_MAPS`), one
+  per pet type: meadow (free, Normal), quarry (Rock), forest (Grass), beach (Water), ruins (Ghost), volcano (Fire),
+  power plant (Electric), sky tower (Flying), toxic district (Poison), frozen glacier (Ice), dojo courtyard (Fighting),
+  canyon dunes (Ground), astral sanctum (Psychic), amber hollow (Bug), dragon shrine (Dragon), moonlit hollow (Dark),
+  iron foundry (Steel), enchanted glade (Fairy) (`ECO_MAP_PRICE` in `tuning.h`, checked by a `static_assert` there).
+  Maps 6-18 (and updated 05-ruins) use the packer's extras (several `hue:` lines incl. `pale`/`pastel`, `sky:` void, a
+  `decal:` layer of procedural painters). `MAP_BIOME` in `battleBiome` (`TamaPoke.ino`) gives a wild battle the backdrop
+  of the map. Travel destinations remain `TRV_DESTS` = 9 (maps 1–9, 45 souvenirs).
   - `yardEnsureMap` (`:10768`) chooses, in order: the serial override, the shop preview, the travel preview, then
     `pet.yardMapWanted()`. Without the SD it falls back to map 1, then to a plain floor.
   - The palette is tinted by hour (`yardTintAt`), and the result is cached in PSRAM.
@@ -1330,11 +1340,13 @@ flowchart TD
 - **State.** NVS `"enc"` (16 bytes). Written at once when a wild spawns (`encStart` calls `encPersist`, one write holding the wild and the
   day's `ENC_ROLL_SPAWNED` bit) and when the base roll misses (its roll bit; missed walk rolls stay deferred, steps never write on a miss), not left to the deferred save (backlog
   #18: a restart within ~2 min used to lose it and re-roll). Won/fled/captured already save at once; the 6 h expiry
-  is recomputed from the clock at boot, so it needs no write. The object type depends on the map (`encMapObject`): rock for quarry, ruins
-  and the v3.15 maps (volcano, power plant, sky tower, toxic district), sand for the beach, bush otherwise.
-- **Map types** (`encMapTypes`, ×3 weight): meadow Normal/Grass, quarry and ruins Rock/Ground, forest Bug/Grass,
-  beach Water, volcano Fire/Rock, power plant Electric/Steel, sky tower Flying, toxic district Poison/Dark (Steel and
-  Dark from v4.0).
+  is recomputed from the clock at boot, so it needs no write. The object type depends on the map (`encMapObject`): sand
+  for beach (4), dojo courtyard (11), and canyon dunes (12); bush for meadow (1), forest (3), amber hollow (14),
+  enchanted glade (18), and plain floor; rock for the rest.
+- **Map types** (`encMapTypes`, ×3 weight): 1-to-1 across all 18 types — meadow Normal, quarry Rock, forest Grass,
+  beach Water, ruins Ghost, volcano Fire, power plant Electric, sky tower Flying, toxic district Poison, frozen glacier
+  Ice, dojo courtyard Fighting, canyon dunes Ground, astral sanctum Psychic, amber hollow Bug, dragon shrine Dragon,
+  moonlit hollow Dark, iron foundry Steel, enchanted glade Fairy.
 - **Drops** (`WDROP_*` in `tuning.h`): cake 16, Golden Berry 16, a coloured berry 10 (no yellow since v4.9), Energy Drink 10 (v3.33), Lure 10 (v4.8), vitamins 19, Rare Candy 8, Revive 7, charm 4. A wild
   win never gives coins or Poké Balls.
 - **Capture** (`captureBlock` `pet.cpp:2779`, `captureWild` `:2789`) fails only with no ball or no room (Backpack
@@ -1432,7 +1444,7 @@ flowchart TD
   1), spends the coins and saves at once. `save()` writes `"cn"` before `"upg"`, so a power cut in between loses
   the tier, never gives it free. Tiers are read with `upgTier(line)`.
 - **Prices** (`ECO_ITEM_PRICE` `economy.h:41`, values in `tuning.h`): Golden Berry 30, coloured berries 25 for a pack of `BERRY_PACK` 5 (v3.11, `shopPackOf`; the five on the Shop's 2nd page, no yellow since v4.9), Energy Drink 50 for a pack of `ENERGY_DRINK_PACK` 3 (v3.33), cake 40, vitamins 60, Revive 80, Poké Ball 100, Rare
-  Candy 150. Maps 2-9 cost 150, 150, 200, 250, 250, 300, 350, 400 (owned mask NVS `"ybgO"`, u16: 9 maps fit). Purchases check, in order: not sold, then
+  Candy 150. Maps 2-9 cost 150, 150, 200, 250, 250, 300, 350, 400 and maps 10-18 cost 400 (owned mask NVS `"ybgO2"`, u32, migrated from `"ybgO"`, u16). Purchases check, in order: not sold, then
   full (`have + pack > itemCap`), then not enough coins (`shopCheckItem`). Each Shop card (`shopCell`) shows
   the amount a purchase gives (x5 berries, x3 drinks, x1 the rest; a "Buy X x3?" too wide for the card goes on two lines), not how many you own (the confirm card shows that, `S_OWNED_FMT` "Owned: n/cap" under the pills, `BAG_ASK_OWNED_DY`); it turns warning-yellow when a
   purchase would not fit. Every successful purchase (item, map or home upgrade) shows the "Purchased!" toast and
@@ -1561,7 +1573,7 @@ stateDiagram-v2
     A `dexr2` longer than `DEX_BYTES` (a later firmware with more species) is read cut down. A key that exists but
     reads short or fails sets `dexKeep[k]`: `saveDexBits` then leaves that key alone for the session, so a read
     error cannot overwrite the stored Pokédex with zeros.
-  - Coins and yard: `cn`, `ybg`, `ybgO`.
+  - Coins and yard: `cn`, `ybg`, `ybgO2` (migrated from `ybgO`).
   - Pals perks (v3.22): `pal`, one `PalSave` blob (`pal_perks.h`, 23 B: `ver`, per home slot
     `{uid u32, day u32, playsPaid u8, cheersPaid u8}`, CRC-16), written right after `upg`, only when it changed
     (`savePal`, copy in `palSaved`; an all-zero state with nothing written yet is not written either). A failed write
