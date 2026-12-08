@@ -31,6 +31,10 @@
 // escala de los bichos en decimas sobre su escala entera (v2.1: 11; v3.5: 12, asi casi todos, a escala
 // entera 2, quedan a 2,4 como el mapa, YBG_ZOOM10; v3.8: 13, a 2,6, un poco mas grandes que el mapa)
 #define YARD_PET_SCALE10 13
+// escala entera del PMD en el patio segun su alto visible en reposo: todos a 2 (2,6x con YARD_PET_SCALE10)
+// y solo los enormes (> 52 px) a 1. v4.18: quitado el salto a 3 para vh <= 16 (quedaba a 3,9x, mas grande
+// que bichos mayores como Larvitar junto a Taillow)
+inline uint8_t yardPmdScale(int vh) { return vh * 2 <= 104 ? 2 : 1; }
 
 // modo de un bicho
 enum : uint8_t { YM_IDLE = 0, YM_WALK, YM_GESTURE, YM_SLEEP, YM_STAY };

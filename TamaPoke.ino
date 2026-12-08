@@ -68,7 +68,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.17"
+#define FW_VERSION "4.18"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -10985,7 +10985,7 @@ YardBody yardPmdBody(PmdMon &m) {
       }
   int vh = (a.base ? a.base : a.h) - top, vw = x1 >= x0 ? x1 - x0 + 1 : a.w;
   if (vh < 1) vh = a.h;
-  b.s = vh <= 16 ? 3 : (vh * 2 <= 104 ? 2 : 1);  // casi todos a 2; los muy pequenos a 3, los enormes a 1
+  b.s = yardPmdScale(vh);  // v4.18: todos a 2 (2,6x); solo los enormes a 1
   b.h = (int16_t)(vh * b.s * YARD_PET_SCALE10 / 10);
   b.w = (int16_t)(vw * b.s * YARD_PET_SCALE10 / 10);
   return b;
