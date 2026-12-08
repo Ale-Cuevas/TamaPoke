@@ -29,30 +29,48 @@ enum : uint8_t { ENC_OBJ_BUSH = 0, ENC_OBJ_ROCK, ENC_OBJ_SAND };
 enum : uint8_t { ENC_ROLL_BASE = 0x01, ENC_ROLL_WALK0 = 0x02, ENC_ROLL_SPAWNED = 0x80 };
 static_assert((ENC_ROLL_WALK0 << (ENC_WALK_TIERS - 1)) < ENC_ROLL_SPAWNED, "los umbrales de pasear caben bajo 0x80");
 
-// las especies que solo salen aqui (dex.h: R_ENCUENTRO) y su peso dentro del 5 %
-struct EncExclusive {
-  int16_t dex;
-  uint8_t w;
+// v4.19: mascara de desbloqueos de grupos especiales ("unlk" en la NVS)
+enum : uint8_t {
+  UNLK_FOSSIL = 1 << 0,  // 5 Fragmentos Fosil -> fosiles (5)
+  UNLK_PSEUDO = 1 << 1,  // Gimnasio Dragon (fase 8) -> pseudo-legendarios (4)
+  UNLK_LEG1   = 1 << 2,  // 15 recuerdos + 4 medallas -> legendarios gen 1 (5)
+  UNLK_LEG2   = 1 << 3,  // 25 recuerdos + 8 medallas -> legendarios gen 2 (6)
+  UNLK_LEG3   = 1 << 4,  // 35 recuerdos + 4 expertas -> legendarios gen 3 (10)
+  UNLK_LEG_ANY = UNLK_LEG1 | UNLK_LEG2 | UNLK_LEG3,
+  UNLK_ALL     = UNLK_FOSSIL | UNLK_PSEUDO | UNLK_LEG_ANY,
 };
-// v4.0: los legendarios de gen 2 y gen 3. Los pesos salen de tuning.h (ENC_EXCL_W_*)
-#define ENC_L ENC_EXCL_W_LEGEND
-static const EncExclusive ENC_EXCL[] = {
-  { 138, ENC_EXCL_W_COMMON }, { 140, ENC_EXCL_W_COMMON }, { 142, ENC_EXCL_W_COMMON }, { 147, ENC_EXCL_W_COMMON },
-  { 151, ENC_EXCL_W_MEW },
-  { 243, ENC_L }, { 244, ENC_L }, { 245, ENC_L }, { 249, ENC_L }, { 250, ENC_L }, { 251, ENC_L },
-  { 377, ENC_L }, { 378, ENC_L }, { 379, ENC_L }, { 380, ENC_L }, { 381, ENC_L }, { 382, ENC_L }, { 383, ENC_L },
-  { 384, ENC_L }, { 385, ENC_L }, { 386, ENC_L },
-};
-#undef ENC_L
-#define ENC_EXCL_N (sizeof(ENC_EXCL) / sizeof(ENC_EXCL[0]))
 
-// Mew y los legendarios de gen 2/3: las exclusivas que no pesan ENC_EXCL_W_COMMON (fosiles y Dratini son normales)
-static inline bool encIsLegendWild(int16_t dex) {
-  for (const auto &e : ENC_EXCL)
-    if (e.dex == dex) return e.w != ENC_EXCL_W_COMMON;
-  return false;
+// grupo especial al que pertenece una especie (v4.19)
+enum : uint8_t { ENC_SP_NONE = 0, ENC_SP_FOSSIL, ENC_SP_PSEUDO, ENC_SP_LEGEND };
+
+// las especies exclusivas de encuentro (dex.h: R_ENCUENTRO), separadas por grupo (v4.19)
+static const int16_t ENC_FOSSILS[]    = { 138, 140, 142, 345, 347 };  // Omanyte, Kabuto, Aerodactyl, Lileep, Anorith
+static const int16_t ENC_PSEUDOS[]    = { 147, 246, 371, 374 };       // Dratini, Larvitar, Bagon, Beldum
+static const int16_t ENC_LEGENDS_T1[] = { 144, 145, 146, 150, 151 };  // Articuno, Zapdos, Moltres, Mewtwo, Mew
+static const int16_t ENC_LEGENDS_T2[] = { 243, 244, 245, 249, 250, 251 };  // Raikou, Entei, Suicune, Lugia, Ho-Oh, Celebi
+static const int16_t ENC_LEGENDS_T3[] = { 377, 378, 379, 380, 381, 382, 383, 384, 385, 386 };  // Regis, Latis, trio, Jirachi, Deoxys
+#define ENC_FOSSILS_N    ((uint8_t)(sizeof(ENC_FOSSILS) / sizeof(ENC_FOSSILS[0])))
+#define ENC_PSEUDOS_N    ((uint8_t)(sizeof(ENC_PSEUDOS) / sizeof(ENC_PSEUDOS[0])))
+#define ENC_LEGENDS_T1_N ((uint8_t)(sizeof(ENC_LEGENDS_T1) / sizeof(ENC_LEGENDS_T1[0])))
+#define ENC_LEGENDS_T2_N ((uint8_t)(sizeof(ENC_LEGENDS_T2) / sizeof(ENC_LEGENDS_T2[0])))
+#define ENC_LEGENDS_T3_N ((uint8_t)(sizeof(ENC_LEGENDS_T3) / sizeof(ENC_LEGENDS_T3[0])))
+#define ENC_SPECIAL_MAX  (ENC_LEGENDS_T1_N + ENC_LEGENDS_T2_N + ENC_LEGENDS_T3_N)
+
+// grupo especial de cualquier forma (mira su forma base)
+static inline uint8_t encSpecialKind(int16_t dex) {
+  if (dex < 1 || dex > DEX_COUNT) return ENC_SP_NONE;
+  int16_t b = DEX_TBL[dex].base;
+  for (uint8_t i = 0; i < ENC_FOSSILS_N; i++)    if (ENC_FOSSILS[i] == b) return ENC_SP_FOSSIL;
+  for (uint8_t i = 0; i < ENC_PSEUDOS_N; i++)    if (ENC_PSEUDOS[i] == b) return ENC_SP_PSEUDO;
+  for (uint8_t i = 0; i < ENC_LEGENDS_T1_N; i++) if (ENC_LEGENDS_T1[i] == b) return ENC_SP_LEGEND;
+  for (uint8_t i = 0; i < ENC_LEGENDS_T2_N; i++) if (ENC_LEGENDS_T2[i] == b) return ENC_SP_LEGEND;
+  for (uint8_t i = 0; i < ENC_LEGENDS_T3_N; i++) if (ENC_LEGENDS_T3[i] == b) return ENC_SP_LEGEND;
+  return ENC_SP_NONE;
 }
+static inline bool encIsLegendWild(int16_t dex) { return encSpecialKind(dex) == ENC_SP_LEGEND; }
 static inline uint8_t encLevelCap(int16_t dex) { return encIsLegendWild(dex) ? ENC_LV_MAX_LEGEND : ENC_LV_MAX_NORMAL; }
+// v4.19: los legendarios dejan elegir hasta 2 bichos en combate; el resto, 1
+static inline uint8_t encMaxFighters(int16_t dex) { return encIsLegendWild(dex) ? 2 : 1; }
 
 // el bicho salvaje tal cual sale de la tirada
 struct EncWild {
@@ -138,40 +156,111 @@ static inline void encMapTypes(uint8_t map, uint8_t &t1, uint8_t &t2) {
   }
 }
 
-// peso de una forma base en el sorteo normal: 0 = no sale (exclusivas, legendarias, evoluciones)
-static inline uint8_t encLineWeight(int16_t base, uint8_t map) {
-  if (base < 1 || base > DEX_COUNT || !speciesHasArt(base)) return 0;
-  const DexEntry &d = DEX_TBL[base];
-  if (d.rarity != R_COMUN && d.rarity != R_RARO) return 0;
-  uint8_t t1, t2;
-  encMapTypes(map, t1, t2);
-  bool match = (t1 != TY_NONE && (d.type1 == t1 || d.type2 == t1)) || (t2 != TY_NONE && (d.type1 == t2 || d.type2 == t2));
-  return match ? ENC_MAP_WEIGHT : 1;
+// es una forma base normal (comun o rara) con arte?
+static inline bool encIsNormalBase(int16_t base) {
+  if (base < 1 || base > DEX_COUNT || !speciesHasArt(base)) return false;
+  uint8_t r = DEX_TBL[base].rarity;
+  return r == R_COMUN || r == R_RARO;
 }
 
-// la forma base del encuentro: un 5 % exclusiva (con sus pesos), si no una linea comun o rara
-static inline int16_t encPickBase(uint8_t map, uint32_t &rng, bool &exclusive) {
-  exclusive = (battleRand(rng) % 100) < ENC_EXCL_PCT;
-  if (exclusive) {
-    uint32_t tot = 0;
-    for (const auto &e : ENC_EXCL) tot += speciesHasArt(e.dex) ? e.w : 0;
-    uint32_t r = battleRand(rng) % tot;
-    for (const auto &e : ENC_EXCL) {
-      uint8_t w = speciesHasArt(e.dex) ? e.w : 0;  // sin arte (noart.h): peso 0
-      if (r < w) return e.dex;
-      r -= w;
-    }
-    return ENC_EXCL[0].dex;
+// coincide con el tipo del mapa?
+static inline bool encBaseMatchesMap(int16_t base, uint8_t map) {
+  if (!encIsNormalBase(base)) return false;
+  uint8_t t1, t2;
+  encMapTypes(map, t1, t2);
+  const DexEntry &d = DEX_TBL[base];
+  return (t1 != TY_NONE && (d.type1 == t1 || d.type2 == t1)) || (t2 != TY_NONE && (d.type1 == t2 || d.type2 == t2));
+}
+
+// peso de una forma base (compatibilidad; v4.19 usa encPickNormal con porcentaje garantizado)
+static inline uint8_t encLineWeight(int16_t base, uint8_t map) {
+  if (!encIsNormalBase(base)) return 0;
+  return encBaseMatchesMap(base, map) ? ENC_MAP_WEIGHT : 1;
+}
+
+// llena `out` con las especies base desbloqueadas de un grupo especial (con arte)
+static inline uint8_t encListSpecial(uint8_t spKind, uint8_t unlockMask, int16_t *out, uint8_t maxN) {
+  uint8_t n = 0;
+  auto addArr = [&](const int16_t *arr, uint8_t len) {
+    for (uint8_t i = 0; i < len && n < maxN; i++)
+      if (speciesHasArt(arr[i])) out[n++] = arr[i];
+  };
+  if (spKind == ENC_SP_FOSSIL && (unlockMask & UNLK_FOSSIL)) addArr(ENC_FOSSILS, ENC_FOSSILS_N);
+  else if (spKind == ENC_SP_PSEUDO && (unlockMask & UNLK_PSEUDO)) addArr(ENC_PSEUDOS, ENC_PSEUDOS_N);
+  else if (spKind == ENC_SP_LEGEND) {
+    if (unlockMask & UNLK_LEG1) addArr(ENC_LEGENDS_T1, ENC_LEGENDS_T1_N);
+    if (unlockMask & UNLK_LEG2) addArr(ENC_LEGENDS_T2, ENC_LEGENDS_T2_N);
+    if (unlockMask & UNLK_LEG3) addArr(ENC_LEGENDS_T3, ENC_LEGENDS_T3_N);
   }
-  uint32_t tot = 0;
-  for (int16_t d = 1; d <= DEX_COUNT; d++) tot += encLineWeight(d, map);
-  uint32_t r = battleRand(rng) % (tot ? tot : 1);
+  return n;
+}
+
+// elige una especie base de un grupo especial; si `unreg` != nullptr (cebos especiales), prioriza las no registradas
+static inline int16_t encPickSpecial(uint8_t spKind, uint8_t unlockMask, const bool *unreg, uint32_t &rng) {
+  int16_t list[ENC_SPECIAL_MAX];
+  uint8_t n = encListSpecial(spKind, unlockMask, list, ENC_SPECIAL_MAX);
+  if (!n) return 0;
+  if (unreg) {
+    int16_t pref[ENC_SPECIAL_MAX];
+    uint8_t pn = 0;
+    for (uint8_t i = 0; i < n; i++)
+      if (unreg[i]) pref[pn++] = list[i];
+    if (pn > 0) return pref[battleRand(rng) % pn];
+  }
+  return list[battleRand(rng) % n];
+}
+
+// sorteo normal (comunes y raros) con porcentaje garantizado del tipo del mapa (v4.19: 80 % natural, 100 % cebo)
+static inline int16_t encPickNormal(uint8_t map, uint8_t matchPct, uint32_t &rng) {
+  uint8_t t1, t2;
+  encMapTypes(map, t1, t2);
+  bool wantMap = (t1 != TY_NONE || t2 != TY_NONE) && (matchPct >= 100 || (battleRand(rng) % 100) < matchPct);
+  if (wantMap) {
+    uint32_t cnt = 0;
+    for (int16_t d = 1; d <= DEX_COUNT; d++)
+      if (encBaseMatchesMap(d, map)) cnt++;
+    if (cnt > 0) {
+      uint32_t r = battleRand(rng) % cnt;
+      for (int16_t d = 1; d <= DEX_COUNT; d++) {
+        if (!encBaseMatchesMap(d, map)) continue;
+        if (r-- == 0) return d;
+      }
+    }
+  }
+  uint32_t cnt = 0;
+  for (int16_t d = 1; d <= DEX_COUNT; d++)
+    if (encIsNormalBase(d)) cnt++;
+  uint32_t r = battleRand(rng) % (cnt ? cnt : 1);
   for (int16_t d = 1; d <= DEX_COUNT; d++) {
-    uint8_t w = encLineWeight(d, map);
-    if (r < w) return d;
-    r -= w;
+    if (!encIsNormalBase(d)) continue;
+    if (r-- == 0) return d;
   }
   return 19;  // (inalcanzable) Rattata
+}
+
+// la forma base del encuentro: primero tira por grupos especiales desbloqueados, si no sorteo normal por tipo de mapa
+static inline int16_t encPickBase(uint8_t map, uint32_t &rng, bool &exclusive, uint8_t unlockMask = UNLK_ALL,
+                                  uint8_t mapMatchPct = ENC_MAP_MATCH_PCT) {
+  exclusive = false;
+  uint8_t legP = (unlockMask & UNLK_LEG_ANY) ? ENC_LEGEND_PCT : 0;
+  uint8_t psP  = (unlockMask & UNLK_PSEUDO)  ? ENC_PSEUDO_PCT : 0;
+  uint8_t fosP = (unlockMask & UNLK_FOSSIL)  ? ENC_FOSSIL_PCT : 0;
+  uint8_t totSp = (uint8_t)(legP + psP + fosP);
+  if (totSp > 0) {
+    uint8_t r = (uint8_t)(battleRand(rng) % 100);
+    uint8_t sp = ENC_SP_NONE;
+    if (r < legP) sp = ENC_SP_LEGEND;
+    else if (r < legP + psP) sp = ENC_SP_PSEUDO;
+    else if (r < totSp) sp = ENC_SP_FOSSIL;
+    if (sp != ENC_SP_NONE) {
+      int16_t d = encPickSpecial(sp, unlockMask, nullptr, rng);
+      if (d > 0) {
+        exclusive = true;
+        return d;
+      }
+    }
+  }
+  return encPickNormal(map, mapMatchPct, rng);
 }
 
 // el ultimo estadio vencido (el mas alto de la mascara de medallas), o -1
@@ -210,9 +299,16 @@ static inline uint8_t encRollLevel(uint8_t center, uint32_t &rng, uint8_t cap = 
 
 // el bicho salvaje entero: especie (en la forma que toca a su nivel), nivel y entrenamiento (el de los
 // esbirros del ultimo estadio normal vencido, tambien con expertos vencidos: badges2 solo sube el nivel)
-static inline EncWild encRollWild(uint8_t map, uint8_t badges, uint32_t &rng, uint8_t badges2 = 0) {
+static inline EncWild encRollWild(uint8_t map, uint8_t badges, uint32_t &rng, uint8_t badges2 = 0,
+                                  uint8_t unlockMask = UNLK_ALL, uint8_t mapMatchPct = ENC_MAP_MATCH_PCT,
+                                  uint8_t forceSpecial = ENC_SP_NONE, const bool *unregSpecial = nullptr) {
   EncWild w;
-  int16_t base = encPickBase(map, rng, w.exclusive);
+  int16_t base = 0;
+  if (forceSpecial != ENC_SP_NONE) {
+    base = encPickSpecial(forceSpecial, unlockMask, unregSpecial, rng);
+    w.exclusive = base > 0;
+  }
+  if (base <= 0) base = encPickBase(map, rng, w.exclusive, unlockMask, mapMatchPct);
   w.level = encRollLevel(encLevelCenter(badges, badges2), rng, encLevelCap(base));  // el tope va por la especie base
   w.dex = evolveForLevel(base, w.level, rng);
   int8_t s = encTopStage(badges);

@@ -240,8 +240,12 @@ TEST(dex, los_iniciales_clasicos_son_validos) {
 TEST(dex, hay_al_menos_una_especie_de_cada_rareza) {
   int count[R_ENCUENTRO + 1] = { 0 };
   for (int d = 1; d <= N; d++) count[DEX_TBL[d].rarity]++;
-  for (int r = 0; r <= R_ENCUENTRO; r++)
+  // v4.19: todos los legendarios pasaron a R_ENCUENTRO (desbloqueables), asi que R_LEGENDARIO queda a 0
+  CHECK_EQ(count[R_LEGENDARIO], 0);
+  for (int r = 0; r <= R_ENCUENTRO; r++) {
+    if (r == R_LEGENDARIO) continue;
     CHECK_MSG(count[r] > 0, "hay una rareza sin especies: el sorteo del huevo se quedaria sin candidatos");
+  }
 }
 
 // pickEggSpecies recorre 1..DEX_COUNT y mete los candidatos de un tier en un array de DEX_COUNT (v4.0: antes

@@ -142,15 +142,32 @@ TEST(encounter, el_nivel_ronda_el_ultimo_estadio_vencido) {
   for (int i = 0; i < 2000; i++) CHECK(encRollLevel(2, rng) >= ENC_LV_MIN);  // sin estadios no baja de 2
 }
 
-// backlog #27: tope 80 para las especies normales, 90 para Mew y los legendarios de gen 2/3
+// backlog #27 / v4.19: tope 80 para especies normales/fosiles/pseudos, 90 para los 21 legendarios (gen 1-3)
 TEST(encounter, el_nivel_salvaje_tiene_tope_por_especie) {
   CHECK(ENC_LV_MAX_LEGEND > ENC_LV_MAX_NORMAL);
-  for (const auto &e : ENC_EXCL) {
-    bool legend = e.dex == 151 || (e.dex >= 243 && e.dex <= 386);
-    CHECK_MSG(encIsLegendWild(e.dex) == legend, std::to_string(e.dex));
-    CHECK_EQ(encLevelCap(e.dex), (uint8_t)(legend ? ENC_LV_MAX_LEGEND : ENC_LV_MAX_NORMAL));
+  for (int16_t d : ENC_FOSSILS) {
+    CHECK(!encIsLegendWild(d));
+    CHECK_EQ(encLevelCap(d), (uint8_t)ENC_LV_MAX_NORMAL);
+    CHECK_EQ(encMaxFighters(d), (uint8_t)1);
   }
-  CHECK(!encIsLegendWild(147));  // Dratini y los fosiles son normales
+  for (int16_t d : ENC_PSEUDOS) {
+    CHECK(!encIsLegendWild(d));
+    CHECK_EQ(encLevelCap(d), (uint8_t)ENC_LV_MAX_NORMAL);
+    CHECK_EQ(encMaxFighters(d), (uint8_t)1);
+  }
+  for (int16_t d : ENC_LEGENDS_T1) {
+    CHECK(encIsLegendWild(d));
+    CHECK_EQ(encLevelCap(d), (uint8_t)ENC_LV_MAX_LEGEND);
+    CHECK_EQ(encMaxFighters(d), (uint8_t)2);
+  }
+  for (int16_t d : ENC_LEGENDS_T2) {
+    CHECK(encIsLegendWild(d));
+    CHECK_EQ(encLevelCap(d), (uint8_t)ENC_LV_MAX_LEGEND);
+  }
+  for (int16_t d : ENC_LEGENDS_T3) {
+    CHECK(encIsLegendWild(d));
+    CHECK_EQ(encLevelCap(d), (uint8_t)ENC_LV_MAX_LEGEND);
+  }
   CHECK(!encIsLegendWild(25));
   uint32_t rng = 777;
   int legendOver = 0;
@@ -161,10 +178,10 @@ TEST(encounter, el_nivel_salvaje_tiene_tope_por_especie) {
     legendOver += lv > ENC_LV_MAX_NORMAL;
   }
   CHECK_MSG(legendOver > 0, "un legendario puede pasar del tope normal");
-  // tiradas enteras con todo vencido: normal nunca pasa de 80, legendario nunca de 90 (y alguno pasa de 80)
+  // tiradas enteras con todo vencido y desbloqueado: normal nunca pasa de 80, legendario nunca de 90 (y alguno pasa de 80)
   bool legendAbove = false;
   for (int i = 0; i < 40000; i++) {
-    EncWild w = encRollWild(1, 0xFF, rng, 0xFF);
+    EncWild w = encRollWild(1, 0xFF, rng, 0xFF, UNLK_ALL);
     if (w.exclusive && encIsLegendWild(w.dex)) {
       CHECK(w.level <= ENC_LV_MAX_LEGEND);
       legendAbove |= w.level > ENC_LV_MAX_NORMAL;
@@ -175,42 +192,118 @@ TEST(encounter, el_nivel_salvaje_tiene_tope_por_especie) {
   CHECK_MSG(legendAbove, "algun legendario salvaje pasa de 80");
 }
 
-TEST(encounter, un_5_por_ciento_son_exclusivas_cada_una_a_su_peso) {
+TEST(encounter, grupos_especiales_y_porcentajes_v419) {
   uint32_t rng = 777;
-  const int N = 200000;
-  int excl = 0, per[DEX_COUNT + 1] = { 0 };
+  const int N = 120000;
+  // sin nada desbloqueado: 0 % exclusivas
+  for (int i = 0; i < 2000; i++) {
+    bool ex = false;
+    int16_t b = encPickBase(1, rng, ex, 0);
+    CHECK(!ex);
+    CHECK(DEX_TBL[b].rarity == R_COMUN || DEX_TBL[b].rarity == R_RARO);
+  }
+  // con todo desbloqueado: ENC_FOSSIL_PCT + ENC_PSEUDO_PCT + ENC_LEGEND_PCT
+  int excl = 0, nFos = 0, nPse = 0, nLeg = 0;
   for (int i = 0; i < N; i++) {
     bool ex = false;
-    int16_t b = encPickBase(1, rng, ex);
+    int16_t b = encPickBase(1, rng, ex, UNLK_ALL);
     CHECK_RANGE(b, (int16_t)1, (int16_t)DEX_COUNT);
-    per[b]++;
     if (ex) {
       excl++;
       CHECK_EQ((int)DEX_TBL[b].rarity, (int)R_ENCUENTRO);
+      uint8_t sp = encSpecialKind(b);
+      if (sp == ENC_SP_FOSSIL) nFos++;
+      else if (sp == ENC_SP_PSEUDO) nPse++;
+      else if (sp == ENC_SP_LEGEND) nLeg++;
+      else CHECK_MSG(false, "exclusiva sin grupo especial");
     } else {
-      // el sorteo normal: formas base comunes o raras; ni legendarias ni exclusivas
       CHECK_MSG(DEX_TBL[b].rarity == R_COMUN || DEX_TBL[b].rarity == R_RARO, std::string("no deberia salir ") + DEX_TBL[b].name);
     }
   }
-  CHECK_RANGE(excl * 100.0 / N, 4.5, 5.5);
-  // cada exclusiva sale en proporcion a su peso en ENC_EXCL
-  uint32_t tot = 0;
-  for (const auto &e : ENC_EXCL) tot += e.w;
-  for (const auto &e : ENC_EXCL) {
-    double want = e.w * 100.0 / tot, got = per[e.dex] * 100.0 / excl;
-    CHECK_RANGE(got, want * 0.75, want * 1.25);
-  }
-  // ENC_EXCL y las especies R_ENCUENTRO de dex.h son las mismas
+  double wantAll = (double)(ENC_FOSSIL_PCT + ENC_PSEUDO_PCT + ENC_LEGEND_PCT);
+  CHECK_RANGE(excl * 100.0 / N, wantAll - 0.6, wantAll + 0.6);
+  CHECK_RANGE(nFos * 100.0 / N, ENC_FOSSIL_PCT - 0.4, ENC_FOSSIL_PCT + 0.4);
+  CHECK_RANGE(nPse * 100.0 / N, ENC_PSEUDO_PCT - 0.4, ENC_PSEUDO_PCT + 0.4);
+  CHECK_RANGE(nLeg * 100.0 / N, ENC_LEGEND_PCT - 0.4, ENC_LEGEND_PCT + 0.4);
+  // las 30 especies R_ENCUENTRO de dex.h coinciden exactamente con los 3 grupos especiales
   int nEnc = 0;
   for (int d = 1; d <= DEX_COUNT; d++) {
     if (DEX_TBL[d].rarity != R_ENCUENTRO) continue;
     nEnc++;
-    bool esta = false;
-    for (const auto &e : ENC_EXCL) esta |= e.dex == d;
-    CHECK_MSG(esta, std::string("falta en ENC_EXCL: ") + DEX_TBL[d].name);
+    CHECK_MSG(encSpecialKind((int16_t)d) != ENC_SP_NONE, std::string("falta en grupos especiales: ") + DEX_TBL[d].name);
   }
-  CHECK_EQ(nEnc, (int)ENC_EXCL_N);
-  CHECK_EQ(per[144] + per[145] + per[146] + per[150], 0);  // las legendarias no salen aqui
+  CHECK_EQ(nEnc, (int)(ENC_FOSSILS_N + ENC_PSEUDOS_N + ENC_LEGENDS_T1_N + ENC_LEGENDS_T2_N + ENC_LEGENDS_T3_N));
+}
+
+TEST(encounter, mapa_80_natural_y_100_con_cebo_normal) {
+  uint32_t rng = 1337;
+  const int N = 20000;
+  int waterNat = 0, waterLure = 0;
+  for (int i = 0; i < N; i++) {
+    int16_t b = encPickNormal(4, ENC_MAP_MATCH_PCT, rng);  // playa = Agua
+    waterNat += (DEX_TBL[b].type1 == TY_AGUA || DEX_TBL[b].type2 == TY_AGUA);
+    int16_t l = encPickNormal(4, ENC_LURE_MAP_MATCH_PCT, rng);
+    waterLure += (DEX_TBL[l].type1 == TY_AGUA || DEX_TBL[l].type2 == TY_AGUA);
+  }
+  // natural: 80 % garantizado + parte de agua dentro del 20 % restante -> > 80 %
+  CHECK_RANGE(waterNat * 100.0 / N, 80.0, 88.0);
+  // cebo normal: 100 % tipo del mapa
+  CHECK_EQ(waterLure, N);
+}
+
+TEST(encounter, v419_fragmentos_desbloqueos_cebos_especiales_y_2_luchadores) {
+  // 1. Fragmentos Fosil: 5 forjan Cebo Fosil y desbloquean UNLK_FOSSIL
+  mockNvsReset();
+  Pet p;
+  p.begin();
+  p.chooseStarter(1);
+  p.eggTap();
+  p.eggTap();
+  p.eggTap();
+  p.syncClock(1750000000UL);
+  CHECK(!p.isUnlocked(UNLK_FOSSIL));
+  for (int i = 0; i < SHARD_FORGE_N - 1; i++) CHECK(!p.addFossilShard(false));
+  CHECK_EQ((int)p.items[IT_SHARD], (int)(SHARD_FORGE_N - 1));
+  CHECK(p.addFossilShard(false));
+  CHECK_EQ((int)p.items[IT_SHARD], 0);
+  CHECK(p.isUnlocked(UNLK_FOSSIL));
+  CHECK_EQ((int)p.items[IT_FOSSIL_LURE], 1);
+  CHECK(p.takeUnlockNews() & UNLK_FOSSIL);
+  CHECK(p.takeShardForged());
+
+  // 2. Cebo Fosil prioriza no registradas
+  CHECK_EQ((int)p.lureBlock(IT_FOSSIL_LURE), (int)LURE_OK);
+  CHECK(p.useLure(IT_FOSSIL_LURE));
+  CHECK_EQ((int)encSpecialKind(p.encDex()), (int)ENC_SP_FOSSIL);
+  p.encClear();
+
+  // 3. Gimnasio Dragon (fase 7) desbloquea UNLK_PSEUDO y regala 1 Cebo Dragon
+  uint32_t u = p.uid;
+  p.stageDone(PSEUDO_GYM_IDX, true, &u, 1);
+  CHECK(p.isUnlocked(UNLK_PSEUDO));
+  CHECK_EQ((int)p.items[IT_DRAGON_LURE], 1);
+  CHECK(p.useLure(IT_DRAGON_LURE));
+  CHECK_EQ((int)encSpecialKind(p.encDex()), (int)ENC_SP_PSEUDO);
+  p.encClear();
+
+  // 4. Tramos de legendarios (T1: 15 rec + 4 medallas) regalan 1 Cebo Legendario
+  p.setBadges(0x0F);  // 4 medallas
+  p.setSouvenirMask((1ull << LEG_T1_SOUV) - 1ull);
+  p.checkUnlocks();
+  CHECK(p.isUnlocked(UNLK_LEG1));
+  CHECK(!p.isUnlocked(UNLK_LEG2));
+  CHECK_EQ((int)p.items[IT_LEGEND_LURE], 1);
+  CHECK(p.useLure(IT_LEGEND_LURE));
+  CHECK_EQ((int)encSpecialKind(p.encDex()), (int)ENC_SP_LEGEND);
+  CHECK_EQ((int)encMaxFighters(p.encDex()), 2);
+
+  // 5. Huevo de viaje (EGO_TRAVEL): especie del tipo del destino y oculta nombre en la caja
+  int16_t td = p.pickTravelEggSpecies(4);  // playa = Agua
+  CHECK(DEX_TBL[td].type1 == TY_AGUA || DEX_TBL[td].type2 == TY_AGUA);
+  PetRecord er = eggRecordOf(12345, td, false, EGO_TRAVEL, 120, 0, 0, 1750000000UL);
+  CHECK(recordValid(er));
+  CHECK_EQ((int)eggRecordOrigin(er), (int)EGO_TRAVEL);
+  CHECK(!eggRecordNamed(er));
 }
 
 TEST(encounter, el_mapa_hace_mas_probables_sus_tipos) {

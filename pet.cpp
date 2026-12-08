@@ -83,6 +83,9 @@ void Pet::begin() {
   memset(drinkSlots, 0, sizeof(drinkSlots));
   memset(drinkAcc, 0, sizeof(drinkAcc));
   drinkHave = false;
+  unlocks = 0;
+  unlockNewsMask = 0;
+  shardForgedNews = false;
   prefs.begin("tamapoke", false);
   if (!prefs.getBool("init", false)) {
     other = vacantPetLife();  // v3.0: el segundo hueco de una partida nueva empieza vacio
@@ -117,6 +120,7 @@ void Pet::begin() {
   // v3.4: sin "pm" (la partida de antes, o danado), las medallas del jugador se cuentan ahora. Despues de
   // boxBoot (la caja ya esta en su sitio) y del uid
   if (!pmReady) medalsMigrate();
+  checkUnlocks();  // v4.19: partidas veteranas que ya cumplen hitos reciben sus desbloqueos y cebos
   lastTick = millis();
 }
 
@@ -251,7 +255,7 @@ bool Pet::bagEggOut(bool saveNow, int8_t pick) {
 // un huevo conocido a la lista (al final; al principio: el de la incubadora que vuelve a la mochila). Quien lo
 // llama ya sumo el huevo a items[IT_EGG]
 void Pet::kegPush(int16_t dex, bool sh, uint8_t origin, bool front) {
-  if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return;
+  if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR && origin != EGO_TRAVEL)) return;
   // v4.17: la lista cubre la mochila entera (KEGG_MAX >= EGG_MAX), sin tope de capturas. Por si acaso, llena: el que
   // llega cuenta como misterioso; nunca se quita uno de la lista (el ultimo podria ser una captura shiny)
   if (kegN >= KEGG_MAX) return;
@@ -301,7 +305,7 @@ bool Pet::captureEggShiny(uint8_t i) const {
 // serie KEGG <dex> <cap|heir> (pruebas): un huevo conocido mas en la mochila, con el tope de siempre (EGG_MAX
 // huevos; v4.17: sin tope de capturas). Su tirada shiny, como la de un huevo nuevo sin amuleto. Guarda
 bool Pet::addKnownEgg(int16_t dex, uint8_t origin) {
-  if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR)) return false;
+  if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR && origin != EGO_TRAVEL)) return false;
   if (items[IT_EGG] >= EGG_MAX) return false;
   kegFit();
   items[IT_EGG]++;
@@ -1583,6 +1587,10 @@ void Pet::goalReward(uint8_t tier, const bool *rewarded) {
     bonusFindsToday++;
     findItem();
   }
+  // v4.19: meta de 10000 pasos: pequena probabilidad de Cebo Legendario si T1 esta desbloqueado
+  if (tier == STEP_GOAL_TIERS && (unlocks & UNLK_LEG1) && random(100) < LEGEND_LURE_GOAL3_PCT) {
+    giveFound(IT_LEGEND_LURE, true);
+  }
   // cuenta como dia de cuidado para la racha (y como primer cuidado de cada bicho)
   if (tier == 1)
     for (uint8_t s = 0; s < HOME_SLOTS; s++) {
@@ -1607,6 +1615,8 @@ void Pet::findItem() {
   else it = IT_LURE;  // v4.8
   if (it == IT_CHARM && items[IT_CHARM]) it = IT_GOLDEN;  // solo se lleva un amuleto
   giveGift(it);  // v1.55: llega envuelto, se abre en casa
+  // v4.19: probabilidad extra de encontrar un Fragmento Fosil al caminar (se forja solo al llegar a 5)
+  if (random(100) < SHARD_WALK_PCT) addFossilShard(false);
 }
 
 // ---------- regalos (v1.55) ----------
@@ -1726,7 +1736,8 @@ bool Pet::canUseItem(uint8_t it) const {
   // libre, y el Revivir se ofrece cuando el bicho se muere (v1.59)
   // (v2.2) la Poke Ball tampoco: se lanza al ganar a un bicho salvaje. (v3.14) el Cebo no se usa en un bicho: es
   // del patio (useLure)
-  if (it >= IT_COUNT || it == IT_CHARM || it == IT_EGG || it == IT_REVIVE || it == IT_BALL || it == IT_LURE || !items[it])
+  if (it >= IT_COUNT || it == IT_CHARM || it == IT_EGG || it == IT_REVIVE || it == IT_BALL || itemIsLure(it) ||
+      it == IT_SHARD || !items[it])
     return false;
   if (it == IT_EDRINK) return drinkWhy(focusSlot) == DRW_OK;  // v3.33: con hora; tambien entrenando
   if (isEgg() || sleeping || busyEnding()) return false;
@@ -2443,11 +2454,46 @@ void Pet::travelComplete() {
     souvOwned |= souvBit(r.souvenir);
     souvDate[r.souvenir] = lastSeenEpoch;
   }
+  // v4.19: huevo de viaje del tipo del destino (10 / 25 / 50 %)
+  uint32_t ts = r.seed ^ 0x4E99A71Bu;
+  if ((trvNext(&ts) % 100) < TRV_EGG_PCT[r.tier]) {
+    int16_t ed = pickTravelEggSpecies(r.dest);
+    if (ed > 0) {
+      r.eggDex = ed;
+      if (items[IT_EGG] >= EGG_MAX) {
+        r.eggLost = 1;
+      } else {
+        items[IT_EGG]++;
+        bool sh = (trvNext(&ts) % shinyOdds(false)) == 0;
+        kegPush(ed, sh, EGO_TRAVEL, false);
+      }
+    }
+  }
+  // v4.19: Fragmento Fosil (10 / 20 / 35 %)
+  if ((trvNext(&ts) % 100) < TRV_SHARD_PCT[r.tier]) {
+    r.shard = 1;
+    addFossilShard(false);
+  }
+  // v4.19: desbloqueos por recuerdos nuevos antes de tirar cebos extra de viajes de 6 h
+  checkUnlocks();
+  if (r.tier == TRV_TIERS - 1) {
+    if ((unlocks & UNLK_LEG1) && (trvNext(&ts) % 100) < LEGEND_LURE_TRIP6_PCT) {
+      if (items[IT_LEGEND_LURE] < itemCap(IT_LEGEND_LURE)) {
+        items[IT_LEGEND_LURE]++;
+        r.bonusLure = IT_LEGEND_LURE;
+      }
+    } else if ((unlocks & UNLK_PSEUDO) && (trvNext(&ts) % 100) < DRAGON_LURE_TRIP6_PCT) {
+      if (items[IT_DRAGON_LURE] < itemCap(IT_DRAGON_LURE)) {
+        items[IT_DRAGON_LURE]++;
+        r.bonusLure = IT_DRAGON_LURE;
+      }
+    }
+  }
   trvResult = r;
   trvResPending = true;
   pmBump(pm, MD_TRIPS);  // v3.4 ("trv" ya se borro en 2: un corte no lo repite)
   save();  // 3.
-  encTravelRoll(TRV_MIN[trvTier < TRV_TIERS ? trvTier : 0] / 60);  // v2.2: viajar tambien trae encuentros
+  encTravelRoll(TRV_MIN[trvTier < TRV_TIERS ? trvTier : 0] / 60, r.dest);  // v4.19: usa el mapa del destino
 }
 
 bool Pet::takeTravelResult(TravelResult *out) {
@@ -2560,7 +2606,15 @@ StageReward Pet::stageDone(uint8_t stage, bool cleared, const uint32_t *uids, ui
         if (homeVacant() == HOME_SLOTS) giveFound(it);
         else giveGift(it);
       }
+      // v4.19: cebos especiales extra al vencer el Gimnasio Dragon o gimnasios expertos (una vez desbloqueados)
+      if ((stage == PSEUDO_GYM_IDX || hard) && (unlocks & UNLK_PSEUDO) && random(100) < DRAGON_LURE_GYM_PCT) {
+        giveFound(IT_DRAGON_LURE, true);
+      }
+      if (hard && (unlocks & UNLK_LEG1) && random(100) < LEGEND_LURE_HARD_PCT) {
+        giveFound(IT_LEGEND_LURE, true);
+      }
     }
+    checkUnlocks();  // v4.19: Gimnasio Dragon (UNLK_PSEUDO) y tramos de legendarios (UNLK_LEG1/2/3)
   }
   save();              // 4. fin de una pantalla de juego: se guarda ya
   return res;
@@ -2596,9 +2650,92 @@ uint16_t Pet::encMinutesLeft() const { return encActive() ? ::encMinutesLeft(enc
 // espera 6 h). Sin eso no se tira (la tirada se queda para luego)
 bool Pet::encCanRoll() const { return !starterPick && (homeHatched() || boxHasPets()); }  // v3.0: cualquiera de casa
 
+// v4.19: especie normal (comun o rara) del tipo del destino de viaje, con sesgo a lineas sin registrar
+int16_t Pet::pickTravelEggSpecies(uint8_t dest) {
+  static int16_t cand[DEX_COUNT];
+  for (int pass = 0; pass < 2; pass++) {
+    int n = 0;
+    for (int16_t d = 1; d <= DEX_COUNT; d++) {
+      if (!encBaseMatchesMap(d, dest)) continue;
+      if (pass == 0 && !lineHasUnregistered(d)) continue;
+      cand[n++] = d;
+    }
+    if (n > 0) return cand[random(n)];
+  }
+  return pickEggSpecies();  // respaldo si el mapa no tiene especies del tipo
+}
+
+// v4.19: suma un Fragmento Fosil; al llegar a SHARD_FORGE_N se consumen, se desbloquean los fosiles (1.a vez)
+// y se forja 1 Cebo Fosil automaticamente
+bool Pet::addFossilShard(bool saveNow) {
+  if (items[IT_SHARD] < itemCap(IT_SHARD)) items[IT_SHARD]++;
+  bool forged = false;
+  if (items[IT_SHARD] >= SHARD_FORGE_N) {
+    items[IT_SHARD] -= SHARD_FORGE_N;
+    if (!(unlocks & UNLK_FOSSIL)) {
+      unlocks |= UNLK_FOSSIL;
+      unlockNewsMask |= UNLK_FOSSIL;
+      prefs.putUChar("unlk", unlocks);
+    }
+    if (items[IT_FOSSIL_LURE] < itemCap(IT_FOSSIL_LURE)) items[IT_FOSSIL_LURE]++;
+    shardForgedNews = true;
+    forged = true;
+    Serial.printf("shard: forjado Cebo Fosil (quedan %u fragmentos, %u cebos)\n",
+                  items[IT_SHARD], items[IT_FOSSIL_LURE]);
+  }
+  if (saveNow) save();
+  else pendingSave = true;
+  return forged;
+}
+
+// v4.19: comprueba los hitos de desbloqueo de pseudo-legendarios y legendarios (T1/T2/T3) y regala 1 cebo al
+// desbloquear cada tramo por primera vez
+void Pet::checkUnlocks() {
+  uint8_t before = unlocks;
+  if (!(unlocks & UNLK_PSEUDO) && hasBadge(PSEUDO_GYM_IDX)) {
+    unlocks |= UNLK_PSEUDO;
+    unlockNewsMask |= UNLK_PSEUDO;
+    if (items[IT_DRAGON_LURE] < itemCap(IT_DRAGON_LURE)) items[IT_DRAGON_LURE]++;
+  }
+  uint8_t souv = souvenirCount();
+  uint8_t bdg = badgeCount();
+  uint8_t hbdg = hardBadgeCount();
+  if (!(unlocks & UNLK_LEG1) && souv >= LEG_T1_SOUV && bdg >= LEG_T1_BADGES) {
+    unlocks |= UNLK_LEG1;
+    unlockNewsMask |= UNLK_LEG1;
+    if (items[IT_LEGEND_LURE] < itemCap(IT_LEGEND_LURE)) items[IT_LEGEND_LURE]++;
+  }
+  if (!(unlocks & UNLK_LEG2) && souv >= LEG_T2_SOUV && bdg >= LEG_T2_BADGES) {
+    unlocks |= UNLK_LEG2;
+    unlockNewsMask |= UNLK_LEG2;
+    if (items[IT_LEGEND_LURE] < itemCap(IT_LEGEND_LURE)) items[IT_LEGEND_LURE]++;
+  }
+  if (!(unlocks & UNLK_LEG3) && souv >= LEG_T3_SOUV && hbdg >= LEG_T3_HARD) {
+    unlocks |= UNLK_LEG3;
+    unlockNewsMask |= UNLK_LEG3;
+    if (items[IT_LEGEND_LURE] < itemCap(IT_LEGEND_LURE)) items[IT_LEGEND_LURE]++;
+  }
+  if (unlocks != before) {
+    prefs.putUChar("unlk", unlocks);
+    pendingSave = true;
+    Serial.printf("unlocks: %02x -> %02x\n", before, unlocks);
+  }
+}
+
 // countsAsDaily: la base, el viaje y ENC cierran esas tiradas del dia; los de pasear no (v3.11)
-void Pet::encStart(int16_t dex, uint32_t rng, bool countsAsDaily) {
-  EncWild w = encRollWild(yardMapWanted(), badges, rng, badges2);  // backlog #7: el nivel, tambien por los expertos
+void Pet::encStart(int16_t dex, uint32_t rng, bool countsAsDaily, uint8_t mapOverride, uint8_t mapMatchPct,
+                   uint8_t forceSpecial, bool useUnlockMask) {
+  uint8_t map = (mapOverride >= 1 && mapOverride <= YARD_MAPS) ? mapOverride : yardMapWanted();
+  uint8_t mask = useUnlockMask ? unlocks : 0;
+  bool unreg[ENC_SPECIAL_MAX] = { false };
+  const bool *unregPtr = nullptr;
+  if (forceSpecial != ENC_SP_NONE) {
+    int16_t list[ENC_SPECIAL_MAX];
+    uint8_t n = encListSpecial(forceSpecial, mask, list, ENC_SPECIAL_MAX);
+    for (uint8_t i = 0; i < n; i++) unreg[i] = lineHasUnregistered(list[i]);
+    unregPtr = unreg;
+  }
+  EncWild w = encRollWild(map, badges, rng, badges2, mask, mapMatchPct, forceSpecial, unregPtr);
   if (dex >= 1 && dex <= DEX_COUNT) {  // serie ENC <dex>: esa especie, al nivel del sorteo
     w.dex = dex;
     w.exclusive = DEX_TBL[DEX_TBL[dex].base].rarity == R_ENCUENTRO;
@@ -2672,13 +2809,13 @@ void Pet::encCheck() {
   }
 }
 
-void Pet::encTravelRoll(uint16_t hours) {
+void Pet::encTravelRoll(uint16_t hours, uint8_t dest) {
   encCheck();  // el dia al dia (y el que ya se fue, fuera) antes de tirar
   if (!eggClockKnown(lastSeenEpoch) || encSpawnAt || (encRolled & ENC_ROLL_SPAWNED) || !encCanRoll()) return;
   uint32_t rng = ((uint32_t)random(0x10000) << 16) | (uint32_t)random(0x10000);
   bool hit = encHit(encTravelPermil(hours), rng);
-  Serial.printf("enc: tirada del viaje (%u h) %s\n", hours, hit ? "SI" : "no");
-  if (hit) encStart(0, rng);
+  Serial.printf("enc: tirada del viaje (%u h, mapa %u) %s\n", hours, dest, hit ? "SI" : "no");
+  if (hit) encStart(0, rng, true, dest);
 }
 
 bool Pet::encSpawnNow(int16_t dex) {
@@ -2698,10 +2835,20 @@ void Pet::encClear() {
   save();
 }
 
-// el Cebo (v3.14). Alguien que pueda pelear YA (no basta encCanRoll: la pantalla del encuentro se abre al momento y el
-// selector lleva un solo luchador): uno de casa (despierto o dormido, v3.12) o uno de la caja que no este de viaje
-uint8_t Pet::lureBlock() const {
-  if (!items[IT_LURE]) return LURE_NONE;
+static uint8_t lureSpecialKind(uint8_t it) {
+  if (it == IT_FOSSIL_LURE) return ENC_SP_FOSSIL;
+  if (it == IT_DRAGON_LURE) return ENC_SP_PSEUDO;
+  if (it == IT_LEGEND_LURE) return ENC_SP_LEGEND;
+  return ENC_SP_NONE;
+}
+
+// el Cebo (v3.14) y los cebos especiales (v4.19). Alguien que pueda pelear YA: uno de casa o de la caja
+uint8_t Pet::lureBlock(uint8_t it) const {
+  if (!itemIsLure(it) || !items[it]) return LURE_NONE;
+  uint8_t sp = lureSpecialKind(it);
+  if (sp == ENC_SP_FOSSIL && !(unlocks & UNLK_FOSSIL)) return LURE_LOCKED;
+  if (sp == ENC_SP_PSEUDO && !(unlocks & UNLK_PSEUDO)) return LURE_LOCKED;
+  if (sp == ENC_SP_LEGEND && !(unlocks & UNLK_LEG_ANY)) return LURE_LOCKED;
   if (starterPick || home(0).busyEnding() || home(1).busyEnding()) return LURE_BUSY;
   if (!eggClockKnown(lastSeenEpoch)) return LURE_NO_CLOCK;
   bool fighter = homeCanFight(0) || homeCanFight(1);  // (muebles a mano: el que entrena no pelea)
@@ -2713,18 +2860,25 @@ uint8_t Pet::lureBlock() const {
 
 // Orden de escritura (corte de luz): "enc" primero (el salvaje), luego save() con la mochila. Un corte entre los dos
 // deja el salvaje y el Cebo sin gastar (uno de mas, nunca uno gastado sin salvaje)
-bool Pet::useLure() {
-  uint8_t b = lureBlock();
+bool Pet::useLure(uint8_t it) {
+  uint8_t b = lureBlock(it);
   if (b != LURE_OK) {
-    Serial.printf("enc: cebo no (%u)\n", b);
+    Serial.printf("enc: cebo %u no (%u)\n", it, b);
     return false;
   }
   uint32_t rng = ((uint32_t)random(0x10000) << 16) | (uint32_t)random(0x10000);
-  encStart(0, rng, false);  // como los de pasear: no cierra las tiradas del dia
+  uint8_t sp = lureSpecialKind(it);
+  if (sp != ENC_SP_NONE) {
+    // cebos especiales: siempre del grupo especial, priorizando especies no registradas
+    encStart(0, rng, false, 0, ENC_MAP_MATCH_PCT, sp, true);
+  } else {
+    // cebo normal (v4.19): 100 % tipo del mapa del patio (sin mezclar grupos especiales)
+    encStart(0, rng, false, 0, ENC_LURE_MAP_MATCH_PCT, ENC_SP_NONE, false);
+  }
   encSound = false;         // la UI abre su pantalla ya, con su sonido (encStart ya escribio "enc")
-  items[IT_LURE]--;
+  items[it]--;
   save();
-  Serial.printf("enc: cebo -> sale #%d (quedan %u)\n", encDexV, items[IT_LURE]);
+  Serial.printf("enc: cebo %u -> sale #%d (quedan %u)\n", it, encDexV, items[it]);
   return true;
 }
 
@@ -2747,7 +2901,7 @@ uint8_t Pet::rollWildItem() {
 // Fin del combate. Orden de escritura (corte de luz): 1. el que peleo, si es de la caja (writeSlot); 2. save():
 // el de casa, el objeto y "enc" ganado. Un corte entre 1 y 2 deja el encuentro sin pelear y el de la caja con
 // su hora: se puede volver a pelear (peor caso aceptado: una hora de mas), nunca se pierde el salvaje
-EncReward Pet::encounterDone(bool won, uint32_t fighter) {
+EncReward Pet::encounterDone(bool won, uint32_t fighter, uint32_t fighter2) {
   EncReward r = { false, (uint8_t)IT_COUNT, false, 0, 0, 0 };
   if (!encActive()) return r;
   if (!won) {
@@ -2757,23 +2911,30 @@ EncReward Pet::encounterDone(bool won, uint32_t fighter) {
     return r;
   }
   r.won = true;
-  int8_t k = teamSlotOf(fighter);
-  if (teamIsHome(k)) {  // v3.0: el de ese hueco de casa (crece y se alegra)
-    FocusGuard g(*this, teamHomeSlot(k));
-    if (g.ok && !isEgg() && !busyEnding()) {
-      r.lvBefore = level();
-      growMin += ENC_WIN_GROW_MIN;  // las subidas de nivel las ve la UI (fx.h); la evolucion, el boton
-      r.lvAfter = level();
-      uint8_t before = joy;
-      joy = clamp100(joy + ENC_WIN_JOY);
-      r.joy = joy - before;
+  uint32_t fids[2] = { fighter, fighter2 };
+  for (uint8_t fi = 0; fi < 2; fi++) {
+    uint32_t fid = fids[fi];
+    if (!fid || (fi == 1 && fid == fighter)) continue;
+    int8_t k = teamSlotOf(fid);
+    if (teamIsHome(k)) {  // v3.0: el de ese hueco de casa (crece y se alegra)
+      FocusGuard g(*this, teamHomeSlot(k));
+      if (g.ok && !isEgg() && !busyEnding()) {
+        uint16_t lb = level();
+        growMin += ENC_WIN_GROW_MIN;  // las subidas de nivel las ve la UI (fx.h); la evolucion, el boton
+        uint16_t la = level();
+        if (fi == 0) { r.lvBefore = lb; r.lvAfter = la; }
+        uint8_t before = joy;
+        joy = clamp100(joy + ENC_WIN_JOY);
+        if (fi == 0 || joy - before > r.joy) r.joy = joy - before;
+      }
+    } else if (k >= 0 && k < BOX_SLOTS) {
+      PetRecord rec = boxRec[k];
+      uint16_t lb = levelFor(rec.growMin);
+      rec.growMin += ENC_WIN_GROW_MIN;  // hiberna: evoluciona al despertar (como el premio de un estadio)
+      uint16_t la = levelFor(rec.growMin);
+      if (fi == 0) { r.lvBefore = lb; r.lvAfter = la; }
+      writeSlot((uint8_t)k, rec);  // 1.
     }
-  } else if (k >= 0 && k < BOX_SLOTS) {
-    PetRecord rec = boxRec[k];
-    r.lvBefore = levelFor(rec.growMin);
-    rec.growMin += ENC_WIN_GROW_MIN;  // hiberna: evoluciona al despertar (como el premio de un estadio)
-    r.lvAfter = levelFor(rec.growMin);
-    writeSlot((uint8_t)k, rec);  // 1.
   }
   if (random(100) < ENC_DROP_PCT) {
     r.item = rollWildItem();
@@ -2945,6 +3106,7 @@ void Pet::save() {
   prefs.putBytes("souvD", souvDate, sizeof(souvDate));
   prefs.putUChar("bdg", badges);
   if (badges2 || prefs.isKey("bdg2")) prefs.putUChar("bdg2", badges2);  // backlog #7 (sin expertos, sin clave)
+  if (unlocks || prefs.isKey("unlk")) prefs.putUChar("unlk", unlocks);  // v4.19: desbloqueos especiales
   prefs.putUInt("stD", stageDay);
   prefs.putUChar("stM", stageMask);
   if (stageMaskH || prefs.isKey("stH")) prefs.putUChar("stH", stageMaskH);
@@ -3109,7 +3271,7 @@ static int readKegBlob(Preferences &pr, const char *key, uint8_t cap, int16_t *d
   for (uint8_t i = 0; i < n && i < cap; i++) {
     int16_t d = (int16_t)(c[1 + 4 * i] | (c[2 + 4 * i] << 8));
     uint8_t o = c[4 + 4 * i];
-    if (d < 1 || d > DEX_COUNT || (o != EGO_CAP && o != EGO_HEIR)) continue;
+    if (d < 1 || d > DEX_COUNT || (o != EGO_CAP && o != EGO_HEIR && o != EGO_TRAVEL)) continue;
     dex[k] = d;
     sh[k] = c[3 + 4 * i] != 0;
     org[k++] = o;
@@ -3540,6 +3702,9 @@ void Pet::load() {
   memset(drinkSlots, 0, sizeof(drinkSlots));
   memset(drinkAcc, 0, sizeof(drinkAcc));
   drinkHave = false;
+  unlocks = 0;
+  unlockNewsMask = 0;
+  shardForgedNews = false;
   if (prefs.isKey("edrk")) {
     DrinkSave u;
     memset(&u, 0, sizeof(u));
@@ -3595,6 +3760,9 @@ void Pet::load() {
   // estadios: un guardado anterior no trae las claves (sin medallas, nada pagado, sin equipo)
   badges = prefs.getUChar("bdg", 0);
   badges2 = prefs.getUChar("bdg2", 0);  // backlog #7: sin la clave (una partida de antes), ninguna experta
+  unlocks = prefs.getUChar("unlk", 0) & UNLK_ALL;  // v4.19: desbloqueos especiales
+  unlockNewsMask = 0;
+  shardForgedNews = false;
   stageDay = prefs.getUInt("stD", 0);
   stageMask = prefs.getUChar("stM", 0);
   stageMaskH = prefs.getUChar("stH", 0);  // sin la clave, todos los premios expertos de hoy por cobrar

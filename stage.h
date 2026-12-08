@@ -222,21 +222,25 @@ struct StageRun {
     eng.beginCarry(team[0], foe, battleRand(rng));
   }
 
-  // un encuentro salvaje (v2.2, encounter.h): un solo rival y, en el equipo, un solo bicho. Mismas reglas
-  // que una fase (vida que no se recupera, muerte subita, medidores); el salvaje toca su medidor aiTaps
-  // veces por ataque. stage queda a 0 (la pantalla no lo ensena)
-  void beginWild(const Fighter &mate, const StageFoe &wild, uint32_t seed) {
+  // un encuentro salvaje (v2.2, encounter.h): un solo rival y 1 bicho (o hasta 2 contra legendarios, v4.19).
+  // Mismas reglas que una fase (vida que no se recupera, muerte subita, medidores); stage queda a 0
+  void beginWildTeam(const Fighter *mates, uint8_t n, const StageFoe &wild, uint32_t seed) {
     *this = StageRun{};
     rng = seed ^ 0x5EA6E5u;
     if (!rng) rng = 1;
-    teamN = 1;
-    team[0] = mate;
-    team[0].hp = team[0].maxHp;
+    if (n < 1) n = 1;
+    if (n > TEAM_MAX) n = TEAM_MAX;
+    teamN = n;
+    for (uint8_t i = 0; i < n; i++) {
+      team[i] = mates[i];
+      team[i].hp = team[i].maxHp;
+    }
     foeN = 1;
     foes[0] = wild;
     foe = stageFoeFighter(foes[0]);
     eng.beginCarry(team[0], foe, battleRand(rng));
   }
+  void beginWild(const Fighter &mate, const StageFoe &wild, uint32_t seed) { beginWildTeam(&mate, 1, wild, seed); }
 
   bool over() const { return state == SN_CLEARED || state == SN_LOST; }
   bool koPending() const { return !over() && eng.over(); }

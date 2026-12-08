@@ -43,6 +43,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BAYA ROJA", "BAYA AZUL", "BAYA VERDE", "BAYA AMARILLA", "BAYA ROSA", "BAYA NARANJA",  // v3.2
     "CEBO",  // v3.14: el Cebo
     "BEBIDA ENERG\220TICA",  // v3.33: la Bebida energetica
+    "FRAGMENTO FOSIL", "CEBO FOSIL", "CEBO DRAGON", "CEBO LEGENDARIO",  // v4.19
     // combate (v1.24)
     "ENTRENAMIENTO", "\255Es s\243per efectivo!", "No es muy efectivo...", "No le afecta...", "Golpe cr\241tico!", "Especial!",
     "Toca para cargar!", "Muerte s\243bita!", "Retroceso!", "GANASTE!", "PERDISTE...", "EMPATE", "Felicidad +%u", "Premio: una vez por hora",
@@ -148,6 +149,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
     "A la Caja", "Necesita una casa libre", "A\244adir un huevo", "Despertar", "Sin casa ni hueco libre",
     "\250Guardar el huevo?", "La casa queda vac\241a",
+    // v4.19
+    "Viaje", "Huevo de viaje", "%u/%u para Cebo Fosil", "Grupo a\243n bloqueado", "Sin Poke Balls! Usar?",
+    "Elige hasta 2 luchadores", "DESBLOQUEOS", "Fosiles", "Pseudo-legend.", "Legendarios I", "Legendarios II",
+    "Legendarios III", "Desbloqueado", "%u/%u fragmentos", "Vence Gim. Dragon", "%u/%u Rec  %u/%u Med",
+    "DESBLOQUEADO!", "CEBO FOSIL FORJADO!", "Huevo de viaje", "Fragmento Fosil",
   },
   // ---------------- EN ----------------
   {
@@ -184,6 +190,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "RED BERRY", "BLUE BERRY", "GREEN BERRY", "YELLOW BERRY", "PINK BERRY", "ORANGE BERRY",  // v3.2
     "LURE",  // v3.14: el Cebo
     "ENERGY DRINK",  // v3.33
+    "FOSSIL SHARD", "FOSSIL LURE", "DRAGON LURE", "LEGENDARY LURE",  // v4.19
     // combate (v1.24)
     "PRACTICE", "Super effective!", "Not very effective...", "No effect...", "Critical hit!", "Special!",
     "Tap to charge!", "Sudden death!", "Recoil!", "YOU WIN!", "YOU LOST...", "DRAW", "Joy +%u", "Reward: once an hour",
@@ -289,6 +296,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
     "To Box", "Needs a free home", "Add an egg", "Wake", "No free home or Box slot",
     "Store the egg?", "Home stays empty",
+    // v4.19
+    "Travel", "Travel Egg", "%u/%u for Fossil Lure", "Group still locked", "No Poke Balls! Use?",
+    "Pick up to 2 fighters", "UNLOCKS", "Fossils", "Pseudo-Legends", "Legendaries I", "Legendaries II",
+    "Legendaries III", "Unlocked", "%u/%u shards", "Beat Dragon Gym", "%u/%u Souv  %u/%u Bdg",
+    "NEW UNLOCK!", "FOSSIL LURE FORGED!", "Travel Egg", "Fossil Shard",
   },
   // ---------------- FR ----------------
   {
@@ -325,6 +337,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BAIE ROUGE", "BAIE BLEUE", "BAIE VERTE", "BAIE JAUNE", "BAIE ROSE", "BAIE ORANGE",  // v3.2
     "LEURRE",  // v3.14: el Cebo
     "BOISSON ENERGIE",  // v3.33
+    "ECLAT FOSSILE", "LEURRE FOSSILE", "LEURRE DRAGON", "LEURRE LEGENDAIRE",  // v4.19
     // combate (v1.24)
     "ENTRA\214NEMENT", "Super efficace!", "Pas tr\212s efficace...", "Aucun effet...", "Coup critique!", "Sp\202cial!",
     "Tape pour charger!", "Mort subite !", "Recul !", "GAGN\220!", "PERDU...", "\220GALIT\220", "Bonheur +%u", "Prix: une fois par heure",
@@ -430,6 +443,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
     "Vers la Boite", "Il faut une maison libre", "Ajouter un oeuf", "R\202veiller", "Aucune place libre",
     "Ranger l'oeuf ?", "La maison reste vide",
+    // v4.19
+    "Voyage", "Oeuf de voyage", "%u/%u pour Leurre Fossile", "Groupe verrouille", "Pas de Poke Ball! Utiliser?",
+    "Choisis 1 ou 2 combattants", "DEBLOCAGES", "Fossiles", "Pseudo-legend.", "Legendaires I", "Legendaires II",
+    "Legendaires III", "Debloque", "%u/%u eclats", "Bats Arene Dragon", "%u/%u Souv  %u/%u Bdg",
+    "DEBLOQUE!", "LEURRE FOSSILE FORGE!", "Oeuf de voyage", "Eclat Fossile",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -471,6 +489,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ROTE BEERE", "BLAUE BEERE", "GR\232NE BEERE", "GELBE BEERE", "ROSA BEERE", "ORANGE BEERE",  // v3.2
     "K\224DER",  // v3.14: el Cebo
     "ENERGIEDRINK",  // v3.33
+    "FOSSIL-SPLITTER", "FOSSIL-KOEDER", "DRACHEN-KOEDER", "LEGENDEN-KOEDER",  // v4.19
     // combate (v1.24)
     "TRAINING", "Sehr effektiv!", "Nicht sehr effektiv...", "Keine Wirkung...", "Volltreffer!", "Spezial!",
     "Tippen zum Laden!", "Sudden Death!", "R\201cksto\341!", "GEWONNEN!", "VERLOREN...", "UNENTSCHIEDEN", "Laune +%u", "Belohnung: 1x pro Stunde",
@@ -576,6 +595,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
     "In die Box", "Braucht ein freies Zuhause", "Ei hinzuf\201gen", "Wecken", "Kein freier Platz",
     "Das Ei einlagern?", "Zuhause bleibt leer",
+    // v4.19
+    "Reise", "Reise-Ei", "%u/%u fuer Fossil-Koeder", "Noch gesperrt", "Keine Poke Balls! Nutzen?",
+    "Waehle bis zu 2 Kaempfer", "FREISCHALT.", "Fossilien", "Pseudo-Legend.", "Legendaere I", "Legendaere II",
+    "Legendaere III", "Freigeschaltet", "%u/%u Splitter", "Besiege Drachen-Arena", "%u/%u Souv  %u/%u Ord",
+    "FREIGESCHALTET!", "FOSSIL-KOEDER FERTIG!", "Reise-Ei", "Fossil-Splitter",
   },
   // ---------------- IT ----------------
   {
@@ -612,6 +636,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BACCA ROSSA", "BACCA BLU", "BACCA VERDE", "BACCA GIALLA", "BACCA ROSA", "BACCA ARANCIO",  // v3.2
     "ESCA",  // v3.14: el Cebo
     "BEVANDA ENERGETICA",  // v3.33
+    "FRAMMENTO FOSSILE", "ESCA FOSSILE", "ESCA DRAGO", "ESCA LEGGENDARIA",  // v4.19
     // combate (v1.24)
     "ALLENAMENTO", "Superefficace!", "Non \212 molto efficace...", "Nessun effetto...", "Brutto colpo!", "Speciale!",
     "Tocca per caricare!", "Morte improvvisa!", "Contraccolpo!", "HAI VINTO!", "HAI PERSO...", "PAREGGIO", "Felicit\205 +%u", "Premio: una volta l'ora",
@@ -717,6 +742,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
     "Al Box", "Serve una casa libera", "Aggiungi un uovo", "Sveglia", "Nessun posto libero",
     "Riporre l'uovo?", "La casa resta vuota",
+    // v4.19
+    "Viaggio", "Uovo di viaggio", "%u/%u per Esca Fossile", "Gruppo bloccato", "Senza Poke Ball! Usare?",
+    "Scegli fino a 2 lottatori", "SBLOCCHI", "Fossili", "Pseudo-legg.", "Leggendari I", "Leggendari II",
+    "Leggendari III", "Sbloccato", "%u/%u frammenti", "Batti Palestra Drago", "%u/%u Ric  %u/%u Med",
+    "SBLOCCATO!", "ESCA FOSSILE CREATA!", "Uovo di viaggio", "Frammento Fossile",
   },
   // ---------------- PT ----------------
   {
@@ -753,6 +783,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BAGA VERMELHA", "BAGA AZUL", "BAGA VERDE", "BAGA AMARELA", "BAGA ROSA", "BAGA LARANJA",  // v3.2
     "ISCA",  // v3.14: el Cebo
     "BEBIDA ENERGETICA",  // v3.33
+    "FRAGMENTO FOSSIL", "ISCA FOSSIL", "ISCA DRAGAO", "ISCA LENDARIA",  // v4.19
     // combate (v1.24)
     "TREINO", "Super efetivo!", "Pouco efetivo...", "Sem efeito...", "Golpe cr\241tico!", "Especial!",
     "Toque para carregar!", "Morte s\243bita!", "Recuo!", "VENCEU!", "PERDEU...", "EMPATE", "Alegria +%u", "Pr\210mio: 1 vez por hora",
@@ -858,6 +889,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
     "Para a Caixa", "Precisa de casa livre", "Adicionar um ovo", "Acordar", "Sem lugar livre",
     "Guardar o ovo?", "A casa fica vazia",
+    // v4.19
+    "Viagem", "Ovo de viagem", "%u/%u para Isca Fossil", "Grupo bloqueado", "Sem Poke Balls! Usar?",
+    "Escolha ate 2 lutadores", "DESBLOQUEIOS", "Fosseis", "Pseudo-lend.", "Lendarios I", "Lendarios II",
+    "Lendarios III", "Desbloqueado", "%u/%u fragmentos", "Venca Gin. Dragao", "%u/%u Lem  %u/%u Ins",
+    "DESBLOQUEADO!", "ISCA FOSSIL FORJADA!", "Ovo de viagem", "Fragmento Fossil",
   },
   // ---------------- JA ----------------
   {
@@ -916,6 +952,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "あかいきのみ", "あおいきのみ", "みどりのきのみ", "きいろいきのみ", "ピンクのきのみ", "オレンジのきのみ",  // v3.2
     "ルアー",  // v3.14: el Cebo
     "エナジードリンク",  // v3.33
+    "カセキのかけら", "カセキルアー", "ドラゴンルアー", "でんせつルアー",  // v4.19
     // combate (v1.24)
     "れんしゅう", "こうかは ばつぐんだ！", "こうかは いまひとつ...", "こうかが ない...", "きゅうしょに あたった！", "ひっさつ！",
     "タッチで ためる！", "サドンデス！", "はんどう！", "かった！", "まけた...", "ひきわけ", "ごきげん +%u", "ごほうびは 1じかんに 1かい",
@@ -1021,6 +1058,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
     "ボックスへ", "あいた おうちが ひつよう", "タマゴを いれる", "おこす", "あきが ない",
     "タマゴを あずける?", "おうちは からっぽに なる",
+    // v4.19
+    "たび", "たびの タマゴ", "%u/%u で カセキルアー", "まだ ロックちゅう", "ボールがない! つかう?",
+    "2ひきまで えらべる", "アンロック", "カセキ", "じゅんでんせつ", "でんせつ I", "でんせつ II",
+    "でんせつ III", "かいほうずみ", "%u/%u かけら", "ドラゴンジム しょうり", "%u/%u おみやげ %u/%u バッジ",
+    "アンロック!", "カセキルアー かんせい!", "たびの タマゴ", "カセキのかけら",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1062,6 +1104,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "빨간 열매", "파란 열매", "초록 열매", "노란 열매", "분홍 열매", "주황 열매",  // v3.2
     "루어",  // v3.14: el Cebo
     "에너지 드링크",  // v3.33
+    "화석 조각", "화석 루어", "드래곤 루어", "전설 루어",  // v4.19
     // combate (v1.24)
     "연습", "효과가 굉장했다!", "효과가 별로인 듯...", "효과가 없다...", "급소에 맞았다!", "필살기!",
     "탭해서 모으기!", "서든데스!", "반동!", "이겼다!", "졌다...", "무승부", "기분 +%u", "보상은 1시간에 1번",
@@ -1167,6 +1210,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v4.16: huevos en la caja (A la Caja, sin casa libre, anadir, despertar) y el selector solo para mirar
     "박스로", "빈 집이 필요해", "알 넣기", "깨우기", "빈 자리가 없어",
     "알을 맡길까?", "집이 비게 돼",
+    // v4.19
+    "여행", "여행 알", "%u/%u 화석 루어 제작", "아직 잠겨 있음", "포켓볼 없음! 사용할까?",
+    "최대 2마리 선택", "해금", "화석", "준전설", "전설 I", "전설 II",
+    "전설 III", "해금됨", "%u/%u 조각", "드래곤 체육관 승리", "%u/%u 기념품 %u/%u 배지",
+    "새 해금!", "화석 루어 완성!", "여행 알", "화석 조각",
   },
 };
 

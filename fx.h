@@ -19,7 +19,7 @@
 // funcionando cuando millis() da la vuelta a los ~49,7 dias.
 
 // ---- celebraciones, en orden de prioridad (menor = antes)
-enum : uint8_t { FXB_LEVELUP = 0, FXB_MEDAL, FXB_MILESTONE, FXB_GOAL, FXB_KINDS };
+enum : uint8_t { FXB_LEVELUP = 0, FXB_MEDAL, FXB_MILESTONE, FXB_GOAL, FXB_UNLOCK, FXB_KINDS };
 
 #define FX_LEVELUP_MS 2400UL    // animacion de subida de nivel...
 #define FX_GAINS_MS 1500UL      // ...y despues la linea de estadisticas ganadas
@@ -47,6 +47,7 @@ inline uint32_t fxBannerMs(uint8_t kind, uint16_t a) {
     case FXB_LEVELUP: return FX_LEVELUP_MS + FX_GAINS_MS;
     case FXB_MEDAL: return FX_MEDAL_MS;
     case FXB_MILESTONE: return FX_MILESTONE_MS;
+    case FXB_UNLOCK: return FX_MEDAL_MS;
     default: return a >= FX_GOAL_TOP_TIER ? FX_GOAL_TOP_MS : FX_GOAL_MS;
   }
 }

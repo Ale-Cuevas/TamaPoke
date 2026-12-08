@@ -70,6 +70,7 @@ enum StrId : uint16_t {
   S_IT_BERRY_R, S_IT_BERRY_B, S_IT_BERRY_G, S_IT_BERRY_Y, S_IT_BERRY_P, S_IT_BERRY_O,  // v3.2: bayas de colores
   S_IT_LURE,  // v3.14: el Cebo
   S_IT_EDRINK,  // v3.33: la Bebida energetica
+  S_IT_SHARD, S_IT_FOSSIL_LURE, S_IT_DRAGON_LURE, S_IT_LEGEND_LURE,  // v4.19: fragmentos y cebos especiales
   // combate de practica (v1.24): tarjeta VS, rotulos de cada golpe, resultado
   S_PRACTICE, S_SUPER_EFF, S_NOT_EFF, S_NO_EFFECT, S_CRITICAL, S_SPECIAL, S_TAP_CHARGE,
   S_SUDDEN_DEATH, S_RECOIL,  // v1.67: muerte subita (ataque 21 en adelante)
@@ -186,6 +187,11 @@ enum StrId : uint16_t {
   S_EGG_TO_BOX, S_EGG_NEED_HOME, S_EGG_ADD, S_EGG_WAKE, S_EGG_NO_ROOM,
   // v4.16: "guardar el huevo?" (el del patio, a la caja) y la nota de la casa que se queda vacia con huevos en la mochila
   S_STORE_EGG_Q, S_HOME_EMPTY_NOTE,
+  // v4.19: huevos de viaje, fragmentos, cebos especiales, combates legendarios de 2 bichos y desbloqueos
+  S_EGG_ORIG_TRAVEL, S_EGG_TRAVEL, S_SHARD_HINT_FMT, S_LURE_LOCKED, S_LURE_NOBALL_Q, S_WILD_PICK_2,
+  S_UNLOCKS, S_UNLK_FOSSILS, S_UNLK_PSEUDOS, S_UNLK_LEG1, S_UNLK_LEG2, S_UNLK_LEG3,
+  S_UNLK_OPEN, S_UNLK_FOSSIL_REQ, S_UNLK_PSEUDO_REQ, S_UNLK_LEG_REQ,
+  S_UNLK_BANNER, S_SHARD_FORGED, S_TRV_EGG_GOT, S_TRV_SHARD_GOT,
   STR_COUNT
 };
 

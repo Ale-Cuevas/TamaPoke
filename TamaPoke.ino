@@ -68,7 +68,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.18"
+#define FW_VERSION "4.19"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -237,7 +237,7 @@ uint8_t userPage = 0;         // USERP_*
 uint8_t userMedalPage = 0;    // medallas: la sub-pagina (USER_MEDAL_ROWS filas cada una)
 uint8_t userBadgePage = 0;    // backlog #7: insignias: 0 normales, 1 expertas (con los expertos abiertos)
 int8_t userMedalTip = -1;     // medallas: la tarjeta abierta (MD_*) o -1
-enum : uint8_t { USERP_MEDALS = 0, USERP_WALK, USERP_BADGES, USERP_COLLECTION, USER_PAGES };
+enum : uint8_t { USERP_MEDALS = 0, USERP_WALK, USERP_BADGES, USERP_COLLECTION, USERP_UNLOCKS, USER_PAGES };
 #define USER_MEDAL_ROWS 5
 #define USER_MEDAL_PAGES ((MEDAL_COUNT + USER_MEDAL_ROWS - 1) / USER_MEDAL_ROWS)
 bool bagOpen = false;         // mochila (v1.53): su boton en la fila de abajo, antes la pagina de paseo de la ficha
@@ -260,7 +260,7 @@ uint32_t bagReviveHintUntil = 0;  // la pista del Revivir en la mochila (v1.59).
 uint8_t bagHintItem = IT_REVIVE;  // ...o la de la Poke Ball (v2.2), la del Cebo (v3.14) o la de la Bebida (v3.33)
 uint32_t revivedMsgUntil = 0;     // "Revivido!" en el estado tras usar un Revivir (v1.60)
 bool foundShown = false;      // el ultimo frame enseno un hallazgo: un toque lo cierra
-static_assert(S_IT_EDRINK - S_IT_GOLDEN == IT_EDRINK - IT_GOLDEN && IT_EDRINK + 1 == IT_COUNT, "nombres de objeto en el orden de IT_*");
+static_assert(S_IT_LEGEND_LURE - S_IT_GOLDEN == IT_LEGEND_LURE - IT_GOLDEN && IT_LEGEND_LURE + 1 == IT_COUNT, "nombres de objeto en el orden de IT_*");
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 static int barLabelGap();  // (mas abajo, con drawBar; la usan antes la ficha y el patio)
 #define YDEMO_PAGES 3
@@ -728,7 +728,7 @@ void loop() {
   // despierte (para no sonar de noche), y en pleno combate, a que acabe
   if (pet.encSoundPending() && !pet.homeAsleep() && !battleOpen()) {
     pet.takeEncSound();
-    sfxPlay(SFX_WILD);
+    sfxPlay(encIsLegendWild(pet.encDex()) ? SFX_LEGEND : SFX_WILD);
   }
   fxCollect(now);  // subidas de nivel, medallas, metas... (fx.h)
   palsOffTick(now);  // las escenas de los dos con la pantalla apagada, a la cola (pals.h)
@@ -5311,12 +5311,87 @@ static const char *const *const BADGE_ICON[STAGE_ALL] = {
   SPR_BADGE_H_PSYFAIRY, SPR_BADGE_H_STEELROCK, SPR_BADGE_H_DARKGHOST, SPR_BADGE_H_DRAGONSTEEL,
 };
 
+// v4.19: iconos 16x16 de los Fragmentos Fosil y los tres cebos especiales (paleta de species.h)
+static const char *const SPR_ICON_SHARD[16] = {
+  "................",
+  "......kkkk......",
+  "....kkOOOOkk....",
+  "...kOOyyyyOOk...",
+  "..kOOykkkkOOOk..",
+  "..kOykOOOOkyOk..",
+  ".kOOkOyykkOkOOk.",
+  ".kOOkOykkOkOOOk.",
+  ".kOOkOkkOOyOOOk.",
+  "..kOOkOOOOyOOk..",
+  "..kOOykkkkOOOk..",
+  "...kOOyyyyOOk...",
+  "....kkOOOOkk....",
+  "......kkkk......",
+  "................",
+  "................",
+};
+static const char *const SPR_ICON_FOSSIL_LURE[16] = {
+  "..............S.",
+  "..............S.",
+  "..............S.",
+  "..............S.",
+  "k.............S.",
+  "kk....kkkkkkk.S.",
+  "kOk..kOyOOyOkkS.",
+  "kOOkkOyOyyOkkOk.",
+  "kOOOOyyyyyyOOOk.",
+  "kOOkkOyyyyOOOOk.",
+  "kOk..kOOOOOOk...",
+  "kk....kkkkkkk...",
+  "k........S......",
+  ".........S......",
+  "......S..S......",
+  ".......SS.......",
+};
+static const char *const SPR_ICON_DRAGON_LURE[16] = {
+  "..............S.",
+  "..............S.",
+  "..............S.",
+  "..............S.",
+  "k.............S.",
+  "kk....kkkkkkk.S.",
+  "kBk..kBbbbwBkkS.",
+  "kBBkkBbbbbbkkBk.",
+  "kBBBBbbbbbbbbBk.",
+  "kBBkkBbbbbbbbBk.",
+  "kBk..kBBBBBBk...",
+  "kk....kkkkkkk...",
+  "k........S......",
+  ".........S......",
+  "......S..S......",
+  ".......SS.......",
+};
+static const char *const SPR_ICON_LEGEND_LURE[16] = {
+  ".......y......S.",
+  "......yyy.....S.",
+  ".......y......S.",
+  "..............S.",
+  "k.............S.",
+  "kk....kkkkkkk.S.",
+  "kyk..kywyywykkS.",
+  "kyykkyyyyyykkyk.",
+  "kyyyyyyyyyyyyyk.",
+  "kyykkyyyyyyyyyk.",
+  "kyk..krrrrrrk...",
+  "kk....kkkkkkk...",
+  "k........S......",
+  ".........S......",
+  "......S..S......",
+  ".......SS.......",
+};
+
 static const char *const *const ITEM_ICON[IT_COUNT] = {
   SPR_ICON_GOLDEN, SPR_ICON_PROTEIN, SPR_ICON_IRON, SPR_ICON_CARBOS, SPR_ICON_CHARM, SPR_ICON_RARECANDY, SPR_ICON_EGG,
   SPR_ICON_CAKE, SPR_ICON_REVIVE, SPR_ICON_PLAY,  // la Poke Ball (v2.2) es la del boton Jugar
   SPR_ICON_BERRY_R, SPR_ICON_BERRY_B, SPR_ICON_BERRY_G, SPR_ICON_BERRY_Y, SPR_ICON_BERRY_P, SPR_ICON_BERRY_O,  // v3.2
   SPR_ICON_LURE,  // v3.14
   SPR_ICON_EDRINK,  // v3.33
+  SPR_ICON_SHARD, SPR_ICON_FOSSIL_LURE, SPR_ICON_DRAGON_LURE, SPR_ICON_LEGEND_LURE,  // v4.19
 };
 // el icono de cada comida (FOOD_*, food.h): la baya normal, las 6 de colores, la tarta y la dorada
 static const char *const *const FOOD_ICON[FOOD_COUNT] = {
@@ -5433,6 +5508,14 @@ void fxCollect(uint32_t now) {
   uint8_t tier = pet.takeGoalBanner(&goalLv, &goalCoins);
   // b = niveles que dieron (v1.36): "+N Lv"; en los 4 bits de abajo, y encima (<< 4) las monedas (Y4)
   if (tier) fxq.push(FXB_GOAL, tier, (uint16_t)((goalLv & 15) | (goalCoins << 4)));
+  // v4.19: celebraciones de desbloqueo de grupos especiales y forja de Cebo Fosil
+  uint8_t um = pet.takeUnlockNews();
+  if (um) {
+    static const uint8_t UBITS[5] = { UNLK_FOSSIL, UNLK_PSEUDO, UNLK_LEG1, UNLK_LEG2, UNLK_LEG3 };
+    for (uint8_t i = 0; i < 5; i++)
+      if (um & UBITS[i]) fxq.push(FXB_UNLOCK, UBITS[i]);
+  }
+  if (pet.takeShardForged() && !(um & UNLK_FOSSIL)) fxq.push(FXB_UNLOCK, 0);
   // v3.20: lo que la casa le cuenta al patio (buenos dias en la cama, gimnasio, juguete): se ve si el patio esta a
   // la vista; si no, se deja (la logica ya lo aplico)
   HomeEvt he;
@@ -5686,6 +5769,25 @@ void drawFxBanner(uint32_t now) {
       printT(lvl);
     }
     drawCoinGain((lvl[0] ? 264 : 238) + oy, coinsWon, UI_INK);
+    return;
+  }
+  // v4.19: desbloqueo de grupo especial o forja de Cebo Fosil
+  if (ev.kind == FXB_UNLOCK) {
+    bool forged = ev.a == 0;
+    const char *hdr = T(forged ? S_SHARD_FORGED : S_UNLK_BANNER);
+    const char *sub = forged                  ? T(S_IT_FOSSIL_LURE)
+                      : (ev.a == UNLK_FOSSIL) ? T(S_UNLK_FOSSILS)
+                      : (ev.a == UNLK_PSEUDO) ? T(S_UNLK_PSEUDOS)
+                      : (ev.a == UNLK_LEG1)   ? T(S_UNLK_LEG1)
+                      : (ev.a == UNLK_LEG2)   ? T(S_UNLK_LEG2)
+                                              : T(S_UNLK_LEG3);
+    gfx->fillRoundRect(73, 150 + oy, 320, 100, 16, UI_BAR_WARN);
+    gfx->drawRoundRect(73, 150 + oy, 320, 100, 16, UI_INK);
+    gfx->setTextColor(UI_INK);
+    printTight(hdr, CX, 174 + oy, 296);
+    setSize(2);
+    printTight(sub, CX, 212 + oy, 296);
+    drawConfetti(e);
     return;
   }
   // v3.4: medalla del jugador: "MEDALLA!", su nombre y el tramo, y las monedas que pago
@@ -6218,7 +6320,8 @@ void renderUserWalk() {
 // la Poke Ball: los dos son de los salvajes) y la Bebida energetica (v3.33, la ultima casilla de la 1.a pagina)
 static const uint8_t BAG_ORDER[] = { IT_GOLDEN, IT_CAKE, IT_RARECANDY, IT_PROTEIN, IT_IRON, IT_CARBOS,
                                      IT_CHARM, IT_EGG, IT_REVIVE, IT_BALL, IT_LURE, IT_EDRINK,
-                                     IT_BERRY_R, IT_BERRY_B, IT_BERRY_G, IT_BERRY_P, IT_BERRY_O };  // v3.2: 2.a pagina (v4.9: sin la amarilla)
+                                     IT_BERRY_R, IT_BERRY_B, IT_BERRY_G, IT_BERRY_P, IT_BERRY_O,
+                                     IT_SHARD, IT_FOSSIL_LURE, IT_DRAGON_LURE, IT_LEGEND_LURE };  // v4.19: fragmentos y cebos especiales en 2.a pagina
 #define BAG_SLOTS (sizeof(BAG_ORDER) / sizeof(BAG_ORDER[0]))
 #define BAG_PAGE0 12   // casillas de la 1.a pagina (llena: 12); el resto (las 5 bayas de colores) van en la 2.a
 #define BAG_PAGES 2
@@ -6785,9 +6888,16 @@ void renderEggPick() {
     uint8_t o = pet.knownEggOrigin((uint8_t)pick);
     cap = o == EGO_CAP;
     drawEggAt(CX, EGGPK_EGG_CY, EGGPK_EGG_S, 0, dex);  // pintado de su tipo (el shiny no se ve hasta nacer)
-    snprintf(nm, sizeof(nm), T(S_EGG_OF_FMT), dexName(dex));
-    if (textW(nm, 2) > 2 * (Y_SAFE_R - 16)) snprintf(nm, sizeof(nm), "%s", dexName(dex));  // (no cabe: solo el nombre)
-    orig = T(cap ? S_EGG_ORIG_CAP : S_EGG_ORIG_HEIR);
+    if (o == EGO_TRAVEL) {
+      // v4.19: huevo de viaje: muestra los colores del tipo del destino pero oculta la especie hasta nacer
+      yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12, "?", 5, Y_TEXT);
+      snprintf(nm, sizeof(nm), "%s", T(S_EGG_TRAVEL));
+      orig = T(S_EGG_ORIG_TRAVEL);
+    } else {
+      snprintf(nm, sizeof(nm), T(S_EGG_OF_FMT), dexName(dex));
+      if (textW(nm, 2) > 2 * (Y_SAFE_R - 16)) snprintf(nm, sizeof(nm), "%s", dexName(dex));  // (no cabe: solo el nombre)
+      orig = T(cap ? S_EGG_ORIG_CAP : S_EGG_ORIG_HEIR);
+    }
   } else {
     drawEggAt(CX, EGGPK_EGG_CY, EGGPK_EGG_S, 0, 0);  // el clasico, con una "?"
     yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12, "?", 5, Y_TEXT);
@@ -7123,8 +7233,9 @@ void renderBag() {
     }
     if (n) drawMap(ITEM_ICON[i], 16, x + (BAG_SLOT_W - 48) / 2, y + 5, 3, false);
     else drawMapTint(ITEM_ICON[i], 16, x + (BAG_SLOT_W - 48) / 2, y + 5, 3, Y_CARD_HI);
-    char c[6];
-    snprintf(c, sizeof(c), "x%u", n);
+    char c[8];
+    if (i == IT_SHARD) snprintf(c, sizeof(c), "%u/%u", (unsigned)n, (unsigned)SHARD_FORGE_N);
+    else snprintf(c, sizeof(c), "x%u", n);
     gfx->setTextColor(n ? Y_TEXT : Y_TEXT_DIM);
     setSize(2);
     setCur(x + (BAG_SLOT_W - textW(c, 2)) / 2, y + 56);
@@ -7134,17 +7245,28 @@ void renderBag() {
   // como se usa
   bool empty = pet.itemCount() == 0 && !pet.eggsOwned();
   bool reviveHint = timeLeft(bagReviveHintUntil) > 0;
-  const char *hint = reviveHint            ? T(bagHintItem == IT_BALL   ? S_BALL_HINT
-                                               : bagHintItem == IT_LURE ? (pet.encShown()                            ? S_LURE_BUSY
-                                                                        : pet.lureBlock() == LURE_NO_FIGHTER ? S_LURE_NOFIGHT
-                                                                                                             : S_LURE_HINT)
-                                               : bagHintItem == IT_EDRINK ? drinkHintStr()
-                                                                        : S_REVIVE_HINT)
-                     : empty               ? T(S_BACKPACK_EMPTY)
-                     : pet.homeAsleep()    ? T(S_BAG_ASLEEP)
-                     : pet.eggsOwned()     ? T(S_EGG_HINT)
-                     : pet.items[IT_CHARM] ? T(S_CHARM_HELD)
-                                           : T(S_BAG_HINT);
+  char shardBuf[40];
+  const char *hint = nullptr;
+  if (reviveHint) {
+    if (bagHintItem == IT_BALL) hint = T(S_BALL_HINT);
+    else if (bagHintItem == IT_SHARD) {
+      snprintf(shardBuf, sizeof(shardBuf), T(S_SHARD_HINT_FMT), (unsigned)pet.items[IT_SHARD], (unsigned)SHARD_FORGE_N);
+      hint = shardBuf;
+    } else if (itemIsLure(bagHintItem)) {
+      uint8_t lb = pet.lureBlock(bagHintItem);
+      hint = T(lb == LURE_LOCKED       ? S_LURE_LOCKED
+               : pet.encShown()        ? S_LURE_BUSY
+               : lb == LURE_NO_FIGHTER ? S_LURE_NOFIGHT
+                                       : S_LURE_HINT);
+    } else if (bagHintItem == IT_EDRINK) hint = T(drinkHintStr());
+    else hint = T(S_REVIVE_HINT);
+  } else {
+    hint = empty                 ? T(S_BACKPACK_EMPTY)
+           : pet.homeAsleep()    ? T(S_BAG_ASLEEP)
+           : pet.eggsOwned()     ? T(S_EGG_HINT)
+           : pet.items[IT_CHARM] ? T(S_CHARM_HELD)
+                                 : T(S_BAG_HINT);
+  }
   gfx->setTextColor(empty ? Y_TEXT_DIM : Y_TEXT);
   setSize(2);
   setCur(centerX(hint, 2), BAG_HINT_Y);
@@ -7156,13 +7278,16 @@ void renderBag() {
   if (itemConfirm) {
     uint8_t it = itemConfirm - 1;
     yCard(BAG_ASK_X, BAG_ASK_Y, BAG_ASK_W, BAG_ASK_H, true);
-    drawMap(ITEM_ICON[it], 16, CX - 32, BAG_ASK_Y + 34, 4, false);
+    drawMap(ITEM_ICON[it], 16, CX - 32, BAG_ASK_Y + 26, 4, false);
     char q[48];
     snprintf(q, sizeof(q), T(S_USE_FMT), T((StrId)(S_IT_GOLDEN + it)));
     gfx->setTextColor(Y_TEXT);
-    setSize(2);
-    setCur(centerX(q, 2), BAG_ASK_Y + 120);
-    printT(q);
+    printTight(q, CX, BAG_ASK_Y + 104, BAG_ASK_W - 24);
+    if (itemIsLure(it) && it != IT_LURE && !pet.items[IT_BALL]) {
+      // v4.19: aviso si vas a gastar un cebo especial sin ninguna Poke Ball
+      gfx->setTextColor(UI_BAR_WARN);
+      printTight(T(S_LURE_NOBALL_Q), CX, BAG_ASK_Y + 128, BAG_ASK_W - 24);
+    }
     int xu, wu, xn, wn;
     bagAskPills(xu, wu, xn, wn);
     yPill(xu, BAG_ASK_PILL_Y, T(S_USE), Y_ACCENT_GO);
@@ -7205,18 +7330,18 @@ bool bagUseOn(uint8_t s, uint8_t it) {
 // v3.14: el Cebo. Sale un salvaje y su pantalla se abre ya, como al tocarlo en el patio (intro y el selector
 // de un luchador); si se vuelve atras, se queda en el patio. La mochila se cierra antes: debajo queda el patio.
 // Si no se puede (lureBlock), no se gasta: suena el "no" y la pista dice para que sirve o que ya hay uno
-static bool bagUseLure() {
-  if (!pet.useLure()) {
+static bool bagUseLure(uint8_t it = IT_LURE) {
+  if (!pet.useLure(it)) {
     sfxPlay(SFX_DENY);
     bagReviveHintUntil = millis() + BAG_REVIVE_HINT_MS;
-    bagHintItem = IT_LURE;
-    Serial.printf("LURE refused (%u)\n", pet.lureBlock());
+    bagHintItem = it;
+    Serial.printf("LURE %u refused (%u)\n", it, pet.lureBlock(it));
     return false;
   }
   closeBag();
   yardEncX = -1;  // el patio lo coloca de nuevo (para cuando se vuelva atras)
   openEncounter();
-  Serial.printf("LURE used: #%d nv.%u left=%u\n", pet.encDex(), pet.encLevel(), pet.items[IT_LURE]);
+  Serial.printf("LURE %u used: #%d nv.%u left=%u\n", it, pet.encDex(), pet.encLevel(), pet.items[it]);
   return true;
 }
 
@@ -7237,8 +7362,8 @@ void bagTap(int16_t x, int16_t y) {
     int xu, wu, xn, wn;
     bagAskPills(xu, wu, xn, wn);
     if (timeLeft(itemConfirmUntil) && yPillHit(x, y, xu, BAG_ASK_PILL_Y, wu)) {
-      if (it == IT_LURE) {  // v3.14: el Cebo (a la pantalla del encuentro, o "no" y sigue en la mochila)
-        bagUseLure();
+      if (itemIsLure(it)) {  // v3.14 / v4.19: Cebo normal o especial
+        bagUseLure(it);
       } else {
         // v3.3: en el bicho de casa que puede (con los dos se abre antes el selector, petPick); a la pantalla
         // principal a verlo: comer, subir de nivel o entrenar (v1.30, "ATK +3")
@@ -7280,9 +7405,9 @@ void bagTap(int16_t x, int16_t y) {
       itemConfirm = i + 1;
       itemConfirmUntil = millis() + 10000;
       sfxPlay(SFX_TAP);
-    } else if (i == IT_LURE && pet.items[i]) {
-      // v3.14: el Cebo pide confirmacion (hace salir un salvaje); si ahora no se puede, "no" y la pista
-      if (pet.lureBlock() == LURE_OK) {
+    } else if (itemIsLure(i) && pet.items[i]) {
+      // v3.14 / v4.19: el Cebo (normal o especial) pide confirmacion; si no se puede, "no" y la pista
+      if (pet.lureBlock(i) == LURE_OK) {
         itemConfirmSlot = -1;
         itemConfirm = i + 1;
         itemConfirmUntil = millis() + 10000;
@@ -7291,8 +7416,13 @@ void bagTap(int16_t x, int16_t y) {
         bagReviveHintUntil = millis() + BAG_REVIVE_HINT_MS;
         bagHintItem = i;
         sfxPlay(SFX_DENY);
-        Serial.printf("LURE refused (%u)\n", pet.lureBlock());
+        Serial.printf("LURE %u refused (%u)\n", i, pet.lureBlock(i));
       }
+    } else if (i == IT_SHARD) {
+      // v4.19: los Fragmentos Fosil se forjan solos al llegar a 5; tocarlos muestra cuantos faltan
+      bagReviveHintUntil = millis() + BAG_REVIVE_HINT_MS;
+      bagHintItem = i;
+      sfxPlay(SFX_TAP);
     } else if (i == IT_EDRINK && pet.items[i]) {
       // v3.33: la Bebida energetica, sin nadie que pueda tomarla: "no" y la pista (sin hora, dormido o para que sirve)
       bagReviveHintUntil = millis() + BAG_REVIVE_HINT_MS;
@@ -7511,12 +7641,64 @@ static void userPageDots(int y) {
   }
 }
 
+// v4.19: 5.a pagina del jugador (USERP_UNLOCKS): progreso de los grupos especiales (fosiles, pseudo-legendarios y
+// los 3 tramos de legendarios)
+static void renderUserUnlocks() {
+  yTitle(T(S_UNLOCKS), nullptr);
+  const int W = 310, X = CX - W / 2, H = 46, STEP = 52, Y0 = 96;
+  const uint8_t souv = pet.souvenirCount(), bdg = pet.badgeCount(), hbdg = pet.hardBadgeCount();
+  struct Row {
+    StrId name;
+    bool open;
+    char req[36];
+  };
+  Row rows[5];
+  rows[0].name = S_UNLK_FOSSILS;
+  rows[0].open = pet.isUnlocked(UNLK_FOSSIL);
+  snprintf(rows[0].req, sizeof(rows[0].req), T(S_UNLK_FOSSIL_REQ), (unsigned)pet.items[IT_SHARD], (unsigned)SHARD_FORGE_N);
+  rows[1].name = S_UNLK_PSEUDOS;
+  rows[1].open = pet.isUnlocked(UNLK_PSEUDO);
+  snprintf(rows[1].req, sizeof(rows[1].req), "%s", T(S_UNLK_PSEUDO_REQ));
+  rows[2].name = S_UNLK_LEG1;
+  rows[2].open = pet.isUnlocked(UNLK_LEG1);
+  snprintf(rows[2].req, sizeof(rows[2].req), T(S_UNLK_LEG_REQ), (unsigned)souv, (unsigned)LEG_T1_SOUV, (unsigned)bdg,
+           (unsigned)LEG_T1_BADGES);
+  rows[3].name = S_UNLK_LEG2;
+  rows[3].open = pet.isUnlocked(UNLK_LEG2);
+  snprintf(rows[3].req, sizeof(rows[3].req), T(S_UNLK_LEG_REQ), (unsigned)souv, (unsigned)LEG_T2_SOUV, (unsigned)bdg,
+           (unsigned)LEG_T2_BADGES);
+  rows[4].name = S_UNLK_LEG3;
+  rows[4].open = pet.isUnlocked(UNLK_LEG3);
+  snprintf(rows[4].req, sizeof(rows[4].req), T(S_UNLK_LEG_REQ), (unsigned)souv, (unsigned)LEG_T3_SOUV, (unsigned)hbdg,
+           (unsigned)LEG_T3_HARD);
+  for (int i = 0; i < 5; i++) {
+    int ry = Y0 + i * STEP;
+    yCard(X, ry, W, H, false);
+    if (rows[i].open) gfx->drawRoundRect(X, ry, W, H, Y_CARD_RAD, UI_BAR_OK);
+    gfx->setTextColor(rows[i].open ? UI_BAR_OK : Y_TEXT);
+    setSize(2);
+    setCur(X + 12, ry + 6);
+    printT(T(rows[i].name));
+    const char *st = rows[i].open ? T(S_UNLK_OPEN) : rows[i].req;
+    gfx->setTextColor(rows[i].open ? UI_BAR_OK : Y_TEXT_DIM);
+    setSize(2);
+    int sw = textW(st, 2);
+    if (sw <= W - 24) {
+      setCur(X + 12, ry + 26);
+      printT(st);
+    } else {
+      printTight(st, CX, ry + 26, W - 20);
+    }
+  }
+}
+
 void renderUser() {
   yPanelBg();
   if (userPage == USERP_MEDALS) renderUserMedals();
   else if (userPage == USERP_WALK) renderUserWalk();
   else if (userPage == USERP_BADGES) renderUserBadges();
-  else renderCollection();
+  else if (userPage == USERP_COLLECTION) renderCollection();
+  else renderUserUnlocks();
   userPageDots(USER_DOTS_Y);
   yBackBtn();
   gfx->flush();
@@ -9101,7 +9283,8 @@ void renderTeam() {
   yPanelBg();
   // el titulo va a tamano 2: "Elige tu equipo" a 3 no cabe arriba del circulo
   gfx->setTextColor(Y_TEXT);
-  printTight(T(teamWild ? S_WILD_PICK : S_PICK_TEAM), CX, Y_TITLE_Y + 4, 220);
+  uint8_t wildMax = teamWild ? encMaxFighters(pet.encDex()) : TEAM_MAX;
+  printTight(T(teamWild ? (wildMax > 1 ? S_WILD_PICK_2 : S_WILD_PICK) : S_PICK_TEAM), CX, Y_TITLE_Y + 4, 220);
   char sub[40];
   char stg[32];
   if (teamWild) {  // v2.2: contra quien ("PIDGEY Nv.23")
@@ -9141,7 +9324,7 @@ void teamTap(int16_t x, int16_t y) {
     closeStages();
     panelKind = PANEL_NONE;  // la pelea empieza: al acabar, a casa (no al panel Combate)
     if (wild) {
-      if (pet.encActive()) startWild(uids[0]);  // v2.2 (se pudo ir mientras se elegia: 6 h)
+      if (pet.encActive()) startWild(uids, n);  // v4.19: 1 bicho normal, hasta 2 contra legendarios
       return;
     }
     startStage(st, uids, n);
@@ -9156,17 +9339,18 @@ void teamTap(int16_t x, int16_t y) {
     teamCardPos(i, teamCandN, cx, cy);
     if (x < cx || x >= cx + TEAM_CW || y < cy || y >= cy + TEAM_CH) continue;
     uint32_t uid = teamCand[i].uid;
+    uint8_t maxPick = teamWild ? encMaxFighters(pet.encDex()) : TEAM_MAX;
     if (teamIsPicked(uid)) {  // quitarlo: los de detras suben un puesto
       uint8_t n = 0;
       for (uint8_t j = 0; j < teamPickN; j++)
         if (teamPick[j] != uid) teamPick[n++] = teamPick[j];
       teamPickN = n;
       sfxPlay(SFX_TAP);
-    } else if (!pet.teamCanFight(uid) || (!teamWild && teamPickN >= TEAM_MAX)) {
+    } else if (!pet.teamCanFight(uid) || (maxPick > 1 && teamPickN >= maxPick)) {
       stDeny(i);
       if (pet.slotOfUid(uid) >= 0) furnTrainingToast(pet.slotOfUid(uid));  // muebles a mano: si entrena, lo dice
     } else {
-      if (teamWild) teamPickN = 0;  // v2.2: uno solo; tocar otro lo cambia
+      if (maxPick == 1) teamPickN = 0;  // v2.2: uno solo; tocar otro lo cambia
       teamPick[teamPickN++] = uid;
       sfxPlay(SFX_TAP);
     }
@@ -10595,8 +10779,10 @@ static void drawReturnBanner() {
   nick[sizeof(r.nick)] = 0;
   const char *name = nick[0] ? nick : dexName(r.speciesId);
   bool lv = r.lvAfter > r.lvBefore, hasItem = r.item != TRV_NONE, hasSouv = r.souvenir != TRV_NONE && r.souvenir < SOUV_COUNT;
-  const int W = 340, X = CX - W / 2, ROW = 40;
-  int rows = (hasItem ? 1 : 0) + (hasSouv ? 1 : 0);
+  bool hasEgg = r.eggDex > 0, hasShard = r.shard != 0;
+  bool hasBonus = r.bonusLure != TRV_NONE && r.bonusLure < IT_COUNT;
+  const int W = 340, X = CX - W / 2, ROW = 36;
+  int rows = (hasItem ? 1 : 0) + (hasSouv ? 1 : 0) + (hasEgg ? 1 : 0) + (hasShard ? 1 : 0) + (hasBonus ? 1 : 0);
   int H = 104 + rows * ROW + 12;
   int y0 = CX - H / 2 - 10;
   gfx->fillRoundRect(X + 3, y0 + 4, W, H, 16, Y_SHADOW);
@@ -10684,7 +10870,34 @@ static void drawReturnBanner() {
       setCur(tx + (tagW - textW(T(S_TRV_NEW), 2)) / 2, y + 13);
       printT(T(S_TRV_NEW));
     }
+    y += ROW;
   }
+  if (hasEgg) {  // v4.19: huevo de viaje del tipo del destino
+    if (r.eggLost) drawMapTint(SPR_ICON_EGG, 16, X + 18, y + 2, 2, BOX_NOTE_INK);
+    else drawMap(SPR_ICON_EGG, 16, X + 18, y + 2, 2, false);
+    gfx->setTextColor(r.eggLost ? BOX_NOTE_INK : UI_INK);
+    setSize(2);
+    setCur(X + 62, y + 10);
+    printT(T(S_TRV_EGG_GOT));
+    y += ROW;
+  }
+  if (hasShard) {  // v4.19: Fragmento Fosil
+    drawMap(SPR_ICON_SHARD, 16, X + 18, y + 2, 2, false);
+    gfx->setTextColor(UI_INK);
+    setSize(2);
+    setCur(X + 62, y + 10);
+    printT(T(S_TRV_SHARD_GOT));
+    y += ROW;
+  }
+  if (hasBonus) {  // v4.19: Cebo Dragon / Legendario extra
+    drawMap(ITEM_ICON[r.bonusLure], 16, X + 18, y + 2, 2, false);
+    gfx->setTextColor(UI_INK);
+    setSize(2);
+    setCur(X + 62, y + 10);
+    printT(T((StrId)(S_IT_GOLDEN + r.bonusLure)));
+    y += ROW;
+  }
+  (void)y;
 }
 
 // ---- pantalla de muestra del kit (serie YARDUI [pagina]): 0 panel, 1 mundo, 2 fase ----
@@ -12161,8 +12374,12 @@ static void encArc(int ax, int ay, int r, float midDeg, uint16_t col) {
 
 void yardDrawEnc(uint32_t now) {
   if (yardEncX < 0) return;
+  uint8_t sp = encSpecialKind(pet.encDex());
   uint8_t kind = encMapObject(yardMapNow());
-  const char *const *spr = kind == ENC_OBJ_ROCK ? SPR_WILD_ROCK : kind == ENC_OBJ_SAND ? SPR_WILD_SAND : SPR_WILD_BUSH;
+  const char *const *spr = sp == ENC_SP_FOSSIL  ? SPR_WILD_ROCK
+                           : kind == ENC_OBJ_ROCK ? SPR_WILD_ROCK
+                           : kind == ENC_OBJ_SAND ? SPR_WILD_SAND
+                                                  : SPR_WILD_BUSH;
   bool live = pet.encActive();
   uint32_t ph = now % ENC_RUSTLE_EVERY;
   bool rustle = live && ph < ENC_RUSTLE_MS;
@@ -12174,26 +12391,71 @@ void yardDrawEnc(uint32_t now) {
   }
   int x = yardEncX, y = yardEncY;
   yardShadow(x, y, 64);
-  drawMap(spr, 32, x - 32 + dx, y - 62 + dy, 2, false);
-  if (rustle && ph > 60) {  // ( (   ) ): las rayas, la de fuera un poco despues
-    encArc(x - 44, y - 40, 14, 200, ENC_MARK_COL);
-    encArc(x + 44, y - 40, 14, -20, ENC_MARK_COL);
-    if (ph > 220) {
-      encArc(x - 56, y - 50, 20, 205, ENC_MARK_COL);
-      encArc(x + 56, y - 50, 20, -25, ENC_MARK_COL);
-    }
-  }
-  if (pet.encExclusive()) {  // brilla: cuatro destellos dorados y blancos que giran alrededor y laten
-    for (int k = 0; k < 4; k++) {
-      float a = now * 0.0022f + k * 1.571f;
-      int sx = x + (int)(42 * cosf(a)), sy = y - 34 + (int)(30 * sinf(a));
-      int sz = 4 + (int)((now / 100 + k * 3) % 5);
+  if (sp == ENC_SP_LEGEND) {
+    // v4.19: legendario: grieta / portal mistico dorado-violeta que late, con 6 estrellas orbitando
+    int cy = y - 34 + (int)lroundf(3.0f * sinf(now * 0.004f));
+    int pulse = (int)lroundf(4.0f * sinf(now * 0.006f));
+    uint16_t cOuter = C565(0x7a, 0x36, 0xd8);
+    uint16_t cMid = C565(0xd8, 0x52, 0xe8);
+    gfx->fillCircle(x, cy, 30 + pulse, cOuter);
+    gfx->drawCircle(x, cy, 33 + pulse, UI_BAR_WARN);
+    gfx->fillCircle(x, cy, 22 + pulse / 2, cMid);
+    gfx->fillCircle(x, cy, 13, UI_BAR_WARN);
+    gfx->fillCircle(x, cy, 7, UI_WHITE);
+    for (int k = 0; k < 6; k++) {
+      float a = now * 0.0028f + k * 1.0472f;
+      int sx = x + (int)(44 * cosf(a)), sy = cy + (int)(32 * sinf(a));
+      int sz = 4 + (int)((now / 90 + k * 2) % 5);
       uint16_t col = (k & 1) ? UI_BAR_WARN : UI_WHITE;
       gfx->fillRect(sx - sz, sy - 1, 2 * sz + 1, 3, col);
       gfx->fillRect(sx - 1, sy - sz, 3, 2 * sz + 1, col);
       gfx->fillRect(sx - 1, sy - 1, 3, 3, UI_WHITE);
     }
-    if ((now / 300) % 4 == 0) drawMap(SPR_STAR, 16, x - 8, y - 92, 1, false);  // y una estrella encima, a ratos
+    drawMap(SPR_STAR, 16, x - 8, y - 92 + (int)(3 * sinf(now * 0.008f)), 1, false);
+  } else {
+    drawMap(spr, 32, x - 32 + dx, y - 62 + dy, 2, false);
+    if (rustle && ph > 60) {  // ( (   ) ): las rayas, la de fuera un poco despues
+      encArc(x - 44, y - 40, 14, 200, ENC_MARK_COL);
+      encArc(x + 44, y - 40, 14, -20, ENC_MARK_COL);
+      if (ph > 220) {
+        encArc(x - 56, y - 50, 20, 205, ENC_MARK_COL);
+        encArc(x + 56, y - 50, 20, -25, ENC_MARK_COL);
+      }
+    }
+    if (sp == ENC_SP_FOSSIL) {
+      // v4.19: fosil: brillo ambar calido alrededor de la roca
+      uint16_t cAmber = C565(0xf5, 0xaa, 0x28);
+      gfx->drawCircle(x, y - 32, 34 + (int)((now / 150) % 3), cAmber);
+      for (int k = 0; k < 4; k++) {
+        float a = now * 0.0020f + k * 1.571f;
+        int sx = x + (int)(40 * cosf(a)), sy = y - 34 + (int)(28 * sinf(a));
+        gfx->fillRect(sx - 4, sy - 1, 9, 3, cAmber);
+        gfx->fillRect(sx - 1, sy - 4, 3, 9, cAmber);
+        gfx->fillRect(sx - 1, sy - 1, 3, 3, UI_WHITE);
+      }
+    } else if (sp == ENC_SP_PSEUDO) {
+      // v4.19: pseudo-legendario: destello azul electrico
+      uint16_t cBlue = C565(0x38, 0xc8, 0xff);
+      for (int k = 0; k < 4; k++) {
+        float a = now * 0.0024f + k * 1.571f;
+        int sx = x + (int)(42 * cosf(a)), sy = y - 34 + (int)(30 * sinf(a));
+        int sz = 4 + (int)((now / 100 + k * 3) % 5);
+        uint16_t col = (k & 1) ? cBlue : UI_WHITE;
+        gfx->fillRect(sx - sz, sy - 1, 2 * sz + 1, 3, col);
+        gfx->fillRect(sx - 1, sy - sz, 3, 2 * sz + 1, col);
+        gfx->fillRect(sx - 1, sy - 1, 3, 3, UI_WHITE);
+      }
+    } else if (pet.encExclusive()) {
+      for (int k = 0; k < 4; k++) {
+        float a = now * 0.0022f + k * 1.571f;
+        int sx = x + (int)(42 * cosf(a)), sy = y - 34 + (int)(30 * sinf(a));
+        int sz = 4 + (int)((now / 100 + k * 3) % 5);
+        uint16_t col = (k & 1) ? UI_BAR_WARN : UI_WHITE;
+        gfx->fillRect(sx - sz, sy - 1, 2 * sz + 1, 3, col);
+        gfx->fillRect(sx - 1, sy - sz, 3, 2 * sz + 1, col);
+        gfx->fillRect(sx - 1, sy - 1, 3, 3, UI_WHITE);
+      }
+    }
   }
   if (pet.encWonPending()) drawExclaim(x + 30, y - 78 + (int)(3 * sinf(now * 0.012f)));  // vencido: falta la Poke Ball
 }
@@ -13344,13 +13606,18 @@ static bool btAddMate(uint32_t id, uint8_t m, Fighter &out) {
   return true;
 }
 
-// v2.2: el combate contra el salvaje del patio, con el bicho uid (el selector en modo un luchador). Las reglas
-// de una fase con un solo rival (StageRun::beginWild); al acabar paga encounterDone (battleEnd)
-void startWild(uint32_t id) {
-  if (battleOpen() || !pet.encActive()) return;
+// v2.2 / v4.19: el combate contra el salvaje del patio, con 1 bicho (o hasta 2 contra legendarios).
+// Las reglas de una fase con un solo rival (StageRun::beginWildTeam); al acabar paga encounterDone (battleEnd)
+void startWild(const uint32_t *uids, uint8_t n) {
+  if (battleOpen() || !pet.encActive() || !uids || !n) return;
   bt = decltype(bt){};
-  Fighter mate;
-  if (!btAddMate(id, 0, mate)) return;
+  uint8_t maxF = encMaxFighters(pet.encDex());
+  if (n > maxF) n = maxF;
+  Fighter mates[TEAM_MAX];
+  uint8_t m = 0;
+  for (uint8_t i = 0; i < n && m < maxF; i++)
+    if (btAddMate(uids[i], m, mates[m])) m++;
+  if (!m) return;
   StageFoe w;
   w.dex = pet.encDex();
   w.level = pet.encLevel();
@@ -13363,7 +13630,7 @@ void startWild(uint32_t id) {
   encShowShiny = pet.encShiny();
   bt.wild = true;
   uint32_t seed = (uint32_t)random(0x7FFFFFFF) ^ (millis() << 7);
-  bt.run.beginWild(mate, w, seed);
+  bt.run.beginWildTeam(mates, m, w, seed);
   battleLoadFoe();  // antes de la intro: leer la SD bloquea el loop
   battleLoadAlly();
   panelKind = PANEL_NONE;
@@ -13371,8 +13638,8 @@ void startWild(uint32_t id) {
   bt.t0 = millis();
   sfxPlay(SFX_BATTLE);
   wakeUI();
-  Serial.printf("wild: #%d nv.%u contra #%d nv.%u ent.%u/%u/%u\n", bt.dex[0], bt.run.team[0].level, w.dex, w.level,
-                w.tAtk, w.tDef, w.tSpe);
+  Serial.printf("wild: %u luchador(es) (#%d nv.%u) contra #%d nv.%u ent.%u/%u/%u\n", m, bt.dex[0],
+                bt.run.team[0].level, w.dex, w.level, w.tAtk, w.tDef, w.tSpe);
 }
 
 // Empieza la fase `stage` con el equipo `uids` en orden (el selector de equipo). Se salta los que no
@@ -13448,8 +13715,8 @@ void battleTap(int16_t x, int16_t y) {
 // fin de la fase: paga (una sola vez, y guarda) y pasa al resultado
 void battleEnd(bool cleared) {
   bt.cleared = cleared;
-  if (bt.wild) {  // v2.2: el salvaje (una vez, y guarda)
-    bt.erw = pet.encounterDone(cleared, bt.uid[0]);
+  if (bt.wild) {  // v2.2 / v4.19: el salvaje (1 luchador, o 2 contra legendarios)
+    bt.erw = pet.encounterDone(cleared, bt.uid[0], bt.run.teamN > 1 ? bt.uid[1] : 0);
     bt.phase = BT_END;
     bt.t0 = millis();
     sfxPlay(cleared ? SFX_WIN : SFX_LOSE);
@@ -14203,7 +14470,7 @@ void openEncounter() {
   encUi = pet.encWonPending() ? ENCU_BALL : ENCU_INTRO;
   encUiAt = millis();
   encDenyUntil = 0;
-  sfxPlay(encUi == ENCU_INTRO ? SFX_WILD : SFX_TAP);
+  sfxPlay(encUi == ENCU_INTRO ? (encIsLegendWild(pet.encDex()) ? SFX_LEGEND : SFX_WILD) : SFX_TAP);
   wakeUI();
   Serial.printf("ENC open %s #%d nv.%u\n", encUi == ENCU_INTRO ? "intro" : "ball", encShowDex, encShowLv);
 }
