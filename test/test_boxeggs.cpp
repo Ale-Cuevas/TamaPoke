@@ -207,6 +207,7 @@ TEST(boxeggs, guardar_y_despertar_no_renueva_el_tope_de_sacudidas) {
 TEST(boxeggs, guardar_y_despertar_nunca_vuelve_a_sortear) {
   Pet p;
   yardEgg(p, 5, 0, EGO_CAP, 133);
+  p.setBoxSlots(BOX_SLOTS);
   bool sh = p.eggIsShiny();
   for (int i = 0; i < 10; i++) {
     CHECK(p.store((uint8_t)(i % BOX_SLOTS), 0));
@@ -321,6 +322,7 @@ TEST(boxeggs, un_huevo_de_la_mochila_a_la_caja) {
 TEST(boxeggs, el_misterioso_se_sortea_al_despertar_con_el_amuleto) {
   Pet p;
   vacantHome(p);
+  p.setBoxSlots(BOX_SLOTS);
   p.setBagEggs(1);
   CHECK(p.boxPutEgg(4, EGG_PICK_MYSTERY));
   p.items[IT_CHARM] = 1;
@@ -525,6 +527,7 @@ TEST(boxeggs, intercambio_huevo_con_huevo_y_cortes) {
   for (int myst = 0; myst < 2; myst++) {
     Pet p;
     yardEgg(p, 20, 5, EGO_HEIR, 100);  // Voltorb en casa 0 (95 min)
+    p.setBoxSlots(BOX_SLOTS);
     uint16_t leftHome = p.eggMinutesLeft();
     if (myst) {
       p.setBagEggs(1);

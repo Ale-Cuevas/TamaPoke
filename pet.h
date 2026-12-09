@@ -682,10 +682,14 @@ public:
   uint32_t savedEpoch() { return prefs.getUInt("seen", 0); }
   void flushSave();
 
-  // --- la caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37): BOX_SLOTS huecos en la NVS (box0..5).
+  // --- la caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37; v4.20: progresion de 4 a BOX_SLOTS = 12 huecos,
+  // "bcap" en NVS, box0..box11).
   // Guardar y despertar escriben en flash al momento (es un toque con la pantalla encendida,
   // como comer). Ningun orden de corte de luz pierde un bicho: el siguiente arranque termina o
   // deshace el movimiento (boxBoot). v3.0: s = el hueco de casa (0 o 1)
+  uint8_t boxSlots() const { return boxCap; }  // huecos comprados / disponibles (BOX_START_SLOTS..BOX_SLOTS)
+  bool buyBoxSlot();                           // compra el siguiente hueco de la caja; false si no cumple boxSlotCheck
+  void setBoxSlots(uint8_t n);                 // serie (BOXCAP) y tests: fija boxCap (BOX_START_SLOTS..BOX_SLOTS)
   uint8_t boxState(uint8_t k) const { return k < BOX_SLOTS ? boxSt[k] : (uint8_t)BOX_EMPTY; }
   const PetRecord &boxRecord(uint8_t k) const { return boxRec[k < BOX_SLOTS ? k : 0]; }  // solo si BOX_OK
   uint8_t boxUsed() const;   // huecos ocupados (danados incluidos)
@@ -699,17 +703,17 @@ public:
   // guardar: un bicho nacido o (v4.16) el huevo del patio del hueco s (ni el inicial, ni uno que espera en su
   // incubadora, ni durante un final). Guardar un huevo deja el hueco vacio (no saca otro de la mochila)
   bool canStoreEgg(uint8_t k, uint8_t s) const {
-    return k < BOX_SLOTS && s < HOME_SLOTS && boxState(k) == BOX_EMPTY && !slotTravelling(k) && yardEggOf(home(s)) &&
+    return k < boxCap && s < HOME_SLOTS && boxState(k) == BOX_EMPTY && !slotTravelling(k) && yardEggOf(home(s)) &&
            !home(s).eggHeldFlag && canBoxMoveSlot(s);
   }
   bool canStore(uint8_t k, uint8_t s) const {
-    return (k < BOX_SLOTS && s < HOME_SLOTS && boxState(k) == BOX_EMPTY && !slotTravelling(k) && !home(s).isEgg() && canBoxMoveSlot(s)) ||
+    return (k < boxCap && s < HOME_SLOTS && boxState(k) == BOX_EMPTY && !slotTravelling(k) && !home(s).isEgg() && canBoxMoveSlot(s)) ||
            canStoreEgg(k, s);
   }
   bool canStore(uint8_t k) const { return canStore(k, focusSlot); }
   // despertar: simetrico para bichos y huevos (v4.18): a un hueco vacio, o intercambiado con un bicho o un huevo de casa
   bool canWake(uint8_t k, uint8_t s) const {
-    if (s >= HOME_SLOTS || boxState(k) != BOX_OK || slotTravelling(k) || !canBoxMoveSlot(s)) return false;
+    if (k >= boxCap || s >= HOME_SLOTS || boxState(k) != BOX_OK || slotTravelling(k) || !canBoxMoveSlot(s)) return false;
     if (boxIsEgg(k) && (boxEggStuck & (1u << k))) return false;
     const PetLife &l = home(s);
     if (l.isEgg() && !l.isVacant() && timedEggs && !yardEggOf(l)) return false;
@@ -717,12 +721,12 @@ public:
   }
   bool canWake(uint8_t k) const { return canWake(k, focusSlot); }
   // v4.16: un huevo de la mochila al hueco k (vacio) de la caja
-  bool canPutEgg(uint8_t k) const { return k < BOX_SLOTS && boxState(k) == BOX_EMPTY && items[IT_EGG] && !starterPick; }
+  bool canPutEgg(uint8_t k) const { return k < boxCap && boxState(k) == BOX_EMPTY && items[IT_EGG] && !starterPick; }
   // pick como bagEggOut: un indice de la lista de conocidos, EGG_PICK_MYSTERY o EGG_PICK_FIRST. Escribe al momento
   // ("boxE", el hueco, la mochila); false = no se pudo (nada cambia)
   bool boxPutEgg(uint8_t k, int8_t pick);
-  int8_t boxFirstEmpty() const {  // el primer hueco vacio de la caja, o -1
-    for (uint8_t k = 0; k < BOX_SLOTS; k++)
+  int8_t boxFirstEmpty() const {  // el primer hueco vacio disponible de la caja, o -1
+    for (uint8_t k = 0; k < boxCap; k++)
       if (boxSt[k] == BOX_EMPTY) return (int8_t)k;
     return -1;
   }
@@ -870,13 +874,14 @@ private:
   // caja (v1.37)
   PetRecord boxRec[BOX_SLOTS];      // copia en RAM de cada hueco (la UI la dibuja sin leer flash)
   uint8_t boxSt[BOX_SLOTS] = { 0 };
+  uint8_t boxCap = BOX_START_SLOTS; // v4.20: huecos disponibles (BOX_START_SLOTS..BOX_SLOTS, NVS "bcap")
   void boxBoot();                   // al arrancar: lee la caja y arregla un movimiento cortado
   void boxBootSlot(uint8_t s, bool wakeHere, bool wakeSwap, const PetRecord &t, bool tOk);  // lo de un hueco de casa
   void boxBootEgg();                // v4.16: un movimiento de huevo cortado ("boxE")
   void boxBootLegacyHeld();         // v4.18: migra un huevo viejo de la incubadora (eggHeldFlag) a la caja o mochila
   // v4.16: huecos cuyo huevo ya desperto pero no se pudieron vaciar (la NVS no borro la clave): no se vuelven a
   // despertar en esta sesion (si no, el huevo saldria dos veces); "boxT" se queda y el arranque lo arregla
-  uint8_t boxEggStuck = 0;
+  uint16_t boxEggStuck = 0;
   bool storeEgg(uint8_t k, uint8_t s);   // v4.16: el huevo del patio del hueco s (foco) al hueco k
   bool wakeEgg(uint8_t k, uint8_t s);    // v4.16: el huevo del hueco k al hueco de casa s (vacio, foco)
   void eggFromRecord(const PetRecord &r);  // v4.16: el hueco del foco pasa a tener el huevo de r (sin guardar)

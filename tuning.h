@@ -527,6 +527,21 @@ static_assert(sizeof(ECO_MAP_PRICE) / sizeof(ECO_MAP_PRICE[0]) == YARD_MAPS, "EC
 // UPG_TIERS (niveles por linea) dimensiona "upg": vive en upg_tiers.h, fuera de este fichero
 // precio de cada nivel [linea][nivel - 1]: camas, gimnasio, juguete (~una semana de monedas por nivel)
 static const uint16_t UPG_PRICE[3][UPG_TIERS] = { { 600, 1000, 1500 }, { 800, 1200, 1800 }, { 500, 800, 1200 } };
+// espacios extra de la caja (v4.20, box.h): se empieza con 4 huecos (BOX_START_SLOTS) y se compran hasta 8 mas
+// (hasta BOX_SLOTS = 12, en 2 paginas de 6). Cada uno tiene su precio y el gimnasio que hay que vencer antes
+// (0xFF = disponible desde el principio; 0-7 = gimnasio normal 1-8; 8-15 = gimnasio experto 1-8)
+#define BOX_REQ_NONE 0xFF
+static const uint16_t BOX_SLOT_PRICE[8] = { 400, 400, 600, 800, 800, 800, 800, 800 };
+static const uint8_t BOX_SLOT_REQ[8] = {
+  BOX_REQ_NONE,  // 5.o hueco: desde el principio (400)
+  BOX_REQ_NONE,  // 6.o hueco: desde el principio (400)
+  3,             // 7.o hueco: tras el 4.o gimnasio normal (600)
+  7,             // 8.o hueco: tras el 8.o gimnasio normal (800)
+  9,             // 9.o hueco: tras el 2.o gimnasio experto (800)
+  11,            // 10.o hueco: tras el 4.o gimnasio experto (800)
+  13,            // 11.o hueco: tras el 6.o gimnasio experto (800)
+  15,            // 12.o hueco: tras el 8.o gimnasio experto (800)
+};
 // camas (FR-HOME.1): ENE por minuto dormido y JOY de buenos dias tras una noche entera
 static const uint8_t BED_ENE_GAIN[UPG_TIERS + 1] = { SLEEP_ENE_GAIN, 7, 8, 10 };
 static const uint8_t BED_MORNING_JOY[UPG_TIERS + 1] = { 0, 5, 10, 15 };
