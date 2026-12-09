@@ -123,3 +123,15 @@ TEST(shop, efecto_de_la_tarjeta_sale_de_tuning) {
     CHECK_EQ(upgEffectNum(UPG_TOY, t), TOY_JOY[t + 1]);
   }
 }
+
+TEST(shop, tarjeta_de_espacio_de_caja) {
+  CHECK_EQ(boxCardKind(4, 0, 0, 400), BC_BUY);
+  CHECK_EQ(boxCardKind(4, 0, 0, 399), BC_BROKE);
+  CHECK(boxCardAsks(4, 0, 0));
+  CHECK_EQ(boxCardKind(6, 0, 0, 9999), BC_LOCKED);
+  CHECK(!boxCardAsks(6, 0, 0));
+  CHECK_EQ(boxCardKind(6, 1u << 3, 0, 600), BC_BUY);
+  CHECK(boxCardAsks(6, 1u << 3, 0));
+  CHECK_EQ(boxCardKind(BOX_SLOTS, 0xFF, 0xFF, 9999), BC_MAX);
+  CHECK(!boxCardAsks(BOX_SLOTS, 0xFF, 0xFF));
+}

@@ -3,18 +3,59 @@
 #include <stdint.h>
 #include <string.h>
 #include "dex.h"  // DEX_COUNT: el ultimo numero de especie valido
+#include "tuning.h"  // BOX_SLOT_PRICE, BOX_SLOT_REQ, BOX_REQ_NONE
 
-// La caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37). Logica pura, sin hardware, probada en el
-// PC (test/test_box.cpp): el registro de un bicho guardado, su CRC y las constantes. Los
-// movimientos (guardar, despertar) y su seguridad frente a un corte de luz viven en Pet
-// (pet.cpp), que es quien tiene abierta la NVS.
+// La caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37; v4.20: progresion hasta 12 huecos en 2 paginas de 6).
+// Logica pura, sin hardware, probada en el PC (test/test_box.cpp): el registro de un bicho guardado, su CRC,
+// las paginas y las reglas de compra de huecos. Los movimientos (guardar, despertar) y su seguridad frente a
+// un corte de luz viven en Pet (pet.cpp), que es quien tiene abierta la NVS.
 //
 // Un bicho guardado hiberna: ni envejece, ni crece, ni le bajan las barras, ni suma descuidos.
 // En la caja solo esta lo del individuo (especie, nombre, edad, crecimiento, barras, genes,
 // entrenamiento, vinculo, que medallas del jugador ya conto...). Lo del jugador (racha, pasos, mochila, records,
 // Pokedex) y el huevo de la incubadora se quedan donde estaban.
 
-#define BOX_SLOTS 6         // huecos de la caja
+#define BOX_SLOTS 12        // huecos maximos de la caja (v4.20: 2 paginas de 6)
+#define BOX_PER_PAGE 6      // huecos por pagina (rejilla de 3x2)
+#define BOX_START_SLOTS 4   // huecos iniciales de una partida nueva (v4.20)
+#define BOX_EXTRA_SLOTS (BOX_SLOTS - BOX_START_SLOTS)  // 8 huecos comprables en la tienda
+static_assert(sizeof(BOX_SLOT_PRICE) / sizeof(BOX_SLOT_PRICE[0]) == BOX_EXTRA_SLOTS,
+              "tuning.h: BOX_SLOT_PRICE, un precio por hueco extra");
+static_assert(sizeof(BOX_SLOT_REQ) / sizeof(BOX_SLOT_REQ[0]) == BOX_EXTRA_SLOTS,
+              "tuning.h: BOX_SLOT_REQ, un requisito por hueco extra");
+
+// paginas de la caja segun los huecos comprados (1 pagina para 4..6, 2 para 7..12)
+inline uint8_t boxPageCount(uint8_t owned) {
+  return owned <= BOX_PER_PAGE ? 1 : (uint8_t)((owned + BOX_PER_PAGE - 1) / BOX_PER_PAGE);
+}
+inline uint8_t boxSlotPage(uint8_t k) { return (uint8_t)(k / BOX_PER_PAGE); }
+inline uint8_t boxPageFirst(uint8_t page) { return (uint8_t)(page * BOX_PER_PAGE); }
+
+// progresion de compra de huecos de la caja (v4.20): extraIdx = 0..BOX_EXTRA_SLOTS-1 (huecos 5..12)
+inline bool boxSlotUnlocked(uint8_t extraIdx, uint8_t badges, uint8_t badges2) {
+  if (extraIdx >= BOX_EXTRA_SLOTS) return false;
+  uint8_t req = BOX_SLOT_REQ[extraIdx];
+  if (req == BOX_REQ_NONE) return true;
+  if (req < 8) return (badges & (1u << req)) != 0;
+  if (req < 16) return (badges2 & (1u << (req - 8))) != 0;
+  return false;
+}
+inline uint16_t boxNextPrice(uint8_t owned) {
+  if (owned < BOX_START_SLOTS || owned >= BOX_SLOTS) return 0;
+  return BOX_SLOT_PRICE[owned - BOX_START_SLOTS];
+}
+inline uint8_t boxNextReq(uint8_t owned) {
+  if (owned < BOX_START_SLOTS || owned >= BOX_SLOTS) return BOX_REQ_NONE;
+  return BOX_SLOT_REQ[owned - BOX_START_SLOTS];
+}
+enum BoxSlotBuy : uint8_t { BSB_OK = 0, BSB_MAX, BSB_LOCKED, BSB_BROKE };
+inline BoxSlotBuy boxSlotCheck(uint8_t owned, uint8_t badges, uint8_t badges2, uint16_t coins) {
+  if (owned >= BOX_SLOTS) return BSB_MAX;
+  uint8_t idx = owned > BOX_START_SLOTS ? (uint8_t)(owned - BOX_START_SLOTS) : 0;
+  if (!boxSlotUnlocked(idx, badges, badges2)) return BSB_LOCKED;
+  if (coins < BOX_SLOT_PRICE[idx]) return BSB_BROKE;
+  return BSB_OK;
+}
 #define PET_RECORD_VER 1    // version del formato del registro (otra = hueco danado)
 // v4.16 (docs/EGGS_V2.md §5): un huevo en la caja usa el mismo registro de 55 bytes con la version 2 y REC_EGG.
 // Los bichos siguen en la 1: un firmware de antes ve el hueco del huevo como "?" (danado) y nunca lo pisa

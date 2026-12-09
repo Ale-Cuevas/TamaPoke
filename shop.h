@@ -81,3 +81,13 @@ inline uint8_t upgEffectNum(uint8_t line, uint8_t shown) {
 }
 // una tarjeta abre la pregunta de compra solo si se puede comprar o falta dinero (la de MAX no)
 inline bool upgCardAsks(uint8_t line, uint8_t tier) { return upgCheck(line, tier, 0xFFFF) == UB_OK; }
+
+// tarjeta de espacio de caja en la pagina Casa (v4.20): comprable, sin monedas, bloqueada por gimnasio o MAX
+enum BoxCardKind : uint8_t { BC_BUY = 0, BC_BROKE, BC_LOCKED, BC_MAX };
+inline BoxCardKind boxCardKind(uint8_t owned, uint8_t badges, uint8_t badges2, uint16_t coins) {
+  BoxSlotBuy r = boxSlotCheck(owned, badges, badges2, coins);
+  return r == BSB_OK ? BC_BUY : r == BSB_BROKE ? BC_BROKE : r == BSB_LOCKED ? BC_LOCKED : BC_MAX;
+}
+inline bool boxCardAsks(uint8_t owned, uint8_t badges, uint8_t badges2) {
+  return boxSlotCheck(owned, badges, badges2, 0xFFFF) == BSB_OK;
+}

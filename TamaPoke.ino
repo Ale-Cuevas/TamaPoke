@@ -68,7 +68,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.19"
+#define FW_VERSION "4.20"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -167,8 +167,9 @@ bool galleryDirty = false;
 int galleryPage = 0;        // pagina de la rejilla (v4.0: 26, por regiones; dexpage.h)
 int16_t galleryDetail = 0;  // dex en vista detalle, 0 = rejilla
 
-// la caja (v1.37, docs/NEXT_FEATURES.md BOX): deslizar a la derecha desde casa
+// la caja (v1.37, docs/NEXT_FEATURES.md BOX): deslizar a la derecha desde casa; v4.20: varias paginas de 6
 bool boxOpen = false;
+uint8_t boxPage = 0;          // v4.20: pagina actual de la caja (0..boxPageCount-1)
 uint8_t boxAsk = 0;           // dialogo de guardar / despertar: hueco + 1 (0 = ninguno)
 uint32_t boxAskUntil = 0;     // se cierra solo, como "soltar?"
 enum : uint8_t { BOXMV_NONE = 0, BOXMV_STORE, BOXMV_WAKE, BOXMV_SWAP };
@@ -194,9 +195,11 @@ uint8_t stagePage = 0;        // backlog #7: la pagina de la lista (0 normales, 
 bool hardOpenToasted = false; // backlog #7: el aviso "expertos abiertos" ya salio en este arranque
 uint8_t stagePages();         // backlog #7 (prototipos a mano: se usan antes de su definicion)
 void stagesSwipe(int dir);
+void teamSwipe(int dir);
 uint8_t userBadgePages();
 uint32_t teamPick[TEAM_MAX] = { 0 };  // uids elegidos, en orden
 uint8_t teamPickN = 0;
+uint8_t teamPage = 0;         // v4.20: pagina del selector de equipo (8 bichos por pagina)
 int8_t stShakeIdx = -1;       // casilla (fase o bicho) que no se puede usar: tiembla
 uint32_t stShakeUntil = 0;
 // encuentros salvajes (v2.2, encounter.h): la pantalla del encuentro (bandas negras y el salvaje en un circulo),
@@ -1613,14 +1616,15 @@ void handleSerial() {
   } else if (line == "BOX") {  // la caja (v1.37): cada hueco con uid, especie, nivel y CRC
     boxReport();
     Serial.println("DONE");
-  } else if (line.startsWith("STORE ") || line.startsWith("WAKE ")) {  // STORE <k> [s] / WAKE <k> [s], k = 0-5, s = hueco de casa
+  } else if (line.startsWith("STORE ") || line.startsWith("WAKE ")) {  // STORE <k> [s] / WAKE <k> [s], k = 0..BOX_SLOTS-1, s = hueco de casa
     // v3.0: sin s, STORE guarda el del foco y WAKE despierta al primer hueco vacio (o con huevo), si no al del foco
     bool toStore = line.startsWith("STORE ");
     String a = line.substring(toStore ? 6 : 5);
     a.trim();
-    const char *c = a.c_str();
-    int k = (a.length() >= 1 && c[0] >= '0' && c[0] <= '9' && (a.length() == 1 || c[1] == ' ')) ? c[0] - '0' : -1;
-    int hs = (a.length() == 3 && (c[2] == '0' || c[2] == '1')) ? c[2] - '0' : -1;
+    int k = -1, hs = -1;
+    int got = sscanf(a.c_str(), "%d %d", &k, &hs);
+    if (got < 1 || k < 0 || k >= BOX_SLOTS) k = -1;
+    if (got < 2 || hs < 0 || hs >= HOME_SLOTS) hs = -1;
     if (hs < 0 && k >= 0 && k < BOX_SLOTS) {
       hs = toStore ? pet.focusSlot : (boxWakeTarget((uint8_t)k) >= 0 ? boxWakeTarget((uint8_t)k) : pet.focusSlot);
       // v4.16: sin s, el otro hueco si el del foco no se puede guardar (un huevo del patio en el otro, p. ej.)
@@ -1644,9 +1648,21 @@ void handleSerial() {
   } else if (line.startsWith("BOXCLR ")) {  // BOXCLR <k>: vacia un hueco (tambien uno danado)
     String a = line.substring(7);
     a.trim();
-    const char *c = a.c_str();
-    int k = (a.length() == 1 && c[0] >= '0' && c[0] <= '9') ? c[0] - '0' : -1;
+    int k = -1;
+    if (sscanf(a.c_str(), "%d", &k) != 1 || k < 0 || k >= BOX_SLOTS) k = -1;
     if (k < 0 || !pet.boxClear((uint8_t)k)) Serial.printf("boxclr: hueco 0-%u\n", BOX_SLOTS - 1);
+    boxReport();
+    Serial.println("DONE");
+  } else if (line.startsWith("BOXCAP ")) {  // v4.20: BOXCAP <n>: fija el numero de huecos de la caja (4..12)
+    String a = line.substring(7);
+    a.trim();
+    int n = -1;
+    if (sscanf(a.c_str(), "%d", &n) == 1 && n >= BOX_START_SLOTS && n <= BOX_SLOTS) {
+      pet.setBoxSlots((uint8_t)n);
+      Serial.printf("boxCap=%u\n", (unsigned)pet.boxSlots());
+    } else {
+      Serial.printf("boxcap: %u-%u\n", (unsigned)BOX_START_SLOTS, (unsigned)BOX_SLOTS);
+    }
     boxReport();
     Serial.println("DONE");
   } else if (line == "NVS") {  // entradas de la NVS (20 KB, ~500 de 32 bytes): cuanto ocupa la partida
@@ -2202,10 +2218,24 @@ void onSwipe(int dir) {
     stagesSwipe(dir);
     return;
   }
-  if (stagesOpen || teamOpen) return;  // menus de fase: ni a casa ni a la Pokedex (se sale con USER o la cabecera)
-  if (boxOpen) {  // la caja (v3.4: una sola pagina; las insignias, a la pagina del jugador): a la izquierda, a casa
-    if (boxMove) return;
-    if (dir < 0) closeBox();
+  if (teamOpen) {  // v4.20: paginas del selector de equipo (con mas de 8 bichos)
+    teamSwipe(dir);
+    return;
+  }
+  if (stagesOpen) return;  // menus de fase: ni a casa ni a la Pokedex (se sale con USER o la cabecera)
+  if (boxOpen) {  // la caja (v4.20: paginas de 6 como la Pokedex; con 1 pagina, izquierda sale a casa)
+    if (boxMove || boxAsk) return;
+    uint8_t pages = boxPageCount(pet.boxSlots());
+    if (pages <= 1) {
+      if (dir < 0) closeBox();
+      return;
+    }
+    int np = (int)boxPage - dir;  // deslizar a la izquierda avanza pagina, como la Pokedex
+    if (np < 0) {                 // retroceder desde la primera = salir
+      closeBox();
+      return;
+    }
+    if (np < pages) boxPage = (uint8_t)np;
     return;
   }
   if (!galleryOpen) {
@@ -3133,6 +3163,7 @@ static uint32_t screenKey() {
     }
     for (uint32_t v : { (uint32_t)pet.speciesId, (uint32_t)pet.shiny, pet.uid, (uint32_t)pet.eggHeld(),
                         (uint32_t)pet.canBoxMove(), (uint32_t)boxAsk, (uint32_t)gLang,
+                        (uint32_t)boxPage, (uint32_t)pet.boxSlots(),
                         // v4.16: el dialogo de anadir, los huevos de la mochila y lo que hay en cada hueco de casa
                         (uint32_t)boxAskAdd, (uint32_t)pet.items[IT_EGG],
                         (uint32_t)(pet.home(0).isVacant() | (pet.home(0).isEgg() << 1) | (pet.home(1).isVacant() << 2) | (pet.home(1).isEgg() << 3)),
@@ -3146,7 +3177,7 @@ static uint32_t screenKey() {
     for (uint32_t v : { (uint32_t)pet.eggsOwned(), (uint32_t)itemConfirm, (uint32_t)pet.sleeping, (uint32_t)gLang,
                         (uint32_t)(timeLeft(bagReviveHintUntil) > 0), (uint32_t)bagHintItem, (uint32_t)pet.encShown(),
                         // v2.0 (Y4b): pestana, tienda, aviso, selector de fondos y lo que lo cambia
-                        (uint32_t)bagTab | ((uint32_t)bagPage << 8), (uint32_t)shopBuyId, (uint32_t)pet.upgTier(0) | ((uint32_t)pet.upgTier(1) << 4) | ((uint32_t)pet.upgTier(2) << 8), (uint32_t)shopToast, (uint32_t)yardMapPreview,
+                        (uint32_t)bagTab | ((uint32_t)bagPage << 8), (uint32_t)shopBuyId, (uint32_t)pet.upgTier(0) | ((uint32_t)pet.upgTier(1) << 4) | ((uint32_t)pet.upgTier(2) << 8) | ((uint32_t)pet.boxSlots() << 12), (uint32_t)pet.badgeMask() | ((uint32_t)pet.badgeMask2() << 8), (uint32_t)shopToast, (uint32_t)yardMapPreview,
                         (uint32_t)pet.coins, (uint32_t)pet.yardOwned, (uint32_t)pet.yardChosen,
                         (uint32_t)pet.yardMapWanted(), (uint32_t)(yardMapPreview ? sceneHour() : 0),
                         (uint32_t)gLang })
@@ -6328,6 +6359,7 @@ static const uint8_t BAG_ORDER[] = { IT_GOLDEN, IT_CAKE, IT_RARECANDY, IT_PROTEI
 // v3.20 HOME: la Tienda tiene una pagina mas, Casa (SHOP_PAGES de shop.h); la mochila sigue con 2
 static int bagPages() { return bagTab == 1 ? SHOP_PAGES : BAG_PAGES; }
 #define SHOP_UPG_ASK 100  // shopBuyId > 100: "comprar mejora?" de la linea shopBuyId - 101 (los objetos van de 1 a IT_COUNT)
+#define SHOP_BOX_ASK (SHOP_UPG_ASK + UPG_LINES + 1)  // v4.20: "comprar espacio de caja?"
 static_assert(IT_COUNT < SHOP_UPG_ASK, "SHOP_UPG_ASK: los ids de objeto (1..IT_COUNT) no pueden llegar a los de las mejoras");
 #define BAG_PAGER_X (CX + 104)  // el "1/2" a la derecha de las monedas
 #define BAG_PAGER_Y (BAG_COIN_Y + 2)
@@ -6468,11 +6500,11 @@ static void shopAskPills(const char *yes, int &xY, int &wY, int &xN, int &wN) {
   xN = xY + wY + BAG_ASK_PILL_GAP;
 }
 
-// ---------- pagina Casa de la tienda (v3.20, HOME): 3 tarjetas de ancho completo, una por linea ----------
+// ---------- pagina Casa de la tienda (v3.20, HOME; v4.20: + Espacio Caja): 4 tarjetas de ancho completo ----------
 #define HOME_CARD_X BAG_ASK_X
 #define HOME_CARD_W BAG_ASK_W
-#define HOME_CARD_H 78
-#define HOME_CARD_GAP 6
+#define HOME_CARD_H 58
+#define HOME_CARD_GAP 5
 #define HOME_ICON 48  // el icono ocupa 48 x 48 (3 x un sprite de 16)
 static int homeCardY(int line) { return BAG_Y + line * (HOME_CARD_H + HOME_CARD_GAP); }
 
@@ -6487,6 +6519,19 @@ static void upgIconDraw(uint8_t line, uint8_t tier, int x, int y) {
   drawMap(SPR[line][tier], 32, x + (HOME_ICON - 32) / 2, y + (HOME_ICON - 32) / 2, 1, false);
 }
 
+// v4.20: icono de Espacio Caja (rejilla de 3x2 dentro de un marco, centrado en 48x48)
+static void boxIconDraw(int x, int y, bool locked) {
+  int ox = x + (HOME_ICON - 36) / 2, oy = y + (HOME_ICON - 30) / 2;
+  uint16_t edge = locked ? Y_TEXT_DIM : Y_BACK;
+  uint16_t cell = locked ? Y_CARD_HI : Y_ACCENT_GO;
+  gfx->fillRoundRect(ox, oy, 36, 30, 5, Y_PANEL_BG);
+  gfx->drawRoundRect(ox, oy, 36, 30, 5, edge);
+  gfx->drawRoundRect(ox + 1, oy + 1, 34, 28, 4, edge);
+  for (int r = 0; r < 2; r++)
+    for (int c = 0; c < 3; c++)
+      gfx->fillRoundRect(ox + 5 + c * 9, oy + 6 + r * 10, 7, 7, 2, (r == 1 && c == 2 && !locked) ? Y_COIN : cell);
+}
+
 static void homeCard(uint8_t line) {
   uint8_t tier = pet.upgTier(line), shown = upgShownTier(tier);
   UpgCard kind = upgCardKind(line, tier, pet.coins);
@@ -6495,24 +6540,100 @@ static void homeCard(uint8_t line) {
   upgIconDraw(line, shown, x + 10, y + (HOME_CARD_H - HOME_ICON) / 2);
   setSize(2);
   gfx->setTextColor(Y_TEXT);
-  setCur(x + 68, y + 16);
+  setCur(x + 68, y + 10);
   printT(T((StrId)(S_UPG_BED1 + line * UPG_TIERS + shown)));
   char fx[40];
   snprintf(fx, sizeof(fx), T((StrId)(S_UPG_BED_FX + line)), (unsigned)upgEffectNum(line, shown));
   gfx->setTextColor(Y_TEXT_DIM);
-  setCur(x + 68, y + 46);
+  setCur(x + 68, y + 34);
   printT(fx);
   if (kind == UC_MAX) {  // al maximo: MAX en dorado, sin precio
     const char *m = T(S_MAX);
     gfx->setTextColor(Y_COIN);
     setSize(2);
-    setCur(x + w - 12 - textW(m, 2), y + 16);
+    setCur(x + w - 12 - textW(m, 2), y + 10);
     printT(m);
   } else {
     char s[8];
     snprintf(s, sizeof(s), "%u", (unsigned)upgPriceNext(line, tier));
-    shopPrice(x + w - 12 - (14 + 5 + textW(s, 2)) / 2, y + 16, upgPriceNext(line, tier), kind == UC_BUY ? Y_TEXT : SHOP_PRICE_OFF);
+    shopPrice(x + w - 12 - (14 + 5 + textW(s, 2)) / 2, y + 10, upgPriceNext(line, tier), kind == UC_BUY ? Y_TEXT : SHOP_PRICE_OFF);
   }
+}
+
+// v4.20: 4.a tarjeta de Casa: comprar el siguiente hueco de la caja (4 -> 12)
+static void homeBoxCard() {
+  uint8_t owned = pet.boxSlots();
+  BoxCardKind kind = boxCardKind(owned, pet.badgeMask(), pet.badgeMask2(), pet.coins);
+  int x = HOME_CARD_X, y = homeCardY(UPG_LINES), w = HOME_CARD_W;
+  yCard(x, y, w, HOME_CARD_H, false);
+  boxIconDraw(x + 10, y + (HOME_CARD_H - HOME_ICON) / 2, kind == BC_LOCKED);
+  setSize(2);
+  gfx->setTextColor(kind == BC_LOCKED ? Y_TEXT_DIM : Y_TEXT);
+  setCur(x + 68, y + 10);
+  printT(T(S_BOX_SPACE));
+  char sub[40];
+  if (kind == BC_LOCKED) {
+    uint8_t req = boxNextReq(owned);
+    bool hard = req >= STAGE_COUNT;
+    snprintf(sub, sizeof(sub), T(hard ? S_BOX_LOCK_HARD : S_BOX_LOCK_GYM),
+             (unsigned)(hard ? req - STAGE_COUNT + 1 : req + 1));
+  } else {
+    snprintf(sub, sizeof(sub), T(S_BOX_SLOTS_FMT), (unsigned)owned, (unsigned)BOX_SLOTS);
+  }
+  gfx->setTextColor(Y_TEXT_DIM);
+  setCur(x + 68, y + 34);
+  printT(sub);
+  if (kind == BC_MAX) {
+    const char *m = T(S_MAX);
+    gfx->setTextColor(Y_COIN);
+    setSize(2);
+    setCur(x + w - 12 - textW(m, 2), y + 10);
+    printT(m);
+  } else if (kind == BC_LOCKED) {
+    char s[12];
+    snprintf(s, sizeof(s), "%u/%u", (unsigned)owned, (unsigned)BOX_SLOTS);
+    gfx->setTextColor(Y_TEXT_DIM);
+    setSize(2);
+    setCur(x + w - 12 - textW(s, 2), y + 10);
+    printT(s);
+  } else {
+    uint16_t pr = boxNextPrice(owned);
+    char s[8];
+    snprintf(s, sizeof(s), "%u", (unsigned)pr);
+    shopPrice(x + w - 12 - (14 + 5 + textW(s, 2)) / 2, y + 10, pr, kind == BC_BUY ? Y_TEXT : SHOP_PRICE_OFF);
+  }
+}
+
+static void homeBoxAsk() {
+  uint8_t owned = pet.boxSlots();
+  uint16_t pr = boxNextPrice(owned);
+  bool can = boxSlotCheck(owned, pet.badgeMask(), pet.badgeMask2(), pet.coins) == BSB_OK;
+  yCard(BAG_ASK_X, BAG_ASK_Y, BAG_ASK_W, BAG_ASK_H, true);
+  boxIconDraw(CX - HOME_ICON / 2, BAG_ASK_Y + 26, false);
+  char q[64];
+  snprintf(q, sizeof(q), T(S_BUY_UPG_FMT), T(S_BOX_SPACE), (unsigned)pr);
+  gfx->setTextColor(Y_TEXT);
+  setSize(2);
+  if (textW(q, 2) <= BAG_ASK_W - 16) {
+    setCur(centerX(q, 2), BAG_ASK_Y + 92);
+    printT(q);
+  } else {
+    int n = (int)strlen(q), cut = -1;
+    for (int i = 0; i < n; i++)
+      if (q[i] == ' ' && (cut < 0 || abs(i - n / 2) < abs(cut - n / 2))) cut = i;
+    if (cut > 0) q[cut] = 0;
+    setCur(centerX(q, 2), BAG_ASK_Y + 84);
+    printT(q);
+    if (cut > 0) {
+      setCur(centerX(q + cut + 1, 2), BAG_ASK_Y + 104);
+      printT(q + cut + 1);
+    }
+  }
+  shopPrice(CX, BAG_ASK_Y + 134, pr, can ? Y_TEXT : SHOP_PRICE_OFF);
+  int xy, wy, xn, wn;
+  shopAskPills(T(S_BUY), xy, wy, xn, wn);
+  yPill(xy, BAG_ASK_PILL_Y, T(S_BUY), can ? Y_ACCENT_GO : SHOP_PRICE_OFF);
+  yPill(xn, BAG_ASK_PILL_Y, T(S_NO), Y_ACCENT_BAD);
 }
 
 // "comprar mejora?": la misma tarjeta que la de objetos, con el icono del nivel, "Comprar X por N?" (en dos
@@ -6552,6 +6673,7 @@ static void homeAsk(uint8_t line) {
 static void renderShop() {
   if (shopPageIsHome(bagPage)) {
     for (uint8_t l = 0; l < UPG_LINES; l++) homeCard(l);
+    homeBoxCard();
     if (!shopBuyId) bagPager();
     if (shopToast) {
       shopDrawToast(BAG_HINT_Y - 8);
@@ -6561,7 +6683,8 @@ static void renderShop() {
       setCur(centerX(T(S_SHOP_HINT), 2), BAG_HINT_Y);
       printT(T(S_SHOP_HINT));
     }
-    if (shopBuyId > SHOP_UPG_ASK) homeAsk((uint8_t)(shopBuyId - SHOP_UPG_ASK - 1));
+    if (shopBuyId == SHOP_BOX_ASK) homeBoxAsk();
+    else if (shopBuyId > SHOP_UPG_ASK) homeAsk((uint8_t)(shopBuyId - SHOP_UPG_ASK - 1));
     return;
   }
   for (int k = 0; k < SHOP_ITEMS; k++)
@@ -7025,12 +7148,24 @@ void eggPickTap(int16_t x, int16_t y) {
 // toques en la tienda: una tarjeta pide confirmacion (Comprar / NO); "Fondos" abre el selector
 static void shopTap(int16_t x, int16_t y) {
   if (shopBuyId) {  // solo la pastilla de Comprar compra; cualquier otro toque es NO
+    uint8_t raw = shopBuyId;
     uint8_t it = shopBuyId - 1;
-    bool upg = shopBuyId > SHOP_UPG_ASK;
+    bool boxSlot = raw == SHOP_BOX_ASK;
+    bool upg = !boxSlot && raw > SHOP_UPG_ASK;
     shopBuyId = 0;
     int xy, wy, xn, wn;
     shopAskPills(T(S_BUY), xy, wy, xn, wn);
     if (!timeLeft(shopBuyUntil) || !yPillHit(x, y, xy, BAG_ASK_PILL_Y, wy)) return;
+    if (boxSlot) {  // v4.20: un espacio mas en la caja
+      if (pet.buyBoxSlot()) {
+        shopSetToast(SHT_OK);
+        sfxPlay(SFX_BUY);
+      } else {
+        shopSetToast(SHT_BROKE);
+        sfxPlay(SFX_DENY);
+      }
+      return;
+    }
     if (upg) {  // v3.20: una mejora de casa (it = SHOP_UPG_ASK + linea)
       if (pet.buyUpgrade((uint8_t)(it - SHOP_UPG_ASK))) {
         shopSetToast(SHT_OK);
@@ -7051,7 +7186,7 @@ static void shopTap(int16_t x, int16_t y) {
     }
     return;
   }
-  if (shopPageIsHome(bagPage)) {  // v3.20: una tarjeta de Casa pregunta; la de MAX no
+  if (shopPageIsHome(bagPage)) {  // v3.20: una tarjeta de Casa pregunta; la de MAX o bloqueada, no
     for (uint8_t l = 0; l < UPG_LINES; l++) {
       if (!yInRect(x, y, HOME_CARD_X, homeCardY(l), HOME_CARD_W, HOME_CARD_H) || !upgCardAsks(l, pet.upgTier(l))) continue;
       shopBuyId = (uint8_t)(SHOP_UPG_ASK + l + 1);
@@ -7059,6 +7194,16 @@ static void shopTap(int16_t x, int16_t y) {
       shopToast = 0;
       sfxPlay(SFX_TAP);
       return;
+    }
+    if (yInRect(x, y, HOME_CARD_X, homeCardY(UPG_LINES), HOME_CARD_W, HOME_CARD_H)) {
+      if (boxCardAsks(pet.boxSlots(), pet.badgeMask(), pet.badgeMask2())) {
+        shopBuyId = SHOP_BOX_ASK;
+        shopBuyUntil = millis() + 10000;
+        shopToast = 0;
+        sfxPlay(SFX_TAP);
+      } else if (boxCardKind(pet.boxSlots(), pet.badgeMask(), pet.badgeMask2(), pet.coins) == BC_LOCKED) {
+        sfxPlay(SFX_DENY);
+      }
     }
     return;
   }
@@ -8065,18 +8210,20 @@ void galleryTap(int16_t x, int16_t y) {
 #define BOX_CW 112
 #define BOX_CH 106
 #define BOX_NOW_Y 330   // centro de la fila "Ahora: ..."
+#define BOX_PAGER_Y 368 // v4.20: indicador "1/2" debajo de "Ahora:" (cuando hay mas de 1 pagina)
 #define BOX_Z_INK Y_BACK  // la "z" de los que duermen
 #define BOX_DLG_LINE C565(0x4a, 0x4f, 0x6a)  // borde del dialogo, sobre el disco oscuro
 #define BOX_LIGHT C565(0xff, 0xe7, 0x9f)     // halo dorado de la luz
 
-int boxCellX(uint8_t k) { return BOX_X + (k % 3) * BOX_CW; }
-int boxCellY(uint8_t k) { return BOX_Y + (k / 3) * BOX_CH; }
+int boxCellX(uint8_t k) { uint8_t i = k % BOX_PER_PAGE; return BOX_X + (i % 3) * BOX_CW; }
+int boxCellY(uint8_t k) { uint8_t i = k % BOX_PER_PAGE; return BOX_Y + (i / 3) * BOX_CH; }
 
 int boxSlotAt(int16_t x, int16_t y) {
   if (x < BOX_X || y < BOX_Y) return -1;  // filtrar antes de dividir, como en la Pokedex
   int c = (x - BOX_X) / BOX_CW, r = (y - BOX_Y) / BOX_CH;
   if (c > 2 || r > 1) return -1;
-  return r * 3 + c;
+  int k = (int)boxPageFirst(boxPage) + r * 3 + c;
+  return k < (int)pet.boxSlots() ? k : -1;
 }
 
 const char *recName(const PetRecord &r) { return r.nick[0] ? r.nick : dexName(r.speciesId); }
@@ -8103,6 +8250,7 @@ bool boxCanOpen() {
 
 void openBox() {
   boxOpen = true;
+  boxPage = 0;
   boxAsk = 0;
   boxAskPick = false;
   boxAskAdd = false;
@@ -8558,11 +8706,14 @@ void renderBox() {
   }
   bool outcome = boxMove && t >= 0.85f;
 
+  uint8_t cap = pet.boxSlots();
+  uint8_t pages = boxPageCount(cap);
+  if (boxPage >= pages) boxPage = (uint8_t)(pages - 1);
   unsigned used = pet.boxUsed();
   if (outcome && boxMove == BOXMV_STORE) used++;
   if (outcome && boxMove == BOXMV_WAKE) used--;
   char head[32];
-  snprintf(head, sizeof(head), T(S_BOX_FMT), used, (unsigned)BOX_SLOTS);
+  snprintf(head, sizeof(head), T(S_BOX_FMT), used, (unsigned)cap);
   yTitle(head, nullptr);
   const PetLife &hv = pet.home(boxView());  // v3.0: el hueco de casa que se ve (o el del movimiento)
   bool hatched = !hv.isEgg();
@@ -8573,7 +8724,10 @@ void renderBox() {
   else if (homeEgg) act = pet.eggRecordOfHome(boxView());
   uint8_t mk = boxMoveSlot;
 
-  for (uint8_t k = 0; k < BOX_SLOTS; k++) {
+  uint8_t first = boxPageFirst(boxPage);
+  uint8_t end = (uint8_t)(first + BOX_PER_PAGE);
+  if (end > cap) end = cap;
+  for (uint8_t k = first; k < end; k++) {
     uint8_t st = pet.boxState(k);
     const PetRecord *r = st == BOX_OK ? &pet.boxRecord(k) : nullptr;
     bool hide = false;
@@ -8632,7 +8786,18 @@ void renderBox() {
     gfx->setTextColor(Y_TEXT);
     printTight(aw, CX, BOX_NOW_Y - 7, aw_w - 16);
   }
-  yBackBtn();  // v3.4: sin "1/2" ni flechas (las insignias, en la pagina del jugador)
+  if (pages > 1) {  // v4.20: flechas y "1/2" como la Pokedex cuando hay mas de una pagina
+    yChevrons(boxPage > 0, boxPage < pages - 1);
+    char pg[12];
+    snprintf(pg, sizeof(pg), "%u/%u", (unsigned)(boxPage + 1), (unsigned)pages);
+    int pw = textW(pg, 2) + 24;
+    gfx->drawRoundRect(CX - pw / 2, BOX_PAGER_Y - 4, pw, 24, 12, Y_TEXT_DIM);
+    gfx->setTextColor(Y_TEXT_DIM);
+    setSize(2);
+    setCur(centerX(pg, 2), BOX_PAGER_Y);
+    printT(pg);
+  }
+  yBackBtn();
   if (boxAsk) drawBoxAsk();
   gfx->flush();
 }
@@ -8704,6 +8869,23 @@ void boxTap(int16_t x, int16_t y) {
   if (y < 72 || yBackHit(x, y)) {  // la cabecera o el boton de volver = salir, como en la Pokedex
     closeBox();
     return;
+  }
+  uint8_t pages = boxPageCount(pet.boxSlots());
+  if (pages > 1) {  // v4.20: flechas o pastilla "1/2" para cambiar de pagina
+    int ch = yChevronHit(x, y);
+    if (ch) {
+      int np = (int)boxPage + ch;
+      if (np >= 0 && np < pages) {
+        boxPage = (uint8_t)np;
+        sfxPlay(SFX_TAP);
+      }
+      return;
+    }
+    if (yInRect(x, y, CX - 60, BOX_PAGER_Y - 12, 120, 38)) {
+      boxPage = (uint8_t)((boxPage + 1) % pages);
+      sfxPlay(SFX_TAP);
+      return;
+    }
   }
   int k = boxSlotAt(x, y);
   if (k < 0) return;
@@ -8883,9 +9065,9 @@ void boxReport() {
     Serial.printf("%s home%u uid=%08lX spec=%d lv=%u egg=%d vacant=%d eggHeld=%d eggT=%d eggShiny=%d box=%u/%u bagEggs=%u\n",
                   s == pet.focusSlot ? "active" : "other", s, (unsigned long)l.uid, l.speciesId, l.isEgg() ? 0 : l.level(),
                   (l.isEgg() && !l.isVacant()) ? 1 : 0, l.isVacant() ? 1 : 0, l.eggHeld() ? 1 : 0, l.eggSpecies(),
-                  l.eggIsShiny() ? 1 : 0, pet.boxUsed(), BOX_SLOTS, pet.items[IT_EGG]);
+                  l.eggIsShiny() ? 1 : 0, pet.boxUsed(), pet.boxSlots(), pet.items[IT_EGG]);
   }
-  for (uint8_t k = 0; k < BOX_SLOTS; k++) {
+  for (uint8_t k = 0; k < pet.boxSlots(); k++) {
     uint8_t st = pet.boxState(k);
     if (st == BOX_EMPTY) {
       Serial.printf("box%u empty\n", k);
@@ -8913,7 +9095,7 @@ void boxReport() {
 // BOXFILL: bichos inventados en los huecos vacios, para pruebas y capturas (al despertarlos no
 // cuentan en la Pokedex: no los ha criado nadie)
 void boxFill() {
-  for (uint8_t k = 0; k < BOX_SLOTS; k++) {
+  for (uint8_t k = 0; k < pet.boxSlots(); k++) {
     if (pet.boxState(k) != BOX_EMPTY) continue;
     PetRecord r;
     memset(&r, 0, sizeof(r));
@@ -9032,6 +9214,7 @@ void openTeam(uint8_t stage) {
     if (last[i] && pet.teamCanFight(last[i]) && !teamIsPicked(last[i])) teamPick[teamPickN++] = last[i];
   if (!teamPickN && pet.homeCanFight(pet.focusSlot) && !pet.isEgg()) teamPick[teamPickN++] = pet.uid;
   teamOpen = true;
+  teamPage = 0;
   stShakeUntil = 0;
   stShakeIdx = -1;
 }
@@ -9058,6 +9241,7 @@ void openTeamWild() {
       if (last[i] && pet.teamCanFight(last[i])) teamPick[teamPickN++] = last[i];
   }
   teamOpen = true;
+  teamPage = 0;
   stShakeUntil = 0;
   stShakeIdx = -1;
 }
@@ -9072,6 +9256,7 @@ void mixStageKey(uint32_t &h) {
   h = mixKey(h, gLang);
   h = mixKey(h, stageSel);
   h = mixKey(h, teamWild);
+  h = mixKey(h, teamPage);
   h = mixKey(h, teamPickN);
   for (uint8_t i = 0; i < teamPickN; i++) h = mixKey(h, teamPick[i]);
   h = mixKey(h, pet.homeCanFight(0));
@@ -9198,6 +9383,15 @@ static void stagesSetPage(uint8_t p) {
 // deslizar en la lista: izquierda avanza (como la pagina del jugador)
 void stagesSwipe(int dir) { stagesSetPage((uint8_t)(dir > 0 ? (stagePage ? stagePage - 1 : 0) : stagePage + 1)); }
 
+void teamSwipe(int dir) {
+  teamBuildCands();
+  uint8_t pages = teamCandN > 8 ? (uint8_t)((teamCandN + 7) / 8) : 1;
+  if (pages > 1) {
+    int np = (int)teamPage - dir;
+    if (np >= 0 && np < pages) teamPage = (uint8_t)np;
+  }
+}
+
 void stagesTap(int16_t x, int16_t y) {
   if (y < STG_TITLE_BAND || yBackHit(x, y)) {  // tocar la cabecera = salir, como la caja
     closeStages();
@@ -9237,10 +9431,12 @@ static void teamCardPos(uint8_t i, uint8_t n, int &x, int &y) {
   y = rows == 2 ? TEAM_ROW1_Y + row * (TEAM_CH + 8) : TEAM_SINGLE_Y;
 }
 
-static void drawTeamCard(uint8_t idx, uint8_t n) {
+#define TEAM_PER_PAGE 8
+
+static void drawTeamCard(uint8_t idx, uint8_t localIdx, uint8_t pageCnt) {
   const TeamCand &c = teamCand[idx];
   int x, y;
-  teamCardPos(idx, n, x, y);
+  teamCardPos(localIdx, pageCnt, x, y);
   x += stShakeDx(idx);
   bool fight = pet.teamCanFight(c.uid), picked = teamIsPicked(c.uid);
   // elegido: tarjeta clara con borde verde; no pelea (de viaje, o muriendose): solo el contorno, sobre el fondo
@@ -9300,7 +9496,13 @@ void renderTeam() {
   }
   gfx->setTextColor(Y_TEXT_DIM);
   printTight(sub, CX, Y_SUB_Y - 4, 290);
-  for (uint8_t i = 0; i < teamCandN; i++) drawTeamCard(i, teamCandN);
+  uint8_t pages = teamCandN > TEAM_PER_PAGE ? (uint8_t)((teamCandN + TEAM_PER_PAGE - 1) / TEAM_PER_PAGE) : 1;
+  if (teamPage >= pages) teamPage = (uint8_t)(pages - 1);
+  uint8_t first = (uint8_t)(teamPage * TEAM_PER_PAGE);
+  uint8_t pageCnt = teamCandN > first ? (uint8_t)(teamCandN - first) : 0;
+  if (pageCnt > TEAM_PER_PAGE) pageCnt = TEAM_PER_PAGE;
+  for (uint8_t i = 0; i < pageCnt; i++) drawTeamCard((uint8_t)(first + i), i, pageCnt);
+  if (pages > 1) yChevrons(teamPage > 0, teamPage < pages - 1);
   bool ok = teamPickN > 0;
   gfx->fillRoundRect(TEAM_BTN_X, TEAM_BTN_Y, TEAM_BTN_W, TEAM_BTN_H, TEAM_BTN_H / 2, ok ? Y_ACCENT_GO : Y_CARD);
   gfx->setTextColor(ok ? Y_TEXT : Y_TEXT_DIM);
@@ -9338,9 +9540,26 @@ void teamTap(int16_t x, int16_t y) {
     closeTeam();
     return;
   }
-  for (uint8_t i = 0; i < teamCandN; i++) {
+  uint8_t pages = teamCandN > TEAM_PER_PAGE ? (uint8_t)((teamCandN + TEAM_PER_PAGE - 1) / TEAM_PER_PAGE) : 1;
+  if (teamPage >= pages) teamPage = (uint8_t)(pages - 1);
+  if (pages > 1) {
+    int ch = yChevronHit(x, y);
+    if (ch) {
+      int np = (int)teamPage + ch;
+      if (np >= 0 && np < pages) {
+        teamPage = (uint8_t)np;
+        sfxPlay(SFX_TAP);
+      }
+      return;
+    }
+  }
+  uint8_t first = (uint8_t)(teamPage * TEAM_PER_PAGE);
+  uint8_t pageCnt = teamCandN > first ? (uint8_t)(teamCandN - first) : 0;
+  if (pageCnt > TEAM_PER_PAGE) pageCnt = TEAM_PER_PAGE;
+  for (uint8_t li = 0; li < pageCnt; li++) {
+    uint8_t i = (uint8_t)(first + li);
     int cx, cy;
-    teamCardPos(i, teamCandN, cx, cy);
+    teamCardPos(li, pageCnt, cx, cy);
     if (x < cx || x >= cx + TEAM_CW || y < cy || y >= cy + TEAM_CH) continue;
     uint32_t uid = teamCand[i].uid;
     uint8_t maxPick = teamWild ? encMaxFighters(pet.encDex()) : TEAM_MAX;
@@ -10437,10 +10656,10 @@ void petMenuReport() {
 // cuenta atras, ventana con el bicho y el registro de sucesos. Al volver, el aviso va en la casa
 // (drawReturnBanner). Lo elegido solo vive en RAM; la unica escritura es startTravel / takeTravelResult.
 
-static uint8_t trvOkMask() {  // huecos de la caja con un bicho sano
-  uint8_t m = 0;
+static uint16_t trvOkMask() {  // huecos de la caja con un bicho sano (hasta 12 huecos, v4.20)
+  uint16_t m = 0;
   for (uint8_t k = 0; k < BOX_SLOTS; k++)
-    if (pet.boxIsPet(k)) m |= (uint8_t)(1u << k);  // v4.16: un huevo no viaja
+    if (pet.boxIsPet(k)) m |= (uint16_t)(1u << k);  // v4.16: un huevo no viaja
   return m;
 }
 
@@ -10538,7 +10757,7 @@ static void trvTwoLines(const char *t, int cx, int y, int maxW, uint16_t col) {
 }
 
 static void renderTravelSetup() {
-  uint8_t cand[8];
+  uint8_t cand[BOX_SLOTS];
   uint8_t nc = trvFix(cand);
   uint16_t own = trvOwnedMask() ? trvOwnedMask() : 1;
   // el fondo: oscuro, con el destino en una ventana
@@ -10697,7 +10916,7 @@ void travelTap(int16_t x, int16_t y) {
     return;
   }
   if (pet.travelling()) return;  // el viaje en marcha no se toca (ni se cancela)
-  uint8_t cand[8];
+  uint8_t cand[BOX_SLOTS];
   uint8_t nc = trvFix(cand);
   TrvHit h = trvHit(x, y);
   switch (h.kind) {
@@ -10748,7 +10967,7 @@ void travelTap(int16_t x, int16_t y) {
 
 // lo que dibuja el panel de viajes y cambia: la seleccion, la cuenta atras (cada segundo), la caja y los mapas
 void mixTravelKey(uint32_t &h) {
-  uint8_t cand[8];
+  uint8_t cand[BOX_SLOTS];
   uint8_t nc = trvFix(cand);
   for (uint32_t v : { (uint32_t)trvSelPet, (uint32_t)trvSelDest, (uint32_t)trvSelTier, (uint32_t)nc,
                       (uint32_t)pet.travelling(), (uint32_t)(pet.travelling() ? pet.travelSecondsLeft() : 0),

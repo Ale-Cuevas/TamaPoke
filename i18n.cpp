@@ -154,6 +154,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Elige hasta 2 luchadores", "DESBLOQUEOS", "Fosiles", "Pseudo-legend.", "Legendarios I", "Legendarios II",
     "Legendarios III", "Desbloqueado", "%u/%u fragmentos", "Vence Gim. Dragon", "%u/%u Rec  %u/%u Med",
     "DESBLOQUEADO!", "CEBO FOSIL FORJADO!", "Huevo de viaje", "Fragmento Fosil",
+    "Espacio Caja", "%u/%u huecos", "Supera Gim. %u", "Supera Exp. %u",
   },
   // ---------------- EN ----------------
   {
@@ -301,6 +302,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Pick up to 2 fighters", "UNLOCKS", "Fossils", "Pseudo-Legends", "Legendaries I", "Legendaries II",
     "Legendaries III", "Unlocked", "%u/%u shards", "Beat Dragon Gym", "%u/%u Souv  %u/%u Bdg",
     "NEW UNLOCK!", "FOSSIL LURE FORGED!", "Travel Egg", "Fossil Shard",
+    "Box Space", "%u/%u slots", "Clear Gym %u", "Clear Hard %u",
   },
   // ---------------- FR ----------------
   {
@@ -448,6 +450,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Choisis 1 ou 2 combattants", "DEBLOCAGES", "Fossiles", "Pseudo-legend.", "Legendaires I", "Legendaires II",
     "Legendaires III", "Debloque", "%u/%u eclats", "Bats Arene Dragon", "%u/%u Souv  %u/%u Bdg",
     "DEBLOQUE!", "LEURRE FOSSILE FORGE!", "Oeuf de voyage", "Eclat Fossile",
+    "Espace Boite", "%u/%u places", "Bats Arene %u", "Bats Expert %u",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -600,6 +603,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Waehle bis zu 2 Kaempfer", "FREISCHALT.", "Fossilien", "Pseudo-Legend.", "Legendaere I", "Legendaere II",
     "Legendaere III", "Freigeschaltet", "%u/%u Splitter", "Besiege Drachen-Arena", "%u/%u Souv  %u/%u Ord",
     "FREIGESCHALTET!", "FOSSIL-KOEDER FERTIG!", "Reise-Ei", "Fossil-Splitter",
+    "Box-Platz", "%u/%u Plaetze", "Besiege Arena %u", "Besiege Exp. %u",
   },
   // ---------------- IT ----------------
   {
@@ -747,6 +751,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Scegli fino a 2 lottatori", "SBLOCCHI", "Fossili", "Pseudo-legg.", "Leggendari I", "Leggendari II",
     "Leggendari III", "Sbloccato", "%u/%u frammenti", "Batti Palestra Drago", "%u/%u Ric  %u/%u Med",
     "SBLOCCATO!", "ESCA FOSSILE CREATA!", "Uovo di viaggio", "Frammento Fossile",
+    "Spazio Box", "%u/%u posti", "Batti Pal. %u", "Batti Esp. %u",
   },
   // ---------------- PT ----------------
   {
@@ -894,6 +899,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Escolha ate 2 lutadores", "DESBLOQUEIOS", "Fosseis", "Pseudo-lend.", "Lendarios I", "Lendarios II",
     "Lendarios III", "Desbloqueado", "%u/%u fragmentos", "Venca Gin. Dragao", "%u/%u Lem  %u/%u Ins",
     "DESBLOQUEADO!", "ISCA FOSSIL FORJADA!", "Ovo de viagem", "Fragmento Fossil",
+    "Espaco Caixa", "%u/%u vagas", "Venca Gin. %u", "Venca Exp. %u",
   },
   // ---------------- JA ----------------
   {
@@ -1063,6 +1069,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "2ひきまで えらべる", "アンロック", "カセキ", "じゅんでんせつ", "でんせつ I", "でんせつ II",
     "でんせつ III", "かいほうずみ", "%u/%u かけら", "ドラゴンジム しょうり", "%u/%u おみやげ %u/%u バッジ",
     "アンロック!", "カセキルアー かんせい!", "たびの タマゴ", "カセキのかけら",
+    "ボックスわく", "%u/%u わく", "ジム %u しょうり", "エキスパート %u",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1215,6 +1222,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "최대 2마리 선택", "해금", "화석", "준전설", "전설 I", "전설 II",
     "전설 III", "해금됨", "%u/%u 조각", "드래곤 체육관 승리", "%u/%u 기념품 %u/%u 배지",
     "새 해금!", "화석 루어 완성!", "여행 알", "화석 조각",
+    "박스 공간", "%u/%u 칸", "체육관 %u 승리", "하드 %u 승리",
   },
 };
 

@@ -110,6 +110,9 @@ static const ExpectedFmt EXPECTED[] = {
   { S_SHARD_HINT_FMT,  "%u,%u" },  // v4.19: fragmentos y desbloqueos
   { S_UNLK_FOSSIL_REQ, "%u,%u" },
   { S_UNLK_LEG_REQ,    "%u,%u,%u,%u" },
+  { S_BOX_SLOTS_FMT,   "%u,%u" },  // v4.20: progresion de espacios de la caja
+  { S_BOX_LOCK_GYM,    "%u" },
+  { S_BOX_LOCK_HARD,   "%u" },
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 

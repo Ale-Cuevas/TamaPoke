@@ -213,3 +213,13 @@ TEST(travel_ui, pestanas_de_la_mochila) {
   CHECK_EQ(bagTabHit(bagTabX(0) - 3, BAG_TAB_TOP + 10), -1);
   CHECK_EQ(bagTabHit(Y_CX, 120), -1);
 }
+
+TEST(travel_ui, candidatos_en_la_segunda_pagina_de_la_caja) {
+  uint8_t out[12];
+  uint16_t mask = (1u << 0) | (1u << 6) | (1u << 11);
+  CHECK_EQ(trvCandidates(mask, out), (uint8_t)3);
+  CHECK_EQ(out[0], (uint8_t)0);
+  CHECK_EQ(out[1], (uint8_t)6);
+  CHECK_EQ(out[2], (uint8_t)11);
+  CHECK_EQ(trvPetPages(12), (uint8_t)4);
+}

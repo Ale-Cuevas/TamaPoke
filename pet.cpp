@@ -86,6 +86,8 @@ void Pet::begin() {
   unlocks = 0;
   unlockNewsMask = 0;
   shardForgedNews = false;
+  boxCap = BOX_START_SLOTS;
+  boxEggStuck = 0;
   prefs.begin("tamapoke", false);
   if (!prefs.getBool("init", false)) {
     other = vacantPetLife();  // v3.0: el segundo hueco de una partida nueva empieza vacio
@@ -1994,6 +1996,22 @@ bool Pet::buyUpgrade(uint8_t line) {
   return true;
 }
 
+// v4.20: comprar el siguiente espacio de la caja (4 -> 12). save() escribe "cn" antes que "bcap"
+bool Pet::buyBoxSlot() {
+  if (boxSlotCheck(boxCap, badges, badges2, coins) != BSB_OK) return false;
+  coins -= boxNextPrice(boxCap);
+  boxCap++;
+  save();
+  return true;
+}
+
+void Pet::setBoxSlots(uint8_t n) {
+  if (n < BOX_START_SLOTS) n = BOX_START_SLOTS;
+  if (n > BOX_SLOTS) n = BOX_SLOTS;
+  boxCap = n;
+  prefs.putUChar("bcap", boxCap);
+}
+
 bool Pet::takeHomeEvt(HomeEvt &e) {
   return homeEvts.pop(e);
 }
@@ -3171,6 +3189,8 @@ void Pet::save() {
     Serial.println("save: upg no se pudo escribir");
     pendingSave = true;
   }
+  // v4.20: espacios de caja comprados, despues de "cn" (comprar nunca sale gratis)
+  if (boxCap != BOX_START_SLOTS || prefs.isKey("bcap")) prefs.putUChar("bcap", boxCap);
   // v3.22: los contadores diarios de los premios de la pareja, como "upg": si no llega, se reintenta
   if (!savePal()) {
     Serial.println("save: pal no se pudo escribir");
@@ -3760,6 +3780,9 @@ void Pet::load() {
   // estadios: un guardado anterior no trae las claves (sin medallas, nada pagado, sin equipo)
   badges = prefs.getUChar("bdg", 0);
   badges2 = prefs.getUChar("bdg2", 0);  // backlog #7: sin la clave (una partida de antes), ninguna experta
+  boxCap = prefs.getUChar("bcap", BOX_START_SLOTS);
+  if (boxCap < BOX_START_SLOTS) boxCap = BOX_START_SLOTS;
+  if (boxCap > BOX_SLOTS) boxCap = BOX_SLOTS;
   unlocks = prefs.getUChar("unlk", 0) & UNLK_ALL;  // v4.19: desbloqueos especiales
   unlockNewsMask = 0;
   shardForgedNews = false;
@@ -3879,8 +3902,14 @@ static void slotKey(char *key, uint8_t k) {
   key[0] = 'b';
   key[1] = 'o';
   key[2] = 'x';
-  key[3] = (char)('0' + k);
-  key[4] = 0;
+  if (k < 10) {
+    key[3] = (char)('0' + k);
+    key[4] = 0;
+  } else {
+    key[3] = (char)('0' + (k / 10) % 10);
+    key[4] = (char)('0' + k % 10);
+    key[5] = 0;
+  }
 }
 
 // ---------- curva de niveles v2 (growth.h, tras la v1.49) ----------
@@ -3893,11 +3922,12 @@ static void slotKey(char *key, uint8_t k) {
 // la aplicacion desde "gmig" con los mismos valores (absolutos), nunca convierte otra vez.
 // Un guardado sin "grow" (anterior a la v1.35) ya sale de load() en la curva nueva.
 
+#define GROW_MIG_SLOTS 6  // formato fijo del blob "gmig" (pre-v1.50: 6 huecos)
 struct __attribute__((packed)) GrowMig {
-  uint32_t grow;                 // el activo (si hasGrow)
-  uint32_t slotUid[BOX_SLOTS];   // 0 = hueco sin migrar (vacio o danado)
-  uint32_t slotGrow[BOX_SLOTS];
-  uint32_t tUid, tGrow;          // "boxT" (tUid 0 = no habia)
+  uint32_t grow;                      // el activo (si hasGrow)
+  uint32_t slotUid[GROW_MIG_SLOTS];   // 0 = hueco sin migrar (vacio o danado)
+  uint32_t slotGrow[GROW_MIG_SLOTS];
+  uint32_t tUid, tGrow;               // "boxT" (tUid 0 = no habia)
   uint8_t hasGrow;
 };
 
@@ -3919,7 +3949,7 @@ void Pet::migrateGrowthCurve() {
       m.grow = growthFromCurveV1(prefs.getUInt("grow", 0));
       any = true;
     }
-    for (uint8_t k = 0; k < BOX_SLOTS; k++) {
+    for (uint8_t k = 0; k < GROW_MIG_SLOTS; k++) {
       slotKey(key, k);
       if (prefs.isKey(key) && prefs.getBytes(key, &r, sizeof(r)) == sizeof(r) && recordValid(r) && !recordIsEgg(r)) {
         m.slotUid[k] = r.uid;
@@ -3940,7 +3970,7 @@ void Pet::migrateGrowthCurve() {
     growMin = m.grow;
     prefs.putUInt("grow", growMin);
   }
-  for (uint8_t k = 0; k < BOX_SLOTS; k++) {
+  for (uint8_t k = 0; k < GROW_MIG_SLOTS; k++) {
     if (!m.slotUid[k]) continue;
     slotKey(key, k);
     if (prefs.getBytes(key, &r, sizeof(r)) == sizeof(r) && recordValid(r) && r.uid == m.slotUid[k] &&
@@ -4083,7 +4113,7 @@ bool Pet::clearSlot(uint8_t k) {
   if (prefs.isKey(key)) return false;  // no se pudo borrar: sigue donde estaba
   memset(&boxRec[k], 0, sizeof(PetRecord));
   boxSt[k] = BOX_EMPTY;
-  boxEggStuck &= (uint8_t)~(1u << k);
+  boxEggStuck &= (uint16_t)~(1u << k);
   return true;
 }
 
@@ -4320,7 +4350,7 @@ bool Pet::wakeEgg(uint8_t k, uint8_t s) {
       return false;
     }
     if (!clearSlot(k)) {  // (si falla, boxT se queda y lo hace el arranque; hasta entonces no se despierta otra vez)
-      boxEggStuck |= (uint8_t)(1u << k);
+      boxEggStuck |= (uint16_t)(1u << k);
       return true;
     }
   } else {
@@ -4446,7 +4476,12 @@ bool Pet::boxClear(uint8_t k) {
 bool Pet::boxPut(uint8_t k, PetRecord r) {
   if (k >= BOX_SLOTS || boxSt[k] != BOX_EMPTY || r.speciesId < 1 || r.speciesId > DEX_COUNT) return false;
   r.uid = newUid();
-  return writeSlot(k, r);
+  if (!writeSlot(k, r)) return false;
+  if ((uint8_t)(k + 1) > boxCap) {
+    boxCap = (uint8_t)(k + 1);
+    prefs.putUChar("bcap", boxCap);
+  }
+  return true;
 }
 
 // Al arrancar, antes que nada: lee los huecos y, si un corte de luz pillo un movimiento a medias,
@@ -4480,6 +4515,9 @@ void Pet::boxBoot() {
     }
   }
   boxBootLegacyHeld();  // v4.18: migra cualquier huevo viejo de la incubadora (eggHeldFlag) a la caja o mochila
+  // v4.20: una partida de antes con bichos/huevos en huecos >= boxCap nunca los oculta ni bloquea
+  for (uint8_t k = 0; k < BOX_SLOTS; k++)
+    if (boxSt[k] != BOX_EMPTY && (uint8_t)(k + 1) > boxCap) boxCap = (uint8_t)(k + 1);
 }
 
 // lo de un hueco de casa (el del foco). wakeHere: el despertar cortado ("boxT" = t) iba a este hueco

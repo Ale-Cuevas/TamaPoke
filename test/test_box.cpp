@@ -749,6 +749,7 @@ TEST(box, corte_de_luz_en_cada_escritura_de_guardar_con_huevo_que_espera) {
 TEST(box, corte_de_luz_en_cada_escritura_de_un_intercambio) {
   Pet p;
   freshPet(p, 1);
+  p.setBoxSlots(BOX_SLOTS);
   dress(p, 1);
   CHECK(storePull(p, 2));  // B en el 2
   hatchNow(p);
@@ -894,6 +895,7 @@ TEST(box, guardar_y_despertar_con_el_hueco_2) {
 TEST(box, corte_de_luz_en_cada_escritura_de_guardar_el_del_hueco_2) {
   Pet p;
   twoHome(p);
+  p.setBoxSlots(BOX_SLOTS);
   uint32_t a = p.home(1).uid;
   std::vector<PetRecord> pets = { p.toRecord(), p.home(1).record(0) };
   cutEveryWrite([](Pet &x) { x.store(4, 1); }, pets, [&](Pet &q, long n) {
@@ -1142,6 +1144,7 @@ TEST(box, guardar_y_despertar_con_el_hueco_2_solo_dicen_que_si_si_quedo_escrito)
   for (int mv = 0; mv < 2; mv++) {
     Pet p;
     twoHome(p);
+    p.setBoxSlots(BOX_SLOTS);
     if (mv) {
       CHECK(storePull(p, 2, 0));  // B a la caja (2): despertar al hueco 2 es un cambio
       hatchNow(p);
@@ -1177,4 +1180,138 @@ TEST(box, guardar_y_despertar_con_el_hueco_2_solo_dicen_que_si_si_quedo_escrito)
       CHECK_MSG(seen == 1, at + "A esta " + std::to_string(seen) + " veces");
     }
   }
+}
+
+// ---------- v4.20: progresion de espacios de la caja (4 -> 12, 2 paginas de 6) ----------
+TEST(box, progresion_inicial_y_paginas) {
+  CHECK_EQ(BOX_START_SLOTS, 4);
+  CHECK_EQ(BOX_PER_PAGE, 6);
+  CHECK_EQ(BOX_SLOTS, 12);
+  CHECK_EQ(boxPageCount(4), (uint8_t)1);
+  CHECK_EQ(boxPageCount(6), (uint8_t)1);
+  CHECK_EQ(boxPageCount(7), (uint8_t)2);
+  CHECK_EQ(boxPageCount(12), (uint8_t)2);
+  CHECK_EQ(boxSlotPage(0), (uint8_t)0);
+  CHECK_EQ(boxSlotPage(5), (uint8_t)0);
+  CHECK_EQ(boxSlotPage(6), (uint8_t)1);
+  CHECK_EQ(boxSlotPage(11), (uint8_t)1);
+  CHECK_EQ(boxPageFirst(0), (uint8_t)0);
+  CHECK_EQ(boxPageFirst(1), (uint8_t)6);
+
+  Pet p;
+  freshPet(p, 1);
+  CHECK_EQ(p.boxSlots(), (uint8_t)BOX_START_SLOTS);
+  for (uint8_t k = 0; k < BOX_START_SLOTS; k++) CHECK(p.canStore(k));
+  for (uint8_t k = BOX_START_SLOTS; k < BOX_SLOTS; k++) CHECK(!p.canStore(k));
+  // llenar los 4 huecos iniciales: boxFirstEmpty devuelve -1 aunque BOX_SLOTS sea 12
+  for (uint8_t k = 0; k < BOX_START_SLOTS; k++) {
+    CHECK(p.store(k));
+    p.setBagEggs(1);
+    p.hatchFromBag();
+    hatchNow(p);
+  }
+  CHECK_EQ(p.boxFirstEmpty(), (int8_t)-1);
+}
+
+TEST(box, progresion_requisitos_precios_y_compra) {
+  // fija el diseno acordado: 4 iniciales + 2x400 + Gym4(600) + Gym8(800) + Hard2/4/6/8(800)
+  Pet p;
+  freshPet(p, 1);
+  CHECK_EQ(p.boxSlots(), (uint8_t)4);
+
+  // 5.o hueco: disponible desde el principio por 400
+  p.setCoins(399);
+  CHECK_EQ(boxSlotCheck(p.boxSlots(), p.badgeMask(), p.badgeMask2(), p.coins), BSB_BROKE);
+  CHECK(!p.buyBoxSlot());
+  p.setCoins(400);
+  CHECK_EQ(boxSlotCheck(p.boxSlots(), p.badgeMask(), p.badgeMask2(), p.coins), BSB_OK);
+  CHECK(p.buyBoxSlot());
+  CHECK_EQ(p.boxSlots(), (uint8_t)5);
+  CHECK_EQ(p.coins, (uint16_t)0);
+
+  // 6.o hueco: disponible desde el principio por 400
+  p.setCoins(400);
+  CHECK(p.buyBoxSlot());
+  CHECK_EQ(p.boxSlots(), (uint8_t)6);
+  CHECK_EQ(p.coins, (uint16_t)0);
+
+  // 7.o hueco: requiere 4.o gimnasio normal (bit 3) y 600 monedas
+  p.setBadges(0x07);  // gimnasios 1-3: aun bloqueado
+  p.flushSave();
+  p.setCoins(5000);
+  CHECK_EQ(boxSlotCheck(p.boxSlots(), p.badgeMask(), p.badgeMask2(), p.coins), BSB_LOCKED);
+  CHECK(!p.buyBoxSlot());
+  p.setBadges(0x0F);  // 4.o gimnasio superado
+  p.flushSave();
+  p.setCoins(5000);
+  CHECK_EQ(boxNextPrice(p.boxSlots()), (uint16_t)600);
+  CHECK(p.buyBoxSlot());
+  CHECK_EQ(p.boxSlots(), (uint8_t)7);
+  CHECK_EQ(p.coins, (uint16_t)4400);
+
+  // 8.o hueco: requiere 8.o gimnasio normal (bit 7) y 800 monedas
+  p.setBadges(0x7F);  // gimnasios 1-7: aun bloqueado
+  p.flushSave();
+  CHECK_EQ(boxSlotCheck(p.boxSlots(), p.badgeMask(), p.badgeMask2(), p.coins), BSB_LOCKED);
+  CHECK(!p.buyBoxSlot());
+  p.setBadges(0xFF);  // 8.o gimnasio superado
+  p.flushSave();
+  p.setCoins(4400);
+  CHECK_EQ(boxNextPrice(p.boxSlots()), (uint16_t)800);
+  CHECK(p.buyBoxSlot());
+  CHECK_EQ(p.boxSlots(), (uint8_t)8);
+  CHECK_EQ(p.coins, (uint16_t)3600);
+
+  // 9.o, 10.o, 11.o, 12.o huecos: tras los expertos 2, 4, 6 y 8 (bits 1, 3, 5, 7 de badges2), 800 c/u
+  const uint8_t hardBits[4] = { 1, 3, 5, 7 };
+  for (int i = 0; i < 4; i++) {
+    uint8_t prevMask = (uint8_t)((1u << hardBits[i]) - 1u);
+    p.setBadges2(prevMask);
+    p.flushSave();
+    CHECK_EQ(boxSlotCheck(p.boxSlots(), p.badgeMask(), p.badgeMask2(), p.coins), BSB_LOCKED);
+    CHECK(!p.buyBoxSlot());
+    p.setBadges2((uint8_t)(prevMask | (1u << hardBits[i])));
+    p.flushSave();
+    CHECK_EQ(boxNextPrice(p.boxSlots()), (uint16_t)800);
+    uint16_t before = p.coins;
+    CHECK(p.buyBoxSlot());
+    CHECK_EQ(p.boxSlots(), (uint8_t)(9 + i));
+    CHECK_EQ(p.coins, (uint16_t)(before - 800));
+  }
+  CHECK_EQ(p.boxSlots(), (uint8_t)BOX_SLOTS);
+  CHECK_EQ(boxSlotCheck(p.boxSlots(), p.badgeMask(), p.badgeMask2(), p.coins), BSB_MAX);
+  CHECK(!p.buyBoxSlot());
+
+  // guardar y despertar en los huecos de 2 digitos (10 y 11 -> claves NVS "box10", "box11") y tras reinicio
+  CHECK(p.store(10));
+  p.setBagEggs(1);
+  p.hatchFromBag();
+  hatchNow(p);
+  CHECK(p.store(11));
+  uint32_t u10 = p.boxRecord(10).uid, u11 = p.boxRecord(11).uid;
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.boxSlots(), (uint8_t)BOX_SLOTS);
+  CHECK(q.boxIsPet(10) && q.boxRecord(10).uid == u10);
+  CHECK(q.boxIsPet(11) && q.boxRecord(11).uid == u11);
+  CHECK(q.wake(11));
+  CHECK_EQ(q.uid, u11);
+}
+
+TEST(box, partida_vieja_con_bicho_en_hueco_5_no_lo_pierde) {
+  Pet p;
+  freshPet(p, 1);
+  // simular una partida anterior (sin "bcap") que tenia un bicho en el hueco 5
+  p.setBoxSlots(6);
+  CHECK(p.store(5));
+  uint32_t u5 = p.boxRecord(5).uid;
+  Preferences pr;
+  pr.begin("tamapoke", false);
+  pr.remove("bcap");
+  pr.end();
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.boxSlots(), (uint8_t)6);
+  CHECK(q.boxIsPet(5) && q.boxRecord(5).uid == u5);
+  CHECK(q.canWake(5));
 }
