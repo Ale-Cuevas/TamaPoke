@@ -119,8 +119,8 @@ enum StrId : uint16_t {
   S_SHOP, S_BUY, S_USE, S_PURCHASED, S_DOCK_CARE, S_DOCK_PLAY, S_DOCK_BAG, S_DOCK_GAMES, S_DOCK_SHOP,
   // el huevo del patio (v2.0, Y3): la pista de agitarlo (en el globo, con lo que le falta)
   S_EGG_SHAKE,
-  // la tienda de la mochila y los fondos (v2.0, Y4)
-  S_TAB_ITEMS, S_BACKGROUNDS, S_BUY_FMT, S_NOT_ENOUGH, S_BAG_FULL,
+  // la tienda de la mochila y las zonas (v2.0, Y4; renombrado a Zonas)
+  S_TAB_ITEMS, S_ZONES, S_BUY_FMT, S_NOT_ENOUGH, S_BAG_FULL,
   S_MAP_1, S_MAP_2, S_MAP_3, S_MAP_4, S_MAP_5,
   S_MAP_6, S_MAP_7, S_MAP_8, S_MAP_9,
   S_MAP_10, S_MAP_11, S_MAP_12, S_MAP_13, S_MAP_14, S_MAP_15, S_MAP_16, S_MAP_17, S_MAP_18,  // un mapa por tipo (el primero + mapa - 1)

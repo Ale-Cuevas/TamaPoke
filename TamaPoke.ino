@@ -6376,8 +6376,9 @@ void closeBag() {
 
 // ---------- pestanas y tienda (v2.0, Y4b) ----------
 #define BAG_COIN_Y 78     // las monedas, centradas bajo las pestanas
-#define SHOP_BG_SLOT 9    // el 10o hueco (v3.33; era el 9o, v2.2): la tarjeta "Fondos", de ancho doble
+#define SHOP_BG_SLOT 9    // el 10o hueco (v3.33; era el 9o, v2.2): la tarjeta "Zonas", de ancho doble
 #define SHOP_PRICE_OFF yRgb(0x5A5E74)  // precio que no se puede pagar
+#define PICK_TYPE_Y 69    // insignia de tipo bajo el nombre de la zona (como en la ficha)
 #define PICK_TOAST_Y 282
 #define PICK_PAGER_Y 322
 #define PICK_PILL_Y 350
@@ -6444,7 +6445,7 @@ static void shopCell(int k, uint8_t id) {
   shopPrice(x + BAG_SLOT_W / 2, y + 50, pr, can ? Y_TEXT : SHOP_PRICE_OFF);
 }
 
-// la tarjeta "Fondos": un paisaje en miniatura y su nombre
+// la tarjeta "Zonas": un paisaje en miniatura y su nombre
 static void shopBgCell() {
   int x, y;
   bagSlotXY(SHOP_BG_SLOT, x, y);
@@ -6453,7 +6454,7 @@ static void shopBgCell() {
   gfx->fillRoundRect(x + 16, y + 8, w - 32, 34, 6, Y_BACK);
   gfx->fillCircle(x + w - 40, y + 20, 6, Y_COIN);
   gfx->fillRoundRect(x + 16, y + 26, w - 32, 16, 6, Y_ACCENT_GO);
-  const char *t = T(S_BACKGROUNDS);
+  const char *t = T(S_ZONES);
   gfx->setTextColor(Y_TEXT);
   setSize(2);
   setCur(x + (w - textW(t, 2)) / 2, y + 50);
@@ -6673,6 +6674,9 @@ static void renderPicker() {
   if (!ok) yPanelBg();  // sin el .bin (o sin SD): un panel oscuro con el aviso
   int ts = textW(name, 3) <= 236 ? 3 : 2;  // v3.15: como yTitleFit ("Central electrica" no cabe a 3 arriba del circulo)
   yShadowText(centerX(name, ts), ts == 3 ? Y_TITLE_Y : Y_TITLE_Y + 4, name, ts, Y_TEXT);
+  uint8_t t1, t2;
+  encMapTypes(n, t1, t2);
+  drawTypeBadges(CX, PICK_TYPE_Y, t1, t2, TYPE_BADGE_H);
   if (!ok) {
     const char *m = T(S_NOT_ON_SD);
     yShadowText(centerX(m, 2), Y_CY - 7, m, 2, Y_TEXT_DIM);

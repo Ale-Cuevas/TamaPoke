@@ -89,8 +89,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "TIENDA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jugar", "Mochila", "Juegos", "Tienda",
     // el huevo del patio (v2.0, Y3)
     "Agitame!",
-    // la tienda de la mochila y los fondos (v2.0, Y4)
-    "OBJETOS", "Fondos", "Comprar %s?", "Faltan monedas", "Mochila llena",
+    // la tienda de la mochila y las zonas (v2.0, Y4)
+    "OBJETOS", "Zonas", "Comprar %s?", "Faltan monedas", "Mochila llena",
     "Pradera", "Cantera", "Bosque", "Playa", "Ruinas",
     "Volc\240n", "Central el\202ctrica", "Torre del cielo", "Distrito t\242xico",
     "Glaciar helado", "Patio dojo", "Dunas del ca\244\242n", "Santuario astral", "Claro \240mbar",
@@ -236,8 +236,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "SHOP", "Buy", "Use", "Purchased!", "Care", "Play", "Bag", "Games", "Shop",
     // el huevo del patio (v2.0, Y3)
     "Shake me!",
-    // la tienda de la mochila y los fondos (v2.0, Y4)
-    "ITEMS", "Backgrounds", "Buy %s?", "Not enough coins", "Backpack full",
+    // la tienda de la mochila y las zonas (v2.0, Y4)
+    "ITEMS", "Zones", "Buy %s?", "Not enough coins", "Backpack full",
     "Meadow", "Quarry", "Forest", "Beach", "Ruins",
     "Volcano", "Power Plant", "Sky Tower", "Toxic District",
     "Frozen Glacier", "Dojo Courtyard", "Canyon Dunes", "Astral Sanctum", "Amber Hollow",
@@ -383,8 +383,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "BOUTIQUE", "Acheter", "Utiliser", "Achet\202!", "Soins", "Jouer", "Sac", "Jeux", "Boutique",
     // el huevo del patio (v2.0, Y3)
     "Secoue-moi!",
-    // la tienda de la mochila y los fondos (v2.0, Y4)
-    "OBJETS", "Fonds", "Acheter %s?", "Pas assez de pieces", "Sac plein",
+    // la tienda de la mochila y las zonas (v2.0, Y4)
+    "OBJETS", "Zones", "Acheter %s?", "Pas assez de pieces", "Sac plein",
     "Prairie", "Carriere", "Foret", "Plage", "Ruines",
     "Volcan", "Centrale", "Tour celeste", "Quartier toxique",
     "Glacier gele", "Cour du dojo", "Dunes du canyon", "Sanctuaire astral", "Clairiere ambre",
@@ -535,8 +535,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "LADEN", "Kaufen", "Nutzen", "Gekauft!", "Pflege", "Spielen", "Tasche", "Spiele", "Laden",
     // el huevo del patio (v2.0, Y3)
     "Sch\201ttel mich!",
-    // la tienda de la mochila y los fondos (v2.0, Y4)
-    "DINGE", "Hintergruende", "%s kaufen?", "Zu wenig Muenzen", "Rucksack voll",
+    // la tienda de la mochila y las zonas (v2.0, Y4)
+    "DINGE", "Zonen", "%s kaufen?", "Zu wenig Muenzen", "Rucksack voll",
     "Wiese", "Steinbruch", "Wald", "Strand", "Ruinen",
     "Vulkan", "Kraftwerk", "Himmelsturm", "Giftviertel",
     "Gletscher", "Dojo-Hof", "Canyon-Dunen", "Astralschrein", "Bernsteinlichtung",
@@ -682,8 +682,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "NEGOZIO", "Compra", "Usa", "Comprato!", "Cura", "Gioca", "Zaino", "Giochi", "Negozio",
     // el huevo del patio (v2.0, Y3)
     "Scuotimi!",
-    // la tienda de la mochila y los fondos (v2.0, Y4)
-    "OGGETTI", "Sfondi", "Comprare %s?", "Monete insufficienti", "Zaino pieno",
+    // la tienda de la mochila y las zonas (v2.0, Y4)
+    "OGGETTI", "Zone", "Comprare %s?", "Monete insufficienti", "Zaino pieno",
     "Prato", "Cava", "Bosco", "Spiaggia", "Rovine",
     "Vulcano", "Centrale", "Torre del cielo", "Distretto tossico",
     "Ghiacciaio", "Cortile dojo", "Dune del canyon", "Santuario astrale", "Radura ambra",
@@ -829,8 +829,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "LOJA", "Comprar", "Usar", "Comprado!", "Cuidar", "Jogar", "Mochila", "Jogos", "Loja",
     // el huevo del patio (v2.0, Y3)
     "Me sacode!",
-    // la tienda de la mochila y los fondos (v2.0, Y4)
-    "ITENS", "Fundos", "Comprar %s?", "Faltam moedas", "Mochila cheia",
+    // la tienda de la mochila y las zonas (v2.0, Y4)
+    "ITENS", "Zonas", "Comprar %s?", "Faltam moedas", "Mochila cheia",
     "Prado", "Pedreira", "Floresta", "Praia", "Ruinas",
     "Vulcao", "Usina", "Torre do ceu", "Distrito toxico",
     "Geleira", "Patio do dojo", "Dunas do canion", "Santuario astral", "Clareira ambar",
@@ -998,8 +998,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ショップ", "かう", "つかう", "かったよ!", "おせわ", "あそぶ", "バッグ", "ゲーム", "ショップ",
     // el huevo del patio (v2.0, Y3)
     "ゆらして!",
-    // la tienda de la mochila y los fondos (v2.0, Y4)
-    "どうぐ", "はいけい", "%sをかう?", "コインがたりない", "バッグがいっぱい",
+    // la tienda de la mochila y las zonas (v2.0, Y4)
+    "どうぐ", "ゾーン", "%sをかう?", "コインがたりない", "バッグがいっぱい",
     "そうげん", "さいせきじょう", "もり", "ビーチ", "いせき",
     "かざん", "はつでんしょ", "そらのとう", "どくのまち",
     "ひょうが", "どうじょう", "さばく", "せいざのしろ", "こはくのもり",
@@ -1150,8 +1150,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "상점", "구매", "사용", "구매 완료!", "돌보기", "놀기", "가방", "게임", "상점",
     // el huevo del patio (v2.0, Y3)
     "흔들어 줘!",
-    // la tienda de la mochila y los fondos (v2.0, Y4)
-    "물건", "배경", "%s 살까요?", "코인이 부족해요", "가방이 가득 찼어요",
+    // la tienda de la mochila y las zonas (v2.0, Y4)
+    "물건", "구역", "%s 살까요?", "코인이 부족해요", "가방이 가득 찼어요",
     "초원", "채석장", "숲", "해변", "유적",
     "화산", "발전소", "하늘 탑", "독성 지구",
     "빙하", "도장 마당", "협곡 사막", "성운 신전", "호박 숲",

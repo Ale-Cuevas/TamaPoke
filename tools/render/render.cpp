@@ -883,7 +883,7 @@ static void encTapYard() {
 static void encFight(uint16_t lv) {
   pet.setLevel(lv);
   pet.trAtk = pet.trDef = pet.trSpe = lv > 30 ? 80 : 0;
-  startWild(pet.uid);
+  startWild(&pet.uid, 1);
   battleUntil([] { return bt.phase == BT_END; });
 }
 // ...and past the result (closeBattle: the Poke Ball question, or "fled")
@@ -2060,11 +2060,11 @@ static const std::vector<Scene> &scenes() {
     { "enc-intro-shiny-es", [] { encScene(147, 4, 20, true); lang(LANG_ES); encTapYard(); }, 14 },
     { "enc-team", [] { encScene(16, 1); boxThree(); encTapYard(); gHostMillis += 1000; onTap(CX, CY); } },
     { "enc-team-es", [] { encScene(16, 1); boxThree(); lang(LANG_ES); encTapYard(); gHostMillis += 1000; onTap(CX, CY); } },
-    { "enc-battle-vs", [] { encScene(16, 1); startWild(pet.uid); }, 2 },
-    { "enc-battle-vs-es", [] { encScene(16, 1); lang(LANG_ES); startWild(pet.uid); }, 2 },
+    { "enc-battle-vs", [] { encScene(16, 1); startWild(&pet.uid, 1); }, 2 },
+    { "enc-battle-vs-es", [] { encScene(16, 1); lang(LANG_ES); startWild(&pet.uid, 1); }, 2 },
     { "enc-battle-mid", [] {
        encScene(16, 1);
-       startWild(pet.uid);
+       startWild(&pet.uid, 1);
        battleUntil([] { return bt.run.eng.attacks >= 3 && millis() - bt.evAt >= BT_HIT_MS + 150; });
      } },
     { "enc-result-win", [] { encScene(16, 1, 6); encFight(60); gHostMillis += BT_END_LOCK_MS; } },
