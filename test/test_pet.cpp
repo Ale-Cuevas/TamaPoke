@@ -8,6 +8,7 @@
 #include "../combogame.h"
 #include "../guardgame.h"
 #include "../dex.h"
+#include "../evopick.h"
 #include "../audio.h"
 #include <string.h>
 
@@ -3223,4 +3224,114 @@ TEST(fx_pet, las_estadisticas_a_un_nivel_cuadran_con_las_de_ahora) {
   mockNvsReset();
   egg.begin();
   CHECK_EQ(egg.statAt(0, 10), (uint16_t)0);
+}
+
+// =========================================================================
+// Evoluciones ramificadas y huevo especial de Shedinja (Lv 20)
+// =========================================================================
+
+TEST(evopick, carrusel_paso_e_inicio_en_primera_no_registrada) {
+  CHECK_EQ(evoPickStep(0, -1, 5), (uint8_t)0);
+  CHECK_EQ(evoPickStep(0, 1, 5), (uint8_t)1);
+  CHECK_EQ(evoPickStep(4, 1, 5), (uint8_t)4);
+  CHECK_EQ(evoPickStep(4, -1, 5), (uint8_t)3);
+  bool r1[] = { true, true, false, false, true };
+  CHECK_EQ(evoPickInitial(r1, 5), (uint8_t)2);
+  bool r2[] = { true, true, true };
+  CHECK_EQ(evoPickInitial(r2, 3), (uint8_t)0);
+}
+
+TEST(evolve, todas_las_ramas_permiten_elegir_destino_y_rechazan_invalidos) {
+  for (uint8_t b = 0; b < EVO_BRANCH_COUNT; b++) {
+    int16_t src = EVO_BRANCH_TBL[b].from;
+    CHECK(dexHasBranches(src));
+    for (uint8_t j = 0; j < EVO_BRANCH_TBL[b].count; j++) {
+      int16_t dst = EVO_BRANCH_TBL[b].to[j];
+      Pet p;
+      makePet(p, src);
+      p.setLevel(DEX_TBL[src].evolveLevel);
+      setStats(p, 80, 80, 80);
+      CHECK(p.canEvolveNow());
+      // destino invalido: no evoluciona
+      p.evolve(1);
+      CHECK_EQ(p.speciesId, src);
+      // destino elegido: evoluciona exactamente a esa rama
+      p.evolve(dst);
+      CHECK_EQ(p.speciesId, dst);
+      CHECK(p.isRegistered(dst));
+    }
+  }
+}
+
+TEST(evolve, lineHasUnregistered_recorre_ramas_y_shedinja) {
+  auto reg = [](Pet &p, int16_t d) { p.dexReg[(d - 1) >> 3] |= (uint8_t)(1 << ((d - 1) & 7)); };
+  Pet p;
+  makePet(p, 265);  // Wurmple
+  CHECK(p.lineHasUnregistered(265));
+  reg(p, 266);  // Silcoon
+  reg(p, 267);  // Beautifly
+  CHECK(p.lineHasUnregistered(265));  // faltan Cascoon y Dustox
+  reg(p, 268);  // Cascoon
+  CHECK(p.lineHasUnregistered(265));  // falta Dustox
+  reg(p, 269);  // Dustox
+  CHECK(!p.lineHasUnregistered(265));
+
+  Pet p2;
+  makePet(p2, DEX_NINCADA);
+  reg(p2, 291);  // Ninjask
+  CHECK(p2.lineHasUnregistered(DEX_NINCADA));  // falta Shedinja
+  reg(p2, DEX_SHEDINJA);
+  CHECK(!p2.lineHasUnregistered(DEX_NINCADA));
+}
+
+TEST(evolve, nincada_da_huevo_de_shedinja_lv20_y_hereda_shiny) {
+  Pet p;
+  makePet(p, DEX_NINCADA);
+  p.shiny = true;
+  p.setLevel(20);
+  setStats(p, 80, 80, 80);
+  uint8_t eggsBefore = p.items[IT_EGG];
+  CHECK(!dexHasBranches(DEX_NINCADA));
+  p.evolve();
+  CHECK_EQ(p.speciesId, (int16_t)291);  // Ninjask
+  CHECK(p.lastEvolveGaveShedinja);
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)(eggsBefore + 1));
+  CHECK_EQ(p.knownEggs(), (uint8_t)1);
+  CHECK_EQ(p.knownEggSpecies(0), (int16_t)DEX_SHEDINJA);
+  CHECK(p.knownEggShiny(0));
+  CHECK_EQ(p.knownEggOrigin(0), (uint8_t)EGO_SHEDINJA);
+
+  // Al sacar ese huevo al hueco vacio 1: temporizador corto (30 min) y al eclosionar nace al Lv 20
+  p.timedEggs = true;
+  p.setClock(1700000000UL);
+  CHECK(p.hatchFromBagTo(1, 0));
+  CHECK(p.home(1).isEgg());
+  CHECK_EQ(p.home(1).eggTarget, (int16_t)DEX_SHEDINJA);
+  CHECK(p.home(1).eggCap);
+  CHECK_EQ(p.eggMinutesLeftOf(p.home(1)), (uint16_t)CAPTURE_EGG_MIN);
+  // Guardar y despertar de la caja conserva origen EGO_SHEDINJA y temporizador corto
+  CHECK(p.store(0, 1));
+  CHECK(recordIsEgg(p.boxRecord(0)));
+  CHECK_EQ(eggRecordOrigin(p.boxRecord(0)), (uint8_t)EGO_SHEDINJA);
+  CHECK(eggRecordNamed(p.boxRecord(0)));
+  CHECK(p.wake(0, 1));
+  CHECK(p.home(1).eggCap);
+  // Al eclosionar (30 min despues), nace Shedinja shiny al Lv 20
+  p.syncClock(1700000000UL + (CAPTURE_EGG_MIN + 1) * 60UL);
+  CHECK(p.home(1).hatched());
+  CHECK_EQ(p.home(1).speciesId, (int16_t)DEX_SHEDINJA);
+  CHECK(p.home(1).shiny);
+  CHECK_EQ(p.home(1).level(), (uint16_t)SHEDINJA_EGG_LV);
+}
+
+TEST(evolve, nincada_con_mochila_llena_no_rompe_y_no_da_huevo) {
+  Pet p;
+  makePet(p, DEX_NINCADA);
+  p.items[IT_EGG] = EGG_MAX;
+  p.setLevel(20);
+  setStats(p, 80, 80, 80);
+  p.evolve();
+  CHECK_EQ(p.speciesId, (int16_t)291);
+  CHECK(!p.lastEvolveGaveShedinja);
+  CHECK_EQ(p.items[IT_EGG], (uint8_t)EGG_MAX);
 }

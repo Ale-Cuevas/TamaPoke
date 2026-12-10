@@ -77,9 +77,16 @@ enum : uint8_t { BOX_EMPTY = 0, BOX_OK, BOX_DAMAGED };
 enum : uint8_t { REC_SHINY = 1 << 0, REC_BERRY = 1 << 1, REC_SLEEP = 1 << 2, REC_CARED = 1 << 3, REC_FAV6 = 1 << 4,
                  REC_V3 = 1 << 5, REC_NIGHT = 1 << 6, REC_EGG = 1 << 7 };
 
-// origen de un huevo conocido (v4.14; 0 = un huevo misterioso; v4.19: EGO_TRAVEL = huevo de viaje con tipo del destino).
+// origen de un huevo conocido (v4.14; 0 = un huevo misterioso; v4.19: EGO_TRAVEL = huevo de viaje con tipo del destino;
+// EGO_SHEDINJA = huevo especial de Shedinja Lv 20 al evolucionar Nincada).
 // En la mochila (lista "cegg4") y en el registro de un huevo de la caja (v4.16, en geneAtk)
-enum : uint8_t { EGO_CAP = 1, EGO_HEIR = 2, EGO_TRAVEL = 3 };
+enum : uint8_t { EGO_CAP = 1, EGO_HEIR = 2, EGO_TRAVEL = 3, EGO_SHEDINJA = 4 };
+inline bool eggOriginValid(uint8_t o) { return o >= EGO_CAP && o <= EGO_SHEDINJA; }
+inline bool eggOriginShort(uint8_t o) { return o == EGO_CAP || o == EGO_SHEDINJA; }
+inline uint8_t homeEggOrigin(int16_t target, bool cap, bool heir) {
+  if (cap) return target == DEX_SHEDINJA ? EGO_SHEDINJA : EGO_CAP;
+  return heir ? EGO_HEIR : 0;
+}
 
 // Un bicho en un hueco de la caja: un putBytes de 55 bytes por hueco (unas 4 entradas de la
 // NVS). Empaquetado y en el orden de la memoria (la placa y el PC son little-endian).
@@ -136,13 +143,13 @@ inline bool recordValid(const PetRecord &r) {
 // trDef = los minutos que ya le quitaron las sacudidas (asi el tope de eggShakeCapFor sigue valiendo al despertarlo);
 // storedEpoch como un bicho; uid propio (newUid), solo para la caja y "boxE"
 inline bool recordIsEgg(const PetRecord &r) { return r.ver == PET_RECORD_VER_EGG && (r.flags & REC_EGG); }
-inline uint8_t eggRecordOrigin(const PetRecord &r) { return r.geneAtk <= EGO_TRAVEL ? r.geneAtk : 0; }
+inline uint8_t eggRecordOrigin(const PetRecord &r) { return eggOriginValid(r.geneAtk) ? r.geneAtk : 0; }
 inline uint32_t eggRecordMinutesLeft(const PetRecord &r) { return r.ageMinutes; }
-// con nombre en la caja: solo los de captura y los herederos (los de viaje y los misteriosos ocultan la especie
+// con nombre en la caja: captura, herederos y Shedinja (los de viaje y los misteriosos ocultan la especie
 // hasta nacer, aunque se vean pintados de su color)
 inline bool eggRecordNamed(const PetRecord &r) {
   uint8_t o = eggRecordOrigin(r);
-  return r.speciesId > 0 && (o == EGO_CAP || o == EGO_HEIR);
+  return r.speciesId > 0 && (o == EGO_CAP || o == EGO_HEIR || o == EGO_SHEDINJA);
 }
 
 // "boxE" (v4.16): un movimiento de huevo en marcha, [origen, hueco k, uid u32 LE, huevos de la mochila antes,
@@ -159,7 +166,7 @@ inline PetRecord eggRecordOf(uint32_t uid, int16_t dex, bool shiny, uint8_t orig
   r.flags = REC_EGG | (shiny && dex > 0 ? REC_SHINY : 0);
   r.uid = uid;
   r.speciesId = dex > 0 && dex <= DEX_COUNT ? dex : 0;
-  r.geneAtk = origin <= EGO_TRAVEL ? origin : 0;
+  r.geneAtk = eggOriginValid(origin) ? origin : 0;
   r.ageMinutes = minutesLeft;
   r.trAtk = taps;
   r.trDef = shakeSaved;

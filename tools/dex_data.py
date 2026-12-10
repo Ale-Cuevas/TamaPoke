@@ -5,8 +5,10 @@
 tools/import_gen23.py, que tambien puso en gen 1 los tipos actuales (gen 6+:
 Clefairy hada, Magnemite electrico/acero...) y los enlaces a gen 2 (Golbat ->
 Crobat, Onix -> Steelix, Scyther -> Scizor, Seadra -> Kingdra, Chansey ->
-Blissey, Porygon -> Porygon2). Slowpoke sigue yendo a Slowbro: Slowking (199)
-es una forma base suelta, como Politoed y Bellossom.
+Blissey, Porygon -> Porygon2). Las evoluciones ramificadas (Gloom, Poliwhirl,
+Slowpoke, Eevee, Tyrogue, Wurmple, Clamperl) se definen en EVO_BRANCHES y el
+jugador elige en el selector al evolucionar; Nincada siempre evoluciona a
+Ninjask y regala un huevo especial de Shedinja (Lv 20).
 
 Cada entrada: (num, slug, nombre_pantalla, tipo, evoluciona_a, nivel)
 - slug: nombre en minusculas de la especie (identificador interno)
@@ -501,9 +503,21 @@ TYPE2 = {
     385: 'psiquico',
 }
 
-# las ramas de Eevee: DEX solo guarda una (134); gen_dex.py las escribe en dex.h
-# (EEVEE_EVOS) y el juego elige al evolucionar
-EEVEE_BRANCHES = [134, 135, 136, 196, 197]
+# Ramas evolutivas: DEX solo guarda la primera (evolvesTo); gen_dex.py las escribe
+# en dex.h (EVO_BRANCH_TBL) y el jugador elige al evolucionar.
+# Nincada (290) no ramifica: siempre evoluciona a Ninjask (291) y regala un huevo
+# especial de Shedinja (292) que eclosiona al nivel 20.
+EVO_BRANCHES = {
+    44:  [45, 182],                  # Gloom -> Vileplume, Bellossom
+    61:  [62, 186],                  # Poliwhirl -> Poliwrath, Politoed
+    79:  [80, 199],                  # Slowpoke -> Slowbro, Slowking
+    133: [134, 135, 136, 196, 197],  # Eevee -> Vaporeon, Jolteon, Flareon, Espeon, Umbreon
+    236: [106, 107, 237],            # Tyrogue -> Hitmonlee, Hitmonchan, Hitmontop
+    265: [266, 268],                 # Wurmple -> Silcoon, Cascoon
+    366: [367, 368],                 # Clamperl -> Huntail, Gorebyss
+}
+EEVEE_BRANCHES = EVO_BRANCHES[133]
+SHEDINJA_FROM = (290, 292)  # Nincada -> huevo especial de Shedinja (Lv 20)
 
 # el primer huevo de la partida siempre es un inicial clasico
 CLASSIC = [1, 4, 7, 25, 133]

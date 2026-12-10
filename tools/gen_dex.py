@@ -8,7 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from dex_data import (DEX, TYPE_ACCENTS, TYPE_ORDER, TYPE2, CLASSIC, RARE, LEGENDARY, ENCOUNTER_ONLY,
-                      EEVEE_BRANCHES)
+                      EEVEE_BRANCHES, EVO_BRANCHES, SHEDINJA_FROM)
 from dex_chart import TYPE_CHART
 from dex_stats import BASE_STATS
 from dex_names import LOCAL_NAMES
@@ -35,12 +35,14 @@ BIOME_OVERRIDE = {138: 1, 139: 1, 140: 1, 141: 1}  # Omanyte, Omastar, Kabuto, K
 
 
 def line_bases():
-    """Primera forma de la linea evolutiva de cada especie. Las ramas de Eevee
-    salvo Vaporeon no tienen predecesor en la tabla (Eevee solo apunta a 134; el
-    juego elige la rama al evolucionar), asi que se enlazan con EEVEE_BRANCHES."""
+    """Primera forma de la linea evolutiva de cada especie. Las ramas de
+    EVO_BRANCHES y Shedinja (de Nincada) no tienen predecesor directo en DEX
+    salvo la primera rama, asi que se enlazan aqui."""
     prev = {evo: num for num, _s, _d, _t, evo, _l in DEX if evo}
-    for b in EEVEE_BRANCHES:
-        prev[b] = 133
+    for src, targets in EVO_BRANCHES.items():
+        for b in targets:
+            prev[b] = src
+    prev[SHEDINJA_FROM[1]] = SHEDINJA_FROM[0]
     base = {}
     for num, *_ in DEX:
         cur = num
@@ -65,8 +67,23 @@ def main():
     out.append(f"#define DEX_COUNT {dex_count}\n")
     out.append("#define DEX_EEVEE 133  // rama al evolucionar: una de EEVEE_EVOS\n")
     out.append(f"#define EEVEE_EVO_COUNT {len(EEVEE_BRANCHES)}\n")
-    out.append("static const int16_t EEVEE_EVOS[EEVEE_EVO_COUNT] = { %s };\n\n"
+    out.append("static const int16_t EEVEE_EVOS[EEVEE_EVO_COUNT] = { %s };\n"
                % ", ".join(map(str, EEVEE_BRANCHES)))
+    out.append(f"#define DEX_NINCADA {SHEDINJA_FROM[0]}\n")
+    out.append(f"#define DEX_SHEDINJA {SHEDINJA_FROM[1]}\n")
+    out.append("#define SHEDINJA_EGG_LV 20\n\n")
+    max_b = max(len(v) for v in EVO_BRANCHES.values())
+    out.append(f"#define EVO_BRANCH_MAX {max_b}\n")
+    out.append("struct EvoBranch {\n"
+               "  int16_t from;\n"
+               "  uint8_t count;\n"
+               "  int16_t to[EVO_BRANCH_MAX];\n"
+               "};\n")
+    out.append(f"#define EVO_BRANCH_COUNT {len(EVO_BRANCHES)}\n")
+    out.append("static const EvoBranch EVO_BRANCH_TBL[EVO_BRANCH_COUNT] = {\n")
+    for src, targets in sorted(EVO_BRANCHES.items()):
+        out.append("  { %d, %d, { %s } },\n" % (src, len(targets), ", ".join(map(str, targets))))
+    out.append("};\n\n")
     out.append("// los 18 tipos (los 15 de gen 1 y, al final, los 3 de v4.0), en el orden de TYPE_CHART\n")
     out.append("enum : uint8_t {\n")
     for i, t in enumerate(TYPE_ORDER):
@@ -87,8 +104,10 @@ def main():
         "  uint8_t type1, type2; // TY_*; type2 = TY_NONE si solo tiene uno (combate)\n"
         "  int16_t base;         // primera forma de su linea evolutiva\n"
         "};\n\n")
-    # formas base = las que no son evolucion de nadie (las ramas de Eevee si lo son)
-    evolved = {d[4] for d in DEX if d[4]} | set(EEVEE_BRANCHES)
+    # formas base = las que no son evolucion de nadie (ramas y Shedinja si lo son)
+    evolved = ({d[4] for d in DEX if d[4]}
+               | {b for targets in EVO_BRANCHES.values() for b in targets}
+               | {SHEDINJA_FROM[1]})
     rarities = []
     out.append("static const DexEntry DEX_TBL[DEX_COUNT + 1] = {\n")
     out.append('  { "?", 0, 0, 0, 0x2946, 50, 50, 50, 50, 0, TY_NORMAL, TY_NONE, 0 },  // 0: sin usar\n')
@@ -153,6 +172,29 @@ def main():
         "                  : (gLang == LANG_KO) ? DEX_NAME_KO[dex]\n"
         "                                       : nullptr;\n"
         "  return n ? n : DEX_TBL[dex].name;\n"
+        "}\n\n"
+        "// Opciones de evolucion de una especie (1 si es lineal, >1 si ramifica, 0 si es final).\n"
+        "static inline uint8_t dexEvoOptions(int16_t species, int16_t out[EVO_BRANCH_MAX]) {\n"
+        "  if (species < 1 || species > DEX_COUNT) return 0;\n"
+        "  for (uint8_t i = 0; i < EVO_BRANCH_COUNT; i++) {\n"
+        "    if (EVO_BRANCH_TBL[i].from == species) {\n"
+        "      for (uint8_t j = 0; j < EVO_BRANCH_TBL[i].count; j++) out[j] = EVO_BRANCH_TBL[i].to[j];\n"
+        "      return EVO_BRANCH_TBL[i].count;\n"
+        "    }\n"
+        "  }\n"
+        "  if (DEX_TBL[species].evolvesTo == 0) return 0;\n"
+        "  out[0] = (int16_t)DEX_TBL[species].evolvesTo;\n"
+        "  return 1;\n"
+        "}\n"
+        "static inline bool dexHasBranches(int16_t species) {\n"
+        "  int16_t tmp[EVO_BRANCH_MAX];\n"
+        "  return dexEvoOptions(species, tmp) > 1;\n"
+        "}\n"
+        "static inline bool dexCanEvolveTo(int16_t species, int16_t target) {\n"
+        "  int16_t opts[EVO_BRANCH_MAX];\n"
+        "  uint8_t n = dexEvoOptions(species, opts);\n"
+        "  for (uint8_t i = 0; i < n; i++) if (opts[i] == target) return true;\n"
+        "  return false;\n"
         "}\n\n")
 
     out.append("// el primer huevo de la partida: iniciales clasicos\n")

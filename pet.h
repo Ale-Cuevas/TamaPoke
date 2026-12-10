@@ -255,7 +255,10 @@ public:
   uint8_t guardResult(uint16_t score);      // bloqueo (entrena DEF), v4.11; devuelve lo que subio DEF
   uint8_t dashResult(uint16_t dodged);      // carrera en trineo (entrena VEL), v1.44
 
-  void evolve();              // dispara la transformacion del del foco (la llama un toque del usuario)
+  // dispara la transformacion del del foco (target = 0 elige automaticamente; >0 exige que sea una rama valida)
+  void evolve(int16_t target = 0);
+  // true si la ultima llamada a evolve() regalo un huevo de Shedinja (Nincada -> Ninjask con hueco en la mochila)
+  bool lastEvolveGaveShedinja = false;
   void play();
   void toggleLight();  // dormir / despertar
   // --- la noche (v1.63). Hora local 0-23 de lastSeenEpoch, -1 sin reloj

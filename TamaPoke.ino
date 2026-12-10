@@ -27,6 +27,7 @@
 #include "round_display.h"
 #include "species.h"
 #include "dex.h"
+#include "evopick.h"  // selector de evoluciones ramificadas (logica pura)
 #include "typebadge.h" // insignias de tipo (backlog #23): colores
 #include "dexpage.h"  // v4.0: las paginas de la galeria, una region tras otra (logica pura)
 #include "pet.h"
@@ -308,6 +309,17 @@ uint8_t petPickArg = 0;         // el juego (PP_*) o el objeto (IT_*)
 // v4.14: el selector de huevos (eggpick.h): que huevo de la mochila se abre en el hueco de casa vacio eggPickSlot.
 // Encima de la casa vacia o de la mochila (eggPickBag: al abrirlo, la mochila se cierra); volver o USER lo cierran
 bool eggPickOpen = false;
+// selector de evoluciones ramificadas (evopick.h): carrusel con las ramas disponibles del bicho del foco
+bool evoPickOpen = false;
+uint8_t evoPickPage = 0;
+uint8_t evoPickCount = 0;
+int16_t evoPickOpts[EVO_BRANCH_MAX];
+int16_t evoPickForSpecies = 0;
+void openEvoPick();
+void closeEvoPick();
+void evoPickSwipe(int dir);
+void evoPickTap(int16_t x, int16_t y);
+void renderEvoPick();
 uint8_t eggPickSlot = 0;
 uint8_t eggPickPage = 0;
 uint8_t eggPickMode = EGGPK_HATCH;
@@ -654,7 +666,7 @@ void monReset() { monFor[0] = monFor[1] = monBwFor = -2; }
 bool uiModalOpen() {
   return gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || teamOpen || stagesOpen ||
          cardOpen || userOpen || kbOpen || clockOpen || bagOpen || panelKind || boxOpen || boxMove != BOXMV_NONE || galleryOpen ||
-         confirmUntil || choiceKind || itemConfirm || petMenuOpen || petPick || eggPickOpen || pet.isDying() || pet.ceremony || pet.evolving() ||
+         confirmUntil || choiceKind || itemConfirm || petMenuOpen || petPick || eggPickOpen || evoPickOpen || pet.isDying() || pet.ceremony || pet.evolving() ||
          pet.home(0).isDying() || pet.home(1).isDying() || pet.home(0).ceremony || pet.home(1).ceremony;
 }
 
@@ -719,7 +731,7 @@ void loop() {
   // la noche (v1.63): con un juego, combate, evolucion o movimiento de la caja en marcha no se duerme
   // solo a las 23 (lo hace al acabar)
   pet.nightHold = pet.home(0).evolving() || pet.home(1).evolving() || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen ||
-                  battleOpen() || boxMove != BOXMV_NONE || encOpen() || teamWild;
+                  battleOpen() || boxMove != BOXMV_NONE || encOpen() || teamWild || evoPickOpen;
   pet.update(now);
 
   // v3.34: el sonido ya no se corta con los dos de casa dormidos (antes audioSetSleeping apagaba el amplificador)
@@ -2168,7 +2180,7 @@ void openClock();  // prototipo
 
 void onSwipeV(int dir) {
   if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
-  if (petPick || eggPickOpen) return;  // v3.3: el selector de bicho (v4.14: y el de huevos) se cierra con volver o USER
+  if (petPick || eggPickOpen || evoPickOpen) return;  // v3.3: el selector de bicho (v4.14: huevos / ramas) se cierra con volver o USER
   if (petMenuOpen) closePetMenu();    // v3.3: deslizar cierra el menu del bicho (y sigue con lo suyo)
   if (gameOpen || galleryOpen || boxOpen || stagesOpen || teamOpen || bagOpen || panelKind || kbOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || pet.busyEnding()) return;
   if (clockOpen) { clockOpen = false; return; }
@@ -2195,6 +2207,10 @@ void onSwipe(int dir) {
     return;
   }
   if (petPick) return;  // v3.3: el selector de bicho se cierra con volver o USER
+  if (evoPickOpen) {    // selector de evoluciones ramificadas: pasa de pagina como las flechas
+    evoPickSwipe(dir);
+    return;
+  }
   if (eggPickOpen) {    // v4.14: el selector de huevos pasa de pagina, como las flechas
     eggPickSwipe(dir);
     return;
@@ -2362,6 +2378,7 @@ void onBack() {
   if (clockOpen) { clockOpen = false; return; }  // sin aplicar la hora, como al deslizar
   if (pet.ceremony) return;                      // durante la despedida no hay vuelta atras
   if (petPick) { closePetPick(); return; }       // v3.3: el selector de bicho -> el panel Jugar o la mochila
+  if (evoPickOpen) { closeEvoPick(); return; }   // selector de evoluciones -> casa (sin evolucionar ni rechazar)
   if (eggPickOpen) { closeEggPick(); return; }   // v4.14: el selector de huevos -> la casa vacia o la mochila
   if (bagOpen && yardMapPreview) { yardMapPreview = 0; return; }  // selector de fondos -> tienda
   if (bagOpen && shopBuyId) { shopBuyId = 0; return; }             // "comprar?": NO
@@ -2438,6 +2455,10 @@ void onTap(int16_t x, int16_t y) {
   }
   if (petPick) {  // v3.3: el selector de bicho (encima del panel Jugar o de la mochila)
     petPickTap(x, y);
+    return;
+  }
+  if (evoPickOpen) {  // selector de evoluciones ramificadas
+    evoPickTap(x, y);
     return;
   }
   if (eggPickOpen) {  // v4.14: el selector de huevos (encima de la casa vacia o de la mochila)
@@ -3315,6 +3336,11 @@ bool render() {
     return true;
   }
   if (petPick && (pet.ceremony || pet.isDying())) petPick = PICK_NONE;  // (como los paneles, abajo)
+  if (evoPickOpen && (!pet.canEvolveNow() || pet.speciesId != evoPickForSpecies)) closeEvoPick();
+  if (evoPickOpen) {  // selector de evoluciones ramificadas (animado con galleryPmd)
+    renderEvoPick();
+    return true;
+  }
   if (eggPickOpen && eggPickStale()) closeEggPick();  // (un huevo llego caminando, el hueco se lleno, o ya no quedan)
   if (eggPickOpen) {  // v4.14: el selector de huevos (encima de la casa vacia o de la mochila)
     renderEggPick();
@@ -7014,7 +7040,7 @@ void renderEggPick() {
   if (pick >= 0) {
     int16_t dex = pet.knownEggSpecies((uint8_t)pick);
     uint8_t o = pet.knownEggOrigin((uint8_t)pick);
-    cap = o == EGO_CAP;
+    cap = eggOriginShort(o);
     drawEggAt(CX, EGGPK_EGG_CY, EGGPK_EGG_S, 0, dex);  // pintado de su tipo (el shiny no se ve hasta nacer)
     if (o == EGO_TRAVEL) {
       // v4.19: huevo de viaje: muestra los colores del tipo del destino pero oculta la especie hasta nacer
@@ -7024,7 +7050,7 @@ void renderEggPick() {
     } else {
       snprintf(nm, sizeof(nm), T(S_EGG_OF_FMT), dexName(dex));
       if (textW(nm, 2) > 2 * (Y_SAFE_R - 16)) snprintf(nm, sizeof(nm), "%s", dexName(dex));  // (no cabe: solo el nombre)
-      orig = T(cap ? S_EGG_ORIG_CAP : S_EGG_ORIG_HEIR);
+      orig = T(o == EGO_SHEDINJA ? S_EGG_ORIG_SHEDINJA : o == EGO_CAP ? S_EGG_ORIG_CAP : S_EGG_ORIG_HEIR);
     }
   } else {
     drawEggAt(CX, EGGPK_EGG_CY, EGGPK_EGG_S, 0, 0);  // el clasico, con una "?"
@@ -7143,6 +7169,153 @@ void eggPickTap(int16_t x, int16_t y) {
   } else {  // A la Caja: el primer hueco vacio (vuelve a la mochila)
     int8_t k = pet.boxFirstEmpty();
     if (k < 0 || !eggPickToBox((uint8_t)k, pick)) sfxPlay(SFX_DENY);
+  }
+}
+
+// =================== selector de evoluciones ramificadas (evopick.h) ===================
+// Carrusel como el selector de huevos: sprite animado (en shiny si el bicho lo es), nombre,
+// insignias de tipo, etiqueta "NUEVO" en ramas sin registrar, pastilla Evolucionar y Mantener forma.
+#define EVOPK_NEW_Y     68
+#define EVOPK_SPR_Y    222
+#define EVOPK_NAME_Y   234
+#define EVOPK_TYPE_Y   266
+#define EVOPK_PAGER_Y  300
+#define EVOPK_GO_Y     324
+#define EVOPK_KEEP_Y   370
+#define EVOPK_KEEP_H    30
+
+static void evoPickLoadPreview() {
+  if (!evoPickOpen || evoPickPage >= evoPickCount) return;
+  galleryPmd.load(evoPickOpts[evoPickPage], pet.shiny);
+}
+
+void closeEvoPick() {
+  if (!evoPickOpen) return;
+  evoPickOpen = false;
+  evoPickCount = 0;
+  evoPickForSpecies = 0;
+  galleryPmd.unload();
+}
+
+void openEvoPick() {
+  if (!pet.canEvolveNow()) return;
+  uint8_t n = dexEvoOptions(pet.speciesId, evoPickOpts);
+  if (n <= 1) {
+    choiceKind = 1;
+    choiceUntil = millis() + 12000;
+    return;
+  }
+  bool reg[EVO_BRANCH_MAX];
+  for (uint8_t i = 0; i < n; i++) reg[i] = pet.isRegistered(evoPickOpts[i]);
+  evoPickCount = n;
+  evoPickPage = evoPickInitial(reg, n);
+  evoPickForSpecies = pet.speciesId;
+  evoPickOpen = true;
+  evoPickLoadPreview();
+}
+
+void evoPickSwipe(int dir) {
+  uint8_t m = evoPickStep(evoPickPage, dir > 0 ? -1 : 1, evoPickCount);
+  if (m != evoPickPage) {
+    evoPickPage = m;
+    evoPickLoadPreview();
+    sfxPlay(SFX_TAP);
+  }
+}
+
+void drawThumbFit(const uint8_t *b, int cx, int cy, int maxW, int maxH, bool dim, uint16_t bg);
+
+void renderEvoPick() {
+  if (!evoPickOpen || evoPickCount == 0) return;
+  if (evoPickPage >= evoPickCount) evoPickPage = evoPickCount - 1;
+  int16_t target = evoPickOpts[evoPickPage];
+  const DexEntry &d = DEX_TBL[target];
+  bool isNew = !pet.isRegistered(target);
+  yPanelBg();
+  yTitle(T(S_EVO_Q), nullptr);
+  if (isNew) {
+    const char *nw = T(S_EVO_NEW);
+    int nwW = textW(nw, 2) + 20;
+    gfx->fillRoundRect(CX - nwW / 2, EVOPK_NEW_Y, nwW, 24, 12, Y_ACCENT_GO);
+    gfx->setTextColor(Y_TEXT);
+    setSize(2);
+    setCur(centerX(nw, 2), EVOPK_NEW_Y + 5);
+    printT(nw);
+  }
+  if (galleryPmd.loaded) {
+    drawPmdActM(galleryPmd, PMD_IDLE, CX, EVOPK_SPR_Y, millis(), true, false, 4);
+  } else {
+    const uint8_t *t = thumbs.get(target);
+    if (t) drawThumbFit(t, CX, EVOPK_SPR_Y - 56, 96, 96, false, Y_PANEL_BG);
+  }
+  const char *nm = dexName(target);
+  int ts = textW(nm, 3) <= 2 * (Y_SAFE_R - 46) ? 3 : 2;
+  gfx->setTextColor(lerp565(d.accent, Y_TEXT, 6, 16));
+  setSize(ts);
+  setCur(centerX(nm, ts), ts == 3 ? EVOPK_NAME_Y : EVOPK_NAME_Y + 4);
+  printT(nm);
+  drawTypeBadges(CX, EVOPK_TYPE_Y, d.type1, d.type2, 26);
+  if (evoPickPage > 0) {
+    yChevron(Y_CHEV_LX + 2, Y_CY + 2, -1, Y_SHADOW);
+    yChevron(Y_CHEV_LX, Y_CY, -1, Y_TEXT);
+  }
+  if (evoPickPage + 1 < evoPickCount) {
+    yChevron(Y_CHEV_RX + 2, Y_CY + 2, 1, Y_SHADOW);
+    yChevron(Y_CHEV_RX, Y_CY, 1, Y_TEXT);
+  }
+  char pg[12];
+  snprintf(pg, sizeof(pg), "%u/%u", (unsigned)(evoPickPage + 1), (unsigned)evoPickCount);
+  yShadowText(centerX(pg, 2), EVOPK_PAGER_Y, pg, 2, Y_TEXT_DIM);
+  int goW = yPillWidth(T(S_PM_EVOLVE));
+  int goX = CX - goW / 2;
+  gfx->fillRoundRect(goX + 2, EVOPK_GO_Y + 2, goW, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
+  yPill(goX, EVOPK_GO_Y, T(S_PM_EVOLVE), Y_ACCENT_GO);
+  const char *kp = T(S_EVO_KEEP);
+  int kpW = textW(kp, 2) + 28;
+  if (kpW > 260) kpW = 260;
+  int kpX = CX - kpW / 2;
+  gfx->fillRoundRect(kpX, EVOPK_KEEP_Y, kpW, EVOPK_KEEP_H, EVOPK_KEEP_H / 2, Y_CARD_HI);
+  gfx->setTextColor(Y_TEXT_DIM);
+  printTight(kp, CX, EVOPK_KEEP_Y + 8, kpW - 12);
+  yBackBtn();
+  gfx->flush();
+}
+
+void evoPickTap(int16_t x, int16_t y) {
+  if (yBackHit(x, y)) {
+    closeEvoPick();
+    sfxPlay(SFX_TAP);
+    return;
+  }
+  int c = yChevronHit(x, y);
+  if (c) {
+    uint8_t m = evoPickStep(evoPickPage, c, evoPickCount);
+    if (m != evoPickPage) {
+      evoPickPage = m;
+      evoPickLoadPreview();
+      sfxPlay(SFX_TAP);
+    }
+    return;
+  }
+  int goW = yPillWidth(T(S_PM_EVOLVE));
+  int goX = CX - goW / 2;
+  if (yPillHit(x, y, goX, EVOPK_GO_Y, goW)) {
+    int16_t old = pet.speciesId;
+    int16_t target = evoPickOpts[evoPickPage];
+    closeEvoPick();
+    pet.evolve(target);
+    evoPmd.load(old, pet.shiny);
+    return;
+  }
+  const char *kp = T(S_EVO_KEEP);
+  int kpW = textW(kp, 2) + 28;
+  if (kpW > 260) kpW = 260;
+  int kpX = CX - kpW / 2;
+  if (yInRect(x, y, kpX, EVOPK_KEEP_Y - 4, kpW, EVOPK_KEEP_H + 8)) {
+    closeEvoPick();
+    pet.declineEvolve();
+    sfxPlay(SFX_TAP);
+    return;
   }
 }
 
@@ -8238,7 +8411,7 @@ const char *boxEggName(const PetRecord &r, char *buf, size_t n, int maxW) {
 // v4.16: lo que le falta a un huevo de la caja ("1h 20m"; sin poner aun, su temporizador entero)
 void boxEggLeft(const PetRecord &r, char *buf, size_t n) {
   uint32_t left = eggRecordMinutesLeft(r);
-  if (!left) left = eggHatchMinFor(eggRecordOrigin(r) == EGO_CAP);
+  if (!left) left = eggHatchMinFor(eggOriginShort(eggRecordOrigin(r)));
   eggLeftText(buf, n, (uint16_t)(left > 0xFFFF ? 0xFFFF : left));
 }
 const char *petName() { return pet.nick[0] ? pet.nick : dexName(pet.speciesId); }
@@ -10281,7 +10454,7 @@ void petMenuCheck() {
   uint8_t s = petMenuOpen - 1;
   const PetLife &l = pet.home(s);
   bool other = gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || teamOpen || stagesOpen ||
-               cardOpen || kbOpen || clockOpen || bagOpen || panelKind || boxOpen || galleryOpen || petPick || eggPickOpen ||
+               cardOpen || kbOpen || clockOpen || bagOpen || panelKind || boxOpen || galleryOpen || petPick || eggPickOpen || evoPickOpen ||
                choiceKind || confirmUntil || yardDemoOpen;
   if (!l.hatched() || l.busyEnding() || l.evolving() || pet.focusSlot != s || !yardHomeNow() || other ||
       millis() - lastInteract > PET_MENU_IDLE_MS)
@@ -10536,12 +10709,16 @@ static void petMenuAct(uint8_t s, uint8_t k, int8_t row) {
       pet.gymSessStop(s);
       closePetMenu();
       break;
-    case PM_EVOLVE:  // el dialogo de siempre: evolucionar / mantener
+    case PM_EVOLVE:  // lineal: dialogo de confirmacion; ramificada: carrusel para elegir la rama
       Serial.printf("MENU %u %s\n", s, PM_NAMES[k]);
       sfxPlay(SFX_TAP);
       closePetMenu();
-      choiceKind = 1;
-      choiceUntil = now + 12000;
+      if (dexHasBranches(pet.speciesId)) {
+        openEvoPick();
+      } else {
+        choiceKind = 1;
+        choiceUntil = now + 12000;
+      }
       break;
   }
 }
@@ -13134,6 +13311,7 @@ void closeForDying() {
   kbOpen = clockOpen = cardOpen = userOpen = false;
   closeBag();
   itemConfirm = 0;
+  closeEvoPick();
   choiceKind = 0;
   confirmUntil = 0;
   panelKind = PANEL_NONE;
