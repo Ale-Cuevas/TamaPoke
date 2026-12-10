@@ -5,7 +5,7 @@
 > `feature/full-yard`, 2026-11-17), v2.6 hungry-pet food fix (branch `fix/hungry-food`, 2026-11-17) and v3.0 two
 > live home pets (`84b2acf`) and v3.1 no hygiene, stale poops drain JOY (`6e10c31`), v3.2 coloured berries (`b7f7d9c`),
 > v3.3 pet menu, Play/Bag/Shop dock (`c8015f8`) and v3.4 player medals, USER page (branch `feature/two-homes`,
-> 2026-11-18), v3.5 yard 2.4x, v3.6 4.4x yard rolled back in v3.7, v3.8 pets 2.6x + pet-menu need bars, v3.9 in a box, v3.10 bigger labels, v3.11 tuning pass (`feature/tuning-v311`), v3.12 sleeping pets fight, v3.13 slower night, v3.14 Lure, v3.15 four new maps and 45 souvenirs (branch `feature/new-maps`), v3.16 faster ball game, v3.17 ball 3.5x at 100 + hint + SPD on the result, v3.18 ball miss thud + dust, v3.19 Box keeps night sleep vs nap (branch `fix/box-night-sleep`) (2026-11-22), v3.20 home upgrades: beds, gym set, toy, Shop Home page, yard furniture, medal-banner fix (branch `feature/home`, 2026-11-23), v3.21 purchase sound `SFX_BUY` (branch `fix/buy-sound`), v3.22 pets interact: scenes, squabbles, perks, Playmates medal (branch `feature/pals`, 2026-11-23), v3.23 smoother minigames: ping-pong panel send, 60 ms game frame, physics on real time (branch `feature/smooth-games-dt`, 2026-11-25), v3.24 trips 100/250/500 with a 6 h long trip, capture eggs 30 min, yard egg 2x (branch `feature/eggs-trips`, 2026-11-28), v3.25 off-screen pal-scene queue, release hold button on the card's last page (branch `feature/pals-release`, 2026-11-28), v3.26 tap toy/gym: toy play +10/15/20 JOY, 1-3 h gym sessions, NVS `gyms` (branch `feature/furniture-use`, 2026-11-28), v3.27 farewell by releasing a ready pet, no Farewell button, +2 Lures (branch `feature/farewell-release`, 2026-11-28), v3.28 gym session +1 to every stat under the cap per tick (branch `feature/gym-all-stats`, 2026-11-30), v3.29 swinging timing bag + Combos, two ATK games (branch `feature/str-games`, 2026-11-30), v3.30 swing grade visuals + faster ramp, Combos 2 lives, start at 2 (branch `fix/str-games-polish`, 2026-11-30), v3.31 gentler PERFECT shake (branch `fix/perfect-shake`, 2026-11-30), v3.32 sled SPD 3 per 8 rows (branch `tune/sled-spd`, 2026-11-30), v3.33 Energy Drink (branch `feature/energy-drink`, 2026-12-02), v3.34 sound also while both pets sleep (branch `fix/sound-while-asleep`, 2026-12-05), v4.0 Gen 2/3 pets 152–386, 18-type chart, Pokédex save migration and region pages (branch `feature/gen23`, 2026-12-05), v4.1 Shop owned count, 5-min two-pet saver with today's steps (branch `feature/shop-saver`, 2026-12-05), v4.2 ATK/DEF/SPD in ES and EN, Training furniture name, Battle → Gym / Multiplayer panel, labelled dock on an arc (branch `feature/menu-words`, 2026-12-05), v4.3 Gen 2/3 gym pools, 8 hard gyms, `bdg2`/`stH`, Hard champion medal with `pm` v3 migration (branch `feature/gyms`, 2026-12-05), v4.4 wild encounter saved as soon as it spawns (branch `fix/encounter-save`, 2026-12-05), v4.5 dock side buttons at ±30° (branch `feature/dock-wider`, 2026-12-06), v4.6 ES "súper efectivo", minigames exit only with USER, amp on while pets sleep (branch `feature/v46-quick-fixes`, 2026-12-06), v4.7 type badges in the Pokédex and on the Stats card (branch `feature/v48-type-badges`, 2026-12-06), v4.8 walk encounters at 5 tiers 70 %, step coins, more Lures (branch `feature/v47-walk-rewards`, 2026-12-06), v4.9 no yellow berry: held/gifted yellow → orange on load, favourite yellow → orange (branch `feature/v49-no-yellow-berry`, 2026-12-06), v4.10 coins off the home HUD, on the screensaver (branch `feature/saver-coins`, 2026-12-06), v4.11 GUARD second DEF game, waterfall single DEF number, DEF cap 18 (branch `feature/guard-game`, 2026-12-06), v4.12 saver coin icon, GUARD impact at the ring centre + sector-change pause (branch `feature/guard-polish`, 2026-12-06), v4.13 wild level caps 80/90, Play panel by stat columns, GUARD sector change in red (branch `feature/v413-quick`, 2026-12-06), v4.14 known-egg list `cegg3` (capture + heir eggs), egg picker, heir flag `eheir`/`HRF_EGG_HEIR` (branch `feature/eggs-v414`, 2026-12-06), v4.15 serial `EGGPICK` uses the first vacant home slot (branch `fix/eggpick-serial`, 2026-12-06), v4.16 eggs in the Box (record v2 `REC_EGG`, `boxE`), storing a pet no longer pulls a Backpack egg, view-only egg picker from the Backpack, `EGG_MAX` 30 (branch `feature/box-eggs`, 2026-12-06), v4.17 known-egg list of 30 in `cegg4` with marked `cegg3`/`cegg2` mirrors, capture limited only by `EGG_MAX` (branch `fix/egg-room`, 2026-12-08), v4.18 yard small sprites stay at 2.6x instead of jumping to 3.9x (`yardPmdScale`, branch `fix/yard-pet-scale`, 2026-12-08), v4.19 pet acquisition overhaul: 80 % map-type natural wilds / 100 % regular Lure, destination-typed travel eggs (`EGO_TRAVEL`) + travel encounters using `trvDest`, unified unlockable special pools (`UNLK_*` in `"unlk"`: 5 Fossil Shards auto-forge Fossil Lure, Dragon Gym unlocks Pseudo-Legendaries + Dragon Lure, Souvenirs + Badges unlock Legendary Tiers 1-3 + Legendary Lures), unregistered-first special lures, tiered yard visuals + `SFX_LEGEND`, 2-fighter Legendary wild battles, USER Unlocks page (branch `feat/pet-acquisition`, 2026-12-08); Zones rename (`S_ZONES`, EN "Zones" / ES "Zonas") + zone type badge in `renderPicker` (`PICK_TYPE_Y` 69, `encMapTypes` → `drawTypeBadges`, branch `feat/zones-rename`, 2026-12-09); v4.20 Box space progression (4 starting slots → up to 12 via Shop Home page: +2 at 400 coins, Gym 4 at 600, Gym 8 at 800, Hard Gyms 2/4/6/8 at 800 each; NVS `"bcap"`, `box0`–`box11`, multi-page Box UI of 6 slots/page with chevrons + swipe + pager pill, Team Picker 8-per-page pagination, `trvCandidates` 16-bit mask, serial `BOXCAP`, branch `feat/box-progression`, 2026-12-09); immediate menu feeding with `FEED_COOLDOWN_MS` 500 ms and non-blocking cosmetic yard bite (`fix/immediate-feeding`, 2026-12-09); branching evolutions picker (`EVO_BRANCH_TBL` in `dex.h`, `evopick.h`, `openEvoPick`/`renderEvoPick`/`evoPickTap` for Gloom, Poliwhirl, Slowpoke, Eevee, Tyrogue, Wurmple, Clamperl; Nincada → Ninjask gifts a known `EGO_SHEDINJA` Lv-20 Shedinja egg, branch `feat/branching-evolutions`, 2026-12-10); v4.21 Spanish UI says "mascota" instead of "bicho" (Revive hint, travel hint, 5 medal descriptions; the BICHO type name stays, branch `fix/es-pokemon-strings`, 2026-12-10); v4.22 starter generation selector on new save (`STARTER_DEX[GAL_GENS][3]` in `dexpage.h`, `starterGen` pills KANTO/JOHTO/HOENN + horizontal swipe in `renderStarterSelect`/`onTap`/`onSwipe`, branch `feat/starter-gen`, 2026-12-10).**
+> 2026-11-18), v3.5 yard 2.4x, v3.6 4.4x yard rolled back in v3.7, v3.8 pets 2.6x + pet-menu need bars, v3.9 in a box, v3.10 bigger labels, v3.11 tuning pass (`feature/tuning-v311`), v3.12 sleeping pets fight, v3.13 slower night, v3.14 Lure, v3.15 four new maps and 45 souvenirs (branch `feature/new-maps`), v3.16 faster ball game, v3.17 ball 3.5x at 100 + hint + SPD on the result, v3.18 ball miss thud + dust, v3.19 Box keeps night sleep vs nap (branch `fix/box-night-sleep`) (2026-11-22), v3.20 home upgrades: beds, gym set, toy, Shop Home page, yard furniture, medal-banner fix (branch `feature/home`, 2026-11-23), v3.21 purchase sound `SFX_BUY` (branch `fix/buy-sound`), v3.22 pets interact: scenes, squabbles, perks, Playmates medal (branch `feature/pals`, 2026-11-23), v3.23 smoother minigames: ping-pong panel send, 60 ms game frame, physics on real time (branch `feature/smooth-games-dt`, 2026-11-25), v3.24 trips 100/250/500 with a 6 h long trip, capture eggs 30 min, yard egg 2x (branch `feature/eggs-trips`, 2026-11-28), v3.25 off-screen pal-scene queue, release hold button on the card's last page (branch `feature/pals-release`, 2026-11-28), v3.26 tap toy/gym: toy play +10/15/20 JOY, 1-3 h gym sessions, NVS `gyms` (branch `feature/furniture-use`, 2026-11-28), v3.27 farewell by releasing a ready pet, no Farewell button, +2 Lures (branch `feature/farewell-release`, 2026-11-28), v3.28 gym session +1 to every stat under the cap per tick (branch `feature/gym-all-stats`, 2026-11-30), v3.29 swinging timing bag + Combos, two ATK games (branch `feature/str-games`, 2026-11-30), v3.30 swing grade visuals + faster ramp, Combos 2 lives, start at 2 (branch `fix/str-games-polish`, 2026-11-30), v3.31 gentler PERFECT shake (branch `fix/perfect-shake`, 2026-11-30), v3.32 sled SPD 3 per 8 rows (branch `tune/sled-spd`, 2026-11-30), v3.33 Energy Drink (branch `feature/energy-drink`, 2026-12-02), v3.34 sound also while both pets sleep (branch `fix/sound-while-asleep`, 2026-12-05), v4.0 Gen 2/3 pets 152–386, 18-type chart, Pokédex save migration and region pages (branch `feature/gen23`, 2026-12-05), v4.1 Shop owned count, 5-min two-pet saver with today's steps (branch `feature/shop-saver`, 2026-12-05), v4.2 ATK/DEF/SPD in ES and EN, Training furniture name, Battle → Gym / Multiplayer panel, labelled dock on an arc (branch `feature/menu-words`, 2026-12-05), v4.3 Gen 2/3 gym pools, 8 hard gyms, `bdg2`/`stH`, Hard champion medal with `pm` v3 migration (branch `feature/gyms`, 2026-12-05), v4.4 wild encounter saved as soon as it spawns (branch `fix/encounter-save`, 2026-12-05), v4.5 dock side buttons at ±30° (branch `feature/dock-wider`, 2026-12-06), v4.6 ES "súper efectivo", minigames exit only with USER, amp on while pets sleep (branch `feature/v46-quick-fixes`, 2026-12-06), v4.7 type badges in the Pokédex and on the Stats card (branch `feature/v48-type-badges`, 2026-12-06), v4.8 walk encounters at 5 tiers 70 %, step coins, more Lures (branch `feature/v47-walk-rewards`, 2026-12-06), v4.9 no yellow berry: held/gifted yellow → orange on load, favourite yellow → orange (branch `feature/v49-no-yellow-berry`, 2026-12-06), v4.10 coins off the home HUD, on the screensaver (branch `feature/saver-coins`, 2026-12-06), v4.11 GUARD second DEF game, waterfall single DEF number, DEF cap 18 (branch `feature/guard-game`, 2026-12-06), v4.12 saver coin icon, GUARD impact at the ring centre + sector-change pause (branch `feature/guard-polish`, 2026-12-06), v4.13 wild level caps 80/90, Play panel by stat columns, GUARD sector change in red (branch `feature/v413-quick`, 2026-12-06), v4.14 known-egg list `cegg3` (capture + heir eggs), egg picker, heir flag `eheir`/`HRF_EGG_HEIR` (branch `feature/eggs-v414`, 2026-12-06), v4.15 serial `EGGPICK` uses the first vacant home slot (branch `fix/eggpick-serial`, 2026-12-06), v4.16 eggs in the Box (record v2 `REC_EGG`, `boxE`), storing a pet no longer pulls a Backpack egg, view-only egg picker from the Backpack, `EGG_MAX` 30 (branch `feature/box-eggs`, 2026-12-06), v4.17 known-egg list of 30 in `cegg4` with marked `cegg3`/`cegg2` mirrors, capture limited only by `EGG_MAX` (branch `fix/egg-room`, 2026-12-08), v4.18 yard small sprites stay at 2.6x instead of jumping to 3.9x (`yardPmdScale`, branch `fix/yard-pet-scale`, 2026-12-08), v4.19 pet acquisition overhaul: 80 % map-type natural wilds / 100 % regular Lure, destination-typed travel eggs (`EGO_TRAVEL`) + travel encounters using `trvDest`, unified unlockable special pools (`UNLK_*` in `"unlk"`: 5 Fossil Shards auto-forge Fossil Lure, Dragon Gym unlocks Pseudo-Legendaries + Dragon Lure, Souvenirs + Badges unlock Legendary Tiers 1-3 + Legendary Lures), unregistered-first special lures, tiered yard visuals + `SFX_LEGEND`, 2-fighter Legendary wild battles, USER Unlocks page (branch `feat/pet-acquisition`, 2026-12-08); Zones rename (`S_ZONES`, EN "Zones" / ES "Zonas") + zone type badge in `renderPicker` (`PICK_TYPE_Y` 69, `encMapTypes` → `drawTypeBadges`, branch `feat/zones-rename`, 2026-12-09); v4.20 Box space progression (4 starting slots → up to 12 via Shop Home page: +2 at 400 coins, Gym 4 at 600, Gym 8 at 800, Hard Gyms 2/4/6/8 at 800 each; NVS `"bcap"`, `box0`–`box11`, multi-page Box UI of 6 slots/page with chevrons + swipe + pager pill, Team Picker 8-per-page pagination, `trvCandidates` 16-bit mask, serial `BOXCAP`, branch `feat/box-progression`, 2026-12-09); immediate menu feeding with `FEED_COOLDOWN_MS` 500 ms and non-blocking cosmetic yard bite (`fix/immediate-feeding`, 2026-12-09); branching evolutions picker (`EVO_BRANCH_TBL` in `dex.h`, `evopick.h`, `openEvoPick`/`renderEvoPick`/`evoPickTap` for Gloom, Poliwhirl, Slowpoke, Eevee, Tyrogue, Wurmple, Clamperl; Nincada → Ninjask gifts a known `EGO_SHEDINJA` Lv-20 Shedinja egg, branch `feat/branching-evolutions`, 2026-12-10); v4.21 Spanish UI says "mascota" instead of "bicho" (Revive hint, travel hint, 5 medal descriptions; the BICHO type name stays, branch `fix/es-pokemon-strings`, 2026-12-10); v4.22 starter generation selector on new save (`STARTER_DEX[GAL_GENS][3]` in `dexpage.h`, `starterGen` pills KANTO/JOHTO/HOENN + horizontal swipe in `renderStarterSelect`/`onTap`/`onSwipe`, branch `feat/starter-gen`, 2026-12-10); v4.23 swap physical BOOT/USER keys (`BOARD_BTN_BOOT` → `onBack`, `BOARD_BTN_USER` → `onBrightKey`, branch `feat/swap-boot-user-buttons`, 2026-12-10).**
 > If `FW_VERSION` in `TamaPoke.ino` or `git log` is past this, sections may be stale. The rule (CLAUDE.md) is that
 > every commit that changes game logic updates this guide in the same commit, including this line.
 
@@ -52,7 +52,7 @@ To tune the game, change it there (see §17, "Tuning").
 
 | I want to change… | Look at |
 |---|---|
-| **The two home pets** (which one an action hits, focus, slot 1 save) | §4 "Two home pets"; `Pet::focus` `pet.cpp:14`, `FocusGuard` `:23`, `uiFocus` `TamaPoke.ino:674`, `homeFocusTick` `:685`; `petlife.h`, `homerec.h` |
+| **The two home pets** (which one an action hits, focus, slot 1 save) | §4 "Two home pets"; `Pet::focus` `pet.cpp:14`, `FocusGuard` `:23`, `uiFocus` `TamaPoke.ino:679`, `homeFocusTick` `:690`; `petlife.h`, `homerec.h` |
 | **Player medals** (21 × Bronze/Silver/Gold, coins) | `medals.h` (table, tiers, `pm` blob); `Pet::medalValue` `pet.cpp:819`, `medalsUpdate` `:861`, `medalsMigrate` `:900`; thresholds `MEDAL_T` and coins `MEDAL_COINS` in `tuning.h` |
 | **Any balance number** (a rate, timer, probability, reward or price) | **`tuning.h`**, grouped by system (the two STR games' timings, zones, points and rewards too: `STR_*`, `SWING_*`, `COMBO_*`; GUARD's `GUARD_*` and the shared DEF cap `DEF_GAIN_MAX`, v4.11). Not there: the level curve (`growth.h`), the older minigames' physics (`ballgame.h`, `zengame.h`, `dashgame.h`), the 8 stages and 8 hard gyms (`stage.h`) |
 | How fast needs drain, poops, slip-ups, neglect | `Pet::tick` `pet.cpp:553`, `sleepMinute` `pet.cpp:1329`, numbers in `tuning.h` |
@@ -60,12 +60,12 @@ To tune the game, change it there (see §17, "Tuning").
 | Night / sleep schedule | `Pet::nightMinute` `pet.cpp:1364`, `goToBed` `pet.cpp:1350`, hours in `tuning.h` |
 | Feeding, cake, poops, pet it | `feedFood` `pet.cpp:1156` (gate `canFeed` `:1148`; foods, favourite and effects in `food.h`), `eatCake` `:1177`, `cleanPoop` `:1422`, `clearPoops` (waterfall), `caress` `:1441`; stale poops: `stalePoops` `petlife.h:197` |
 | Egg odds, shiny odds, genes | `pickEggSpecies` `pet.cpp:708`, `shinyOdds` `:442`, `hatch` `:1067`, `newEgg` `:154` |
-| Known eggs, the egg picker (v4.14) | §5 "Known eggs and the egg picker"; `bagEggOut` `pet.cpp:231`, `kegPush` `:259`, `kegFit` `:284`, `loadKnownEggs` `:3336`; `eggpick.h`; `openEggPick` `TamaPoke.ino:6936`, `renderEggPick` `:7031` |
+| Known eggs, the egg picker (v4.14) | §5 "Known eggs and the egg picker"; `bagEggOut` `pet.cpp:231`, `kegPush` `:259`, `kegFit` `:284`, `loadKnownEggs` `:3336`; `eggpick.h`; `openEggPick` `TamaPoke.ino:6968`, `renderEggPick` `:7063` |
 | Evolution rules | `canEvolveNow` `pet.cpp:1100`, `evolve` `:1107` |
 | Farewell / release / death / Revive | `canFarewellNow` `pet.cpp:980`, `release` `:1056`, `startDying` `:998`, `revive` `:1016`, `letGo` `:1033`, `endLife` `:330` |
 | Box store/wake and power-cut safety | `Pet::store` `pet.cpp:4163`, `wake` `:4206`, `boxBoot` `:4506`, `box.h` |
-| Eggs in the Box (v4.16) | §6 "Eggs in the Box"; `storeEgg` `pet.cpp:4315`, `wakeEgg` `:4341`, `boxPutEgg` `:4392`, `boxBootEgg` `:4436`, `eggFromRecord` `:4278`; `eggRecordOf` `box.h:162`; `drawBoxEggAsk` `TamaPoke.ino:8734`, `openEggPickBox` `:6957`, `openEggView` `:6979` |
-| A minigame's rules | `ballgame.h`, `zengame.h`, `dashgame.h`, `swinggame.h` (the swinging bag), `combogame.h` (combos), `guardgame.h` (GUARD, v4.11) (pure); their screens in `TamaPoke.ino` (`startSack` `:3624`, `startCombo` `:3806`, `startGuard` `:3985`) |
+| Eggs in the Box (v4.16) | §6 "Eggs in the Box"; `storeEgg` `pet.cpp:4315`, `wakeEgg` `:4341`, `boxPutEgg` `:4392`, `boxBootEgg` `:4436`, `eggFromRecord` `:4278`; `eggRecordOf` `box.h:162`; `drawBoxEggAsk` `TamaPoke.ino:8766`, `openEggPickBox` `:6989`, `openEggView` `:7011` |
+| A minigame's rules | `ballgame.h`, `zengame.h`, `dashgame.h`, `swinggame.h` (the swinging bag), `combogame.h` (combos), `guardgame.h` (GUARD, v4.11) (pure); their screens in `TamaPoke.ino` (`startSack` `:3656`, `startCombo` `:3838`, `startGuard` `:4017`) |
 | A minigame's reward | `Pet::playResult` `pet.cpp:1181`, `trainStrength` `:1203` (both STR games), `zenResult` `:1234`, `guardResult` `:1256`, `dashResult` `:1281` |
 | Battle damage / types / special | `battle.h` (`hitDamage` `:94`, `typeHalves` `:39`, `SpecialMeter` `:226`); the chart `TYPE_CHART` is generated in `dex.h` |
 | Stages, foes, team | `stage.h` (`STAGES` `:60`, `stageRollFoes` `:148`, `StageRun` `:189`) |
@@ -75,18 +75,18 @@ To tune the game, change it there (see §17, "Tuning").
 | Items, Backpack, gifts | `IT_*` enum `pet.h:61`, `useItem` `pet.cpp:1769`, `giveGift` `:1641`, `openGift` `:1684` |
 | Steps and walk rewards | `steps.h` (counter), `Pet::addSteps` `pet.cpp:1482`, `goalReward` `:1581` |
 | Travel and souvenirs | `travel.h` (`travelRoll` `:91`), `Pet::startTravel` `pet.cpp:2425`, `travelComplete` `:2459` |
-| Yard movement, food walking | `yard.h` (`yardStep` `:627`, BFS paths, food phases); `renderYardHome` `TamaPoke.ino:13075` |
-| Yard maps / backgrounds | `yardbg.h` (TPY1), `yardEnsureMap` `TamaPoke.ino:11457`, `tools/pack_yard.py` |
+| Yard movement, food walking | `yard.h` (`yardStep` `:627`, BFS paths, food phases); `renderYardHome` `TamaPoke.ino:13107` |
+| Yard maps / backgrounds | `yardbg.h` (TPY1), `yardEnsureMap` `TamaPoke.ino:11489`, `tools/pack_yard.py` |
 | Pals scenes (the two pets together) | `pals.h` (`palsStep`, `palsStart`, `palsSceneStep`), hooked in `yardTick`; `palsCtxNow` / `palsApply` / `yardDrawPalEmote` `TamaPoke.ino` (§7) |
 | Yard furniture (beds, gym, toy) | `yard_spots.h` (spots per map), `yardDrawFurniture` / `yardHomeEvt` `TamaPoke.ino`, sleep in bed and visits in `yard.h` (§7) |
-| **Using the toy or the gym by tap** (toy JOY + wait, gym sessions) | `furn_use.h` (pure: `gymsCheck` `:95`, `gymsAdvance` `:134`, the `"gyms"` blob); `Pet::toyTap` `pet.cpp:2170`, `gymSessStart` `:2210`, `gymSessStepOf` `:2222`; `furnTap` / `yardFurnTick` `TamaPoke.ino:12026` / `:9814` (§4, §7) |
+| **Using the toy or the gym by tap** (toy JOY + wait, gym sessions) | `furn_use.h` (pure: `gymsCheck` `:95`, `gymsAdvance` `:134`, the `"gyms"` blob); `Pet::toyTap` `pet.cpp:2170`, `gymSessStart` `:2210`, `gymSessStepOf` `:2222`; `furnTap` / `yardFurnTick` `TamaPoke.ino:12058` / `:9814` (§4, §7) |
 | **Energy Drink** (ENE 100, 1 h no ENE loss, 2 h at 1/3; every ENE decrease) | `drink.h` (pure: `drinkPhase`, `drinkCut`, `drinkRebase`, the `"edrk"` blob); `Pet::eneDrop` / `eneCut` / `drinkRefOf` / `drinkWhy`, `useItem` (`IT_EDRINK`) in `pet.cpp`; gym ticks via `gymsAdvance(..., &DrinkRef)` `furn_use.h`; numbers `DRINK_*`, `ENERGY_DRINK_*` in `tuning.h` (§4, §11) |
 | A screen's drawing or taps | §3 table; everything UI is in `TamaPoke.ino` |
 | A string / translation | `i18n.h` (`StrId`), `i18n.cpp` (8 rows), `tools/test_i18n_formats.py` |
 | Species data | `tools/dex_data.py` + `tools/gen_dex.py` → `dex.h` (generated) |
 | Save format / NVS keys | `Pet::save` `pet.cpp:3037`, `Pet::load` `:3497` |
 | Brightness, dim, saver, PWR | `power.h`, `burnin.h`, `pwrPress` `TamaPoke.ino:~724`, `updateBrightness` `:~754` |
-| Celebrations / "+N" floaters | `fx.h`, `fxCollect` `TamaPoke.ino:5509`, `fxFrame` `:5606` |
+| Celebrations / "+N" floaters | `fx.h`, `fxCollect` `TamaPoke.ino:5541`, `fxFrame` `:5638` |
 | Sounds | `audio.h` (`Sfx` enum), `sfxPlay` |
 
 ---
@@ -221,7 +221,7 @@ flowchart TD
   B --> C["Cues: morning SFX, wild SFX, fxCollect, evolve-ready SFX, closeForDying"]
   C --> D["handleTouch()"]
   D --> E["zenTick"]
-  E --> F["USER key: onBack; BOOT key: onBootKey"]
+  E --> F["BOOT key: onBack; USER key: onBrightKey"]
   F --> G["deferred brightness save; handleSerial()"]
   G --> H["ensureMon(): reload sprite if species/shiny/SD changed"]
   H --> I["imuTick: FIFO, steps flush every 30 s, shake / face-down"]
@@ -238,7 +238,7 @@ flowchart TD
 60000` (`pet.h:11`) using `millis()`, and loops to catch up. The RTC is used only for offline catch-up, the
 real-time timers (yard egg, travel, Revive window, encounters, cake) and the hour of day.
 
-**Render.** `render()` (`TamaPoke.ino:3242`) does three things:
+**Render.** `render()` (`TamaPoke.ino:3274`) does three things:
 
 - It expires dialog timers, then dispatches by priority (§3).
 - "Static" screens (Box, menus) hash a `screenKey()` (`:2395`) and redraw only when it changes.
@@ -346,7 +346,7 @@ press), and an idle ladder: dim at 4.5 min, saver at 5 min (`POWER_DIM1_MS` / `P
 | Clock / settings | `clockOpen` | `renderClock` `:3860` | `clockTap` `:3919` (time, brightness, language, volume) |
 | Pet menu + food list (v3.3) | `petMenuOpen` (slot + 1), `petMenuView` | `drawPetMenu` `:7680` (inside the yard frame) | `openPetMenu` `:7520`, `petMenuTap` `:7810`, `petMenuCheck` `:7554` (closes it when the pet can't use it any more), `closePetMenu` `:7536`; food → `yardFeedFront` |
 | Pet picker (v3.3) | `petPick` (game or item) | `renderPetPick` `:7402` | `openPetPick` `:7391`, `petPickTap` `:7445`; then `uiFocus` + the game, or `bagUseOn` `:5544` |
-| Play / Travel panel | `panelKind` (`TamaPoke.ino:278`; kinds in `yard_panels.h`: `PANEL_PLAY`, `PANEL_TRAVEL`, `PANEL_BATTLE`) | `renderPlayPanel` `:10089`, `renderBattlePanel` `:10102`, `renderTravelSetup` `:10927`, `renderTravelTrip` `:11009` | `playPanelTap` `:10156`, `battlePanelTap` `:10145`, `travelTap` `:11080` |
+| Play / Travel panel | `panelKind` (`TamaPoke.ino:278`; kinds in `yard_panels.h`: `PANEL_PLAY`, `PANEL_TRAVEL`, `PANEL_BATTLE`) | `renderPlayPanel` `:10121`, `renderBattlePanel` `:10134`, `renderTravelSetup` `:10959`, `renderTravelTrip` `:11041` | `playPanelTap` `:10188`, `battlePanelTap` `:10177`, `travelTap` `:11112` |
 | Bag / Shop | `bagOpen`, `bagTab` (0 items, 1 shop) | `renderBag` `:5439`, `renderShop` `:4962`, `renderPicker` `:5035` | `bagTap` `:5546`, `shopTap` `:5095`, `pickerTap` `:5057` |
 | Stages / team | `stagesOpen`, `teamOpen`, `teamWild` | `renderStages` `:6438`, `renderTeam` `:6545` | `openStages` `:6337`, `openTeam` `:6346`, `teamTap` `:6574` |
 | Battle | `bt.phase` (`BT_INTRO/FIGHT/SWAP/END`, `:9360`) | `renderBattle` `:10106` | `battleTap` `:9631`; `closeBattle` `:9481` |
@@ -379,28 +379,28 @@ on the card's Stats page in the band under the title (y 69, the slim 26 px pill)
 
 ### Input routing
 
-- **Touch.** `handleTouch` (`TamaPoke.ino:2054`) is polled every 20 ms and gated by the INT line. Coordinates are
+- **Touch.** `handleTouch` (`TamaPoke.ino:2059`) is polled every 20 ms and gated by the INT line. Coordinates are
   shifted by the orbit offset.
   - Some screens take raw presses first: bag (every press is a hit), waterfall (finger held), sled (taps do nothing, it is played by tilting),
     battle (any press charges the meter).
   - Everything else goes through a gesture machine:
-    - a horizontal swipe (|dx| > 80, < 800 ms) → `onSwipe` `:2203`;
-    - a vertical swipe → `onSwipeV` `:2181`;
-    - a tap (< 1500 ms, < 40 px) → `onTap` `:2411`;
+    - a horizontal swipe (|dx| > 80, < 800 ms) → `onSwipe` `:2208`;
+    - a vertical swipe → `onSwipeV` `:2186`;
+    - a tap (< 1500 ms, < 40 px) → `onTap` `:2420`;
     - on the card's last page, a finger held on the red button (`relHoldDown` / `relHoldMove` / `relHoldUp`,
       `card_release.h`) fills it over `RELEASE_HOLD_MS` 2 s; leaving the button, moving more than `REL_SLOP_PX`
       (a swipe) or lifting resets it; when full the card closes and the release dialog opens (`holdFired`, so the
       lift does nothing). A tap on the button never closes the card. Greyed (no fill) for an egg, a vacant slot, an evolving pet or `busyEnding()` (`releaseCanHold`).
       (Until v3.24 a 3 s still hold on the pet in the yard opened the dialog; that trigger is gone.)
   - A touch on a dim or dark screen only wakes it (`swallowGesture`).
-- **USER key** = back. `onBack` (`:2322`) peels the topmost layer. Quitting a game or battle with USER pays nothing.
-- **BOOT key** = brightness. `onBootKey` (`:2312`) → `cycleBright` (4 levels, NVS `"bri"`).
+- **BOOT key** = back. `onBack` (`:2331`) peels the topmost layer. Quitting a game or battle with BOOT pays nothing.
+- **USER key** = brightness. `onBrightKey` (`:2321`) → `cycleBright` (4 levels, NVS `"bri"`).
 - **PWR short.** `pwrPress` (`:~724`) cycles game → saver → off. Entering saver or off abandons a battle, an
   encounter, the waterfall, the sled and the two STR games (swinging bag, combos; v3.29). **PWR long (4 s)** is a hardware power-off; the RTC keeps time.
 - **IMU.** In `imuTick`:
-  - Shake → `onShake` (`:906`): wakes the screen; with the screen on, the pet wakes grumpy or gets dizzy, and the
+  - Shake → `onShake` (`:911`): wakes the screen; with the screen on, the pet wakes grumpy or gets dizzy, and the
     yard egg wobbles and loses 5 min.
-  - Face-down for 3 s → `onFaceDown` (`:920`): the pet goes to bed if the hour is 20–06, and the screen goes dark.
+  - Face-down for 3 s → `onFaceDown` (`:925`): the pet goes to bed if the hour is 20–06, and the screen goes dark.
   - Tilt drives the yard walk and the sled.
 
 ---
@@ -435,8 +435,8 @@ slot** (`pet.focusSlot`). The other slot is `pet.other`.
   UI actions on a given pet (poop tap, food). A nested guard for the other slot is refused (its body is skipped,
   `focusErrors++`; on the host it aborts).
 - `save()`/`load()` never depend on focus: slot 0 uses the old keys, slot 1 the `hm1` blob (§13).
-- The UI changes focus only with `uiFocus(s)` (`TamaPoke.ino:674`), refused while a game, battle, card, keyboard,
-  dialog, gallery, Box screen, dying screen or ceremony is open (`uiModalOpen`). `homeFocusTick` (`:685`) moves the
+- The UI changes focus only with `uiFocus(s)` (`TamaPoke.ino:679`), refused while a game, battle, card, keyboard,
+  dialog, gallery, Box screen, dying screen or ceremony is open (`uiModalOpen`). `homeFocusTick` (`:690`) moves the
   focus to a dying pet and away from a vacant slot.
 - **Player-wide, not per pet:** the streak (`registerCare` gives each pet its own first-care bond through
   `careDay`, NVS `pcd` for slot 0), `lastEnd`, `starterPick`, steps, items, gifts, coins, Pokédex, badges, team,
@@ -723,7 +723,7 @@ stateDiagram-v2
 - **Shiny** (`shinyOdds` `pet.cpp:442`): 1 in (48 − careBonus), 1 in 24 after a farewell, never better than 1 in 8.
   The charm divides the odds by 3.
 - **Colour (v2.4, `eggcolor.h`):** an egg is painted with the type colours of the species it holds.
-  `drawEggAt(cx, cy, s, cracks, dex)` (`TamaPoke.ino:5922`) walks `SPR_EGG` and asks `eggCellColor()` for each
+  `drawEggAt(cx, cy, s, cracks, dex)` (`TamaPoke.ino:5954`) walks `SPR_EGG` and asks `eggCellColor()` for each
   body cell (`y` body, `Y` shade, `g` spots; the outline keeps `spriteColor`). One type: all its colour. Two
   types: `type1` upper-left, `type2` lower-right, mixed over `EGG_BLEND_HALF` cells either side of the diagonal
   `col + row == EGG_DIAG_MID`. Spots are the colour under them mixed 50 % with white. `dex 0` = the classic
@@ -932,7 +932,7 @@ and its note says the home goes empty: `S_NO_EGG_NOTE` with no eggs at all, `S_H
 
 ## 7. The yard (home screen)
 
-Since v2.0 the home is a top-down 466×466 yard. `renderYardHome` (`TamaPoke.ino:13075`) does update and draw in one
+Since v2.0 the home is a top-down 466×466 yard. `renderYardHome` (`TamaPoke.ino:13107`) does update and draw in one
 call, every frame:
 
 `yardSyncPets` (`:7874`) → `yardTick` (`:7960`) → `yardSyncThings` (`:8244`) → draw things, pets, Box appear,
@@ -955,7 +955,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
 - **Walk mask.** The map's 15×15 grid of cells (38.4 px since v3.5; `yardWalk`, `:8833`) keeps only the largest
   connected region. On load, `yardMaskFrame` (`yard.h`) re-blocks cells outside the circle or under the clock/dock
   with the current map scale, so `.bin` masks made for another scale stay safe. Cells 0 and 14 are off-canvas.
-  `yardWalkObj()` (`:11655`, v3.20) adds the owned furniture cells; `yardWalkNow()` (`:11731`) starts from it and also
+  `yardWalkObj()` (`:11687`, v3.20) adds the owned furniture cells; `yardWalkNow()` (`:11763`) starts from it and also
   blocks the egg and the wild-encounter cells. The pet spawn uses `yardWalkObj()`; `yardSyncThings` uses
   `yardWalkThings()` (`yardBlockAboveObjects`: also the cell above the gym and toy, above both beds and beside the
   bed pair, since the 64 px sprites cover them; falls back to `yardWalkObj()` under `YARD_THINGS_MIN_FREE` free
@@ -969,7 +969,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   `TAMAPOKE_YARD_OUT`, skipped when missing, plus the fallback) with every combination of furniture: one walkable
   region, at least 30 free cells, a free neighbour for each object. `python3 tools/pack_yard.py --spots` draws the
   spots over the built `.bin` files (`NN-name_spots.png`); the packer's `_debug.png` shows them too.
-  - Drawing: `yardDrawFurniture` (`:12494`) draws the owned tier's sprite (`SPR_BED1..3`, `SPR_GYM1..3`,
+  - Drawing: `yardDrawFurniture` (`:12526`) draws the owned tier's sprite (`SPR_BED1..3`, `SPR_GYM1..3`,
     `SPR_TOY1..3`, 32×32 at scale 2, feet at the cell centre) tinted by the hour like the map
     (`drawMapYardTint` + `yardTint565`), y-sorted with the pets through `YARD_OBJS` (a bed sorts 1 px above its
     feet, so its sleeper draws on top). The ball bounces while someone plays with it.
@@ -980,7 +980,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
     nearest free cell (`yardLeaveBed` `:545`; with an emote or a tilt it appears there). `yardAdvance` lets two pets
     in bed tasks pass closer than `YARD_MIN_DIST`. Without a bed nothing changes, and the logic sleep is never
     delayed (all of it is cosmetic).
-  - **Visits.** `fxCollect` drains `pet.takeHomeEvt` every loop into `yardHomeEvt` (`:11818`). Only with the yard on
+  - **Visits.** `fxCollect` drains `pet.takeHomeEvt` every loop into `yardHomeEvt` (`:11850`). Only with the yard on
     screen (`yardOnScreen`) and the pet free (`yardPetFree`: no menu, food, emote, sad pose, sleep or other visit):
     `HE_GYM` walks to the gym (`yardVisit` `yard.h:593`, the free side cell nearest the object) and loops a workout
     gesture (Attack, else Hop/Pose/Nod) for `HOME_WORKOUT_MS` with a sweat drop; the "ATK +1" popup comes from
@@ -989,35 +989,35 @@ bubble, food fx → `yardDrawHud` (`:8589`)
     (Pose, else Breath/Nod, at least `HOME_MORNING_MIN_MS`) with a sun once it is out of bed (`yardAfterBed`). If the
     other pet is using the same object, the visit waits up to `HOME_VISIT_WAIT_MS` (`yardVisitTick`); anything else
     drops it. Serial (UI side, for testing): `HEVT <kind> <slot> <a>` feeds an event; `UPG <line> <tier>` sets a tier.
-  - **By tap (§4 "Furniture by tap").** `yardTap` checks `yardFurnAt` (`:12058`; the owned gym or toy, box =
+  - **By tap (§4 "Furniture by tap").** `yardTap` checks `yardFurnAt` (`:12090`; the owned gym or toy, box =
     the 64×64 sprite + `YARD_FURN_HIT_PAD`, `yardFurnHit` in `yard_spots.h`) after the pet hit, so a pet in front
-    wins. `furnTap` (`:11936`) cuts a pals scene, then: both pets can (`furnMask`) → the pet picker (`PICK_TOY` /
+    wins. `furnTap` (`:11968`) cuts a pals scene, then: both pets can (`furnMask`) → the pet picker (`PICK_TOY` /
     `PICK_GYM`, subtitle = the furniture's tier name); one → that one; none → a red toast with the reason of the
-    focus pet (else the other). Toy: `furnToyPlay` (`:11959`) applies `Pet::toyTap`, shows the JOY "+N" and starts the
+    focus pet (else the other). Toy: `furnToyPlay` (`:11991`) applies `Pet::toyTap`, shows the JOY "+N" and starts the
     usual toy visit. Gym: `Pet::gymSessCan` first (cap / tired = red toast), then `PICK_GYMH`, a chooser with one
     card per `GYM_SESSION_HOURS` and its ENE cost (greyed, not selectable, past `BED_HOUR`, with a "Bedtime at
-    23:00" note), the gym sprite and "Trains up to N" (`renderGymHours` `:10215`,
-    geometry `gymHourCard` in `yard_panels.h`); a card calls `furnGymStart` (`:11978`, green toast "<name> trains
+    23:00" note), the gym sprite and "Trains up to N" (`renderGymHours` `:10247`,
+    geometry `gymHourCard` in `yard_panels.h`); a card calls `furnGymStart` (`:12010`, green toast "<name> trains
     for N h").
-  - **The yard toast** (`furnToast` / `furnToastDraw` `:11873`): two lines (name, then what happened) above the dock
+  - **The yard toast** (`furnToast` / `furnToastDraw` `:11905`): two lines (name, then what happened) above the dock
     for `FURN_TOAST_MS`, green or red; drawn after the pet menu and the HUD, so on top of everything.
-  - **Training pet:** `yardFurnTick` (`:12026`, from `yardTick`) walks a pet with a running session to the gym and
+  - **Training pet:** `yardFurnTick` (`:12058`, from `yardTick`) walks a pet with a running session to the gym and
     loops the workout gesture (with both training, the second aims `GYM_SIDE_DX` to the other side of the gym and
     faces it; `yardStartGymLoop`, `GYM_SESSION_LOOP_MS` at a time, restarted while the session
     runs and the pet is free: no menu open, food, hold, sad, bed task, scene or tilt). When the session stops it
     lets go of the gesture. `yardPetFree` is false for it (no autonomous visits) and `palsCtxNow` marks it busy (no
     scenes). Once a session ended with points and the yard is on screen with no toast up, it shows "<name>
     trained!" / "+N ATK +N DEF +N SPD". Tapping the pet still opens its menu: the first row becomes `PM_GYMSTOP`
-    ("Stop" over the minutes left, gym sprite; `pmGymStopRow` `:10607`) in place of Sleep; it stops the session and
+    ("Stop" over the minutes left, gym sprite; `pmGymStopRow` `:10639`) in place of Sleep; it stops the session and
     closes the menu.
 - **Pals scenes (v3.22, `docs/HOME_AND_PALS.md` FR-PALS.1-7).** `pals.h` is a pure scene director for the two home
-  pets (host tests `test/test_pals.cpp`). `yardTick` (`:12228`) builds a `PalsCtx` from Pet (`palsCtxNow` `:12100`:
+  pets (host tests `test/test_pals.cpp`). `yardTick` (`:12260`) builds a `PalsCtx` from Pet (`palsCtxNow` `:12132`:
   hatched/egg, asleep, day nap vs night, busy = evolving/hatch/ceremony/dying, this frame's hold, sad pose, food phase,
   JOY, level, evolution stage via `palsStageOf`, gestures the sprite has, beds, toy foot, hour, and the blockers: a
   modal/banner/found/traveller notice/dark screen, the open pet menu, the tilt) and calls `palsStep` (`pals.h:1146`)
   right before `yardStep`; scenes only play with the yard on screen, and `bedSnap` (yard just reopened) drops any
   scene. **Off-screen buffer (FR-PALS.1):** with the screen off, dimmed or under the saver (`PalsCtx.unseen` =
-  `!fxScreenAwake()`), `palsOffTick` (`TamaPoke.ino:12206`, called in `loop()` right after `fxCollect`, at most once per `PAL_OFF_TICK_MS` 1 s
+  `!fxScreenAwake()`), `palsOffTick` (`TamaPoke.ino:12238`, called in `loop()` right after `fxCollect`, at most once per `PAL_OFF_TICK_MS` 1 s
   with the whole elapsed time as dt) runs `palsOffStep` (`pals.h:1092`): it advances
   `watch` in real time (and `palsStep` then doesn't, so dimmed-but-drawn frames aren't counted twice) and, when the
   play slot or the squabble clock is due and both pets are eligible from `PalsCtx` alone (`palsQueueOk` strict:
@@ -1071,12 +1071,12 @@ bubble, food fx → `yardDrawHud` (`:8589`)
     `PAL_TUG_MS` tug with pouts, make-up hearts, then a `PAL_TURN_MS` turn each). Big & small (`palsBigOf`): a higher
     evolution stage, or `PAL_BIG_LEVEL_GAP` levels more.
   - Perks: the director never touches Pet. A finished play scene sets `PalsOut.play[]` for both, a finished cheer-up
-    `PalsOut.cheer` for the sad one; `palsApply` (`:12150`) calls `pet.palPlayPerk` / `palCheerPerk` (daily caps in
+    `PalsOut.cheer` for the sad one; `palsApply` (`:12182`) calls `pet.palPlayPerk` / `palCheerPerk` (daily caps in
     Pet), shows a JOY "+N" (`FXO_STAT`) only if it gave something, and `pet.palSceneSeen()` once per finished play
     scene or cheer-up (Playmates medal). Greetings, care-without-perk scenes and squabbles pay nothing.
   - Drawing: emotes (`PalsState.emo[]`, `PalEmote` from `pal_fx.h`) are yard-local, never `PetLife::emote`.
-    `yardDrawPalEmotes` (`:12401`, after the bubbles) draws each beside the head, on the side away from the other pet,
-    through `yardDrawPalEmote` (`:6001`): the `pal_fx.h` sprites (`palEmoteSprite`, 16x16 icons at scale 2, the heart
+    `yardDrawPalEmotes` (`:12433`, after the bubbles) draws each beside the head, on the side away from the other pet,
+    through `yardDrawPalEmote` (`:6033`): the `pal_fx.h` sprites (`palEmoteSprite`, 16x16 icons at scale 2, the heart
     at 1) rising with `palFloat` (notes wobble); `PE_SPARKLE` is a `palBurst` of the pet's type particle
     (`palParticleOf(type1)`: flame, drop, leaf, bolt or star) tinted with `palTypeTint` (the type's egg colour). With beds and both asleep in them, every `PAL_ROLL_EVERY_S` one rolls `PAL_ROLL_PX` toward the other
     with a heart (`palsRollDx`); two sleepers together (`palsZzzTogether`) share one "Zzz" bubble.
@@ -1102,12 +1102,12 @@ bubble, food fx → `yardDrawHud` (`:8589`)
 - **Poops, gifts, egg.** Counts are saved in NVS; positions are RAM-only and re-scattered at boot. Up to 3 gift boxes
   are shown out of 8 held.
   - A poop tap calls `pet.cleanPoop`.
-  - A gift tap calls `openGiftTap` (`:13701`).
+  - A gift tap calls `openGiftTap` (`:13733`).
   - An egg tap shows the time left (the starter egg needs 3 taps instead).
-- **Bubbles.** `yardEventMsg` (`:12899`) picks a recent event; otherwise `yardNeedList` (`:12912`) lists needs below
+- **Bubbles.** `yardEventMsg` (`:12931`) picks a recent event; otherwise `yardNeedList` (`:12944`) lists needs below
   25 in rotation. The neglect text replaces all of them.
-- **HUD.** Battery and the dock (v4.10: no coin wallet on the yard; the balance shows in the Shop/Backpack and on the screensaver, §14): Play (amber), Bag (blue), Shop (pink, v3.3; `openShop()` opens the Bag screen on its Shop tab). The dock sits on an arc (backlog #10): r 24 circles, hit r 30, centres on a 179 px circle (`yDockX/yDockY`, `yard_ui.h`; sides at +-30 degrees: (143,388) and (323,388)), middle (233,412) lowest, size-2 labels Games / Bag / Shop above each (`S_DOCK_GAMES/BAG/SHOP`, hidden while a pet menu is open). The walk grid blocks `DOCK_ZONE` plus two label zones (`yard.h` `yardMaskFrame` = `tools/pack_yard.py`); `PM_BOTTOM` is the side buttons' drawn top (the dock does not respond while a pet menu is open) (`yDock` `:9938`; `yardDockOff`
-  `:13051` greys buttons for an egg or sleep).
+- **HUD.** Battery and the dock (v4.10: no coin wallet on the yard; the balance shows in the Shop/Backpack and on the screensaver, §14): Play (amber), Bag (blue), Shop (pink, v3.3; `openShop()` opens the Bag screen on its Shop tab). The dock sits on an arc (backlog #10): r 24 circles, hit r 30, centres on a 179 px circle (`yDockX/yDockY`, `yard_ui.h`; sides at +-30 degrees: (143,388) and (323,388)), middle (233,412) lowest, size-2 labels Games / Bag / Shop above each (`S_DOCK_GAMES/BAG/SHOP`, hidden while a pet menu is open). The walk grid blocks `DOCK_ZONE` plus two label zones (`yard.h` `yardMaskFrame` = `tools/pack_yard.py`); `PM_BOTTOM` is the side buttons' drawn top (the dock does not respond while a pet menu is open) (`yDock` `:9970`; `yardDockOff`
+  `:13083` greys buttons for an egg or sleep).
 - **Panels** (`yard_panels.h`):
   - The Care panel is gone (v3.3): care is the pet menu.
   - Play: ball, battle, bag, sled, waterfall, travel. A minigame asks "Who plays?" (pet picker) when both home
@@ -1130,7 +1130,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
   Maps 6-18 (and updated 05-ruins) use the packer's extras (several `hue:` lines incl. `pale`/`pastel`, `sky:` void, a
   `decal:` layer of procedural painters). `MAP_BIOME` in `battleBiome` (`TamaPoke.ino`) gives a wild battle the backdrop
   of the map. Travel destinations remain `TRV_DESTS` = 9 (maps 1–9, 45 souvenirs).
-  - `yardEnsureMap` (`:11457`) chooses, in order: the serial override, the shop preview, the travel preview, then
+  - `yardEnsureMap` (`:11489`) chooses, in order: the serial override, the shop preview, the travel preview, then
     `pet.yardMapWanted()`. Without the SD it falls back to map 1, then to a plain floor.
   - The palette is tinted by hour (`yardTintAt`), and the result is cached in PSRAM.
 
@@ -1138,7 +1138,7 @@ bubble, food fx → `yardDrawHud` (`:8589`)
 
 ## 8. Minigames
 
-All six games are launched from the Play panel (`playPanelTap` `TamaPoke.ino:10156`; v3.29: four cards on the top
+All six games are launched from the Play panel (`playPanelTap` `TamaPoke.ino:10188`; v3.29: four cards on the top
 row; v4.11: four below too, `PP_GUARD` in `yard_panels.h`, same card width; v4.13: laid out by stat in columns, top row
 bag (ATK) | waterfall (DEF) | ball (SPD) | Battle, bottom row Combos (ATK) | GUARD (DEF) | sled (SPD) | Travel; the
 `PP_*` enum order is the reading order of the cards, and nothing saved uses it). Each needs the pet awake and not an egg or
@@ -1156,12 +1156,12 @@ flowchart LR
 
 | Game | Stat | Logic | Rules | Reward (`pet.cpp`) |
 |---|---|---|---|---|
-| Ball | SPD | `ballgame.h`; `startGame` `:3497`, `stepGame` `:3530` | Tap the ball to keep it up; 3 floor misses end it. Each non-final miss plays `SFX_MISS` (a low 190 ms falling thump) and a 450 ms UI animation (`BALL_MISS_MS`: dust puffs and a squashed ball at the floor, the lost life dot blinks; `missX`/`missTime`, UI constants, not balance); the final miss keeps the game-over sound. Speed 1.5× at 1 point (v3.16), rising linearly to 3.5× at 100 points (`BALL_SPEED_TOP_AT`, v3.17), 3.5× is the cap. "Tap the ball!" hint (`S_TAP_BALL`) until the first hit; the result shows the SPD gain (`gameGainShown`, from `playResult`'s return value; `BALL <n>` shows what it would give) | `playResult` `:1181`: SPD += score/5 (no per-session cap), JOY +5…+35, ENE down, weight −score/2, coins |
-| Swinging bag (v3.29, replaced the 10 s mash bag) | ATK | `swinggame.h`; `startSack` `:3624`, `sackTick` `:3658` (run every loop pass and right before grading a tap), `renderSack` `:3684` | The bag swings like a pendulum (`SWING_AMP_DEG` 40°, a full swing 2000 ms at 0 points, linearly down to 1300 ms (`SWING_PERIOD_MIN_MS`) at 60 points (`SWING_SPEED_TOP_AT`), v3.30). Tap anywhere (v4.6: the header band too) as it passes the zone (v3.30: two drawn bands sized from the real windows, a wide green GOOD band and a narrow gold PERFECT core, the one under the bag brightens): bag centre within `SWING_PERFECT_PX` 30 px of the zone centre = PERFECT (3 pts), within `SWING_GOOD_PX` 70 = GOOD (2), farther = MISS. One scored tap per pass (a pass = extreme to extreme): a second tap while still in the zone is ignored, outside it is a miss, so mashing loses lives. From the 5th hit in a row (`SWING_COMBO_FROM`) each hit +1. A pass with no hit resets the combo (no life lost). 3 misses or 40 passes (`SWING_MAX_PASSES`, ~30 s) end it. Touch guard: in both STR games a press that starts within `STR_TAP_REARM_MS` (70 ms) of the previous release is ignored (a dropped `getPoint()` poll mid-touch is not a new tap; `handleTouch`; serial `TAP` bypasses it). Grade feedback for `SACK_GRADE_MS` 450 ms (UI constant): PERFECT = big gold text + star burst at the bag + knock 16 (v3.31, was 30) + `SFX_STAR`; GOOD = green text + knock 10 + `SFX_PLAY`; MISS = red text + white-edged red cross on the bag + blinking red ring, no knock. "xN" combo, lives dots, passes-left bar | `trainStrength(STR_SWING, score)` `:1203`: ATK += score/6 (`SWING_PTS_PER_ATK`), cap 18 (`STR_GAIN_MAX`), JOY +6 (with score > 0 only: a 0-point session gives no JOY/heart/bond/care, only the ENE/food cost), ENE −12, weight −score/25, record `swingHi`, coins |
-| Combos (v3.29) | ATK | `combogame.h`; `startCombo` `:3806`, `comboTick` `:3835`, `renderCombo` `:3908` | Simon with punches: three zones (left jab purple, right jab blue, uppercut green at the bottom centre; `comboZoneAt`), drawn on a generic gym backdrop (`drawComboBackdrop`, not the habitat scene). Each round: "Watch!" (round 1 shows "Match the sequence!" instead, `S_CB_MATCH`) pause 900 ms, the pet shows the series (each punch lit 520 ms, −30 ms per round down to 280, 180 ms gap), then "Your turn!". The series is fixed for the session and grows one punch per round (round 1 = 2, `COMBO_START_LEN`); never three equal punches in a row. A wrong punch or 3 s without a tap (`COMBO_INPUT_MS`) costs a life (`COMBO_LIVES` 2, dots under the round dots): phase `CB_FAIL` shows a big red X over the centre for `COMBO_FAIL_MS` 600 ms (wrong zone red, right one lit, input ignored); with a life left the SAME round is shown again from its start (`CBE_RETRY`), the second failure ends the session (`CBE_OVER`, result straight after the X). Round 10 (`COMBO_MAX_ROUNDS`) is the last (11 punches). Score = punches landed (partial rounds count); a punch of a round scores only the first time (`scoredInRound`), so replaying after a lost life doesn't farm points. Round clear plays `SFX_LEVELUP` | `trainStrength(STR_COMBO, score)` `:1203`: ATK += score/2 (`COMBO_PER_ATK`, cap 18 reached in round 8: 35 punches after round 7, 44 after round 8), JOY +6 (score > 0 only, like the swing), ENE −12, weight −score/8, record `comboHi`, coins |
-| Sled | SPD | `dashgame.h`; `startDash` `:4571` | Tilt to dodge rows. 2 s calibration takes the current angle as straight. Speed 1 + t/40 s, cap 3×. 3 hits end it | `dashResult` `:1281`: SPD += rows×`DASH_GAIN_NUM`/`DASH_GAIN_DEN` (3/8: 40 rows = 15, v3.32), cap `DASH_GAIN_MAX` 20, JOY +5…+35, weight −rows/8, coins |
-| Waterfall | DEF | `zengame.h`; `startZen` `:4280` | Hold to raise the gauge, release to lower it; stay in the band for 45 s. The band narrows; from 30 s it drifts (worth more, see the reward). Surges push it down. While the band drifts the second HUD line shows the live DEF in gold (was the bonus) | `zenResult` `:1234` (v4.11, one DEF number, no separate bonus): DEF += min(`DEF_GAIN_MAX` 18, (tenths in the still band + tenths in the drifting band × `ZEN_DRIFT_WEIGHT` 2) / `ZEN_TENTHS_PER_DEF` 30): a full-band session sums 300 + 150 × 2 = 600 (cap from 540, 90 %), 30 s still alone give 10, the user's v1.48 session (~28 s + ~12 s) 17. **Clears all poops of the pet that played** (v3.1), no weight burn, coins on the DEF. **Only a full session pays**; the result shows one `DEF +N` line |
-| GUARD (v4.11) | DEF | `guardgame.h`; `startGuard` `:3985`, `guardTick` `:4022` (every loop pass and right before a tap), `renderGuard` `:4075` | The pet stands in the centre inside a shield ring (`GUARD_SHIELD_R` 96), on the combos' gym backdrop (`drawComboBackdrop`). Shots (pebble, ember, water orb) fly from the rim (`GUARD_RIM_R` 212) to the ring along one of N sectors: 4, 6 from shot 12 (`GUARD_SECTORS_6_AT`), 8 from shot 26; the rim flashes orange `GUARD_WARN_MS` 250 before each one moves. **Sector change** (v4.12): the first shot with the new count waits until every shot in the air has resolved, then a `GUARD_SECTOR_PAUSE_MS` 700 pause with no shots (taps ignored, so no life or combo at stake; the 40 shots are unchanged) announces it: `SFX_LEVEL`, the new count in red (`UI_BAR_BAD`, v4.13; gold is the PERFECT) above the ring for the whole pause, and for the first `GUARD_SECTOR_ANIM_MS` 300 the new dividers and the ring flash red as they grow from the ring to the rim (`guardInSectorPause`, `guardSectorAnim`; `secN` holds the current count). **Impact** (v4.12) is when the shot's centre reaches the ring (`GUARD_SHIELD_R`), not its edge; the PERFECT/GOOD windows are measured to that moment. Flight (rim to ring centre) 1720 → 810 ms (v4.12: was 1600 → 750 to the edge, same speed) and spawn gap 1400 → 600 ms, linear to shot 30 (`GUARD_SPEED_TOP_AT`, whole 10 ms steps); from shot 20 a 25 % share come in pairs from another sector 250 ms apart. Tap anywhere in a wedge (angle from the centre, not within 30 px of it; the `STR_TAP_REARM_MS` touch guard of the STR games applies, `handleTouch`) to raise the shield arc there for `GUARD_SHIELD_MS` 350. A shot meeting the raised arc is blocked: PERFECT if raised within `GUARD_PERFECT_MS` 120 of the impact (3 pts), else GOOD (2); from the 5th block in a row +1. A shot reaching the ring unblocked is a MISS (a life, `GUARD_LIVES` 3). One arc at a time: a new tap moves it, and an arc that blocks nothing (moved or timed out) is a whiff: it breaks the combo but costs no life, so mashing fails. A tap inside a visible live shot's own wedge raises the arc there with that shot's sector count (the one nearest its impact if several), so during the 4 → 6 → 8 change the drawn rim warning is what counts; elsewhere the count is the oldest live shot's (`guardCurSectors`), and an arc covers a shot on its wedge edge. 3 misses or 40 shots (`GUARD_MAX_SHOTS`, ~40 s) end it; losing the lives pays what was earned. Grade feedback like the swing (`SACK_GRADE_MS`): PERFECT = gold arc + star burst at the impact point + `SFX_STAR`; GOOD = green arc + `SFX_PLAY`; MISS = red ring blink, pet `PMD_HURT` and knock shake + `SFX_MISS`; whiff = grey arc 250 ms, silent. Name + hint (`S_GUARD_TITLE` / `S_GUARD_HINT`) under the pet until the first shot resolves; score, lives, "xN" combo, shots-left bar | `guardResult` `:1256`: DEF += min(score / `GUARD_PTS_PER_DEF` 6, `DEF_GAIN_MAX` 18) (108 points, e.g. 32 blocks with combo, reach the cap; a flawless PERFECT run makes 156), ENE −8, FOOD −3 (skipped while cake-full), JOY +6 and bond/care only with score > 0 (the STR games' rule), heart from 5 DEF, no weight burn, record `guardHi` (best score), coins on the score. The result screen is the STR games' (`drawStrResult(..., def = true)`: `DEF +N` in blue or `DEF MAX`) plus "N blocked, M perfect" (`S_GUARD_STATS_FMT`) |
+| Ball | SPD | `ballgame.h`; `startGame` `:3529`, `stepGame` `:3562` | Tap the ball to keep it up; 3 floor misses end it. Each non-final miss plays `SFX_MISS` (a low 190 ms falling thump) and a 450 ms UI animation (`BALL_MISS_MS`: dust puffs and a squashed ball at the floor, the lost life dot blinks; `missX`/`missTime`, UI constants, not balance); the final miss keeps the game-over sound. Speed 1.5× at 1 point (v3.16), rising linearly to 3.5× at 100 points (`BALL_SPEED_TOP_AT`, v3.17), 3.5× is the cap. "Tap the ball!" hint (`S_TAP_BALL`) until the first hit; the result shows the SPD gain (`gameGainShown`, from `playResult`'s return value; `BALL <n>` shows what it would give) | `playResult` `:1181`: SPD += score/5 (no per-session cap), JOY +5…+35, ENE down, weight −score/2, coins |
+| Swinging bag (v3.29, replaced the 10 s mash bag) | ATK | `swinggame.h`; `startSack` `:3656`, `sackTick` `:3690` (run every loop pass and right before grading a tap), `renderSack` `:3716` | The bag swings like a pendulum (`SWING_AMP_DEG` 40°, a full swing 2000 ms at 0 points, linearly down to 1300 ms (`SWING_PERIOD_MIN_MS`) at 60 points (`SWING_SPEED_TOP_AT`), v3.30). Tap anywhere (v4.6: the header band too) as it passes the zone (v3.30: two drawn bands sized from the real windows, a wide green GOOD band and a narrow gold PERFECT core, the one under the bag brightens): bag centre within `SWING_PERFECT_PX` 30 px of the zone centre = PERFECT (3 pts), within `SWING_GOOD_PX` 70 = GOOD (2), farther = MISS. One scored tap per pass (a pass = extreme to extreme): a second tap while still in the zone is ignored, outside it is a miss, so mashing loses lives. From the 5th hit in a row (`SWING_COMBO_FROM`) each hit +1. A pass with no hit resets the combo (no life lost). 3 misses or 40 passes (`SWING_MAX_PASSES`, ~30 s) end it. Touch guard: in both STR games a press that starts within `STR_TAP_REARM_MS` (70 ms) of the previous release is ignored (a dropped `getPoint()` poll mid-touch is not a new tap; `handleTouch`; serial `TAP` bypasses it). Grade feedback for `SACK_GRADE_MS` 450 ms (UI constant): PERFECT = big gold text + star burst at the bag + knock 16 (v3.31, was 30) + `SFX_STAR`; GOOD = green text + knock 10 + `SFX_PLAY`; MISS = red text + white-edged red cross on the bag + blinking red ring, no knock. "xN" combo, lives dots, passes-left bar | `trainStrength(STR_SWING, score)` `:1203`: ATK += score/6 (`SWING_PTS_PER_ATK`), cap 18 (`STR_GAIN_MAX`), JOY +6 (with score > 0 only: a 0-point session gives no JOY/heart/bond/care, only the ENE/food cost), ENE −12, weight −score/25, record `swingHi`, coins |
+| Combos (v3.29) | ATK | `combogame.h`; `startCombo` `:3838`, `comboTick` `:3867`, `renderCombo` `:3940` | Simon with punches: three zones (left jab purple, right jab blue, uppercut green at the bottom centre; `comboZoneAt`), drawn on a generic gym backdrop (`drawComboBackdrop`, not the habitat scene). Each round: "Watch!" (round 1 shows "Match the sequence!" instead, `S_CB_MATCH`) pause 900 ms, the pet shows the series (each punch lit 520 ms, −30 ms per round down to 280, 180 ms gap), then "Your turn!". The series is fixed for the session and grows one punch per round (round 1 = 2, `COMBO_START_LEN`); never three equal punches in a row. A wrong punch or 3 s without a tap (`COMBO_INPUT_MS`) costs a life (`COMBO_LIVES` 2, dots under the round dots): phase `CB_FAIL` shows a big red X over the centre for `COMBO_FAIL_MS` 600 ms (wrong zone red, right one lit, input ignored); with a life left the SAME round is shown again from its start (`CBE_RETRY`), the second failure ends the session (`CBE_OVER`, result straight after the X). Round 10 (`COMBO_MAX_ROUNDS`) is the last (11 punches). Score = punches landed (partial rounds count); a punch of a round scores only the first time (`scoredInRound`), so replaying after a lost life doesn't farm points. Round clear plays `SFX_LEVELUP` | `trainStrength(STR_COMBO, score)` `:1203`: ATK += score/2 (`COMBO_PER_ATK`, cap 18 reached in round 8: 35 punches after round 7, 44 after round 8), JOY +6 (score > 0 only, like the swing), ENE −12, weight −score/8, record `comboHi`, coins |
+| Sled | SPD | `dashgame.h`; `startDash` `:4603` | Tilt to dodge rows. 2 s calibration takes the current angle as straight. Speed 1 + t/40 s, cap 3×. 3 hits end it | `dashResult` `:1281`: SPD += rows×`DASH_GAIN_NUM`/`DASH_GAIN_DEN` (3/8: 40 rows = 15, v3.32), cap `DASH_GAIN_MAX` 20, JOY +5…+35, weight −rows/8, coins |
+| Waterfall | DEF | `zengame.h`; `startZen` `:4312` | Hold to raise the gauge, release to lower it; stay in the band for 45 s. The band narrows; from 30 s it drifts (worth more, see the reward). Surges push it down. While the band drifts the second HUD line shows the live DEF in gold (was the bonus) | `zenResult` `:1234` (v4.11, one DEF number, no separate bonus): DEF += min(`DEF_GAIN_MAX` 18, (tenths in the still band + tenths in the drifting band × `ZEN_DRIFT_WEIGHT` 2) / `ZEN_TENTHS_PER_DEF` 30): a full-band session sums 300 + 150 × 2 = 600 (cap from 540, 90 %), 30 s still alone give 10, the user's v1.48 session (~28 s + ~12 s) 17. **Clears all poops of the pet that played** (v3.1), no weight burn, coins on the DEF. **Only a full session pays**; the result shows one `DEF +N` line |
+| GUARD (v4.11) | DEF | `guardgame.h`; `startGuard` `:4017`, `guardTick` `:4054` (every loop pass and right before a tap), `renderGuard` `:4107` | The pet stands in the centre inside a shield ring (`GUARD_SHIELD_R` 96), on the combos' gym backdrop (`drawComboBackdrop`). Shots (pebble, ember, water orb) fly from the rim (`GUARD_RIM_R` 212) to the ring along one of N sectors: 4, 6 from shot 12 (`GUARD_SECTORS_6_AT`), 8 from shot 26; the rim flashes orange `GUARD_WARN_MS` 250 before each one moves. **Sector change** (v4.12): the first shot with the new count waits until every shot in the air has resolved, then a `GUARD_SECTOR_PAUSE_MS` 700 pause with no shots (taps ignored, so no life or combo at stake; the 40 shots are unchanged) announces it: `SFX_LEVEL`, the new count in red (`UI_BAR_BAD`, v4.13; gold is the PERFECT) above the ring for the whole pause, and for the first `GUARD_SECTOR_ANIM_MS` 300 the new dividers and the ring flash red as they grow from the ring to the rim (`guardInSectorPause`, `guardSectorAnim`; `secN` holds the current count). **Impact** (v4.12) is when the shot's centre reaches the ring (`GUARD_SHIELD_R`), not its edge; the PERFECT/GOOD windows are measured to that moment. Flight (rim to ring centre) 1720 → 810 ms (v4.12: was 1600 → 750 to the edge, same speed) and spawn gap 1400 → 600 ms, linear to shot 30 (`GUARD_SPEED_TOP_AT`, whole 10 ms steps); from shot 20 a 25 % share come in pairs from another sector 250 ms apart. Tap anywhere in a wedge (angle from the centre, not within 30 px of it; the `STR_TAP_REARM_MS` touch guard of the STR games applies, `handleTouch`) to raise the shield arc there for `GUARD_SHIELD_MS` 350. A shot meeting the raised arc is blocked: PERFECT if raised within `GUARD_PERFECT_MS` 120 of the impact (3 pts), else GOOD (2); from the 5th block in a row +1. A shot reaching the ring unblocked is a MISS (a life, `GUARD_LIVES` 3). One arc at a time: a new tap moves it, and an arc that blocks nothing (moved or timed out) is a whiff: it breaks the combo but costs no life, so mashing fails. A tap inside a visible live shot's own wedge raises the arc there with that shot's sector count (the one nearest its impact if several), so during the 4 → 6 → 8 change the drawn rim warning is what counts; elsewhere the count is the oldest live shot's (`guardCurSectors`), and an arc covers a shot on its wedge edge. 3 misses or 40 shots (`GUARD_MAX_SHOTS`, ~40 s) end it; losing the lives pays what was earned. Grade feedback like the swing (`SACK_GRADE_MS`): PERFECT = gold arc + star burst at the impact point + `SFX_STAR`; GOOD = green arc + `SFX_PLAY`; MISS = red ring blink, pet `PMD_HURT` and knock shake + `SFX_MISS`; whiff = grey arc 250 ms, silent. Name + hint (`S_GUARD_TITLE` / `S_GUARD_HINT`) under the pet until the first shot resolves; score, lives, "xN" combo, shots-left bar | `guardResult` `:1256`: DEF += min(score / `GUARD_PTS_PER_DEF` 6, `DEF_GAIN_MAX` 18) (108 points, e.g. 32 blocks with combo, reach the cap; a flawless PERFECT run makes 156), ENE −8, FOOD −3 (skipped while cake-full), JOY +6 and bond/care only with score > 0 (the STR games' rule), heart from 5 DEF, no weight burn, record `guardHi` (best score), coins on the score. The result screen is the STR games' (`drawStrResult(..., def = true)`: `DEF +N` in blue or `DEF MAX`) plus "N blocked, M perfect" (`S_GUARD_STATS_FMT`) |
 
 **Timing (v3.23, `docs/SMOOTH_GAMES.md` step 2).** Games draw every `GAME_FRAME_MS` (60 ms, was 85) and nothing in
 them moves "per frame" any more:
@@ -1218,8 +1218,8 @@ skipped while cake-full.
 - **Special** (`SpecialMeter` `:226`): 5 taps arm it, it adds +30 % power, then rests for 2 attacks. The player
   charges it by tapping during `BT_FIGHT`. The AI gets `aiTaps` per attack: minion 1 has 0, minion 2 has 1, the
   boss has 2, a wild foe has 1.
-- **How the `.ino` drives it** (`TamaPoke.ino:9360-9700`): `battleStep` (`:14107`) calls `run.attack()` once every
-  `ATTACK_MS` 1300. After a KO, `battleAfterKo` (`:14085`) calls `run.advance()`. Phases are `BT_INTRO` (VS card) →
+- **How the `.ino` drives it** (`TamaPoke.ino:9360-9700`): `battleStep` (`:14139`) calls `run.attack()` once every
+  `ATTACK_MS` 1300. After a KO, `battleAfterKo` (`:14117`) calls `run.advance()`. Phases are `BT_INTRO` (VS card) →
   `BT_FIGHT` ↔ `BT_SWAP` → `BT_END` (7 s; taps ignored for the first 1.8 s).
 
 ### Stages (`stage.h`)
@@ -1567,9 +1567,9 @@ stateDiagram-v2
   Back --> Home: tap the suitcase, banner, takeTravelResult
 ```
 
-**UI.** `openTravel` (`TamaPoke.ino:10852`) opens `PANEL_TRAVEL`. A running trip shows a countdown and a log
-(`travelEvent`) and cannot be cancelled. The returned pet is found by `trvBackSlot` (`:11150`); the banner is
-`drawReturnBanner` (`:11165`).
+**UI.** `openTravel` (`TamaPoke.ino:10884`) opens `PANEL_TRAVEL`. A running trip shows a countdown and a log
+(`travelEvent`) and cannot be cancelled. The returned pet is found by `trvBackSlot` (`:11182`); the banner is
+`drawReturnBanner` (`:11197`).
 
 ---
 
@@ -1696,7 +1696,7 @@ stateDiagram-v2
 
 - **Idle ladder** (`power.h` `dimStageFor` `:51`): at `POWER_DIM1_MS` 4.5 min the screen dims (DIM_LOW); at `POWER_DIM2_MS` 5 min the **screensaver**
   starts (v4.1: it was 90 s / 2 min; both numbers live in `tuning.h`). `renderScreensaver` draws both home pets side by side (slot 0 left, placed by their real sprite widths: `saverPairScale` / `saverPairX` in `burnin.h`, x2 or x1 if the pair does not fit in `2 * SAVER_PAIR_HALF_W`; a lone pet is centred; an egg or a sleeping pet keeps its own picture, `saverDrawSlot`), the clock, today's walked steps (`S_SAVER_STEPS_FMT`, `walkStepsToday`) and, v4.10, the coin balance under them (v4.12: a half-bright coin icon (`SAVER_COINS_ICON_R` 12) and the number, size 3, same dim grey `0x8410`, centred together; no word; `SAVER_COINS_*` in `burnin.h`, the last line of the block) on a Lissajous path (`saverPos`, `SAVER_RX/RY` 40/36, so the whole block stays inside the round frame; `test_burnin.cpp` checks every corner, coins line included). Face-down drops the brightness to 8, with no saver.
-- **Brightness** (`brightnessFor` `:85`): the user level (4 levels, BOOT key) is the ceiling. On battery it is
+- **Brightness** (`brightnessFor` `:85`): the user level (4 levels, USER key) is the ceiling. On battery it is
   capped at 100 below 20 % and at 60 below 10 %.
 - **Frame interval** (`frameIntervalMs` `:101`), checked top to bottom, first match wins:
 
@@ -1727,8 +1727,8 @@ stateDiagram-v2
     visible, and merges consecutive level-ups.
   - `FxOverlays fxo` draws the small "+N", heart, "ATK +3", deny shake and similar.
   - `FxWatch` watchers detect changes from any source.
-  - Code: `fxCollect` (`TamaPoke.ino:5509`) every loop, `fxFrame` (`:5606`), `drawFxBanner` (`:5775`),
-    `drawFxOverlays` (`:6034`).
+  - Code: `fxCollect` (`TamaPoke.ino:5541`) every loop, `fxFrame` (`:5638`), `drawFxBanner` (`:5807`),
+    `drawFxOverlays` (`:6066`).
 - **Audio** (`audio.h`): `sfxPlay(Sfx)` queues a non-blocking sound to a FreeRTOS task on core 0. Ids include TAP,
   EAT, HATCH, EVOLVE, LEVELUP, MEDAL, DENY, BATTLE, HIT, WIN, LOSE, MORNING, WILD, …. There are 4 volume levels
   including off (`volume.h`, NVS `"vol"`). Since v3.34 sleep doesn't mute it: sounds play with both home pets asleep (v4.6: `amplifierWanted` no longer checks `sleeping`, so the amp is on and short beeps are not lost). The
@@ -1801,7 +1801,7 @@ flowchart LR
   - **Web bundle.** `tools/pack_bundle.py` writes one pak per generation (`web/sprites-kanto.pak`, `-johto`, `-hoenn`;
     each under GitHub's 100 MB limit, with `thumbs.bin` in all three) and `web/sprites.json`; `web/index.html` lets
     the player tick generations and PUTs each pak in sequence (files already sent are skipped by name+size).
-  - `ensureMon()` (`TamaPoke.ino:702`) reloads the sprite when the species, the shiny flag or the SD contents change.
+  - `ensureMon()` (`TamaPoke.ino:707`) reloads the sprite when the species, the shiny flag or the SD contents change.
 - **Sprites drawn in code** (`tools/sprites.py` → `species.h`, `python3 tools/sprites.py emit`). One global
   single-char `PALETTE`; `validate()` rejects unknown chars and non-square sprites. Besides the 9 fallback species,
   they are the 16×16 icons (`ICON_*`, `BADGE_*`, gift, star) and the 32×32 yard things: `EGG`, `POOP`, `HEART`,
@@ -1820,13 +1820,13 @@ flowchart LR
     run `python3 tools/test_i18n_formats.py`. A short row compiles but crashes at runtime. Only EN and ES need care
     (CLAUDE.md).
   - **Latin-script text** uses single-byte CP437 octal escapes, not UTF-8, because centring uses `strlen*6`.
-  - **JA and KO** use UTF-8 with U8g2 fonts (`applyLangFont` `TamaPoke.ino:3035`).
+  - **JA and KO** use UTF-8 with U8g2 fonts (`applyLangFont` `TamaPoke.ino:3067`).
 
 ---
 
 ## 16. Serial debug commands
 
-These are typed at 115200 baud and handled by `handleSerial()` (`TamaPoke.ino:1058`). `sdSerialCommand`
+These are typed at 115200 baud and handled by `handleSerial()` (`TamaPoke.ino:1063`). `sdSerialCommand`
 (`sdmon.cpp:261`) is tried first for `PUT`, `LS` and `SDINFO`. Every command answers `DONE`. They are the fastest way
 to test on the board: `~/.platformio/penv/bin/python tools/board.py cmd STATS ...` sends them without restarting it
 (skill `tamapoke-board-test`).

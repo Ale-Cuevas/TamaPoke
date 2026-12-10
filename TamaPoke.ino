@@ -69,7 +69,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.22"
+#define FW_VERSION "4.23"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -492,7 +492,7 @@ uint32_t sdEpoch = 0;  // +1 cada vez que se recarga la SD (las miniaturas cambi
 // proteccion del AMOLED: atenuado por inactividad
 uint32_t lastInteract = 0;
 uint8_t dimStage = 0;        // 0 despierto, 1 atenuado (90s), 2 salvapantallas o casi apagado (2min)
-// nivel de brillo del jugador (power.h, v1.23): tecla BOOT o la pildora del reloj.
+// nivel de brillo del jugador (power.h, v1.23): tecla USER o la pildora del reloj.
 // Se guarda en "bri" unos segundos despues del ultimo cambio (varias pulsaciones seguidas
 // = una sola escritura en la NVS)
 uint8_t gBright = BRIGHT_DEFAULT;
@@ -619,9 +619,9 @@ void setup() {
   // INT activo-bajo: salta cuando hay datos. Gatea las lecturas I2C (ver loop)
   pinMode(BOARD_TP_INT, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(BOARD_TP_INT), touchIsr, FALLING);
-  // tecla USER = atras (ver onBack). Pull-up externo de 10K: baja al pulsar
+  // tecla USER = brillo (ver onBrightKey). Pull-up externo de 10K: baja al pulsar
   pinMode(BOARD_BTN_USER, INPUT);
-  // tecla BOOT = brillo (ver onBootKey). Igual: pull-up externo, baja al pulsar. Es un pin
+  // tecla BOOT = atras (ver onBack). Igual: pull-up externo, baja al pulsar. Es un pin
   // de arranque, pero solo cuenta al encender: despues es una entrada normal
   pinMode(BOARD_BTN_BOOT, INPUT);
 
@@ -791,10 +791,10 @@ void loop() {
   sackTick(millis());   // saco que se balancea y combos (v3.29): el vaiven y la demostracion, en cada vuelta
   comboTick(millis());
   guardTick(millis());  // bloqueo (v4.11): los disparos y el escudo, en cada vuelta
-  static KeyDebounce backKey;  // tecla USER = atras
-  if (backKey.update(digitalRead(BOARD_BTN_USER) == BOARD_BTN_PRESSED_LEVEL, millis())) onBack();
-  static KeyDebounce bootKey;  // tecla BOOT = brillo
-  if (bootKey.update(digitalRead(BOARD_BTN_BOOT) == BOARD_BTN_PRESSED_LEVEL, millis())) onBootKey();
+  static KeyDebounce backKey;  // tecla BOOT = atras
+  if (backKey.update(digitalRead(BOARD_BTN_BOOT) == BOARD_BTN_PRESSED_LEVEL, millis())) onBack();
+  static KeyDebounce brightKey;  // tecla USER = brillo
+  if (brightKey.update(digitalRead(BOARD_BTN_USER) == BOARD_BTN_PRESSED_LEVEL, millis())) onBrightKey();
   if (briSaveAt && !timeLeft(briSaveAt)) saveBright();
   handleSerial();
   ensureMon();
@@ -1209,7 +1209,7 @@ void handleSerial() {
     sfxPlay(SFX_HATCH);  // prueba de audio
     Serial.println("DONE");
   } else if (line == "BACK") {
-    onBack();               // como pulsar la tecla USER
+    onBack();               // como pulsar la tecla BOOT
     Serial.println("DONE");
   } else if (line == "ABANDON") {
     pet.dbgAbandon();  // todo a cero: empieza a apagarse el vinculo (v1.60)
@@ -1345,7 +1345,7 @@ void handleSerial() {
     k.trim();
     if (!fxDebug(k)) Serial.println("FX levelup|levelup6|medal|streak|goal|goal3|stat|bond|train|deny|press|oops|hatch|box");
     Serial.println("DONE");
-  } else if (line.startsWith("BRIGHT")) {  // BRIGHT: nivel y brillo; BRIGHT <n>: lo fija (como BOOT)
+  } else if (line.startsWith("BRIGHT")) {  // BRIGHT: nivel y brillo; BRIGHT <n>: lo fija (como USER)
     if (line.length() > 7) {
       int lv = line.substring(7).toInt();
       if (lv >= 0 && lv < BRIGHT_LEVELS) {
@@ -2090,7 +2090,7 @@ void handleTouch() {
   int16_t x = xs[0] - roundCanvas->originX(), y = ys[0] - roundCanvas->originY();
 
   // juegos de fuerza (v3.29): cada toque cuenta al instante (la nota sale de donde esta el saco al tocar);
-  // salir: solo con la tecla USER (onBack)
+  // salir: solo con la tecla BOOT (onBack)
   if (sackOpen || comboOpen || guardOpen) {  // v4.11: el bloqueo, igual (cada toque levanta el escudo)
     static uint32_t strReleaseAt = 0;  // ultima suelta: un hueco de una lectura del chip no es un toque nuevo
     if (!pressed && wasPressed) strReleaseAt = millis();
@@ -2297,10 +2297,10 @@ void onSwipe(int dir) {
   }
 }
 
-// tecla USER = atras: cierra la capa de arriba (en el mismo orden que onTap y render),
+// tecla BOOT = atras: cierra la capa de arriba (en el mismo orden que onTap y render),
 // con el mismo codigo con que se cierra cada pantalla al tocar o deslizar. Sin sonido,
 // como al cerrar con el dedo.
-// cambia el nivel de brillo (tecla BOOT o la pildora del reloj): aviso en pantalla y
+// cambia el nivel de brillo (tecla USER o la pildora del reloj): aviso en pantalla y
 // guardado diferido
 void cycleBright() {
   gBright = nextBrightLevel(gBright);
@@ -2317,8 +2317,8 @@ void saveBright() {
   p.end();
 }
 
-// tecla BOOT = brillo. A oscuras solo despierta, como USER y el primer toque
-void onBootKey() {
+// tecla USER = brillo. A oscuras solo despierta, como BOOT y el primer toque
+void onBrightKey() {
   if (screenOff || dimStage > 0) {
     screenOff = false;
     wakeUI();
@@ -2336,7 +2336,7 @@ void onBack() {
   }
   wakeUI();
   if (pet.awaitingStarter()) return;  // hay que elegir inicial
-  if (pet.isDying()) return;          // v1.60: el dialogo del Revivir no se cierra con USER
+  if (pet.isDying()) return;          // v1.60: el dialogo del Revivir no se cierra con BOOT
   if (yardDemoOpen) {
     yardDemoOpen = false;
     return;
@@ -5325,7 +5325,7 @@ void renderClock() {
   drawSpeakerIcon(SND_PILL_X + 22, my, vol ? Y_TEXT : Y_TEXT_DIM, vol == 0);
   drawVolBars(SND_PILL_X + 58, my + 9, vol, Y_ACCENT_GO, Y_TEXT_DIM);
 
-  // brillo: sol y un punto por nivel; cicla al tocar, como la tecla BOOT
+  // brillo: sol y un punto por nivel; cicla al tocar, como la tecla USER
   gfx->fillRoundRect(BRI_PILL_X, LANG_PILL_Y, BRI_PILL_W, LANG_PILL_H, r, Y_CARD);
   drawSunIcon(BRI_PILL_X + 20, my, 5, UI_BAR_WARN);
   drawBrightDots(BRI_PILL_X + 48, my, 6, 24, UI_BAR_WARN, Y_TEXT_DIM);

@@ -1618,7 +1618,7 @@ static const std::vector<Scene> &scenes() {
     { "settings-vol-off", [] { pokemon(25, 13); openClock(); gStubVol = 0; gBright = 0; } },
     { "settings-vol-low-es", [] { pokemon(25, 13); setLang(LANG_ES); applyLangFont(); openClock(); gStubVol = 1; } },
     { "settings-vol-max", [] { pokemon(25, 13); openClock(); gStubVol = VOL_LEVELS - 1; gBright = BRIGHT_LEVELS - 1; } },
-    // brightness toast after a BOOT press (v1.23)
+    // brightness toast after a USER press (v1.23)
     { "bright-toast", [] { pokemon(25, 13); gBright = 0; cycleBright(); } },
     { "keyboard", [] { pokemon(25, 13); openKeyboard(); } },
     { "gallery", [] { pokemon(25, 13); galleryOpen = true; galleryDirty = true; } },
