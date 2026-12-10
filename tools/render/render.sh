@@ -7,6 +7,7 @@
 #   tools/render/render.sh <out_dir> [scene...] some scenes
 #   RENDER_FLAGS=-DTP_ROUND_FRAME=0 tools/render/render.sh /tmp/square
 #   RENDER_FLAGS="-fsanitize=address,undefined" tools/render/render.sh /tmp/asan
+#   RENDER_LANG=es tools/render/render.sh /tmp/es     every scene in Spanish
 #
 # Needs a C++17 compiler, zlib, and PlatformIO with the tamapoke env's
 # libraries installed (it runs `pio pkg install -e tamapoke` if they are not).
