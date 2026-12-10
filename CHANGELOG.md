@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.22] - 2026-12-10
+
+### Added
+
+- **Choose your starter's generation on a new save.** The starter selection screen now lets you switch between
+  **KANTO** (Bulbasaur, Charmander, Squirtle), **JOHTO** (Chikorita, Cyndaquil, Totodile), and **HOENN** (Treecko,
+  Torchic, Mudkip) by tapping the region pills at the bottom or swiping left/right.
+
 ## [4.21] - 2026-12-10
 
 ### Added
