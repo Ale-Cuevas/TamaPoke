@@ -74,7 +74,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // v1.57: al evolucionar cambio la baya favorita (vuelve a ser un secreto)
     "Sus gustos cambiaron!",
     // v1.59: la pista del Revivir en la mochila (no se usa a mano)
-    "Salva a un bicho moribundo",
+    "Salva a una mascota moribunda",
     // v1.60: muerte por abandono: sin vinculo, el dialogo, el huevo que deja, revivido
     "Est\240 muy d\202bil!", "%s se muere...", "Usar un Revivir? (%u)", "No te quedan Revivir", "VALE", "Dej\242 un huevo...", "Revivido!",
     // v1.63: tiene sueño
@@ -111,7 +111,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Hizo un castillo de arena", "Explor\242 un pasillo oscuro", "Par\242 a merendar",
     "Se calent\242 junto a la lava", "Sinti\242 una chispa", "Vol\242 con una r\240faga de viento", "Contuvo el aliento en el humo",
     // viajes: pantallas (v2.0, Y5b)
-    "Viaje", "De viaje", "De camino...", "\255%s ha vuelto!", "fuera", "Ir", "Mochila llena", "NUEVO", "Hallado el %s", "Colecci\242n", "Guarda un bicho en la Caja\npara mandarlo de viaje", "Pon la hora para viajar", "Com\243n", "Poco com\243n", "Raro", "%s est\240 de viaje",
+    "Viaje", "De viaje", "De camino...", "\255%s ha vuelto!", "fuera", "Ir", "Mochila llena", "NUEVO", "Hallado el %s", "Colecci\242n", "Guarda una mascota en la Caja\npara mandarla de viaje", "Pon la hora para viajar", "Com\243n", "Poco com\243n", "Raro", "%s est\240 de viaje",
     // encuentros salvajes (v2.2)
     "Para un salvaje vencido", "\255Un %s salvaje!", "Toca para luchar", "Elige luchador", "Salvaje", "\255Ganaste!", "Se escap\242...", "+1 h de crecimiento", "\250Lanzar una Pok\202 Ball?", "Te quedan %u", "Lanzar", "\255%s capturado!", "Su huevo, en la mochila", "%s se march\242", "\255%s huy\242!", "No te quedan Pok\202 Balls", "No caben m\240s huevos", "\255Huevo capturado!",
     // dos bichos en casa (v3.0): la caja pregunta cual
@@ -1249,7 +1249,7 @@ static const char *const MEDAL_NAME[LANG_COUNT][MEDAL_COUNT] = {
 
 
 static const char *const MEDAL_DESC[LANG_COUNT][MEDAL_COUNT] = {
-  { "Bichos al Nv.10", "Bichos al Nv.25", "Bichos al Nv.50", "Bichos con vinculo 100", "Bichos en forma final", "Nv.10 sin peso ni fallos", "Bayas favoritas halladas", "Evoluciones", "Despedidas", "Especies registradas", "Especies shiny", "Mejor racha (dias)", "Pasos en total", "Dias de 10000 pasos", "Gimnasios vencidos", "Salvajes vencidos", "Capturas", "Viajes completados", "Recuerdos", "Juegos y animos vistos", "Gim. expertos vencidos" },  // ES
+  { "Mascotas al Nv.10", "Mascotas al Nv.25", "Mascotas al Nv.50", "Mascotas con vinculo 100", "Mascotas en forma final", "Nv.10 sin peso ni fallos", "Bayas favoritas halladas", "Evoluciones", "Despedidas", "Especies registradas", "Especies shiny", "Mejor racha (dias)", "Pasos en total", "Dias de 10000 pasos", "Gimnasios vencidos", "Salvajes vencidos", "Capturas", "Viajes completados", "Recuerdos", "Juegos y animos vistos", "Gim. expertos vencidos" },  // ES
   { "Pets to Lv.10", "Pets to Lv.25", "Pets to Lv.50", "Pets at bond 100", "Pets in a final form", "Fit at Lv.10, no slips", "Favourite berries found", "Evolutions", "Farewells", "Species registered", "Shiny species", "Best streak (days)", "Total steps", "10000-step days", "Gyms beaten", "Wild wins", "Captures", "Trips completed", "Souvenirs", "Play and cheers seen", "Hard gyms beaten" },  // EN
   { "Pokemon au Niv.10", "Pokemon au Niv.25", "Pokemon au Niv.50", "Lien a 100", "Forme finale", "Niv.10, poids 0, 0 faute", "Baies favorites", "Evolutions", "Adieux", "Especes vues", "Especes chromatiques", "Meilleure serie (j)", "Pas au total", "Jours a 10000 pas", "Arenes battues", "Sauvages battus", "Captures", "Voyages finis", "Souvenirs", "Jeux et reconforts vus", "Arenes expertes battues" },  // FR
   { "Pokemon auf Lv.10", "Pokemon auf Lv.25", "Pokemon auf Lv.50", "Bindung 100", "Endform", "Fit auf Lv.10", "Lieblingsbeeren", "Entwicklungen", "Abschiede", "Arten registriert", "Schillernde Arten", "Beste Serie (Tage)", "Schritte gesamt", "Tage mit 10000", "Arenen besiegt", "Wilde besiegt", "Faenge", "Reisen beendet", "Andenken", "Spiele und Trost", "Expertenarenen besiegt" },  // DE
