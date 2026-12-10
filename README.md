@@ -849,19 +849,19 @@ came on by itself after 5 minutes counts as the screensaver, so one press turns 
 face-down screen counts as the game. A touch, USER, BOOT or a shake still wakes the screensaver, and a touch
 wakes the screen from off. Eating or a heart doesn't wake a screensaver you put on with PWR.
 
-**Physical USER button:** back. It closes whatever is open on top: gallery
+**Physical BOOT button:** back. It closes whatever is open on top: gallery
 detail → grid → home, the Box (its store / wake question first), stat card, USER page (an open medal or souvenir
 card first), rename keyboard (without saving the name),
 clock screen (without applying the time), the minigame or the bag (quit, no
 reward), the pet menu (the food list first goes back to the menu), the "who plays?" picker, and the release /
 evolve / farewell dialogs. On a dim or dark
-screen the first press only wakes it.
+screen the first press only wakes it. (Holding BOOT while plugging USB in is still how
+you force upload mode.)
 
-**Physical BOOT button:** brightness. Each press steps through 4 levels (the
+**Physical USER button:** brightness. Each press steps through 4 levels (the
 last goes back to the dimmest) and shows them for a moment; the level is kept
 across restarts. The idle dimming never goes above it. On a dim or dark screen
-the first press only wakes it. (Holding BOOT while plugging USB in is still how
-you force upload mode.)
+the first press only wakes it.
 
 ## Decisions: you choose, and you watch
 
@@ -1043,7 +1043,7 @@ What the firmware does to save power (the policy is in `power.h`, covered by `te
 - **Speaker amplifier only when it can be used.** It is off while the screen is dimmed
   or off (since v3.34 not while the pets sleep: sound works then too); a sound requested meanwhile (e.g. "ready to evolve") switches it on for 4 s, and sounds wait 50 ms
   after a power-up so the start is not cut.
-- **Brightness** is the level you picked (BOOT), 60 when dimmed (never above the level) and the same level on the screensaver, the same whether
+- **Brightness** is the level you picked (USER), 60 when dimmed (never above the level) and the same level on the screensaver, the same whether
   the pet is awake or asleep (until v1.30 a sleeping pet dropped it to 25 / 10 / 16, too dark to see).
 - **Low battery (< 20 %, not charging):** brightness capped (100, then 60 under 10 %) and frames twice as slow.
 - **Battery reads over I2C** every 10 s instead of 2 s when the screen is off or on the screensaver.

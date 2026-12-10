@@ -15,7 +15,7 @@
 
 enum DimStage : uint8_t { DIM_AWAKE = 0, DIM_LOW = 1, DIM_OFF = 2 };
 
-// Niveles de brillo que elige el jugador (tecla BOOT o la pildora del reloj), v1.23.
+// Niveles de brillo que elige el jugador (tecla USER o la pildora del reloj), v1.23.
 // El nivel fija el brillo despierto; los escalones de atenuacion nunca lo superan.
 // Hasta la v1.22 era fijo: 145 con bateria y 180 con USB.
 #define BRIGHT_LEVELS 4
