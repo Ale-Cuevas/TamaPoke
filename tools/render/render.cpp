@@ -162,6 +162,7 @@ static void resetUi() {
   if (yardMapForced) yardForceMap(0);
   // fase Y3: sin comida en el suelo ni huevo en el patio
   for (YardFood &f : yardFood) f = YardFood{};
+  for (uint32_t &t : yardLastFeedAt) t = 0;
   // v3.3: ni menu del bicho ni selector de bicho
   petMenuOpen = petMenuView = petFoodPage = 0;
   for (YardAside &a : yardAside) a = YardAside{};

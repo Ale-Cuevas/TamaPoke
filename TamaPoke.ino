@@ -111,7 +111,8 @@ uint32_t gYardPetsUs = 0, gYardPetsMaxUs = 0;  // PERF: los bichos, sus cosas y 
 // fase Y3 (acciones en el mundo): la comida del patio (yard.h) y el huevo del patio. v3.3: una por hueco de casa,
 // la que se elige en el menu del bicho y que aparece delante de el
 YardFood yardFood[HOME_SLOTS];
-uint32_t yardHeartPopAt = 0;          // al acabarse la comida sale un corazon
+uint32_t yardLastFeedAt[HOME_SLOTS] = { 0, 0 };  // ultima comida desde el menu (pausa FEED_COOLDOWN_MS)
+uint32_t yardHeartPopAt = 0;          // al comer sale un corazon
 // v3.0: uno por hueco de casa
 int16_t yardEggX[HOME_SLOTS] = { -1, -1 }, yardEggY[HOME_SLOTS] = { 0, 0 };  // donde esta el huevo (los pies; solo RAM, -1 = sin sitio aun)
 uint32_t yardEggTapAt[HOME_SLOTS] = { 0, 0 };      // tocado: se tambalea y dice lo que falta
@@ -121,7 +122,7 @@ uint8_t yardHeartSlot = 0;                         // el que se comio la comida 
 #define YARD_EGG_MID (13 * YARD_EGG_S)  // de sus pies al centro del sprite
 #define YARD_EGG_HIT_R 32             // radio del toque sobre el huevo (centro del sprite; era 46 a escala 3)
 #define YARD_EGG_SHADOW_W (18 * YARD_EGG_S)  // ancho de su sombra
-int yardFeedFront(uint8_t s, uint8_t kind);  // (en la seccion del patio) 1 come, 0 ya tiene una, -1 sin patio
+int yardFeedFront(uint8_t s, uint8_t kind);  // (en la seccion del patio) bocado visual delante del bicho: 1 ok, -1 sin patio
 const uint8_t *yardWalkNow();         // la mascara de paso con el huevo (seccion del patio)
 const uint8_t *yardWalkObj();         // v3.20: la del mapa con los muebles de casa (seccion del patio)
 const uint8_t *yardWalkThings();      // v3.20: y la de las cosas (sin las celdas tapadas por los muebles)
@@ -7448,7 +7449,6 @@ void renderBag() {
 // v3.3: los huecos de casa (bit s) cuyo bicho puede usar ahora el objeto it de la mochila (las comidas, las
 // vitaminas y el Caramelo Raro: canUseItem con el foco en cada uno)
 uint8_t itemSlotsMask(uint8_t it) {
-  if (foodOfItem(it) != FOOD_COUNT && it < IT_COUNT && pet.items[it] <= yardFoodReserved(it)) return 0;  // ya elegidas
   uint8_t m = 0;
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {
     if (!pet.home(s).hatched()) continue;
@@ -10237,12 +10237,9 @@ static uint8_t petFoods(uint8_t *out) {
   return n;
 }
 
-// la comida f se le puede dar ahora al bicho del hueco s (que tiene el foco): una a la vez, y sin contar las que
-// ya estan elegidas para el otro (aun no gastadas)
-static bool petFoodOn(uint8_t s, uint8_t f) {
-  if (pet.focusSlot != s || !pet.canFeed(f) || yardFood[s].phase != YF_NONE) return false;
-  uint8_t it = foodItem(f);
-  return it == FOOD_NO_ITEM || pet.items[it] > yardFoodReserved(it);
+// la comida f se le puede dar ahora al bicho del hueco s (que tiene el foco), tras la pausa FEED_COOLDOWN_MS
+static bool petFoodOn(uint8_t s, uint8_t f, uint32_t now) {
+  return pet.focusSlot == s && pet.canFeed(f) && yardFeedReady(yardLastFeedAt[s], now, FEED_COOLDOWN_MS);
 }
 
 bool openPetMenu(uint8_t s) {
@@ -10371,7 +10368,7 @@ static void pmName(uint8_t s, uint8_t n) {
   }
 }
 
-static void drawFoodList(uint8_t s) {
+static void drawFoodList(uint8_t s, uint32_t now) {
   uint8_t foods[FOOD_COUNT], nf = petFoods(foods);
   uint8_t pages = foodPages(nf);
   if (petFoodPage >= pages) petFoodPage = 0;
@@ -10385,7 +10382,7 @@ static void drawFoodList(uint8_t s) {
     uint8_t f = foods[petFoodPage * FOOD_PER_PAGE + i];
     petMenuRow(i, n, x, y, w, h);
     x += pmShakeDx((int8_t)i);
-    bool on = petFoodOn(s, f);
+    bool on = petFoodOn(s, f, now);
     pmRow(x, y, w, h, Y_PANEL_BG, pr == i);
     pmIcon(FOOD_ICON[f], x, y, h, on);
     // la favorita, ya descubierta (v1.57): marco dorado y una estrella en la esquina del icono
@@ -10448,7 +10445,7 @@ static void pmGymStopRow(uint8_t s, int x, int y, int w, int h) {
 void drawPetMenu(uint32_t now) {
   uint8_t s = petMenuOpen - 1;
   if (petMenuView == 1) {
-    drawFoodList(s);
+    drawFoodList(s, now);
     return;
   }
   uint8_t items[PM_MAX], n = petMenuItems(s, items);
@@ -10549,24 +10546,14 @@ static void petMenuAct(uint8_t s, uint8_t k, int8_t row) {
   }
 }
 
-// una comida de la lista: delante del bicho, y se la come ya (Pet la aplica, y gasta el objeto, al acabar el
-// bocado: yardFoodEaten)
+// una comida de la lista: se aplica al momento (barras, "+N", sonido y corazon) con pausa FEED_COOLDOWN_MS, y
+// aparece delante del bicho como bocado visual (yardFeedFront) sin esperar a cerrar ni apartar el menu
 static void petFoodPick(uint8_t s, uint8_t f, int8_t row) {
-  if (!petFoodOn(s, f)) {  // dormido, sin ese objeto o comiendose ya otra
+  uint32_t now = millis();
+  if (!petFoodOn(s, f, now)) {  // dormido, sin ese objeto o en pausa tras la comida anterior
     pmDeny(s, row, "eat");
     return;
   }
-  int r = yardFeedFront(s, f);
-  if (r > 0) {
-    sfxPlay(SFX_TAP);
-    Serial.printf("MENU %u eat %u\n", s, f);
-    return;
-  }
-  if (r == 0) {
-    pmDeny(s, row, "eat");
-    return;
-  }
-  // -1: sin su bicho en el patio (no deberia pasar): al momento, como antes de la fase Y3
   FxNeedSnap ns = fxSnap();
   if (!pet.feedFood(f)) {
     pmDeny(s, row, "eat");
@@ -10574,7 +10561,11 @@ static void petFoodPick(uint8_t s, uint8_t f, int8_t row) {
   }
   fxNeeds(ns);
   sfxPlay(SFX_EAT);
-  Serial.printf("MENU %u eat %u (now)\n", s, f);
+  yardLastFeedAt[s] = now ? now : 1;
+  yardHeartPopAt = now;
+  yardHeartSlot = s;
+  yardFeedFront(s, f);
+  Serial.printf("MENU %u eat %u\n", s, f);
 }
 
 // un toque con el menu abierto: sus filas; fuera, el otro bicho de casa se queda con el menu y cualquier otro
@@ -10643,7 +10634,7 @@ void petMenuReport() {
     uint8_t f = foods[petFoodPage * FOOD_PER_PAGE + i], it = foodItem(f);
     petMenuRow(i, n, x, y, w, h);
     Serial.printf("  row %u food=%u have=%d %s tap=%d,%d\n", i, f, it == FOOD_NO_ITEM ? -1 : pet.items[it],
-                  petFoodOn(s, f) ? "on" : "off", x + w / 2, y + h / 2);
+                  petFoodOn(s, f, millis()) ? "on" : "off", x + w / 2, y + h / 2);
   }
   foodNavCell(n, pages > 1, 0, x, y, w, h);
   Serial.printf("  back tap=%d,%d\n", x + w / 2, y + h / 2);
@@ -11579,21 +11570,6 @@ const uint8_t *yardWalkNow() {
 
 // la comida (Y3): ya se la ha comido. Ahora Pet la aplica, como antes al tocar la tarjeta: sus "+N", su
 // sonido y, si le encanta o es la tarta, su corazon (si no, sale uno pequeno igual). v3.0: al de su hueco
-void yardFoodEaten(uint8_t kind, int owner) {
-  if (owner < 0) return;
-  bool ok = false;
-  pet.onSlot((uint8_t)owner, [&] {
-    FxNeedSnap ns = fxSnap();
-    ok = pet.feedFood(kind);  // gasta el objeto aqui y solo si se aplica (sin tarta/baya ya, p. ej. gastada desde la mochila: nada)
-    if (ok) fxNeeds(ns);
-  });
-  Serial.printf("FOOD eaten kind=%u slot=%d ok=%d\n", kind, owner, ok ? 1 : 0);
-  if (!ok) return;
-  sfxPlay(SFX_EAT);
-  yardHeartPopAt = millis();
-  yardHeartSlot = (uint8_t)owner;
-}
-
 // lo que tiene quieto al bicho del hueco s (YH_*), sin contar la comida
 uint8_t yardHoldOf(uint8_t s, uint32_t now) {
   const PetLife &l = pet.home(s);
@@ -12092,9 +12068,8 @@ void yardTick(uint32_t now) {
     dt = cap;
   }
   yardLastStep = now;
-  // la comida (Y3; v3.3 una por hueco, la del menu del bicho): si su bicho ya no puede comer, o el hueco ya es de
-  // otro, desaparece sin gastarse nada (aun no se aplico)
-  bool foodOn[HOME_SLOTS], foodWaits[HOME_SLOTS] = { false, false };
+  // la comida visual del patio (Y3): si su bicho ya no puede comer, o el hueco ya es de otro, se quita
+  bool foodOn[HOME_SLOTS];
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {
     YardFood &f = yardFood[s];
     if (f.phase != YF_NONE) {
@@ -12114,12 +12089,11 @@ void yardTick(uint32_t now) {
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {
     hold[s] = yardHoldOf(s, now);
     if (yardFood[s].phase == YF_EAT) {
-      foodWaits[s] = hold[s] != YH_NONE;  // otra cosa lo tiene quieto: la comida espera
-      if (!foodWaits[s]) hold[s] = yardFoodHold(yardFood[s]);
+      if (hold[s] == YH_NONE) hold[s] = yardFoodHold(yardFood[s]);
     } else if (hold[s] == YH_NONE) {
-      // v2.6: triste (una necesidad baja, p. ej. hambre) se queda quieto con su pose de dolor, pero eso no para la
-      // comida que espera ni (v3.3) apartarse de debajo del menu: yardMenuHold decide sobre esa base
-      uint8_t base = !foodOn[s] && pet.home(s).mood() == MOOD_SAD && homeMon[s].has(PMD_HURT) ? YH_STAY : YH_NONE;
+      // v2.6: triste (una necesidad baja, p. ej. hambre) se queda quieto con su pose de dolor, pero eso no para
+      // apartarse de debajo del menu: yardMenuHold decide sobre esa base
+      uint8_t base = pet.home(s).mood() == MOOD_SAD && homeMon[s].has(PMD_HURT) ? YH_STAY : YH_NONE;
       hold[s] = (petMenuOpen && yardW.p[s].on)
                     ? yardMenuHold(yardW, walk, s, base, petMenuOpen == s + 1, yardBodyOf(s).w, colX, yardAside[s], now)
                     : base;
@@ -12138,20 +12112,7 @@ void yardTick(uint32_t now) {
   palsApply(po, now);
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {
     YardFood &f = yardFood[s];
-    if (!foodOn[s]) continue;
-    if (f.phase == YF_QUEUED) {  // v3.3: la comida elegida espera a que se aparte del menu; despues, delante
-      YardPet &p = yardW.p[s];
-      bool under = petMenuOpen && yardUnderMenu(p.x, yardBodyOf(s).w, colX);
-      if (yardFoodServe(f, p, walk, yardFoodReady(f, p, under, now), now))
-        Serial.printf("FOOD front kind=%u slot=%u at %d,%d\n", f.kind, s, f.x, f.y);
-      continue;  // (el bocado empieza en el paso siguiente)
-    }
-    if (!foodWaits[s]) {
-      uint8_t kind = f.kind;
-      if (yardFoodStep(f, yardW, s, now)) yardFoodEaten(kind, s);
-    } else {
-      f.t0 += dt;  // su fase no avanza mientras tanto
-    }
+    if (f.phase == YF_EAT) yardFoodStep(f, yardW, s, now);
   }
 }
 
@@ -12745,26 +12706,14 @@ int yardGiftAt(int16_t x, int16_t y) {
   return -1;
 }
 
-// v3.3: la comida de la lista del menu (kind: FOOD_*, food.h) para el bicho del hueco s: aparece delante de el
-// en cuanto termina de apartarse del menu (yardTick; casi siempre en el paso siguiente) y se la come (yard.h,
-// yardFoodQueue / yardFoodServe). 1 servida, 0 ya tiene una, -1 no esta en el patio
+// bocado visual delante del bicho del hueco s (sin esperar al menu; sustituye al anterior si habia uno). 1 ok, -1 sin patio
 int yardFeedFront(uint8_t s, uint8_t kind) {
   if (s >= HOME_SLOTS) return -1;
-  if (yardFood[s].phase != YF_NONE) return 0;
   const PetLife &l = pet.home(s);
   if (!yardW.p[s].on || !yardHomeNow() || !l.hatched()) return -1;
-  yardFoodQueue(yardFood[s], kind, millis(), l.uid);
-  Serial.printf("FOOD queued kind=%u slot=%u\n", kind, s);
+  yardFoodFront(yardFood[s], yardW.p[s], yardWalkNow(), kind, millis(), l.uid);
+  Serial.printf("FOOD front kind=%u slot=%u at %d,%d\n", kind, s, yardFood[s].x, yardFood[s].y);
   return 1;
-}
-
-// v3.3: cuantos objeto `it` estan ya elegidos para comer (en la lista del menu de algun bicho) y aun no se han
-// gastado: no se pueden volver a dar (ni en la mochila)
-uint8_t yardFoodReserved(uint8_t it) {
-  uint8_t n = 0;
-  for (const YardFood &f : yardFood)
-    if (f.phase != YF_NONE && f.kind < FOOD_COUNT && foodItem(f.kind) == it) n++;
-  return n;
 }
 
 // ---- el globo sobre cada bicho ----

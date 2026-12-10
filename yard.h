@@ -809,14 +809,13 @@ inline void yardHeading(const YardPet &p, float *dx, float *dy) {
 }
 
 // ---------- la comida del menu del bicho (fase Y3; v3.3) ----------
-// La comida que se elige en la lista del menu de un bicho aparece DELANTE de el y se la come ya, con su accion
-// Eat (YF_EAT); solo al acabar el bocado el juego aplica la comida (yardFoodStep devuelve true). Si el bicho
-// aun se esta apartando de debajo del menu, la eleccion espera (YF_QUEUED, sin nada en el suelo) y se sirve
-// en cuanto llega. Una por bicho; la logica de Pet decide lo demas. (Hasta la v3.2 la comida caia, el bicho
-// la veia y andaba hasta ella: ese camino ya no existe.)
+// La comida que se elige en la lista del menu de un bicho se aplica al momento y aparece DELANTE de el como
+// bocado visual (YF_EAT, con su accion Eat durante YARD_FOOD_EAT_MS). Una nueva comida reemplaza el bocado
+// visual en curso tras la pausa minima (FEED_COOLDOWN_MS en tuning.h). YF_QUEUED sigue en el enum por
+// compatibilidad con pals.h y los tests.
 #define YARD_FOOD_EAT_MS 900          // el bocado: la comida se encoge y desaparece
 #define YARD_FOOD_FRONT_DX 28         // px delante de sus pies
-#define YARD_FOOD_QUEUE_MAX_MS 6000   // si no acaba de apartarse (algo en medio), se le sirve donde este
+#define YARD_FOOD_QUEUE_MAX_MS 6000   // (sin uso en el menu; conservado para yardFoodReady)
 
 enum : uint8_t { YF_NONE = 0, YF_QUEUED, YF_EAT };
 
@@ -940,6 +939,11 @@ inline bool yardFoodStep(YardFood &f, YardWorld &w, int i, uint32_t now) {
     return true;
   }
   return false;
+}
+
+// pausa minima entre dos comidas seguidas del mismo hueco (FEED_COOLDOWN_MS en tuning.h)
+inline bool yardFeedReady(uint32_t lastAt, uint32_t now, uint32_t cooldownMs) {
+  return !lastAt || (uint32_t)(now - lastAt) >= cooldownMs;
 }
 
 // ---------- apartarse del menu del bicho (v3.3) ----------

@@ -2,6 +2,7 @@
 // bloqueada, llegan a donde van, guardan la distancia entre ellos, se ordenan para dibujarse y
 // la inclinacion los lleva al lado bajo. El azar es inyectado: todo es determinista.
 #include "framework.h"
+#include "../tuning.h"
 #include "../yard.h"
 
 static void block(uint8_t *walk, int cx, int cy) {
@@ -536,6 +537,40 @@ TEST(yard, comida_elegida_al_apartarse_se_sirve_al_llegar) {
   p.mode = YM_IDLE;
   p.walks = false;
   CHECK(yardFoodReady(g, p, true, 10));
+}
+
+// pausa entre comidas seguidas (FEED_COOLDOWN_MS) y sustitucion del bocado visual al repetir
+TEST(yard, comida_seguida_respeta_pausa_y_refresca_bocado) {
+  CHECK(yardFeedReady(0, 0, FEED_COOLDOWN_MS));
+  CHECK(yardFeedReady(0, 100, FEED_COOLDOWN_MS));
+  CHECK(!yardFeedReady(1000, 1000, FEED_COOLDOWN_MS));
+  CHECK(!yardFeedReady(1000, 1000 + FEED_COOLDOWN_MS - 1, FEED_COOLDOWN_MS));
+  CHECK(yardFeedReady(1000, 1000 + FEED_COOLDOWN_MS, FEED_COOLDOWN_MS));
+  // vuelta de uint32_t (millis ~49.7 dias)
+  CHECK(!yardFeedReady(0xFFFFFF00u, 0xFFFFFF00u + FEED_COOLDOWN_MS - 1, FEED_COOLDOWN_MS));
+  CHECK(yardFeedReady(0xFFFFFF00u, 0xFFFFFF00u + FEED_COOLDOWN_MS, FEED_COOLDOWN_MS));
+
+  uint8_t walk[YBG_WALK_BYTES];
+  yardFallbackWalk(walk);
+  YardWorld w;
+  w.n = 1;
+  w.p[0].on = true;
+  w.p[0].x = (float)yardCellCenter(7);
+  w.p[0].y = (float)yardCellCenter(7);
+  YardFood f;
+  yardFoodFront(f, w.p[0], walk, 0, 1000, 77);
+  CHECK_EQ((int)f.phase, (int)YF_EAT);
+  CHECK_EQ((int)f.kind, 0);
+  // a los FEED_COOLDOWN_MS (antes de YARD_FOOD_EAT_MS) llega otra comida: refresca el bocado sin bloquearse
+  uint32_t t2 = 1000 + FEED_COOLDOWN_MS;
+  CHECK(!yardFoodStep(f, w, 0, t2));
+  yardFoodFront(f, w.p[0], walk, 2, t2, 77);
+  CHECK_EQ((int)f.phase, (int)YF_EAT);
+  CHECK_EQ((int)f.kind, 2);
+  CHECK_EQ(f.t0, t2);
+  CHECK(!yardFoodStep(f, w, 0, t2 + YARD_FOOD_EAT_MS - 1));
+  CHECK(yardFoodStep(f, w, 0, t2 + YARD_FOOD_EAT_MS));
+  CHECK_EQ((int)f.phase, (int)YF_NONE);
 }
 
 // v3.3: con el menu abierto, inclinar la placa tampoco lleva a nadie debajo de el

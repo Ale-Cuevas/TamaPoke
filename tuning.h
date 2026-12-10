@@ -139,6 +139,7 @@ static_assert(ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY
 #define FAV_BERRY_FOOD 35          // la favorita de la linea (su forma base)...
 #define FAV_BERRY_JOY 12
 #define FAV_BERRY_BOND 2
+#define FEED_COOLDOWN_MS 500UL     // pausa minima entre dos comidas seguidas en el menu del bicho
 // tarta (v1.54): limitada. Llena la comida y la deja llena CAKE_SATED_MIN minutos; engorda.
 #define CAKE_SATED_MIN 180
 #define CAKE_JOY 12
