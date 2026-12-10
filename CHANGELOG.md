@@ -8,9 +8,64 @@ keeps your Pokémon.
 
 ## [4.21] - 2026-12-10
 
+### Added
+
+- **Choose how a pet evolves.** Gloom, Poliwhirl, Slowpoke, Eevee, Tyrogue, Wurmple and Clamperl now open a picker
+  when they evolve: browse the forms (NEW marks the ones you haven't registered), then tap Evolve, or Keep form to
+  stay as you are. Nincada evolves into Ninjask and, if the Backpack has room, leaves a Shedinja egg behind (it hatches
+  in 30 minutes at Lv.20).
+
 ### Changed
 
-- **Spanish says "mascota" instead of "bicho".** The Revive hint in the Backpack ("Salva a una mascota moribunda"), the travel hint when the Box is empty and the five medal descriptions about your pets ("Mascotas al Nv.10" and so on) now say "mascota". The Bug type keeps its official Spanish name, BICHO.
+- **Spanish says "mascota" instead of "bicho".** The Revive hint in the Backpack ("Salva a una mascota moribunda"),
+  the travel hint when the Box is empty and the five medal descriptions about your pets ("Mascotas al Nv.10" and so
+  on) now say "mascota". The Bug type keeps its official Spanish name, BICHO.
+
+### Fixed
+
+- **Feeding from the pet menu is instant.** The food is eaten as soon as you tap it and the need bars update right
+  away; the pet still takes a bite in the yard. A half-second pause between feeds stops double taps.
+
+## [4.20] - 2026-12-09
+
+### Added
+
+- **The Box grows.** The Box starts with 4 slots and grows to 12: buy Box Space on the Shop's Home page. Slots 5 and 6
+  cost 400 coins, slot 7 needs the 4th gym (600), slot 8 the 8th gym (800), and slots 9-12 the 2nd, 4th, 6th and 8th
+  hard gyms (800 each). The Box shows 6 slots per page (swipe or tap the arrows) and the Team picker shows 8 per page.
+  Saves from earlier versions keep every pet and egg they had in the Box. New serial command `BOXCAP n`.
+
+### Changed
+
+- **Backgrounds are now Zones.** The Shop card and the picker say Zones (ES "Zonas"), and the picker shows each zone's
+  type badge under its name.
+- **The Dragon Shrine zone costs 800 coins** instead of 400.
+
+## [4.19] - 2026-12-08
+
+### Changed
+
+- **Wild pets match the zone.** 8 in 10 wild encounters are now a pet of the current zone's type, and a regular Lure
+  always brings one (plain ground still mixes every type).
+
+### Added
+
+- **Special pets are unlocked, not random.** Fossils, pseudo-legendaries and legendaries no longer turn up in mystery
+  eggs or ordinary wild encounters until you unlock their group:
+  - Fossils (Omanyte, Kabuto, Aerodactyl, Lileep, Anorith): collect 5 Fossil Shards from walk finds and trips. The
+    fifth forges a Fossil Lure.
+  - Pseudo-legendaries (Dratini, Larvitar, Bagon, Beldum): beat the Dragon Gym (the 8th normal gym) for a Dragon Lure.
+  - Legendaries, in three tiers: Gen 1 at 15 Souvenirs and 4 badges, Gen 2 at 25 Souvenirs and 8 badges, Gen 3 at 35
+    Souvenirs and 4 hard-gym badges. Each tier gives a Legendary Lure.
+
+  Once a group is unlocked it also appears now and then in the wild, and extra Dragon and Legendary Lures can drop
+  from gyms, 6 h trips and the 10,000-step goal. The USER screen has a new Unlocks page that shows your progress.
+- **Special Lures.** A Fossil, Dragon or Legendary Lure calls a pet from its group, unregistered ones first. You fight
+  a legendary with up to 2 of your pets. Each group has its own sign in the yard: a glowing amber rock, a blue
+  shimmer, or a golden-violet rift with its own sound.
+- **Trips bring back more.** A trip can bring back an egg of the destination's type (10 / 25 / 50 % for 1 / 3 / 6 h;
+  it hatches in 2 h and shows "?" and Travel in the egg picker) and a Fossil Shard (10 / 20 / 35 %). The trip's wild
+  encounter now comes from the destination, not from your own zone.
 
 ## [4.18] - 2026-12-08
 
