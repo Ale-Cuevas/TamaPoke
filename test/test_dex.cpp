@@ -357,3 +357,16 @@ TEST(dexpage, el_rotulo_salta_a_la_region_siguiente) {
   CHECK_EQ(galNextGenPage(galGenFirstPage(1) + 3), galGenFirstPage(2));
   CHECK_EQ(galNextGenPage(galPageCount() - 1), 0);  // de Hoenn, a Kanto
 }
+
+TEST(dexpage, iniciales_por_generacion_son_planta_fuego_agua_de_su_region) {
+  static const uint8_t wantType[STARTER_PER_GEN] = { TY_PLANTA, TY_FUEGO, TY_AGUA };
+  for (uint8_t g = 0; g < GAL_GENS; g++) {
+    for (int i = 0; i < STARTER_PER_GEN; i++) {
+      int16_t d = STARTER_DEX[g][i];
+      CHECK(d >= 1 && d <= DEX_COUNT);
+      CHECK_EQ(galPageGen(galPageOfDex(d)), g);
+      CHECK_EQ(DEX_TBL[d].type1, wantType[i]);
+      CHECK_EQ(DEX_TBL[d].base, d);
+    }
+  }
+}

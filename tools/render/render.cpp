@@ -140,6 +140,7 @@ static void resetUi() {
   userPage = userMedalPage = 0;
   userBadgePage = 0;  // backlog #7
   userMedalTip = -1;
+  starterGen = 0;
   galleryOpen = cardOpen = bagOpen = kbOpen = clockOpen = gameOpen = sackOpen = comboOpen = zenOpen = guardOpen = dashOpen = false;
   yardDemoOpen = false;  // el patio (v2.0)
   yardDemoPage = 0;
@@ -1006,6 +1007,9 @@ static void drinkMenu(uint32_t agoMin) {
 static const std::vector<Scene> &scenes() {
   static const std::vector<Scene> s = {
     { "starter", [] { resetUi(); /* fresh save: the game asks for a starter */ } },
+    { "starter-johto", [] { resetUi(); onTap(STARTER_GEN_X0 + STARTER_GEN_W + STARTER_GEN_GAP + 10, STARTER_GEN_Y + 18); } },
+    { "starter-hoenn", [] { resetUi(); onSwipe(-1); onSwipe(-1); } },
+    { "starter-es", [] { resetUi(); lang(LANG_ES); } },
     { "egg", [] {
        resetUi();
        pet.chooseStarter(4);
