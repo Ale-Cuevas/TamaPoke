@@ -247,19 +247,21 @@ struct SpecialMeter {
   }
 };
 
-// la forma de una linea que toca a ese nivel (la rama de Eevee, al azar)
+// la forma de una linea que toca a ese nivel (ramas al azar entre las que tienen sprite)
 static inline int16_t evolveForLevel(int16_t dex, uint16_t level, uint32_t &rng) {
   for (int guard = 0; guard < 4 && dex >= 1 && dex <= DEX_COUNT; guard++) {
     const DexEntry &d = DEX_TBL[dex];
     if (!d.evolvesTo || level < d.evolveLevel) break;
-    if (dex == DEX_EEVEE) {  // solo las ramas con sprite (noart.h); si todas lo tienen, el mismo sorteo de siempre
-      int16_t opt[EEVEE_EVO_COUNT];
-      int n = 0;
-      for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
-        if (speciesHasArt(EEVEE_EVOS[i])) opt[n++] = EEVEE_EVOS[i];
-      dex = n > 0 ? opt[battleRand(rng) % n] : EEVEE_EVOS[battleRand(rng) % EEVEE_EVO_COUNT];
+    int16_t all[EVO_BRANCH_MAX];
+    uint8_t total = dexEvoOptions(dex, all);
+    if (total > 1) {  // solo las ramas con sprite (noart.h); si todas lo tienen, el mismo sorteo
+      int16_t opt[EVO_BRANCH_MAX];
+      uint8_t n = 0;
+      for (uint8_t i = 0; i < total; i++)
+        if (speciesHasArt(all[i])) opt[n++] = all[i];
+      dex = n > 0 ? opt[battleRand(rng) % n] : all[battleRand(rng) % total];
     } else {
-      dex = (int16_t)d.evolvesTo;
+      dex = all[0];
     }
   }
   return dex;

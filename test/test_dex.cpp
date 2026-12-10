@@ -110,15 +110,17 @@ TEST(dex, toda_especie_es_alcanzable) {
   bool reach[DEX_COUNT + 1] = { false };
   for (int d = 1; d <= N; d++) {
     if (DEX_TBL[d].rarity == R_EVO) continue;  // no sale de huevo
-    int cur = d, guard = 0;
-    while (cur >= 1 && cur <= N && guard++ < 6) {
+    int16_t q[16];
+    uint8_t head = 0, tail = 0;
+    q[tail++] = (int16_t)d;
+    while (head < tail) {
+      int16_t cur = q[head++];
+      if (cur < 1 || cur > N || reach[cur]) continue;
       reach[cur] = true;
-      if (cur == DEX_EEVEE) {  // rama especial del codigo del juego
-        for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) reach[EEVEE_EVOS[i]] = true;
-        break;
-      }
-      if (DEX_TBL[cur].evolvesTo == 0) break;
-      cur = DEX_TBL[cur].evolvesTo;
+      int16_t opts[EVO_BRANCH_MAX];
+      uint8_t n = dexEvoOptions(cur, opts);
+      for (uint8_t i = 0; i < n && tail < 16; i++) q[tail++] = opts[i];
+      if (cur == DEX_NINCADA && tail < 16) q[tail++] = DEX_SHEDINJA;
     }
   }
   for (int d = 1; d <= N; d++)
@@ -200,18 +202,31 @@ TEST(dex, la_forma_base_es_la_primera_de_la_linea) {
     CHECK_RANGE(b, 1, N);
     CHECK_MSG(DEX_TBL[b].rarity != R_EVO, std::string("la base de ") + DEX_TBL[d].name + " no sale de huevo");
     CHECK_EQ((int)DEX_TBL[b].base, b);
-    // seguir las evoluciones desde la base llega a la especie (Eevee: cualquier rama)
+    // seguir las evoluciones desde la base llega a la especie (cualquier rama o Shedinja)
     bool llega = false;
-    for (int cur = b, guard = 0; cur && guard < 4; guard++) {
-      bool rama = false;
-      for (uint8_t i = 0; cur == DEX_EEVEE && i < EEVEE_EVO_COUNT; i++) rama |= d == EEVEE_EVOS[i];
-      if (cur == d || rama) { llega = true; break; }
-      cur = DEX_TBL[cur].evolvesTo;
+    int16_t q[16];
+    uint8_t head = 0, tail = 0;
+    q[tail++] = (int16_t)b;
+    while (head < tail) {
+      int16_t cur = q[head++];
+      if (cur == d) { llega = true; break; }
+      int16_t opts[EVO_BRANCH_MAX];
+      uint8_t n = dexEvoOptions(cur, opts);
+      for (uint8_t i = 0; i < n && tail < 16; i++) q[tail++] = opts[i];
+      if (cur == DEX_NINCADA && tail < 16) q[tail++] = DEX_SHEDINJA;
     }
     CHECK_MSG(llega, std::string(DEX_TBL[d].name) + " no esta en la linea de su base");
   }
   CHECK_EQ((int)DEX_TBL[136].base, DEX_EEVEE);  // Flareon, sin predecesor en la tabla
   CHECK_EQ((int)DEX_TBL[197].base, DEX_EEVEE);  // Umbreon (v4.0)
+  CHECK_EQ((int)DEX_TBL[182].base, 43);         // Bellossom -> Oddish
+  CHECK_EQ((int)DEX_TBL[186].base, 60);         // Politoed -> Poliwag
+  CHECK_EQ((int)DEX_TBL[199].base, 79);         // Slowking -> Slowpoke
+  CHECK_EQ((int)DEX_TBL[107].base, 236);        // Hitmonchan -> Tyrogue
+  CHECK_EQ((int)DEX_TBL[237].base, 236);        // Hitmontop -> Tyrogue
+  CHECK_EQ((int)DEX_TBL[269].base, 265);        // Dustox -> Cascoon -> Wurmple
+  CHECK_EQ((int)DEX_TBL[292].base, DEX_NINCADA); // Shedinja -> Nincada
+  CHECK_EQ((int)DEX_TBL[368].base, 366);        // Gorebyss -> Clamperl
 }
 
 TEST(dex, la_rama_de_eevee_cuadra_con_el_codigo) {

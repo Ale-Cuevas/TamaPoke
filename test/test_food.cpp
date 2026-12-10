@@ -64,11 +64,16 @@ static const uint8_t FAV_GEN1[151] = {
 };
 
 TEST(food, la_baya_favorita_de_gen1_no_cambia_con_los_bebes_de_v4) {
-  for (int d = 1; d <= 151; d++) CHECK_EQ((int)favBerryOf(d), (int)berryLive(FAV_GEN1[d - 1]));
+  for (int d = 1; d <= 151; d++) {
+    // Hitmonchan (107) paso a ser rama de Tyrogue (236), asi que comparte la baya de su linea (Hitmonlee, 106)
+    if (d == 107) { CHECK_EQ(favBerryOf(107), favBerryOf(106)); continue; }
+    CHECK_EQ((int)favBerryOf(d), (int)berryLive(FAV_GEN1[d - 1]));
+  }
   // los bebes comparten la baya de su linea de Kanto
   CHECK_EQ(favBerryOf(172), favBerryOf(25));   // Pichu - Pikachu
   CHECK_EQ(favBerryOf(173), favBerryOf(35));   // Cleffa - Clefairy
   CHECK_EQ(favBerryOf(236), favBerryOf(106));  // Tyrogue - Hitmonlee
+  CHECK_EQ(favBerryOf(236), favBerryOf(107));  // Tyrogue - Hitmonchan
   CHECK_EQ(berryBaseOf(0), (uint16_t)0);
 }
 

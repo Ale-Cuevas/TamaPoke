@@ -194,6 +194,8 @@ enum StrId : uint16_t {
   S_UNLK_BANNER, S_SHARD_FORGED, S_TRV_EGG_GOT, S_TRV_SHARD_GOT,
   // v4.20: progresion de espacios de la caja en la tienda
   S_BOX_SPACE, S_BOX_SLOTS_FMT, S_BOX_LOCK_GYM, S_BOX_LOCK_HARD,
+  // evoluciones ramificadas: etiqueta de forma nueva y origen del huevo de Shedinja (Lv 20)
+  S_EVO_NEW, S_EGG_ORIG_SHEDINJA,
   STR_COUNT
 };
 

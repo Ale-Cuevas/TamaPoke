@@ -173,7 +173,7 @@ void Pet::newEgg(bool saveNow, int16_t heir, int8_t shinyForce, uint8_t origin) 
     if (shinyForce >= 0) eggShiny = shinyForce > 0;
     // v4.14: de donde viene (captura: su temporizador corto; heredero: se sabe que es aunque vuelva a la mochila)
     if (!origin) origin = shinyForce >= 0 ? EGO_CAP : heir > 0 ? EGO_HEIR : 0;
-    eggCap = origin == EGO_CAP;
+    eggCap = eggOriginShort(origin);
     eggHeir = origin == EGO_HEIR;
     eggTaps = 0;
     eggPlaced = 0;
@@ -257,7 +257,7 @@ bool Pet::bagEggOut(bool saveNow, int8_t pick) {
 // un huevo conocido a la lista (al final; al principio: el de la incubadora que vuelve a la mochila). Quien lo
 // llama ya sumo el huevo a items[IT_EGG]
 void Pet::kegPush(int16_t dex, bool sh, uint8_t origin, bool front) {
-  if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR && origin != EGO_TRAVEL)) return;
+  if (dex < 1 || dex > DEX_COUNT || !eggOriginValid(origin)) return;
   // v4.17: la lista cubre la mochila entera (KEGG_MAX >= EGG_MAX), sin tope de capturas. Por si acaso, llena: el que
   // llega cuenta como misterioso; nunca se quita uno de la lista (el ultimo podria ser una captura shiny)
   if (kegN >= KEGG_MAX) return;
@@ -307,7 +307,7 @@ bool Pet::captureEggShiny(uint8_t i) const {
 // serie KEGG <dex> <cap|heir> (pruebas): un huevo conocido mas en la mochila, con el tope de siempre (EGG_MAX
 // huevos; v4.17: sin tope de capturas). Su tirada shiny, como la de un huevo nuevo sin amuleto. Guarda
 bool Pet::addKnownEgg(int16_t dex, uint8_t origin) {
-  if (dex < 1 || dex > DEX_COUNT || (origin != EGO_CAP && origin != EGO_HEIR && origin != EGO_TRAVEL)) return false;
+  if (dex < 1 || dex > DEX_COUNT || !eggOriginValid(origin)) return false;
   if (items[IT_EGG] >= EGG_MAX) return false;
   kegFit();
   items[IT_EGG]++;
@@ -348,7 +348,7 @@ void Pet::endLife(uint8_t cer) {
       if (items[IT_EGG] < EGG_MAX) {
         items[IT_EGG]++;
         // v2.2: sigue siendo el de la captura; v4.14: o el heredero de una muerte (antes perdia la especie)
-        if (eggCap || eggHeir) kegPush(eggTarget, eggShiny, eggCap ? EGO_CAP : EGO_HEIR, true);
+        uint8_t o = homeEggOrigin(eggTarget, eggCap, eggHeir); if (o) kegPush(eggTarget, eggShiny, o, true);
       } else {
         queueFound(IT_EGG, true, false);
       }
@@ -365,7 +365,7 @@ void Pet::endLife(uint8_t cer) {
     }
     items[IT_EGG]++;
     // v2.2: sigue siendo el de la captura; v4.14: o el heredero de una muerte (antes perdia la especie)
-    if (eggCap || eggHeir) kegPush(eggTarget, eggShiny, eggCap ? EGO_CAP : EGO_HEIR, true);
+    uint8_t o = homeEggOrigin(eggTarget, eggCap, eggHeir); if (o) kegPush(eggTarget, eggShiny, o, true);
     eggHeldFlag = false;
   }
   // v3.0: el de regalo, solo si el otro hueco tambien esta vacio, no hay huevos tuyos (mochila,
@@ -682,16 +682,19 @@ void Pet::flushSave() {
 }
 
 // quedan miembros sin registrar en la linea evolutiva de esta base?
+// Recorre todas las ramas (EVO_BRANCH_TBL) y el Shedinja de Nincada.
 bool Pet::lineHasUnregistered(int16_t base) const {
-  int16_t cur = base;
-  for (int guard = 0; cur >= 1 && cur <= DEX_COUNT && guard < 6; guard++) {
+  if (base < 1 || base > DEX_COUNT) return false;
+  int16_t q[12];
+  uint8_t head = 0, tail = 0;
+  q[tail++] = base;
+  while (head < tail) {
+    int16_t cur = q[head++];
     if (!isRegistered(cur)) return true;
-    if (cur == DEX_EEVEE) {  // las ramas (v4.0: tambien Espeon y Umbreon)
-      for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
-        if (!isRegistered(EEVEE_EVOS[i])) return true;
-      return false;
-    }
-    cur = DEX_TBL[cur].evolvesTo;
+    int16_t opts[EVO_BRANCH_MAX];
+    uint8_t n = dexEvoOptions(cur, opts);
+    for (uint8_t i = 0; i < n && tail < 12; i++) q[tail++] = opts[i];
+    if (cur == DEX_NINCADA && tail < 12) q[tail++] = DEX_SHEDINJA;
   }
   return false;
 }
@@ -1068,6 +1071,7 @@ void Pet::hatch() {
   eggPlaced = 0;  // el huevo del patio ya no esta
   eggSaved = 0;
   shiny = eggShiny;
+  if (speciesId == DEX_SHEDINJA) growMin = levelStart(SHEDINJA_EGG_LV);  // huevo especial de Nincada: nace al Lv 20
   // genes del individuo: 90-110% por stat (cada crianza es unica)
   geneAtk = GENE_MIN + random(GENE_MAX - GENE_MIN + 1);
   geneDef = GENE_MIN + random(GENE_MAX - GENE_MIN + 1);
@@ -1100,24 +1104,36 @@ bool PetLife::canEvolveNow() const {
   return level() >= (uint16_t)d.evolveLevel + careMistakes && lowestStat() >= EVOLVE_MIN_NEED;
 }
 
-void Pet::evolve() {
+void Pet::evolve(int16_t target) {
+  lastEvolveGaveShedinja = false;
   if (!canEvolveNow()) return;
-  const DexEntry &d = DEX_TBL[speciesId];
-  prevSpeciesId = speciesId;
-  int16_t next = d.evolvesTo;
-  if (speciesId == DEX_EEVEE) {
-    // rama de Eevee: prefiere la evolucion que falte en la pokedex
-    int16_t opts[EEVEE_EVO_COUNT];
-    int n = 0;
-    for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
-      if (!isRegistered(EEVEE_EVOS[i]) && speciesHasArt(EEVEE_EVOS[i])) opts[n++] = EEVEE_EVOS[i];
+  int16_t all[EVO_BRANCH_MAX];
+  uint8_t total = dexEvoOptions(speciesId, all);
+  if (total == 0) return;
+  int16_t next = all[0];
+  if (target > 0) {
+    if (!dexCanEvolveTo(speciesId, target)) return;
+    next = target;
+  } else if (total > 1) {
+    // sin destino explicito (pruebas / serie): prefiere una rama que falte en la pokedex
+    int16_t opts[EVO_BRANCH_MAX];
+    uint8_t n = 0;
+    for (uint8_t i = 0; i < total; i++)
+      if (!isRegistered(all[i]) && speciesHasArt(all[i])) opts[n++] = all[i];
     if (n == 0)  // todas registradas (o sin arte): cualquiera con sprite
-      for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++)
-        if (speciesHasArt(EEVEE_EVOS[i])) opts[n++] = EEVEE_EVOS[i];
-    next = n > 0 ? opts[random(n)] : EEVEE_EVOS[random(EEVEE_EVO_COUNT)];
+      for (uint8_t i = 0; i < total; i++)
+        if (speciesHasArt(all[i])) opts[n++] = all[i];
+    next = n > 0 ? opts[random(n)] : all[random(total)];
   }
+  prevSpeciesId = speciesId;
   speciesId = next;  // la baya favorita sale de la forma base (v3.2): no cambia al evolucionar
   registerSpecies(speciesId, shiny);
+  // Nincada -> Ninjask: regala un huevo especial de Shedinja (Lv 20, 30 min, mismo shiny) si cabe en la mochila
+  if (prevSpeciesId == DEX_NINCADA && items[IT_EGG] < EGG_MAX) {
+    items[IT_EGG]++;
+    kegPush(DEX_SHEDINJA, shiny, EGO_SHEDINJA, false);
+    lastEvolveGaveShedinja = true;
+  }
   sfxPlay(SFX_EVOLVE);
   evolveUntil = millis() + EVOLVE_ANIM_MS;
   pmBump(pm, MD_EVOLVE);  // v3.4: save() escribe la especie nueva antes que "pm" (un corte: no cuenta)
@@ -3291,7 +3307,7 @@ static int readKegBlob(Preferences &pr, const char *key, uint8_t cap, int16_t *d
   for (uint8_t i = 0; i < n && i < cap; i++) {
     int16_t d = (int16_t)(c[1 + 4 * i] | (c[2 + 4 * i] << 8));
     uint8_t o = c[4 + 4 * i];
-    if (d < 1 || d > DEX_COUNT || (o != EGO_CAP && o != EGO_HEIR && o != EGO_TRAVEL)) continue;
+    if (d < 1 || d > DEX_COUNT || !eggOriginValid(o)) continue;
     dex[k] = d;
     sh[k] = c[3 + 4 * i] != 0;
     org[k++] = o;
@@ -4245,7 +4261,7 @@ bool Pet::wake(uint8_t k, uint8_t s) {
 
 PetRecord Pet::eggRecordOfHome(uint8_t s, uint32_t uid) const {
   const PetLife &l = home(s);
-  uint8_t o = l.eggCap ? EGO_CAP : l.eggHeir ? EGO_HEIR : 0;
+  uint8_t o = homeEggOrigin(l.eggTarget, l.eggCap, l.eggHeir);
   uint8_t cap = eggShakeCapFor(l.eggCap);
   uint8_t saved = l.eggSaved > cap ? cap : l.eggSaved;
   uint32_t left = 0;
@@ -4273,7 +4289,7 @@ void Pet::eggFromRecord(const PetRecord &r) {
     if (charm) items[IT_CHARM] = 0;
     eggShiny = (random(shinyOdds(charm)) == 0);
   }
-  eggCap = o == EGO_CAP;
+  eggCap = eggOriginShort(o);
   eggHeir = o == EGO_HEIR;
   eggTaps = r.trAtk;
   uint8_t cap = eggShakeCapFor(eggCap);
@@ -4530,7 +4546,7 @@ void Pet::boxBootSlot(uint8_t s, bool wakeHere, bool wakeSwap, const PetRecord &
       if (!boxUidUsed(t.uid)) {
         uint8_t o = eggRecordOrigin(t);
         bool done = !uid && t.speciesId > 0 && isEgg() && !vacant && eggTarget == t.speciesId &&
-                    eggTaps == t.trAtk && eggCap == (o == EGO_CAP) && eggHeir == (o == EGO_HEIR) && (!timedEggs || eggPlaced);
+                    eggTaps == t.trAtk && eggCap == eggOriginShort(o) && eggHeir == (o == EGO_HEIR) && (!timedEggs || eggPlaced);
         if (!done) {
           uint32_t keep = lastSeenEpoch;
           if (!lastSeenEpoch) lastSeenEpoch = prefs.getUInt("seen", 0);
@@ -4546,8 +4562,8 @@ void Pet::boxBootSlot(uint8_t s, bool wakeHere, bool wakeSwap, const PetRecord &
         for (uint8_t k = 0; k < BOX_SLOTS; k++)
           if (boxSt[k] == BOX_OK && boxRec[k].uid == t.uid) clearSlot(k);
         uint8_t o = eggRecordOrigin(t);
-        if (eggCap != (o == EGO_CAP) || eggHeir != (o == EGO_HEIR)) {
-          eggCap = o == EGO_CAP;
+        if (eggCap != eggOriginShort(o) || eggHeir != (o == EGO_HEIR)) {
+          eggCap = eggOriginShort(o);
           eggHeir = o == EGO_HEIR;
           save();
         }
@@ -4601,7 +4617,7 @@ void Pet::boxBootLegacyHeld() {
     if (!g.ok) continue;
     int8_t k = boxFirstEmpty();
     if (k >= 0) {
-      uint8_t o = eggCap ? EGO_CAP : eggHeir ? EGO_HEIR : 0;
+      uint8_t o = homeEggOrigin(eggTarget, eggCap, eggHeir);
       uint8_t cap = eggShakeCapFor(eggCap);
       uint8_t saved = eggSaved > cap ? cap : eggSaved;
       uint32_t left = 0;
@@ -4622,7 +4638,7 @@ void Pet::boxBootLegacyHeld() {
       }
     } else if (items[IT_EGG] < EGG_MAX) {
       items[IT_EGG]++;
-      if (eggCap || eggHeir) kegPush(eggTarget, eggShiny, eggCap ? EGO_CAP : EGO_HEIR, true);
+      uint8_t o = homeEggOrigin(eggTarget, eggCap, eggHeir); if (o) kegPush(eggTarget, eggShiny, o, true);
       saveBag();
       eggHeldFlag = false;
       eggCap = false;

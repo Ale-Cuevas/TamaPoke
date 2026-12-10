@@ -8,6 +8,26 @@
 #define DEX_EEVEE 133  // rama al evolucionar: una de EEVEE_EVOS
 #define EEVEE_EVO_COUNT 5
 static const int16_t EEVEE_EVOS[EEVEE_EVO_COUNT] = { 134, 135, 136, 196, 197 };
+#define DEX_NINCADA 290
+#define DEX_SHEDINJA 292
+#define SHEDINJA_EGG_LV 20
+
+#define EVO_BRANCH_MAX 5
+struct EvoBranch {
+  int16_t from;
+  uint8_t count;
+  int16_t to[EVO_BRANCH_MAX];
+};
+#define EVO_BRANCH_COUNT 7
+static const EvoBranch EVO_BRANCH_TBL[EVO_BRANCH_COUNT] = {
+  { 44, 2, { 45, 182 } },
+  { 61, 2, { 62, 186 } },
+  { 79, 2, { 80, 199 } },
+  { 133, 5, { 134, 135, 136, 196, 197 } },
+  { 236, 3, { 106, 107, 237 } },
+  { 265, 2, { 266, 268 } },
+  { 366, 2, { 367, 368 } },
+};
 
 // los 18 tipos (los 15 de gen 1 y, al final, los 3 de v4.0), en el orden de TYPE_CHART
 enum : uint8_t {
@@ -157,7 +177,7 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "CUBONE", 105, 28, R_COMUN, 0xB447, 50, 50, 95, 35, 4, TY_TIERRA, TY_NONE, 104 },  // 104 tierra
   { "MAROWAK", 0, 0, R_EVO, 0xB447, 60, 80, 110, 45, 4, TY_TIERRA, TY_NONE, 104 },  // 105 tierra
   { "HITMONLEE", 0, 0, R_EVO, 0xA2A5, 50, 120, 53, 87, 0, TY_LUCHA, TY_NONE, 236 },  // 106 lucha
-  { "HITMONCHAN", 0, 0, R_RARO, 0xA2A5, 50, 105, 79, 76, 0, TY_LUCHA, TY_NONE, 107 },  // 107 lucha
+  { "HITMONCHAN", 0, 0, R_EVO, 0xA2A5, 50, 105, 79, 76, 0, TY_LUCHA, TY_NONE, 236 },  // 107 lucha
   { "LICKITUNG", 0, 0, R_RARO, 0x8C4D, 90, 55, 75, 30, 0, TY_NORMAL, TY_NONE, 108 },  // 108 normal
   { "KOFFING", 110, 35, R_COMUN, 0x8A73, 40, 65, 95, 35, 7, TY_VENENO, TY_NONE, 109 },  // 109 veneno
   { "WEEZING", 0, 0, R_EVO, 0x8A73, 65, 90, 120, 60, 7, TY_VENENO, TY_NONE, 109 },  // 110 veneno
@@ -232,11 +252,11 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "MAREEP", 180, 15, R_COMUN, 0xBCA1, 55, 40, 40, 35, 6, TY_ELECTRICO, TY_NONE, 179 },  // 179 electrico
   { "FLAAFFY", 181, 30, R_EVO, 0xBCA1, 70, 55, 55, 45, 6, TY_ELECTRICO, TY_NONE, 179 },  // 180 electrico
   { "AMPHAROS", 0, 0, R_EVO, 0xBCA1, 90, 75, 85, 55, 6, TY_ELECTRICO, TY_NONE, 179 },  // 181 electrico
-  { "BELLOSSOM", 0, 0, R_RARO, 0x3C49, 75, 80, 95, 50, 2, TY_PLANTA, TY_NONE, 182 },  // 182 planta
+  { "BELLOSSOM", 0, 0, R_EVO, 0x3C49, 75, 80, 95, 50, 2, TY_PLANTA, TY_NONE, 43 },  // 182 planta
   { "MARILL", 184, 18, R_EVO, 0x4C98, 70, 20, 50, 40, 1, TY_AGUA, TY_HADA, 298 },  // 183 agua/hada
   { "AZUMARILL", 0, 0, R_EVO, 0x4C98, 100, 50, 80, 50, 1, TY_AGUA, TY_HADA, 298 },  // 184 agua/hada
   { "SUDOWOODO", 0, 0, R_COMUN, 0x9407, 70, 100, 115, 30, 4, TY_ROCA, TY_NONE, 185 },  // 185 roca
-  { "POLITOED", 0, 0, R_RARO, 0x4C98, 90, 75, 75, 70, 1, TY_AGUA, TY_NONE, 186 },  // 186 agua
+  { "POLITOED", 0, 0, R_EVO, 0x4C98, 90, 75, 75, 70, 1, TY_AGUA, TY_NONE, 60 },  // 186 agua
   { "HOPPIP", 188, 18, R_COMUN, 0x3C49, 35, 35, 40, 50, 2, TY_PLANTA, TY_VOLADOR, 187 },  // 187 planta/volador
   { "SKIPLOOM", 189, 27, R_EVO, 0x3C49, 55, 45, 50, 80, 2, TY_PLANTA, TY_VOLADOR, 187 },  // 188 planta/volador
   { "JUMPLUFF", 0, 0, R_EVO, 0x3C49, 75, 55, 70, 110, 2, TY_PLANTA, TY_VOLADOR, 187 },  // 189 planta/volador
@@ -249,7 +269,7 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "ESPEON", 0, 0, R_EVO, 0xD28F, 65, 65, 60, 110, 8, TY_PSIQUICO, TY_NONE, 133 },  // 196 psiquico
   { "UMBREON", 0, 0, R_EVO, 0x5A47, 95, 65, 110, 65, 2, TY_SINIESTRO, TY_NONE, 133 },  // 197 siniestro
   { "MURKROW", 0, 0, R_RARO, 0x5A47, 60, 85, 42, 91, 2, TY_SINIESTRO, TY_VOLADOR, 198 },  // 198 siniestro/volador
-  { "SLOWKING", 0, 0, R_RARO, 0x4C98, 95, 75, 80, 30, 1, TY_AGUA, TY_PSIQUICO, 199 },  // 199 agua/psiquico
+  { "SLOWKING", 0, 0, R_EVO, 0x4C98, 95, 75, 80, 30, 1, TY_AGUA, TY_PSIQUICO, 79 },  // 199 agua/psiquico
   { "MISDREAVUS", 0, 0, R_RARO, 0x6AD3, 60, 60, 60, 85, 8, TY_FANTASMA, TY_NONE, 200 },  // 200 fantasma
   { "UNOWN", 0, 0, R_COMUN, 0xD28F, 48, 72, 48, 48, 8, TY_PSIQUICO, TY_NONE, 201 },  // 201 psiquico
   { "WOBBUFFET", 0, 0, R_EVO, 0xD28F, 190, 33, 58, 33, 8, TY_PSIQUICO, TY_NONE, 360 },  // 202 psiquico
@@ -287,7 +307,7 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "STANTLER", 0, 0, R_RARO, 0x8C4D, 73, 95, 62, 85, 0, TY_NORMAL, TY_NONE, 234 },  // 234 normal
   { "SMEARGLE", 0, 0, R_RARO, 0x8C4D, 55, 20, 35, 75, 0, TY_NORMAL, TY_NONE, 235 },  // 235 normal
   { "TYROGUE", 106, 20, R_RARO, 0xA2A5, 35, 35, 35, 35, 0, TY_LUCHA, TY_NONE, 236 },  // 236 lucha
-  { "HITMONTOP", 0, 0, R_RARO, 0xA2A5, 50, 95, 95, 70, 0, TY_LUCHA, TY_NONE, 237 },  // 237 lucha
+  { "HITMONTOP", 0, 0, R_EVO, 0xA2A5, 50, 95, 95, 70, 0, TY_LUCHA, TY_NONE, 236 },  // 237 lucha
   { "SMOOCHUM", 124, 30, R_RARO, 0x4DB8, 45, 30, 15, 65, 5, TY_HIELO, TY_PSIQUICO, 238 },  // 238 hielo/psiquico
   { "ELEKID", 125, 30, R_RARO, 0xBCA1, 45, 63, 37, 95, 6, TY_ELECTRICO, TY_NONE, 239 },  // 239 electrico
   { "MAGBY", 126, 30, R_RARO, 0xEA87, 45, 75, 37, 83, 3, TY_FUEGO, TY_NONE, 240 },  // 240 fuego
@@ -318,8 +338,8 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "WURMPLE", 266, 7, R_COMUN, 0x7CC4, 45, 45, 35, 20, 2, TY_BICHO, TY_NONE, 265 },  // 265 bicho
   { "SILCOON", 267, 10, R_EVO, 0x7CC4, 50, 35, 55, 15, 2, TY_BICHO, TY_NONE, 265 },  // 266 bicho
   { "BEAUTIFLY", 0, 0, R_EVO, 0x7CC4, 60, 70, 50, 65, 2, TY_BICHO, TY_VOLADOR, 265 },  // 267 bicho/volador
-  { "CASCOON", 269, 10, R_COMUN, 0x7CC4, 50, 35, 55, 15, 2, TY_BICHO, TY_NONE, 268 },  // 268 bicho
-  { "DUSTOX", 0, 0, R_EVO, 0x7CC4, 60, 50, 70, 65, 2, TY_BICHO, TY_VENENO, 268 },  // 269 bicho/veneno
+  { "CASCOON", 269, 10, R_EVO, 0x7CC4, 50, 35, 55, 15, 2, TY_BICHO, TY_NONE, 265 },  // 268 bicho
+  { "DUSTOX", 0, 0, R_EVO, 0x7CC4, 60, 50, 70, 65, 2, TY_BICHO, TY_VENENO, 265 },  // 269 bicho/veneno
   { "LOTAD", 271, 14, R_COMUN, 0x4C98, 40, 30, 30, 30, 1, TY_AGUA, TY_PLANTA, 270 },  // 270 agua/planta
   { "LOMBRE", 272, 30, R_EVO, 0x4C98, 60, 50, 50, 50, 1, TY_AGUA, TY_PLANTA, 270 },  // 271 agua/planta
   { "LUDICOLO", 0, 0, R_EVO, 0x4C98, 80, 70, 70, 70, 1, TY_AGUA, TY_PLANTA, 270 },  // 272 agua/planta
@@ -342,7 +362,7 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "SLAKING", 0, 0, R_EVO, 0x8C4D, 150, 160, 100, 100, 0, TY_NORMAL, TY_NONE, 287 },  // 289 normal
   { "NINCADA", 291, 20, R_COMUN, 0x7CC4, 31, 45, 90, 40, 2, TY_BICHO, TY_TIERRA, 290 },  // 290 bicho/tierra
   { "NINJASK", 0, 0, R_EVO, 0x7CC4, 61, 90, 45, 160, 2, TY_BICHO, TY_VOLADOR, 290 },  // 291 bicho/volador
-  { "SHEDINJA", 0, 0, R_RARO, 0x7CC4, 1, 90, 45, 40, 2, TY_BICHO, TY_FANTASMA, 292 },  // 292 bicho/fantasma
+  { "SHEDINJA", 0, 0, R_EVO, 0x7CC4, 1, 90, 45, 40, 2, TY_BICHO, TY_FANTASMA, 290 },  // 292 bicho/fantasma
   { "WHISMUR", 294, 20, R_COMUN, 0x8C4D, 64, 51, 23, 28, 0, TY_NORMAL, TY_NONE, 293 },  // 293 normal
   { "LOUDRED", 295, 40, R_EVO, 0x8C4D, 84, 71, 43, 48, 0, TY_NORMAL, TY_NONE, 293 },  // 294 normal
   { "EXPLOUD", 0, 0, R_EVO, 0x8C4D, 104, 91, 63, 68, 0, TY_NORMAL, TY_NONE, 293 },  // 295 normal
@@ -418,7 +438,7 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "WALREIN", 0, 0, R_EVO, 0x4DB8, 110, 80, 90, 65, 5, TY_HIELO, TY_AGUA, 363 },  // 365 hielo/agua
   { "CLAMPERL", 367, 40, R_COMUN, 0x4C98, 35, 64, 85, 32, 1, TY_AGUA, TY_NONE, 366 },  // 366 agua
   { "HUNTAIL", 0, 0, R_EVO, 0x4C98, 55, 104, 105, 52, 1, TY_AGUA, TY_NONE, 366 },  // 367 agua
-  { "GOREBYSS", 0, 0, R_COMUN, 0x4C98, 55, 84, 105, 52, 1, TY_AGUA, TY_NONE, 368 },  // 368 agua
+  { "GOREBYSS", 0, 0, R_EVO, 0x4C98, 55, 84, 105, 52, 1, TY_AGUA, TY_NONE, 366 },  // 368 agua
   { "RELICANTH", 0, 0, R_RARO, 0x4C98, 100, 90, 130, 55, 1, TY_AGUA, TY_ROCA, 369 },  // 369 agua/roca
   { "LUVDISC", 0, 0, R_COMUN, 0x4C98, 43, 30, 55, 97, 1, TY_AGUA, TY_NONE, 370 },  // 370 agua
   { "BAGON", 372, 30, R_ENCUENTRO, 0x5A98, 45, 75, 60, 50, 1, TY_DRAGON, TY_NONE, 371 },  // 371 dragon
@@ -876,6 +896,30 @@ static inline const char *dexName(int16_t dex) {
                   : (gLang == LANG_KO) ? DEX_NAME_KO[dex]
                                        : nullptr;
   return n ? n : DEX_TBL[dex].name;
+}
+
+// Opciones de evolucion de una especie (1 si es lineal, >1 si ramifica, 0 si es final).
+static inline uint8_t dexEvoOptions(int16_t species, int16_t out[EVO_BRANCH_MAX]) {
+  if (species < 1 || species > DEX_COUNT) return 0;
+  for (uint8_t i = 0; i < EVO_BRANCH_COUNT; i++) {
+    if (EVO_BRANCH_TBL[i].from == species) {
+      for (uint8_t j = 0; j < EVO_BRANCH_TBL[i].count; j++) out[j] = EVO_BRANCH_TBL[i].to[j];
+      return EVO_BRANCH_TBL[i].count;
+    }
+  }
+  if (DEX_TBL[species].evolvesTo == 0) return 0;
+  out[0] = (int16_t)DEX_TBL[species].evolvesTo;
+  return 1;
+}
+static inline bool dexHasBranches(int16_t species) {
+  int16_t tmp[EVO_BRANCH_MAX];
+  return dexEvoOptions(species, tmp) > 1;
+}
+static inline bool dexCanEvolveTo(int16_t species, int16_t target) {
+  int16_t opts[EVO_BRANCH_MAX];
+  uint8_t n = dexEvoOptions(species, opts);
+  for (uint8_t i = 0; i < n; i++) if (opts[i] == target) return true;
+  return false;
 }
 
 // el primer huevo de la partida: iniciales clasicos

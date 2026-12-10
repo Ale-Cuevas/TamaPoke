@@ -155,6 +155,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Legendarios III", "Desbloqueado", "%u/%u fragmentos", "Vence Gim. Dragon", "%u/%u Rec  %u/%u Med",
     "DESBLOQUEADO!", "CEBO FOSIL FORJADO!", "Huevo de viaje", "Fragmento Fosil",
     "Espacio Caja", "%u/%u huecos", "Supera Gim. %u", "Supera Exp. %u",
+    "NUEVO", "Evolucion (Lv 20)",
   },
   // ---------------- EN ----------------
   {
@@ -303,6 +304,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Legendaries III", "Unlocked", "%u/%u shards", "Beat Dragon Gym", "%u/%u Souv  %u/%u Bdg",
     "NEW UNLOCK!", "FOSSIL LURE FORGED!", "Travel Egg", "Fossil Shard",
     "Box Space", "%u/%u slots", "Clear Gym %u", "Clear Hard %u",
+    "NEW", "Evolution (Lv 20)",
   },
   // ---------------- FR ----------------
   {
@@ -451,6 +453,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Legendaires III", "Debloque", "%u/%u eclats", "Bats Arene Dragon", "%u/%u Souv  %u/%u Bdg",
     "DEBLOQUE!", "LEURRE FOSSILE FORGE!", "Oeuf de voyage", "Eclat Fossile",
     "Espace Boite", "%u/%u places", "Bats Arene %u", "Bats Expert %u",
+    "NOUVEAU", "Evolution (Lv 20)",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -604,6 +607,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Legendaere III", "Freigeschaltet", "%u/%u Splitter", "Besiege Drachen-Arena", "%u/%u Souv  %u/%u Ord",
     "FREIGESCHALTET!", "FOSSIL-KOEDER FERTIG!", "Reise-Ei", "Fossil-Splitter",
     "Box-Platz", "%u/%u Plaetze", "Besiege Arena %u", "Besiege Exp. %u",
+    "NEU", "Entwicklung (Lv 20)",
   },
   // ---------------- IT ----------------
   {
@@ -752,6 +756,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Leggendari III", "Sbloccato", "%u/%u frammenti", "Batti Palestra Drago", "%u/%u Ric  %u/%u Med",
     "SBLOCCATO!", "ESCA FOSSILE CREATA!", "Uovo di viaggio", "Frammento Fossile",
     "Spazio Box", "%u/%u posti", "Batti Pal. %u", "Batti Esp. %u",
+    "NUOVO", "Evoluzione (Lv 20)",
   },
   // ---------------- PT ----------------
   {
@@ -900,6 +905,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Lendarios III", "Desbloqueado", "%u/%u fragmentos", "Venca Gin. Dragao", "%u/%u Lem  %u/%u Ins",
     "DESBLOQUEADO!", "ISCA FOSSIL FORJADA!", "Ovo de viagem", "Fragmento Fossil",
     "Espaco Caixa", "%u/%u vagas", "Venca Gin. %u", "Venca Exp. %u",
+    "NOVO", "Evolucao (Lv 20)",
   },
   // ---------------- JA ----------------
   {
@@ -1070,6 +1076,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "でんせつ III", "かいほうずみ", "%u/%u かけら", "ドラゴンジム しょうり", "%u/%u おみやげ %u/%u バッジ",
     "アンロック!", "カセキルアー かんせい!", "たびの タマゴ", "カセキのかけら",
     "ボックスわく", "%u/%u わく", "ジム %u しょうり", "エキスパート %u",
+    "NEW", "しんか (Lv 20)",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1223,6 +1230,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "전설 III", "해금됨", "%u/%u 조각", "드래곤 체육관 승리", "%u/%u 기념품 %u/%u 배지",
     "새 해금!", "화석 루어 완성!", "여행 알", "화석 조각",
     "박스 공간", "%u/%u 칸", "체육관 %u 승리", "하드 %u 승리",
+    "NEW", "진화 (Lv 20)",
   },
 };
 
