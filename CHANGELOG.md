@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.23] - 2026-12-10
+
+### Changed
+
+- **BOOT is now Back, and USER cycles brightness.** The physical **BOOT** button now closes the topmost menu, card,
+  or minigame (matching boards that only have PWR and BOOT buttons, such as the AMOLED-1.75), while the **USER** button
+  steps through the 4 brightness levels. Both buttons still wake a dimmed or dark screen on the first press.
+
 ## [4.22] - 2026-12-10
 
 ### Added
