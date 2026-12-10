@@ -69,6 +69,25 @@ keeps your Pokémon.
 
 ## [4.18] - 2026-12-08
 
+### Added
+
+- **Nine new yard backgrounds, one for every type.** Frozen Glacier (Ice), Dojo Courtyard (Fighting), Canyon Dunes
+  (Ground), Astral Sanctum (Psychic), Amber Hollow (Bug), Dragon Shrine (Dragon), Moonlit Hollow (Dark), Iron Foundry
+  (Steel) and Enchanted Glade (Fairy), 400 coins each in the Shop. That makes 18. Saves from earlier versions keep the
+  backgrounds they own.
+
+### Changed
+
+- **Each background has one type.** Wild pets on a background lean to its type, and every type now has a background
+  of its own. The Ruins became the Ghost background, with gravestones and will-o'-wisps.
+- **Pets stop at level 100.** A Rare Candy can no longer be used on a level-100 pet.
+- **Hatch from the Backpack with both homes full.** The egg card's Hatch button also works when both homes are taken
+  and the Box has room: it asks which pet or egg goes to the Box to make space.
+- **Box swaps work for eggs too.** Waking a pet or an egg from the Box when both homes are taken asks which one to
+  swap with, and an egg's card in the Box has a Swap button for each home. An egg left in the old hidden incubator
+  moves into the Box, or back to the Backpack if the Box is full.
+- **Spanish says "Liberar" instead of "Soltar"** when you release a pet.
+
 ### Fixed
 
 - **Small pets in the yard are no longer oversized.** Sprites with an idle height of 16 px or less (such as Taillow,
