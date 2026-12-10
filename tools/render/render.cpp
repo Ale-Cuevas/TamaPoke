@@ -2445,6 +2445,8 @@ int main(int argc, char **argv) {
     for (auto &w : want) picked |= (w == sc.name);
     if (!picked) continue;
     sc.setup();
+    // RENDER_LANG=es: every scene in Spanish (for the printed manual, docs/manual)
+    if (const char *rl = getenv("RENDER_LANG")) if (!strcmp(rl, "es")) lang(LANG_ES);
     for (int i = 0; i < sc.frames; i++) {
       gHostMillis += 85;
       screenKeyValid = false;
