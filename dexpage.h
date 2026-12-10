@@ -16,6 +16,14 @@ static const int16_t GAL_GEN_FIRST[GAL_GENS + 1] = { 1, 152, 252, DEX_COUNT + 1 
 static const char *const GAL_GEN_NAME[GAL_GENS] = { "KANTO", "JOHTO", "HOENN" };  // nombres propios: sin traducir
 static_assert(DEX_COUNT >= 252, "GAL_GEN_FIRST: Hoenn empieza en 252");
 
+// iniciales de cada generacion (Planta, Fuego, Agua): Kanto, Johto y Hoenn
+#define STARTER_PER_GEN 3
+static const int16_t STARTER_DEX[GAL_GENS][STARTER_PER_GEN] = {
+  {   1,   4,   7 },  // Kanto: Bulbasaur, Charmander, Squirtle
+  { 152, 155, 158 },  // Johto: Chikorita, Cyndaquil, Totodile
+  { 252, 255, 258 },  // Hoenn: Treecko, Torchic, Mudkip
+};
+
 inline int galGenPages(uint8_t g) {
   return g < GAL_GENS ? (GAL_GEN_FIRST[g + 1] - GAL_GEN_FIRST[g] + GAL_PER_PAGE - 1) / GAL_PER_PAGE : 0;
 }

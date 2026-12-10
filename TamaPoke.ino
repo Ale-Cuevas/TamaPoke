@@ -466,11 +466,16 @@ bool wasPressed = false;
 // puntos que getPoint() puede llegar a escribir: el CST92xx reporta hasta 2
 // (CST92XX_MAX_FINGER_NUM en SensorLib, protegido); 5 cubre cualquier CSTxxx
 #define TOUCH_MAX_POINTS 5
-// eleccion de inicial (primera partida): Bulbasaur / Charmander / Squirtle, 3 filas
-static const int16_t STARTER_DEX[3] = { 1, 4, 7 };
+// eleccion de inicial (primera partida): 3 filas + selector de generacion (Kanto / Johto / Hoenn)
 #define STARTER_ROW_Y 110
 #define STARTER_ROW_H 70
 #define STARTER_ROW_GAP 8
+#define STARTER_GEN_Y 356
+#define STARTER_GEN_H 36
+#define STARTER_GEN_W 92
+#define STARTER_GEN_GAP 8
+#define STARTER_GEN_X0 (CX - (GAL_GENS * STARTER_GEN_W + (GAL_GENS - 1) * STARTER_GEN_GAP) / 2)
+uint8_t starterGen = 0;  // 0 Kanto, 1 Johto, 2 Hoenn
 // boton "Abrir un huevo (N)" de la casa vacia con huevos en la mochila (v1.40), bajo el huevo gris
 #define VAC_BTN_W 260
 #define VAC_BTN_H 46
@@ -2201,7 +2206,11 @@ void onSwipeV(int dir) {
 
 // deslizar: dir +1 = hacia la derecha
 void onSwipe(int dir) {
-  if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
+  if (pet.awaitingStarter()) {  // cambiar generacion de iniciales deslizando a izquierda/derecha
+    starterGen = (starterGen + (dir < 0 ? 1 : GAL_GENS - 1)) % GAL_GENS;
+    sfxPlay(SFX_TAP);
+    return;
+  }
   if (yardDemoOpen) {  // muestra del kit: pasa de pagina como las flechas
     yardDemoPage = (uint8_t)((yardDemoPage + YDEMO_PAGES + (dir > 0 ? -1 : 1)) % YDEMO_PAGES);
     return;
@@ -2410,13 +2419,25 @@ void onBack() {
 
 void onTap(int16_t x, int16_t y) {
   // Serial.printf("TOUCH %d %d\n", x, y);  // diagnostico (silenciado: satura el log)
-  if (pet.awaitingStarter()) {  // primera partida: elegir inicial
-    for (int i = 0; i < 3; i++) {
+  if (pet.awaitingStarter()) {  // primera partida: elegir inicial o cambiar de generacion
+    for (int i = 0; i < STARTER_PER_GEN; i++) {
       int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
       if (x >= 70 && x <= 396 && y >= ry && y <= ry + STARTER_ROW_H) {
-        pet.chooseStarter(STARTER_DEX[i]);
+        pet.chooseStarter(STARTER_DEX[starterGen][i]);
         sfxPlay(SFX_TAP);
-        break;
+        return;
+      }
+    }
+    if (y >= STARTER_GEN_Y - 6 && y <= STARTER_GEN_Y + STARTER_GEN_H + 6) {
+      for (uint8_t g = 0; g < GAL_GENS; g++) {
+        int px = STARTER_GEN_X0 + g * (STARTER_GEN_W + STARTER_GEN_GAP);
+        if (x >= px && x <= px + STARTER_GEN_W) {
+          if (starterGen != g) {
+            starterGen = g;
+            sfxPlay(SFX_TAP);
+          }
+          return;
+        }
       }
     }
     return;
@@ -2942,7 +2963,7 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   }
 }
 
-// primera partida: elige inicial entre Bulbasaur / Charmander / Squirtle
+// primera partida: elige inicial por generacion (Kanto / Johto / Hoenn)
 void renderStarterSelect() {
   gfx->fillScreen(RGB565_BLACK);
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
@@ -2951,8 +2972,8 @@ void renderStarterSelect() {
   setSize(2);
   setCur(centerX(t, 2), 68);
   printT(t);
-  for (int i = 0; i < 3; i++) {
-    int16_t d = STARTER_DEX[i];
+  for (int i = 0; i < STARTER_PER_GEN; i++) {
+    int16_t d = STARTER_DEX[starterGen][i];
     const DexEntry &de = DEX_TBL[d];
     int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
     gfx->fillRoundRect(70, ry, 326, STARTER_ROW_H, 14, lerp565(de.accent, UI_WHITE, 6, 8));
@@ -2963,6 +2984,17 @@ void renderStarterSelect() {
     setSize(3);
     setCur(178, ry + 24);
     printT(dexName(d));
+  }
+  setSize(2);
+  for (uint8_t g = 0; g < GAL_GENS; g++) {
+    int px = STARTER_GEN_X0 + g * (STARTER_GEN_W + STARTER_GEN_GAP);
+    bool sel = (g == starterGen);
+    gfx->fillRoundRect(px, STARTER_GEN_Y, STARTER_GEN_W, STARTER_GEN_H, 16, sel ? UI_INK : UI_WHITE);
+    if (!sel) gfx->drawRoundRect(px, STARTER_GEN_Y, STARTER_GEN_W, STARTER_GEN_H, 16, UI_INK);
+    gfx->setTextColor(sel ? UI_WHITE : UI_INK);
+    const char *gn = GAL_GEN_NAME[g];
+    setCur(px + (STARTER_GEN_W - textW(gn, 2)) / 2, STARTER_GEN_Y + (STARTER_GEN_H - 14) / 2);
+    printT(gn);
   }
   gfx->flush();
 }
@@ -3153,7 +3185,7 @@ uint32_t walkStepsToday();
 static uint32_t mixKey(uint32_t h, uint32_t v) { return (h ^ v) * 16777619u; }
 static uint32_t screenKey() {
   uint32_t h = 2166136261u;
-  h = mixKey(h, pet.awaitingStarter() ? 1 : petPick ? 24 : eggPickOpen ? 25 : teamOpen ? 23 : stagesOpen ? 22 : boxOpen ? 20 : kbOpen ? 2 : clockOpen ? 3 : bagOpen ? 21 : userOpen ? 30 + userPage : 4 + cardPage);
+  h = mixKey(h, pet.awaitingStarter() ? (1u + starterGen * 100u) : petPick ? 24 : eggPickOpen ? 25 : teamOpen ? 23 : stagesOpen ? 22 : boxOpen ? 20 : kbOpen ? 2 : clockOpen ? 3 : bagOpen ? 21 : userOpen ? 30 + userPage : 4 + cardPage);
   h = mixKey(h, sdEpoch);
   h = mixKey(h, relHold.active);               // el boton de soltar, al soltarlo, vuelve a vacio
   h = mixKey(h, gBright);                      // el aviso de brillo va encima de todo
