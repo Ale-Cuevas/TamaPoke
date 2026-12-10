@@ -854,7 +854,6 @@ def paint_fairy_ring(w, h, rng):
     """Anillo de hadas (3x3): circulo de setitas pastel y destellos dorados alrededor de un claro."""
     im, d = _canvas(w, h)
     W, H = w * TILE, h * TILE
-    cx, cy = W // 2, H // 2
     dark, cap1, cap2, stem, glint = (
         (96, 52, 88, 255), (248, 152, 210, 255), (196, 156, 252, 255),
         (252, 242, 232, 255), (255, 246, 170, 255)

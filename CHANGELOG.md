@@ -6,6 +6,12 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.21] - 2026-12-10
+
+### Changed
+
+- **Spanish says "mascota" instead of "bicho".** The Revive hint in the Backpack ("Salva a una mascota moribunda"), the travel hint when the Box is empty and the five medal descriptions about your pets ("Mascotas al Nv.10" and so on) now say "mascota". The Bug type keeps its official Spanish name, BICHO.
+
 ## [4.18] - 2026-12-08
 
 ### Fixed
