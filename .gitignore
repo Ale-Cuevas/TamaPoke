@@ -28,3 +28,7 @@ nvs_backup*.bin
 
 # generated sprite binaries: the Gen 1 set committed long ago stays tracked, new ones (152+) are not added
 tools/sdcard/mons/
+
+# manuales y cuadrípticos locales (no se versionan en git)
+docs/manual/
+docs/MANUAL_ES.md
