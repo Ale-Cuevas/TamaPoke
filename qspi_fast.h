@@ -34,6 +34,7 @@
 #include <databus/Arduino_ESP32QSPI.h>
 #undef private
 #include <Arduino_GFX_Library.h>
+#include "rowshift.h"
 
 #ifndef TP_QSPI_CHUNK_PX
 #define TP_QSPI_CHUNK_PX 4096
@@ -96,22 +97,7 @@ class TpQspi : public Arduino_ESP32QSPI {
         ((uint16_t *)out)[l - 1] = (uint16_t)((p >> 8) | (p << 8));
       }
       data += l;
-
-      // the previous chunk is out: its buffer is free again, and the bus too
-      if (inflight) spi_device_polling_end(_handle, portMAX_DELAY);
-      if (first) {
-        _spi_tran_ext.base.flags = SPI_TRANS_MODE_QIO;
-        _spi_tran_ext.base.cmd = 0x32;
-        _spi_tran_ext.base.addr = 0x003C00;
-        first = false;
-      } else {
-        _spi_tran_ext.base.flags = SPI_TRANS_MODE_QIO | SPI_TRANS_VARIABLE_CMD | SPI_TRANS_VARIABLE_ADDR |
-                                   SPI_TRANS_VARIABLE_DUMMY;
-      }
-      _spi_tran_ext.base.tx_buffer = out;
-      _spi_tran_ext.base.length = l << 4;
-      spi_device_polling_start(_handle, _spi_tran, portMAX_DELAY);
-      inflight = true;
+      sendChunk(out, l, first, inflight);
       cur ^= 1;
       len -= l;
     }
@@ -119,11 +105,58 @@ class TpQspi : public Arduino_ESP32QSPI {
     *_csPortSet = _csPinMask;
   }
 
+  // rows x w pixels from `src` (stride w), each row moved dx pixels sideways inside its own width: dx > 0
+  // sends dx black pixels then the row's first w - dx; dx < 0 sends the row from pixel -dx, then -dx black.
+  // The burn-in orbit on a panel the canvas fills (AMOLED-1.75C): the window stays the full panel width, so
+  // the frame goes out in the same few big chunks as an unshifted one (the library's clipped
+  // draw16bitRGBBitmap sends it row by row: 53 ms instead of 25). The shift happens in the byte-swap copy
+  // into the DMA buffers, which runs anyway. Call between startWrite() / writeAddrWindow() and endWrite().
+  // w, dx and the row start must keep 4-byte alignment (all even, the framebuffer aligned).
+  void writeShiftedRows(const uint16_t *src, uint16_t w, uint16_t rows, int16_t dx) {
+    if (!w) return;
+    uint32_t rowsPer = chunk_ / w;
+    if (rowsPer < 1) rowsPer = 1;  // (a panel wider than a chunk: not on these boards)
+    uint32_t *buf[2] = {pp_[0], pp_[1]};
+    uint8_t cur = 0;
+    bool first = true, inflight = false;
+    *_csPortClr = _csPinMask;
+    while (rows) {
+      const uint32_t n = rows > rowsPer ? rowsPer : rows;
+      uint32_t *out = buf[cur];
+      for (uint32_t r = 0; r < n; r++, src += w) rowShiftSwap(out + (r * w >> 1), src, w, dx);
+      sendChunk(out, n * w, first, inflight);
+      cur ^= 1;
+      rows -= n;
+    }
+    if (inflight) spi_device_polling_end(_handle, portMAX_DELAY);
+    *_csPortSet = _csPinMask;
+  }
+
  private:
+  // the previous chunk is out (its buffer is free again, and the bus too); then `out` goes on the wire
+  void sendChunk(uint32_t *out, uint32_t l, bool &first, bool &inflight) {
+    if (inflight) spi_device_polling_end(_handle, portMAX_DELAY);
+    if (first) {
+      _spi_tran_ext.base.flags = SPI_TRANS_MODE_QIO;
+      _spi_tran_ext.base.cmd = 0x32;
+      _spi_tran_ext.base.addr = 0x003C00;
+      first = false;
+    } else {
+      _spi_tran_ext.base.flags = SPI_TRANS_MODE_QIO | SPI_TRANS_VARIABLE_CMD | SPI_TRANS_VARIABLE_ADDR |
+                                 SPI_TRANS_VARIABLE_DUMMY;
+    }
+    _spi_tran_ext.base.tx_buffer = out;
+    _spi_tran_ext.base.length = l << 4;
+    spi_device_polling_start(_handle, _spi_tran, portMAX_DELAY);
+    inflight = true;
+  }
+
   uint32_t *pp_[2] = {nullptr, nullptr};
   uint32_t chunk_ = ESP32QSPI_MAX_PIXELS_AT_ONCE;
 };
+#define TP_SHIFTED_SEND 1  // TpQspi::writeShiftedRows exists (round_display.h uses it on the 1.75C)
 #else
 #include <Arduino_GFX_Library.h>
+#define TP_SHIFTED_SEND 0
 typedef Arduino_ESP32QSPI TpQspi;  // the library's own bus (TP_FAST_QSPI=0) or the PC fakes
 #endif

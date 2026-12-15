@@ -5,6 +5,7 @@
 #include "framework.h"
 #include "../roundmask.h"
 #include "../ui_frame.h"
+#include "../rowshift.h"
 #include <cmath>
 #include <vector>
 
@@ -182,4 +183,27 @@ TEST(roundmask, fondo_negro_igual_que_sin_fondo) {
   for (int c = 0; c < 256; c += 17) CHECK_EQ(blend565(0xFFFF, 0, (uint8_t)c), scale565(0xFFFF, (uint8_t)c));
   CHECK_EQ(blend565(0x1234, 0xABCD, 255), 0x1234);
   CHECK_EQ(blend565(0x1234, 0xABCD, 0), 0xABCD);
+}
+
+// La orbita en la 1.75C (round_display.h sendShifted, TpQspi::writeShiftedRows): cada fila de 466 va entera
+// por el bus, movida dx dentro de su ancho y con la franja descubierta en negro; los bytes de cada pixel,
+// cambiados de orden (el panel los quiere big endian)
+TEST(roundmask, fila_movida_por_la_orbita) {
+  const uint32_t W = UI_SIZE;
+  std::vector<uint16_t> row(W);
+  for (uint32_t i = 0; i < W; i++) row[i] = (uint16_t)(0x0100 * (i & 0xFF) + 1 + (i >> 8));
+  auto swapped = [](uint16_t p) { return (uint16_t)((p >> 8) | (p << 8)); };
+  for (int dx : {0, 4, -4, 2, -2, 8}) {
+    std::vector<uint32_t> out(W / 2, 0xDEADBEEFu);
+    rowShiftSwap(out.data(), row.data(), W, dx);
+    const uint16_t *o = (const uint16_t *)out.data();
+    for (int32_t x = 0; x < (int32_t)W; x++) {
+      const int32_t sx = x - dx;  // el pixel del lienzo que cae en la columna x del panel
+      const uint16_t want = (sx >= 0 && sx < (int32_t)W) ? swapped(row[sx]) : 0;
+      CHECK_EQ(o[x], want);
+    }
+  }
+  std::vector<uint32_t> out(W / 2, 1);
+  rowShiftSwap(out.data(), row.data(), W, (int32_t)W + 10);  // fuera del todo: negra
+  for (uint32_t i = 0; i < W / 2; i++) CHECK_EQ(out[i], 0u);
 }

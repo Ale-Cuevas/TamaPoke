@@ -1,5 +1,5 @@
 #pragma once
-#include <Arduino_GFX_Library.h>
+#include "qspi_fast.h"  // Arduino_GFX_Library.h + TpQspi (writeShiftedRows: the 1.75C's shifted send)
 #include "board.h"
 #include "roundmask.h"
 #include "ui_frame.h"
@@ -25,10 +25,13 @@ class RoundCanvas : public Arduino_Canvas {
   // Burn-in orbit (burnin.h): from the next flush the canvas goes to the panel
   // at UI_ORIGIN + (dx, dy). Both must be even (the CO5300 only takes windows
   // that start on an even pixel). On the 2.16 the canvas stays on the panel;
-  // on the 1.75C (no margin) a shifted canvas hangs a few pixels off one edge:
-  // the panel's draw16bitRGBBitmap sends only the part on the panel (the cut
-  // keeps the window even: the shift and the canvas side are even), and the
-  // strip it leaves on the other side is painted black (forBands).
+  // on the 1.75C (no margin) a shifted canvas hangs a few pixels off one edge.
+  // A vertical shift sends only the rows on the panel. A horizontal one sends
+  // the full-width window with each row moved inside it and the uncovered
+  // strip black (sendShifted, same speed as no shift); without the fast bus
+  // the library's clipped draw16bitRGBBitmap does it row by row. The window
+  // stays even either way (the shift and the canvas side are even), and the
+  // strip a move uncovers is painted black once (forBands).
   void setShift(int8_t dx, int8_t dy) {
     wantX_ = UI_ORIGIN + dx;
     wantY_ = UI_ORIGIN + dy;
@@ -98,12 +101,41 @@ class RoundCanvas : public Arduino_Canvas {
       borderKey_ = want;
     }
     const uint32_t t1 = micros();
+#if TP_SHIFTED_SEND
+    if (fastBus_ && (_output_x < 0 || _output_x + UI_SIZE > BOARD_LCD_WIDTH)) sendShifted();
+    else
+#endif
     Arduino_Canvas::flush(force_flush);
     gFlushPrepUs += t1 - t0;
     gFlushSendUs += micros() - t1;
   }
 
+#if TP_SHIFTED_SEND
+  // roundDisplayBegin: the bus and the panel the shifted send writes to
+  void setFastPath(TpQspi *bus, Arduino_TFT *tft) {
+    fastBus_ = bus;
+    tft_ = tft;
+  }
+#endif
+
  private:
+#if TP_SHIFTED_SEND
+  // The canvas hangs off the left or right edge (1.75C burn-in orbit): one window the width of the panel,
+  // the rows of the canvas on the panel, each moved _output_x pixels inside it (TpQspi::writeShiftedRows)
+  void sendShifted() {
+    const int16_t H = BOARD_LCD_HEIGHT;
+    const int16_t y0 = _output_y > 0 ? _output_y : 0;
+    const int16_t y1 = _output_y + UI_SIZE < H ? _output_y + UI_SIZE : H;
+    if (y1 <= y0) return;
+    tft_->startWrite();
+    tft_->writeAddrWindow(0, y0, BOARD_LCD_WIDTH, y1 - y0);
+    fastBus_->writeShiftedRows(getFramebuffer() + (uint32_t)(y0 - _output_y) * UI_SIZE, UI_SIZE, y1 - y0, _output_x);
+    tft_->endWrite();
+  }
+  TpQspi *fastBus_ = nullptr;
+  Arduino_TFT *tft_ = nullptr;
+#endif
+
   // The panel keeps whatever it was last sent, so the strip the canvas no longer
   // covers after a move would show the old edge: the border is marked stale and
   // the same flush paints everything around the new position again (black, or
@@ -189,5 +221,9 @@ inline void roundDisplayBegin(Arduino_DataBus *bus, Arduino_GFX *panel, RoundCan
   (void)bus;
 #endif
   panel->fillScreen(RGB565_BLACK);
+#if TP_SHIFTED_SEND
+  // the sketch's bus is a TpQspi and its panel a CO5300 (an Arduino_TFT): the 1.75C's shifted send uses both
+  canvas->setFastPath(static_cast<TpQspi *>(bus), static_cast<Arduino_TFT *>(panel));
+#endif
   if (!canvas->beginFrame()) Serial.println("round frame: out of memory, showing the square canvas");
 }

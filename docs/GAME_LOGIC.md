@@ -1749,9 +1749,12 @@ stateDiagram-v2
 - **Sleep.** Light sleep for 200 ms only when off USB with the screen off or in the saver (woken by the touch INT,
   USER or BOOT; the 1.75C has no USER key). There is **no deep sleep**.
 - **Burn-in** (`burnin.h`): the whole canvas orbits over 9 positions, 4 px apart, moving every 3 min. On the 1.75C
-  (no margin around the canvas) a shifted canvas hangs off one edge: `Arduino_TFT::draw16bitRGBBitmap` sends only the
-  part on the panel (row by row when it is cut left or right, a few ms slower), still an even window, and
-  `RoundCanvas::forBands` paints the strip on the other side black.
+  (no margin around the canvas) a shifted canvas hangs off one edge. A vertical shift sends only the rows on the
+  panel. A horizontal one goes out as one full-width window (`RoundCanvas::sendShifted`, `round_display.h`):
+  `TpQspi::writeShiftedRows` (`qspi_fast.h`) moves each row inside the window while it byte-swaps it into the DMA
+  buffers (`rowShiftSwap`, `rowshift.h`), so it costs the same as no shift (the library's clipped send went row
+  by row: 53 ms against 25 on the board). The uncovered strip is sent black in every frame, and
+  `RoundCanvas::forBands` paints it black once after the move.
 - **Full-screen yard** (v2.5, `TP_FULL_YARD` in `ui_frame.h`, on when the panel is bigger than the 466 canvas). The
   yard home and the map picker call `yardShowFull()`, which hands `yardBg` to `RoundCanvas::showUnder` for that one
   flush. The round mask then copies the map into the canvas corners and blends the edge into it
