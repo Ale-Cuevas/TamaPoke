@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Writes and changes TamaPoke code for a given task (game logic, UI, tools, tests). Defaults to Sonnet, which suits well-defined tasks (clear goal, known files, a spec or plan to follow). When the task is not well defined (open design choices, unclear scope, cross-cutting changes, anything that changes saved data or needs an NVS migration), spawn it with model "opus".
+description: Writes and changes TamaPoke code for a well-defined task (game logic, UI, tools, tests) when work runs in parallel - two or more independent features, each in its own worktree. A single change is done by the main agent itself. Defaults to Sonnet (clear goal, known files, a spec to follow); use model "opus" for open design choices or saved-data changes.
 model: sonnet
 ---
 

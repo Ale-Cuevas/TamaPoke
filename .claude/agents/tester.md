@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Runs and writes tests for a well-defined TamaPoke test task - host tests, i18n checks, screen renders, writing tests for a specified behaviour, or running given docs/PENDING_TESTS.md rows on the real board over serial - and reports results. Uses Sonnet. Give it the exact plan, commands or rows to run.
+description: Runs a well-defined TamaPoke test task whose output would flood the main context - mainly given docs/PENDING_TESTS.md rows on the real board over serial (long logs), or a large batch of renders - and reports results. Quick host tests and ci_local runs stay in the main agent. Uses Sonnet. Give it the exact plan, commands or rows to run.
 model: sonnet
 ---
 

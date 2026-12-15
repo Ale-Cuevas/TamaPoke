@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews TamaPoke code changes, diffs, plans or designs for correctness bugs, regressions, save-data risks, missed edge cases and violations of the project's rules (tuning.h, GAME_LOGIC.md, i18n, migrations). Uses Opus. Use after implementation and before merging.
+description: Reviews TamaPoke changes that touch saved data (NVS structs, blob sizes, item ids, save migrations, Box writes, offline catch-up) for data-loss risks, correctness bugs and project-rule violations. Uses Opus. Not a default step: host tests plus tools/ci_local.sh are the normal merge gate. Use only for saved-data changes or when the user asks for a review.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
