@@ -222,6 +222,39 @@ class TestGeneratedFiles(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_flashset_h_sale_de_flash_set_txt(self):
+        """flashset.h (las especies de la flash de la AMOLED-1.75C) lo escribe tools/flash_image.py --emit."""
+        import flash_image
+        with open(os.path.join(ROOT, 'flashset.h'), encoding='utf-8') as fh:
+            self.assertEqual(fh.read(), flash_image.header_text(flash_image.read_set()),
+                             'flashset.h no coincide con tools/flash_set.txt: uv run tools/flash_image.py --emit')
+
+    def test_noart_h_sale_de_check_sprites(self):
+        """noart.h lo escribe tools/check_sprites.py --emit (sin red: la lista que ya tiene)."""
+        import check_sprites
+        with open(os.path.join(ROOT, 'noart.h'), encoding='utf-8') as fh:
+            text = fh.read()
+        m = re.search(r'NO_ART\[NO_ART_COUNT \? NO_ART_COUNT : 1\] = \{\n  ([^\n]*)\n', text)
+        self.assertIsNotNone(m)
+        holes = [] if 'NO_ART_COUNT 0' in text else [int(x) for x in m.group(1).split(',')]
+        self.assertEqual(text, check_sprites.noart_text(holes),
+                         'noart.h no coincide con tools/check_sprites.py (regeneralo con --emit)')
+
+    def test_flash_set_por_defecto_cabe_en_la_particion(self):
+        import flash_image
+        dexes = flash_image.read_set()
+        self.assertEqual(dexes, list(range(1, 152)))  # promesa de diseno: Kanto entero en la 1.75C
+        off, size = flash_image.partition()
+        self.assertEqual((off, size), (0x610000, 0x19E0000))
+        mons = flash_image.MONS
+        if not all(os.path.exists(os.path.join(mons, 'p%03d.bin' % d)) for d in dexes):
+            self.skipTest('sin los sprites empaquetados en tools/sdcard/mons')
+        files, missing = flash_image.wanted_files(dexes)
+        self.assertEqual(missing, [])
+        # 8 KB por cluster (lo que da el FAT de 26 MB) y unos 30 sectores de tablas y raiz
+        need = flash_image.clusters_for(files, 8192) * 8192
+        self.assertLess(need, size - 40 * 4096)
+
     def test_los_ficheros_generados_avisan_de_que_lo_son(self):
         for name in ('dex.h', 'species.h'):
             with open(os.path.join(ROOT, name)) as fh:

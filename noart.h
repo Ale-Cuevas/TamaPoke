@@ -6,9 +6,17 @@
 // hatching or meeting one gives a creature that can only be drawn as a number.
 // A pet that EVOLVES into one still evolves (the number cell is the fallback).
 //
+// On the AMOLED-1.75C (BOARD_AMOLED_175C) only the species in its flash set have a sprite
+// (flashset.h, from tools/flash_set.txt via tools/flash_image.py --emit): the rest count as
+// having no art there, and, having no file on that board at all, are never evolved into
+// either (artset.h).
+//
 // Re-run after any expansion, and again if upstream adds art.
 #pragma once
 #include <stdint.h>
+#ifdef BOARD_AMOLED_175C
+#include "flashset.h"
+#endif
 
 #define NO_ART_COUNT 0
 static const int16_t NO_ART[NO_ART_COUNT ? NO_ART_COUNT : 1] = {
@@ -18,5 +26,8 @@ static const int16_t NO_ART[NO_ART_COUNT ? NO_ART_COUNT : 1] = {
 static inline bool speciesHasArt(int16_t d) {
   for (int i = 0; i < NO_ART_COUNT; i++)
     if (NO_ART[i] == d) return false;
+#ifdef BOARD_AMOLED_175C
+  if (!flashSetHas(d)) return false;
+#endif
   return true;
 }

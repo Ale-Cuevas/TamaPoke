@@ -8,6 +8,7 @@
 // el rotulo de abajo ("JOHTO 2/7") salta al principio de la region siguiente (de Hoenn, a Kanto).
 #include <stdint.h>
 #include "dex.h"  // DEX_COUNT
+#include "noart.h"  // speciesHasArt(): los iniciales de esta placa (la 1.75C solo lleva Kanto)
 
 #define GAL_PER_PAGE 16
 #define GAL_GENS 3
@@ -23,6 +24,30 @@ static const int16_t STARTER_DEX[GAL_GENS][STARTER_PER_GEN] = {
   { 152, 155, 158 },  // Johto: Chikorita, Cyndaquil, Totodile
   { 252, 255, 258 },  // Hoenn: Treecko, Torchic, Mudkip
 };
+
+// las generaciones cuyos tres iniciales tienen sprite en esta placa, en orden (2.16: las tres; 1.75C con el
+// conjunto de Kanto: solo Kanto, y la pantalla no pinta las pestanas). Si no hay ninguna, todas
+inline uint8_t starterGensOnBoard(uint8_t out[GAL_GENS]) {
+  uint8_t n = 0;
+  for (uint8_t g = 0; g < GAL_GENS; g++) {
+    bool ok = true;
+    for (int i = 0; i < STARTER_PER_GEN; i++)
+      if (!speciesHasArt(STARTER_DEX[g][i])) ok = false;
+    if (ok) out[n++] = g;
+  }
+  if (n == 0)
+    for (uint8_t g = 0; g < GAL_GENS; g++) out[n++] = g;
+  return n;
+}
+// la generacion de iniciales tras deslizar (next = la siguiente, con vuelta) entre las de la placa; si cur no
+// es de ellas, la primera
+inline uint8_t starterGenStep(uint8_t cur, bool next) {
+  uint8_t gens[GAL_GENS];
+  uint8_t n = starterGensOnBoard(gens), k = 0;
+  while (k < n && gens[k] != cur) k++;
+  if (k >= n) return gens[0];
+  return gens[(k + (next ? 1 : n - 1)) % n];
+}
 
 inline int galGenPages(uint8_t g) {
   return g < GAL_GENS ? (GAL_GEN_FIRST[g + 1] - GAL_GEN_FIRST[g] + GAL_PER_PAGE - 1) / GAL_PER_PAGE : 0;

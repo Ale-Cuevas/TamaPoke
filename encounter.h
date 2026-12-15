@@ -19,6 +19,7 @@
 #include "battle.h"  // battleRand, evolveForLevel
 #include "stage.h"   // STAGES: el nivel sale del ultimo estadio vencido
 #include "noart.h"   // v4.0: speciesHasArt()
+#include "artset.h"  // dexBoardRarity(): en la 1.75C, Pikachu sale como comun (su base, Pichu, no esta)
 #include "tuning.h"  // las probabilidades, la hora, lo que dura y el nivel (ENC_*): se afinan alli
 
 // lo que se mueve en el patio, segun el mapa
@@ -156,10 +157,10 @@ static inline void encMapTypes(uint8_t map, uint8_t &t1, uint8_t &t2) {
   }
 }
 
-// es una forma base normal (comun o rara) con arte?
+// es una forma base normal (comun o rara) con arte? (la rareza de esta placa: artset.h)
 static inline bool encIsNormalBase(int16_t base) {
   if (base < 1 || base > DEX_COUNT || !speciesHasArt(base)) return false;
-  uint8_t r = DEX_TBL[base].rarity;
+  uint8_t r = dexBoardRarity(base);
   return r == R_COMUN || r == R_RARO;
 }
 
