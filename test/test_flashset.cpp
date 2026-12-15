@@ -38,7 +38,7 @@ TEST(flashset, en_la_216_las_fases_y_los_iniciales_no_cambian) {
     CHECK_EQ(stageBossDex(s), stageDef(s).bossDex);
     int16_t pool[STAGE_POOL_MAX];
     const StageDef &def = stageDef(s);
-    CHECK_EQ((int)stageBoardPool(def, pool), (int)def.poolN);
+    CHECK_EQ((int)stageBoardPool(s, pool), (int)def.poolN);
     for (uint8_t i = 0; i < def.poolN; i++) CHECK_EQ(pool[i], def.pool[i]);
   }
   uint8_t g[GAL_GENS];
@@ -46,9 +46,47 @@ TEST(flashset, en_la_216_las_fases_y_los_iniciales_no_cambian) {
   CHECK_EQ((int)starterGenStep(0, true), 1);   // como antes: deslizar pasa a la siguiente, con vuelta
   CHECK_EQ((int)starterGenStep(0, false), 2);
   CHECK_EQ((int)starterGenStep(2, true), 0);
+  for (uint8_t gg = 0; gg < GAL_GENS; gg++)
+    for (int i = 0; i < STARTER_PER_GEN; i++) CHECK_EQ(starterDex(gg, i), STARTER_DEX[gg][i]);
+  CHECK_EQ(boardSpeciesCount(), (unsigned)DEX_COUNT);
 }
 
-#else  // BOARD_AMOLED_175C
+#endif
+
+// Un conjunto de la flash mas pequeno que Kanto (tools/flash_set.txt es editable): las tablas fijas (fases,
+// iniciales) no deben sacar especies de fuera. Se prueba con un conjunto de mentira en las dos placas
+static bool tinySet(int16_t d) { return d >= 10 && d <= 30; }  // Caterpie..Nidorina: sin iniciales ni jefes
+static bool fireless(int16_t d) { return d >= 1 && d <= 3; }   // solo la linea de Bulbasaur
+
+TEST(flashset, con_un_conjunto_pequeno_las_fases_no_salen_de_el) {
+  for (uint8_t s = 0; s < STAGE_ALL; s++) {
+    CHECK(tinySet(stageBossDex(s, tinySet)));
+    int16_t pool[STAGE_POOL_MAX];
+    const uint8_t n = stageBoardPool(s, pool, tinySet);
+    CHECK(n >= 1);
+    for (uint8_t i = 0; i < n; i++) CHECK(tinySet(pool[i]));
+    for (uint8_t i = 0; i < n; i++)
+      for (uint8_t k = 0; k < i; k++) CHECK(pool[i] != pool[k]);
+  }
+}
+
+TEST(flashset, con_un_conjunto_sin_iniciales_salen_especies_del_conjunto) {
+  uint8_t g[GAL_GENS];
+  CHECK_EQ((int)starterGensOnBoard(g, tinySet), 1);
+  CHECK_EQ((int)g[0], 0);
+  for (int i = 0; i < STARTER_PER_GEN; i++) {
+    const int16_t d = starterDex(0, i, tinySet);
+    CHECK(tinySet(d));
+    CHECK_EQ((int)DEX_TBL[d].rarity, (int)R_COMUN);
+  }
+  CHECK(starterDex(0, 0, tinySet) != starterDex(0, 1, tinySet));  // sin Planta ni Fuego: comunes distintas
+  // solo Bulbasaur: Planta lo conserva, Fuego y Agua toman la comun que haya
+  CHECK_EQ(starterDex(0, 0, fireless), (int16_t)1);
+  CHECK(fireless(starterDex(0, 1, fireless)));
+  CHECK(fireless(starterDex(0, 2, fireless)));
+}
+
+#ifdef BOARD_AMOLED_175C
 
 static bool inSet(int16_t d) { return flashSetHas(d); }
 
@@ -175,6 +213,14 @@ TEST(flashset175c, las_fases_solo_sacan_especies_de_la_flash) {
   CHECK_EQ(stageBossDex(9), (int16_t)59);    // Tormenta: Blaziken -> Arcanine
   CHECK_EQ(stageBossDex(15), (int16_t)149);  // Ciudadela: Salamence -> Dragonite
   CHECK_EQ(stageBossDex(0), stageDef(0).bossDex);  // los de Kanto, los suyos
+  // promesa de diseno: cada experto tiene al menos tantas especies de Kanto como esbirros (3), sin repetir
+  for (uint8_t s = STAGE_COUNT; s < STAGE_ALL; s++) {
+    int16_t pool[STAGE_POOL_MAX];
+    CHECK(stageBoardPool(s, pool) >= HARD_FOES - 1);
+  }
+  int16_t pool[STAGE_POOL_MAX];
+  CHECK_EQ((int)stageBoardPool(14, pool), 7);  // Sombra: Gengar + los 6 de recambio
+  CHECK_EQ(boardSpeciesCount(), 151u);
 }
 
 TEST(flashset175c, solo_los_iniciales_de_kanto) {

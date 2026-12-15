@@ -15,10 +15,13 @@ on that board (flashset.h, ANDed into speciesHasArt() in noart.h).
 
 Sources: tools/sdcard/mons/pNNN.bin (tools/pack_pmd.py), tools/sdcard/mons/thumbs.bin (tools/make_thumbs.py),
 tools/yard/out/NN-*.bin (tools/pack_yard.py). Shiny sprites (psNNN.bin) stay out: the firmware draws a shiny
-with the normal sprite when there is no shiny file. The image is built by PlatformIO's own FAT builder
-(`pio run -e tamapoke175c -t buildfs`, board_build.filesystem = fatfs: ESP-IDF wear levelling, 4 KB sectors),
-from a staging folder in .pio/flashfs/. Writing the image erases whatever the partition held (files sent with
-PUT / tools/send_sd.py); the save (NVS) and the firmware are not touched.
+with the normal sprite when there is no shiny file. tools/fat_build.py (under PlatformIO's Python, for its
+fatfs module) makes the FAT volume from a staging folder in .pio/flashfs/, and this script wraps it in ESP-IDF's
+wear-levelling layout (wl_wrap, as ESP-IDF's wl_fatfsgen.py and WL_Flash.cpp lay it out), which FFat mounts.
+Not `pio run -t buildfs`: pioarduino's builder reserves a 1-sector WL state, right only for partitions up to
+~1 MB; for this one ESP-IDF expects 26-sector states, so its volume would overlap them. Writing the image erases
+whatever the partition held (files sent with PUT / tools/send_sd.py); the save (NVS) and the firmware are not
+touched.
 """
 import argparse
 import csv
@@ -28,6 +31,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -41,7 +45,8 @@ PARTITIONS = os.path.join(ROOT, 'partitions_175c_32MB.csv')
 MONS = os.path.join(ROOT, 'tools', 'sdcard', 'mons')
 YARD = os.path.join(ROOT, 'tools', 'yard', 'out')
 STAGE = os.path.join(ROOT, '.pio', 'flashfs', ENV)
-IMAGE = os.path.join(ROOT, '.pio', 'build', ENV, 'fatfs.bin')
+IMAGE = os.path.join(ROOT, '.pio', 'flashfs', ENV + '-ffat.bin')
+RAW = os.path.join(ROOT, '.pio', 'flashfs', ENV + '-fat.raw')
 PIO_PY = os.path.expanduser('~/.platformio/penv/bin/python')
 SECTOR = 4096
 
@@ -95,6 +100,8 @@ def emit(dexes):
     with open(HEADER, 'w', encoding='utf-8') as f:
         f.write(header_text(dexes))
     print('wrote %s: %d species' % (os.path.relpath(HEADER, ROOT), len(dexes)))
+    print('now rebuild the firmware (pio run -e %s), run the 1.75C host tests (cd test && make run175) '
+          'and rebuild the image (uv run tools/flash_image.py)' % ENV)
 
 
 def partition(name='ffat'):
@@ -171,31 +178,69 @@ def fat_info(img):
     raise SystemExit('%s: no FAT boot sector found' % IMAGE)
 
 
-def pio(*args, data_dir=None):
-    env = dict(os.environ)
-    if data_dir:
-        env['PLATFORMIO_DATA_DIR'] = data_dir
-    r = subprocess.run(['pio', 'run', '-e', ENV, *args], cwd=ROOT, env=env, capture_output=True, text=True)
-    out = r.stdout + r.stderr
-    return r.returncode, out
+# ESP-IDF wear levelling (components/wear_levelling/WL_Flash.cpp, components/fatfs/wl_fatfsgen.py), with
+# CONFIG_WL_SECTOR_SIZE 4096 as in arduino-esp32: [dummy sector][FAT volume][state 1][state 2][config], each
+# state big enough for a 64-byte header plus a 16-byte record per partition sector. A fresh state (dummy at 0,
+# never moved) maps volume sector i to partition sector i + 1. CRCs: esp_rom_crc32_le(UINT32_MAX, ...), which
+# is zlib's crc32 with that start value.
+WL_STATE_HEADER = 64
+WL_STATE_RECORD = 16
+WL_UPDATE_RATE = 16
+WL_WR_SIZE = 16
+WL_VERSION = 2
+WL_TEMP_BUFF = 32
+
+
+def wl_state_sectors(part_size):
+    n = part_size // SECTOR
+    return (WL_STATE_HEADER + WL_STATE_RECORD * n + SECTOR - 1) // SECTOR
+
+
+def wl_fat_sectors(part_size):
+    """Sectors the FAT volume gets inside a wear-levelled partition (WL_Flash's flash_size / 4096)."""
+    return part_size // SECTOR - 2 * wl_state_sectors(part_size) - 1 - 1
+
+
+def wl_crc(data):
+    return zlib.crc32(data, 0xFFFFFFFF)
+
+
+def wl_wrap(fat, part_size, device_id=0x7A3A0175):
+    nfat = wl_fat_sectors(part_size)
+    if len(fat) != nfat * SECTOR:
+        raise ValueError('FAT volume is %d bytes, the partition takes %d' % (len(fat), nfat * SECTOR))
+    ns = wl_state_sectors(part_size)
+    state = struct.pack('<8I', 0, nfat + 1, 0, 0, WL_UPDATE_RATE, SECTOR, WL_VERSION, device_id) + bytes(28)
+    state += struct.pack('<I', wl_crc(state))
+    state_area = state + b'\xff' * (ns * SECTOR - len(state))
+    cfg = struct.pack('<8I', 0, part_size, SECTOR, SECTOR, WL_UPDATE_RATE, WL_WR_SIZE, WL_VERSION, WL_TEMP_BUFF)
+    cfg += struct.pack('<I', wl_crc(cfg)) + bytes(12)
+    img = b'\xff' * SECTOR + bytes(fat) + state_area + state_area + cfg + b'\xff' * (SECTOR - len(cfg))
+    assert len(img) == part_size
+    return img
 
 
 def build(files):
     stage(files)
-    if os.path.exists(IMAGE):
-        os.remove(IMAGE)
-    code, out = pio('-t', 'buildfs', data_dir=STAGE)
-    if code != 0 or not os.path.exists(IMAGE):
-        print(out[-3000:])
-        raise SystemExit('pio buildfs failed')
-    if 'skipped' in out or 'Failed to write file' in out:
-        print(out[-3000:])
-        raise SystemExit('the FAT builder skipped files: the set does not fit')
-    with open(IMAGE, 'rb') as f:
-        img = f.read()
     _, size = partition()
+    for p in (IMAGE, RAW):
+        if os.path.exists(p):
+            os.remove(p)
+    r = subprocess.run([PIO_PY, os.path.join(ROOT, 'tools', 'fat_build.py'), STAGE, str(wl_fat_sectors(size)), RAW],
+                       capture_output=True, text=True)
+    if r.returncode != 0 or not os.path.exists(RAW):
+        print((r.stdout + r.stderr)[-3000:])
+        raise SystemExit('tools/fat_build.py failed (PlatformIO installed? %s)' % PIO_PY)
+    with open(RAW, 'rb') as f:
+        img = wl_wrap(f.read(), size)
+    os.remove(RAW)
+    with open(IMAGE, 'wb') as f:
+        f.write(img)
     if len(img) != size:
         raise SystemExit('image is %d bytes, the partition %d' % (len(img), size))
+    tot = struct.unpack_from('<H', img, SECTOR + 19)[0] or struct.unpack_from('<I', img, SECTOR + 32)[0]
+    if img[SECTOR + 510:SECTOR + 512] != b'\x55\xaa' or tot != wl_fat_sectors(size):
+        raise SystemExit('the FAT boot sector is not where wear levelling puts volume sector 0, or not its size')
     cl, total, free = fat_info(img)
     need = clusters_for(files, cl)
     used = total - free

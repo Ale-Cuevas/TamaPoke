@@ -125,6 +125,20 @@ static const int16_t STAGE_BOSS_ALT[STAGE_ALL] = {
   0, 59, 0, 0, 65, 112, 94, 149,
 };
 
+// Esbirros de recambio de cada fase para esa placa: se anaden (los que esten en la flash) cuando el pool de la
+// tabla deja menos de HARD_FOES - 1 especies distintas. Con Kanto solo les pasa a tres expertos: Hierro
+// (acero/roca: Golem, Onix, Omastar, Kabutops, Magneton, Sandslash), Sombra (siniestro/fantasma: Haunter,
+// Golbat, Muk, Weezing, Hypno, Arbok) y Ciudadela (dragon/acero: Dragonair, Gyarados, Charizard, Lapras,
+// Magneton). En la 2.16 ningun pool se queda corto y no se usan. 0 = hueco
+#define STAGE_ALT_POOL_N 6
+static const int16_t STAGE_POOL_ALT[STAGE_ALL][STAGE_ALT_POOL_N] = {
+  {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {},
+  { 76, 95, 139, 141, 82, 28 },
+  { 93, 42, 89, 110, 97, 24 },
+  { 148, 130, 6, 131, 82 },
+};
+
 static inline bool stageIsHard(uint8_t stage) { return stage >= STAGE_COUNT && stage < STAGE_ALL; }
 // la definicion de la fase (0-7 normales, 8-15 expertas); fuera de rango, la ultima experta
 static inline const StageDef &stageDef(uint8_t stage) {
@@ -133,34 +147,58 @@ static inline const StageDef &stageDef(uint8_t stage) {
 }
 static inline uint8_t stageFoeCount(uint8_t stage) { return stageIsHard(stage) ? HARD_FOES : STAGE_FOES; }
 
+static inline int stageBaseSum(int16_t d) {
+  const DexEntry &e = DEX_TBL[d];
+  return e.bHp + e.bAtk + e.bDef + e.bSpe;
+}
+
 // el jefe de la fase en esta placa: el suyo, o STAGE_BOSS_ALT si no esta en la flash; si tampoco, la especie
-// de la placa con mas stats base del pool
-static inline int16_t stageBossDex(uint8_t stage) {
+// de la placa con mas stats base del pool; y si del pool no queda ninguna, la de mas stats base de los tipos
+// de la fase entre las de la placa (boardThemeSpecies). `has`: que especies hay (los tests pasan otra)
+static inline int16_t stageBossDex(uint8_t stage, SpeciesPred has = speciesOnBoardP) {
   if (stage >= STAGE_ALL) stage = STAGE_ALL - 1;
   const StageDef &s = stageDef(stage);
-  if (speciesOnBoard(s.bossDex)) return s.bossDex;
+  if (has(s.bossDex)) return s.bossDex;
   int16_t alt = STAGE_BOSS_ALT[stage];
-  if (alt > 0 && speciesOnBoard(alt)) return alt;
+  if (alt > 0 && has(alt)) return alt;
   int16_t best = s.bossDex;
   int bestSum = -1;
   for (uint8_t i = 0; i < s.poolN; i++) {
     int16_t d = s.pool[i];
-    if (!speciesOnBoard(d)) continue;
-    const DexEntry &e = DEX_TBL[d];
-    int sum = e.bHp + e.bAtk + e.bDef + e.bSpe;
-    if (sum > bestSum) { bestSum = sum; best = d; }
+    if (!has(d)) continue;
+    if (stageBaseSum(d) > bestSum) { bestSum = stageBaseSum(d); best = d; }
   }
-  return best;
+  if (bestSum >= 0) return best;
+  int16_t th[STAGE_POOL_MAX];
+  const uint8_t n = boardThemeSpecies(s.theme1, s.theme2, th, STAGE_POOL_MAX, has);
+  for (uint8_t i = 0; i < n; i++)
+    if (stageBaseSum(th[i]) > bestSum) { bestSum = stageBaseSum(th[i]); best = th[i]; }
+  return best;  // (un conjunto sin ninguna especie valida: el de la tabla)
 }
 
-// los esbirros posibles de la fase en esta placa (en la 1.75C, sin los que no estan en la flash); si no
-// queda ninguno, el pool entero. Devuelve cuantos
-static inline uint8_t stageBoardPool(const StageDef &s, int16_t out[STAGE_POOL_MAX]) {
+static inline void stagePoolAdd(int16_t d, int16_t out[STAGE_POOL_MAX], uint8_t &n) {
+  if (n >= STAGE_POOL_MAX) return;
+  for (uint8_t k = 0; k < n; k++)
+    if (out[k] == d) return;
+  out[n++] = d;
+}
+
+// los esbirros posibles de la fase en esta placa (en la 1.75C, sin los que no estan en la flash). Si quedan
+// menos de HARD_FOES - 1, se anaden los de STAGE_POOL_ALT que esten; si sigue sin haber ninguno, especies de
+// la placa de los tipos de la fase. En la 2.16, el pool de la tabla tal cual. Devuelve cuantos
+static inline uint8_t stageBoardPool(uint8_t stage, int16_t out[STAGE_POOL_MAX], SpeciesPred has = speciesOnBoardP) {
+  if (stage >= STAGE_ALL) stage = STAGE_ALL - 1;
+  const StageDef &s = stageDef(stage);
   uint8_t n = 0;
   for (uint8_t i = 0; i < s.poolN && i < STAGE_POOL_MAX; i++)
-    if (speciesOnBoard(s.pool[i])) out[n++] = s.pool[i];
-  if (n == 0)
-    for (uint8_t i = 0; i < s.poolN && i < STAGE_POOL_MAX; i++) out[n++] = s.pool[i];
+    if (has(s.pool[i])) out[n++] = s.pool[i];
+  if (n < HARD_FOES - 1)
+    for (uint8_t i = 0; i < STAGE_ALT_POOL_N; i++) {
+      const int16_t d = STAGE_POOL_ALT[stage][i];
+      if (d > 0 && has(d)) stagePoolAdd(d, out, n);
+    }
+  if (n == 0) n = boardThemeSpecies(s.theme1, s.theme2, out, STAGE_POOL_MAX, has);
+  if (n == 0) out[n++] = stageBossDex(stage, has);  // (ninguna especie valida en la placa)
   return n;
 }
 
@@ -191,7 +229,7 @@ static inline uint8_t stageRollFoes(uint8_t stage, uint32_t &rng, StageFoe out[S
   const bool hard = stageIsHard(stage);
   const uint8_t foes = stageFoeCount(stage), mins = (uint8_t)(foes - 1);
   int16_t pool[STAGE_POOL_MAX] = {};  // el pool de esta placa (2.16: el de la tabla, igual)
-  const uint8_t poolN = stageBoardPool(s, pool);
+  const uint8_t poolN = stageBoardPool(stage, pool);
   uint8_t n = poolN < 1 ? 1 : poolN;
   uint8_t pick[STAGE_FOES_MAX - 1];
   // especies distintas mientras el pool de para tantas (si no, se repiten)

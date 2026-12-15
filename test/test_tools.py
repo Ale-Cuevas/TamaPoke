@@ -253,7 +253,31 @@ class TestGeneratedFiles(unittest.TestCase):
         self.assertEqual(missing, [])
         # 8 KB por cluster (lo que da el FAT de 26 MB) y unos 30 sectores de tablas y raiz
         need = flash_image.clusters_for(files, 8192) * 8192
-        self.assertLess(need, size - 40 * 4096)
+        self.assertLess(need, flash_image.wl_fat_sectors(size) * 4096 - 40 * 4096)
+
+    def test_wl_wrap_como_esp_idf(self):
+        """El envoltorio de wear levelling de la imagen FFat, como lo lee WL_Flash.cpp de ESP-IDF."""
+        import zlib
+        import flash_image
+        S = 4096
+        for part in (0x19E0000, 0x100000, 0x20000):
+            n = part // S
+            state = -(-(64 + 16 * n) // S) * S  # WL_Flash::config: cabecera + un registro por sector
+            nfat = (part - 2 * state - S) // S - 1  # flash_size: sin estados, config ni el sector dummy
+            self.assertEqual(flash_image.wl_fat_sectors(part), nfat)
+            fat = bytes(range(256)) * (nfat * S // 256)
+            img = flash_image.wl_wrap(fat, part)
+            self.assertEqual(len(img), part)
+            self.assertEqual(img[:S], b'\xff' * S)  # dummy en 0: el sector i del volumen esta en i + 1
+            self.assertEqual(img[S:S + len(fat)], fat)
+            for a in (part - 2 * state - S, part - state - S):
+                st = img[a:a + 64]
+                self.assertEqual(zlib.crc32(st[:60], 0xFFFFFFFF), struct.unpack('<I', st[60:])[0])
+                self.assertEqual(struct.unpack('<2I', st[:8]), (0, nfat + 1))
+                self.assertEqual(set(img[a + 64:a + state]), {0xFF})  # sin registros de posicion
+            cfg = img[part - S:part - S + 36]
+            self.assertEqual(zlib.crc32(cfg[:32], 0xFFFFFFFF), struct.unpack('<I', cfg[32:])[0])
+            self.assertEqual(struct.unpack('<4I', cfg[:16]), (0, part, S, S))
 
     def test_los_ficheros_generados_avisan_de_que_lo_son(self):
         for name in ('dex.h', 'species.h'):

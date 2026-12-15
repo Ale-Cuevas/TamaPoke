@@ -169,8 +169,13 @@ bool sdBegin() {
     Serial.println("SD no detectada (el juego usa los sprites de flash)");
   }
 #else
-  // formatea si no monta (particion virgen): queda vacia y se llena con PUT o con la imagen
-  sdReady = FFat.begin(true /* formatea si no monta */, BOARD_FFAT_PATH, 10, BOARD_FFAT_LABEL);
+  // primero sin formatear: una imagen que no monta (otra geometria, sin la capa de wear levelling) no se borra
+  // sin avisar. Si no monta, se dice y se formatea: queda vacia y se llena con PUT o volviendo a grabar la imagen
+  sdReady = FFat.begin(false, BOARD_FFAT_PATH, 10, BOARD_FFAT_LABEL);
+  if (!sdReady) {
+    Serial.println("FFat mount failed - formatting (sprite image must be re-flashed: tools/flash_image.py --flash)");
+    sdReady = FFat.begin(true /* formatea */, BOARD_FFAT_PATH, 10, BOARD_FFAT_LABEL);
+  }
   if (sdReady) {
     Serial.printf("FFat montada: %u KB usados de %u KB\n", (unsigned)(FFat.usedBytes() / 1024),
                   (unsigned)(FFat.totalBytes() / 1024));

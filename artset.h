@@ -91,3 +91,39 @@ static inline uint8_t dexBoardRarity(int16_t d) {
   if (b < 1 || b == d || speciesOnBoard(b)) return r;
   return dexBoardBase(d) == d ? DEX_TBL[b].rarity : r;
 }
+
+// Especies de la placa para rellenar lo que una tabla fija (fases, iniciales) no puede dar con un conjunto de
+// la flash mas pequeno que Kanto. `has` dice que especies hay (por defecto, las de esta placa; los tests pasan
+// otra). Sin legendarios ni exclusivas de encuentro.
+typedef bool (*SpeciesPred)(int16_t);
+static inline bool speciesOnBoardP(int16_t d) { return speciesOnBoard(d); }
+static inline bool boardFillOk(int16_t d, SpeciesPred has) {
+  const uint8_t r = DEX_TBL[d].rarity;
+  return has(d) && r != R_LEGENDARIO && r != R_ENCUENTRO;
+}
+// hasta `max` especies de la placa de tipo t1 o t2 (primer o segundo tipo), en orden de la Pokedex; si no hay
+// ninguna de esos tipos, las primeras de la placa. Devuelve cuantas
+static inline uint8_t boardThemeSpecies(uint8_t t1, uint8_t t2, int16_t *out, uint8_t max,
+                                        SpeciesPred has = speciesOnBoardP) {
+  uint8_t n = 0;
+  for (int16_t d = 1; d <= DEX_COUNT && n < max; d++) {
+    if (!boardFillOk(d, has)) continue;
+    const DexEntry &e = DEX_TBL[d];
+    const bool hit = (t1 != TY_NONE && (e.type1 == t1 || e.type2 == t1)) ||
+                     (t2 != TY_NONE && (e.type1 == t2 || e.type2 == t2));
+    if (hit) out[n++] = d;
+  }
+  if (n == 0)
+    for (int16_t d = 1; d <= DEX_COUNT && n < max; d++)
+      if (boardFillOk(d, has)) out[n++] = d;
+  return n;
+}
+
+// cuantas especies hay en esta placa (el total del contador de la Pokedex): 2.16 DEX_COUNT, 1.75C las de la flash
+static inline unsigned boardSpeciesCount() {
+#ifdef BOARD_AMOLED_175C
+  return FLASH_SET_COUNT;
+#else
+  return DEX_COUNT;
+#endif
+}

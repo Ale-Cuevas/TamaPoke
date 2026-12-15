@@ -708,7 +708,7 @@ uv run tools/flash_image.py --flash     # build the sprite image (FAT) and write
 
 `flash_image.py` reads the set from `tools/flash_set.txt` (edit it and run `--emit` to regenerate
 `flashset.h`, then rebuild the firmware), takes the sprites from `tools/sdcard/mons/` and the yard maps from
-`tools/yard/out/`, builds the image with PlatformIO's FAT builder and writes it with esptool after checking the
+`tools/yard/out/`, builds the wear-levelled FAT image FFat expects and writes it with esptool after checking the
 chip's flash size. Single files can still be sent over serial (`send_sd.py`, `PUT`/`LS`/`SDINFO`). Writing the
 image does not touch the save or the firmware.
 

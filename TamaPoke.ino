@@ -564,6 +564,9 @@ bool holdFired = false;
 
 #if !BOARD_HAS_RTC
 void openClock();  // prototipo: setup() abre el ajuste de hora tras un corte (sin chip de reloj)
+// 1.75C: la hora se perdio en un corte total y aun no la han puesto. setup() abre el ajuste; en una partida
+// nueva se abre al elegir el inicial. applyClock solo mueve la hora hacia delante mientras siga en true
+static bool gClockLost = false;
 #endif
 
 void setup() {
@@ -667,7 +670,8 @@ void setup() {
 #if !BOARD_HAS_RTC
   // sin chip de reloj (1.75C) la hora tras un corte total es la ultima guardada, no la de verdad: se abre
   // el ajuste de hora (deslizar abajo) para que la pongan. Con BOOT o deslizando se cierra sin cambiarla
-  if (clockLost && !pet.awaitingStarter()) openClock();
+  gClockLost = clockLost;
+  if (clockLost && !pet.awaitingStarter()) openClock();  // partida nueva: tras elegir el inicial (onTap)
 #else
   (void)clockLost;
 #endif
@@ -2450,8 +2454,11 @@ void onTap(int16_t x, int16_t y) {
     for (int i = 0; i < STARTER_PER_GEN; i++) {
       int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
       if (x >= 70 && x <= 396 && y >= ry && y <= ry + STARTER_ROW_H) {
-        pet.chooseStarter(STARTER_DEX[starterGen][i]);
+        pet.chooseStarter(starterDex(starterGen, i));
         sfxPlay(SFX_TAP);
+#if !BOARD_HAS_RTC
+        if (gClockLost && !pet.awaitingStarter()) openClock();  // 1.75C: la hora de una placa recien encendida
+#endif
         return;
       }
     }
@@ -3010,7 +3017,7 @@ void renderStarterSelect() {
     if (!here) starterGen = gens[0];  // 1.75C: la generacion elegida no esta en la placa
   }
   for (int i = 0; i < STARTER_PER_GEN; i++) {
-    int16_t d = STARTER_DEX[starterGen][i];
+    int16_t d = starterDex(starterGen, i);
     const DexEntry &de = DEX_TBL[d];
     int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
     gfx->fillRoundRect(70, ry, 326, STARTER_ROW_H, 14, lerp565(de.accent, UI_WHITE, 6, 8));
@@ -5231,6 +5238,14 @@ void openClock() {
 void applyClock() {
   uint32_t base = pet.lastSeenEpoch ? pet.lastSeenEpoch : rtcEpoch();
   uint32_t e = (base / 86400) * 86400 + (uint32_t)clockH * 3600 + (uint32_t)clockM * 60;
+#if !BOARD_HAS_RTC
+  // 1.75C tras un corte: la base es la ultima hora guardada, asi que una hora anterior a ella es la de un dia
+  // despues (apagada por la noche, se pone las 08:00 por la manana). Con la hora perdida solo va hacia delante
+  if (gClockLost) {
+    if (e < base) e += 86400;
+    gClockLost = false;
+  }
+#endif
   rtcSetEpoch(e);
   pet.setClock(e);
   clockOpen = false;
@@ -8356,7 +8371,7 @@ void renderGallery() {
 
   yPanelBg();
   char head[24];
-  snprintf(head, sizeof(head), T(S_POKEDEX_FMT), pet.registeredCount(), (unsigned)DEX_COUNT);
+  snprintf(head, sizeof(head), T(S_POKEDEX_FMT), pet.registeredCount(), boardSpeciesCount());
   yTitle(head, nullptr);
 
   for (int r = 0; r < 4; r++) {
@@ -13842,7 +13857,7 @@ void drawVacantHome() {
     snprintf(line, sizeof(line), T(S_STEPS_FMT), (unsigned long)walkStepsToday());
     setCur(centerX(line, 2), 326);
     printT(line);
-    snprintf(line, sizeof(line), T(S_POKEDEX_FMT), pet.registeredCount(), (unsigned)DEX_COUNT);
+    snprintf(line, sizeof(line), T(S_POKEDEX_FMT), pet.registeredCount(), boardSpeciesCount());
     setCur(centerX(line, 2), 352);
     printT(line);
   }
