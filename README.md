@@ -682,6 +682,36 @@ and **Stats** (the old Battle page). The Medals, Progress and Walk pages are gon
 - The [3D-printed Pokéball case](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
   from upstream is made for the round 1.75" board and does not fit the 2.16".
 
+### Second board: ESP32-S3-Touch-AMOLED-1.75C
+
+The same firmware also builds for the **[Waveshare ESP32-S3-Touch-AMOLED-1.75C](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C)**
+(env `tamapoke175c`, `-D BOARD_AMOLED_175C`; pins in [`board_amoled_175c.h`](board_amoled_175c.h), picked by
+[`board.h`](board.h)). Round 466×466 CO5300 panel (the game's own canvas size, no border), CST9217 touch,
+AXP2101, QMI8658, ES8311, 32 MB flash. What is different:
+
+- **No microSD slot.** The sprites live in a 25.9 MB FAT partition of the internal flash
+  ([`partitions_175c_32MB.csv`](partitions_175c_32MB.csv); nvs, otadata and the two 3 MB app slots are the same
+  as the 2.16's). Only **Kanto (#1–151)** fits, normal sprites only (a shiny is drawn with the normal sprite),
+  plus `thumbs.bin` and the 18 yard maps. On this board every other species is out of the game: eggs, wild
+  pets, evolutions, stages and starters only give species from the set ([`tools/flash_set.txt`](tools/flash_set.txt)).
+  Golbat, Onix, Chansey, Seadra, Scyther and Porygon don't evolve there (their evolutions are Johto's) and count
+  as final forms; Eevee evolves only to Vaporeon, Jolteon or Flareon.
+- **No RTC chip.** The ESP32 keeps the time while it has power (also in light sleep). After a full power-off
+  (battery out or the 4 s PWR power-off) the clock restarts from the last saved time and the clock screen opens
+  at boot to set it.
+- **No USER key.** BOOT is back, PWR switches the screen; brightness is on the settings screen (swipe down).
+
+```bash
+pio run -e tamapoke175c -t upload       # build + flash the firmware
+uv run tools/flash_image.py --flash     # build the sprite image (FAT) and write it to the "ffat" partition
+```
+
+`flash_image.py` reads the set from `tools/flash_set.txt` (edit it and run `--emit` to regenerate
+`flashset.h`, then rebuild the firmware), takes the sprites from `tools/sdcard/mons/` and the yard maps from
+`tools/yard/out/`, builds the image with PlatformIO's FAT builder and writes it with esptool after checking the
+chip's flash size. Single files can still be sent over serial (`send_sd.py`, `PUT`/`LS`/`SDINFO`). Writing the
+image does not touch the save or the firmware.
+
 <details>
 <summary>The original board (upstream TamaPoke ≤ v1.18)</summary>
 
@@ -723,6 +753,7 @@ is the build CI checked.
 pio run -e tamapoke -t upload      # build + flash the game
 pio device monitor -e tamapoke     # serial console (115200)
 pio run -e bringup -t upload       # hardware test firmware: flash this first on a new board
+pio run -e tamapoke175c -t upload  # the AMOLED-1.75C build (see Hardware; then tools/flash_image.py --flash)
 ```
 
 The `bringup` env (`bringup/main.cpp`) tests each chip on its own: panel colours
