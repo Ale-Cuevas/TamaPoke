@@ -1,6 +1,6 @@
 ---
 name: reader
-description: Reads and gathers information about TamaPoke without changing anything - finding where a mechanic lives, reading code, docs, CHANGELOG, test output or serial logs, and reporting back a summary with file:line pointers. Defaults to Sonnet. When the reading is short and easy (one or two known files, a single lookup, a quick log scan), spawn it with model "haiku".
+description: Reads and gathers information about TamaPoke without changing anything, for broad searches where the caller only needs the conclusion (where a mechanic lives across many files, a long log or CHANGELOG sweep) and will not edit those files itself. Don't use it for files the caller is about to edit, or for one or two known files: read those directly. Defaults to Sonnet; use model "haiku" for easy sweeps.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

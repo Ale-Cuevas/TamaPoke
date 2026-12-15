@@ -77,8 +77,10 @@ them from `yard_ui.h` and `yard_panels.h` if the layouts have changed. At v3.3:
 - `FEED f` (v3.2) feeds the focused pet directly (0 plain, 1-6 berries R B G Y P O, 7 cake, 8 golden); `BUY id`
   (berries are items 10-15); `STATS` prints `berries=` and `fav0/fav1` with `known`.
 - Pets walk, so there is no fixed spot to tap one: use `FOCUS n` for logic checks and leave "tap a pet" to the user.
-- Play panel: row 1 y 166: ball 121, battle 233, bag 345; row 2 y 290: sled 121, waterfall 233, travel 345.
-- Header back area: y < 72 in the minigames.
+- Play panel (v4.13, `playPanelCard` in `yard_panels.h`, card centres): row 1 y 174: bag 89, waterfall 185, ball
+  281, battle 377; row 2 y 286: combos 89, guard 185, sled 281, travel 377. Each card is 88×100, so ±40 px is safe.
+- Battle panel (opened from the battle card): Gym (185,174), Multiplayer (281,174, greyed).
+- Minigames no longer quit on a header tap (v4.6): use serial `BACK` (same as the BOOT key since v4.23).
 
 ## Board facts that bite
 

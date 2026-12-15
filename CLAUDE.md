@@ -12,7 +12,7 @@
   pointers, serial commands, tests). Open the source only for the parts the task touches; don't re-read the whole
   repo to rebuild the picture.
 - **Any commit that changes game logic updates `docs/GAME_LOGIC.md` in the same commit**: the affected section,
-  any pointers that moved, and the version + commit line at the top. If line numbers drift, prefer fixing them to
+  any pointers that moved, and the version line at the top (`tools/release.py bump` moves it). If line numbers drift, prefer fixing them to
   leaving them stale.
 
 ## Backlog: `docs/BACKLOG.md`
@@ -42,16 +42,22 @@ The firmware has 8 languages (ES, EN, FR, DE, IT, PT, JA, KO), but only **Englis
 
 ## Subagents (`.claude/agents`)
 
-The project's subagents live in `.claude/agents`. Use them for anything beyond a simple task.
+**The main agent does the work itself by default**: read `docs/GAME_LOGIC.md` §0 and only the source the task
+touches, edit, iterate with `cd test && make FILTER=name`, and run `tools/ci_local.sh` before merging. Every
+subagent starts cold and re-reads the same files, so use one only where it clearly pays off:
 
-- **Simple tasks stay in the main agent**: flashing the board, looking something up, answering a question, a
-  one-line fix or a quick check. Spawning an agent for these only costs time.
-- **Everything else goes through the subagents**, with the main agent planning, handing out the work and checking
-  the results:
-  - `reader` (`.claude/agents/reader.md`): gather context (code, docs, logs, serial output) and report back with `file:line` pointers.
-  - `implementer` (`.claude/agents/implementer.md`): write or change code. Sonnet for well-defined tasks, `model: "opus"` for open design choices,
-    cross-cutting or risky changes (save migrations).
-  - `tester` (`.claude/agents/tester.md`): run the test suites or a given test plan / `PENDING_TESTS` rows and report results.
-  - `reviewer` (`.claude/agents/reviewer.md`): review the diff before merging.
-- Give each agent a self-contained prompt (goal, files, rules from this file that apply), and run independent
-  agents in parallel.
+| When | Agent | Why |
+|---|---|---|
+| Two or more independent features at once | `implementer`, each in its own worktree | Real parallel work |
+| Board sessions with long serial logs | `tester` | Keeps the logs out of the main context |
+| Broad searches where only the answer matters and the main agent won't edit those files | `reader` (Haiku) or Explore | Cheap |
+| Changes to saved data: NVS structs, blob sizes, item ids, migrations, Box writes, offline catch-up | `reviewer` | Bugs that lose the real pet and that host tests may miss |
+
+- Never send a `reader` to files you are about to edit: you will read them anyway.
+- When a subagent reports, check `git diff` and the test / `ci_local` output; don't re-read the sources it read.
+- **No reviewer by default.** The host tests plus `tools/ci_local.sh` are the gate. The reviewer runs for the
+  saved-data cases above, or when the user asks.
+- Verification by risk: balance numbers, strings and UI tweaks → filtered tests, a render if a screen changed,
+  `ci_local`. A new mechanic → also a host test that reads its values from `tuning.h`. Saved data → also the
+  reviewer and a backup/restore check on the board.
+- A subagent gets a self-contained prompt: goal, files, and the rules from this file that apply.

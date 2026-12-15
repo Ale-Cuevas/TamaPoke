@@ -23,6 +23,8 @@ MANIFEST = ROOT / "web" / "manifest.json"
 CHANGELOG = ROOT / "CHANGELOG.md"
 PENDING = ROOT / "docs" / "PENDING_TESTS.md"
 GUIDE = ROOT / "docs" / "GAME_LOGIC.md"
+# the one-line header at the top of the guide; bump moves it, check compares it with FW_VERSION
+HEAD_RE = re.compile(r"Current as of firmware v(\d+\.\d+) \(\d{4}-\d{2}-\d{2}\)")
 
 VER_RE = re.compile(r'#define FW_VERSION "([^"]+)"')
 
@@ -55,8 +57,13 @@ def cmd_bump(args):
         cl = cl[:i] + f"## [{new}] - {today}\n\n### Changed\n\n- TODO\n\n" + cl[i:]
         CHANGELOG.write_text(cl)
     webmsg = f"web/manifest.json {new}" if web else f"web installer left at {manifest_version()}"
-    print(f"FW_VERSION {old} -> {new}; {webmsg}; CHANGELOG has ## [{new}] (fill in the TODO)")
-    print("Still by hand: the version + commit line at the top of docs/GAME_LOGIC.md")
+    today = datetime.date.today().isoformat()
+    g = GUIDE.read_text()
+    g2, n = HEAD_RE.subn(f"Current as of firmware v{new} ({today})", g, count=1)
+    if n:
+        GUIDE.write_text(g2)
+    guidemsg = f"GAME_LOGIC.md header v{new}" if n else "GAME_LOGIC.md header line NOT found (fix by hand)"
+    print(f"FW_VERSION {old} -> {new}; {webmsg}; {guidemsg}; CHANGELOG has ## [{new}] (fill in the TODO)")
 
 
 # ---------------------------------------------------------------- PENDING_TESTS row
@@ -212,9 +219,9 @@ def cmd_check(_args):
     sect = cl[top.start():cl.find("\n## [", top.end())] if top else ""
     if "TODO" in sect:
         bad.append("CHANGELOG entry still has TODO")
-    head = "\n".join(GUIDE.read_text().split("\n")[:8])
-    if f"v{fw}" not in head:
-        bad.append(f"GAME_LOGIC.md header does not mention v{fw}")
+    head = HEAD_RE.search("\n".join(GUIDE.read_text().split("\n")[:8]))
+    if not head or head.group(1) != fw:
+        bad.append(f"GAME_LOGIC.md header says {head.group(1) if head else None}, not {fw}")
     _, changes, _ = resolve(GUIDE.read_text())
     if changes:
         bad.append(f"{len(changes)} stale GAME_LOGIC pointers (run: release.py pointers --fix)")
