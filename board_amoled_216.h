@@ -20,6 +20,13 @@
 
 #include <stdint.h>
 
+#define BOARD_NAME "AMOLED-2.16"
+
+// --- What the board has (board_amoled_175c.h lacks all three) ---------------
+#define BOARD_HAS_SD 1        // microSD slot, SDMMC 1-bit (below)
+#define BOARD_HAS_RTC 1       // PCF85063 (below)
+#define BOARD_HAS_USER_BTN 1  // the user key, Key3 (below)
+
 // --- Display: CO5300 over QSPI ---------------------------------------------
 #define BOARD_LCD_SDIO0 4  // [demo][sch]
 #define BOARD_LCD_SDIO1 5
@@ -35,6 +42,8 @@
 // column offset of 16; the 2.16" demo passes all zeros [demo].
 #define BOARD_LCD_COL_OFFSET 0
 #define BOARD_LCD_ROW_OFFSET 0
+#define BOARD_LCD_COL_OFFSET2 BOARD_LCD_COL_OFFSET  // the second pair (rotations 2/3), the same
+#define BOARD_LCD_ROW_OFFSET2 BOARD_LCD_ROW_OFFSET
 // The demo writes MADCTL (0x36) = 0xA0 right after gfx->begin() [demo].
 // The touch swap/mirror settings below are tuned to this orientation, so
 // change both together.

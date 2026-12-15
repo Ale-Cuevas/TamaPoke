@@ -1,7 +1,16 @@
 #include "sdmon.h"
-#include "board_amoled_216.h"
+#include "board.h"
 #include <FS.h>
+#if BOARD_HAS_SD
 #include <SD_MMC.h>
+#define SPRITE_FS SD_MMC
+#else
+// AMOLED-1.75C: sin ranura SD. Los mismos ficheros (/mons/..., /yard/...) viven en la particion FAT
+// "ffat" de la flash interna (partitions_175c_32MB.csv), con la misma API: sdReady, los cargadores, PUT,
+// LS y SDINFO. Se llena con tools/flash_image.py (imagen FAT de una vez) o con tools/send_sd.py por serie
+#include <FFat.h>
+#define SPRITE_FS FFat
+#endif
 
 bool sdReady = false;
 bool sdDirty = false;
@@ -13,10 +22,10 @@ bool PmdMon::load(int16_t dexNum, bool shiny) {
 
   char path[28];
   snprintf(path, sizeof(path), "/mons/p%s%03u.bin", shiny ? "s" : "", dexNum);
-  File f = SD_MMC.open(path, FILE_READ);
+  File f = SPRITE_FS.open(path, FILE_READ);
   if (!f && shiny) {  // sin shiny PMD: usa el normal
     snprintf(path, sizeof(path), "/mons/p%03u.bin", dexNum);
-    f = SD_MMC.open(path, FILE_READ);
+    f = SPRITE_FS.open(path, FILE_READ);
   }
   if (!f) return false;
 
@@ -102,7 +111,7 @@ void SdThumbs::unload() {
 bool SdThumbs::load() {
   unload();  // recargar sin fugar el blob anterior
   if (!sdReady) return false;
-  File f = SD_MMC.open("/mons/thumbs.bin", FILE_READ);
+  File f = SPRITE_FS.open("/mons/thumbs.bin", FILE_READ);
   if (!f) {
     Serial.println("sin thumbs.bin (galeria sin miniaturas)");
     return false;
@@ -149,6 +158,7 @@ const uint8_t *SdThumbs::get(int16_t dex) const {
 }
 
 bool sdBegin() {
+#if BOARD_HAS_SD
   SD_MMC.setPins(BOARD_SD_CLK, BOARD_SD_CMD, BOARD_SD_D0);  // 1-bit, como el BSP de Waveshare
   sdReady = SD_MMC.begin("/sdcard", true /* modo 1-bit */, true /* formatea si no monta */);
   if (sdReady) {
@@ -158,6 +168,18 @@ bool sdBegin() {
   } else {
     Serial.println("SD no detectada (el juego usa los sprites de flash)");
   }
+#else
+  // formatea si no monta (particion virgen): queda vacia y se llena con PUT o con la imagen
+  sdReady = FFat.begin(true /* formatea si no monta */, BOARD_FFAT_PATH, 10, BOARD_FFAT_LABEL);
+  if (sdReady) {
+    Serial.printf("FFat montada: %u KB usados de %u KB\n", (unsigned)(FFat.usedBytes() / 1024),
+                  (unsigned)(FFat.totalBytes() / 1024));
+    FFat.mkdir("/mons");
+    FFat.mkdir("/yard");
+  } else {
+    Serial.println("FFat no monta (sin particion \"" BOARD_FFAT_LABEL "\"?): el juego pinta numeros");
+  }
+#endif
   return sdReady;
 }
 
@@ -166,7 +188,7 @@ uint8_t *sdReadYardMap(uint8_t n, size_t maxLen, size_t *len) {
   if (!sdReady) return nullptr;
   char path[20];
   snprintf(path, sizeof(path), "/yard/%02u.bin", n);
-  File f = SD_MMC.open(path, FILE_READ);
+  File f = SPRITE_FS.open(path, FILE_READ);
   if (!f) return nullptr;
   size_t size = f.size();
   uint8_t *buf = (size && size <= maxLen) ? (uint8_t *)ps_malloc(size) : nullptr;
@@ -185,10 +207,10 @@ bool SdMon::load(int16_t dexNum, bool shiny) {
 
   char path[24];
   snprintf(path, sizeof(path), "/mons/%s%03u.bin", shiny ? "s" : "", dexNum);
-  File f = SD_MMC.open(path, FILE_READ);
+  File f = SPRITE_FS.open(path, FILE_READ);
   if (!f && shiny) {  // sin variante shiny: usa la normal
     snprintf(path, sizeof(path), "/mons/%03u.bin", dexNum);
-    f = SD_MMC.open(path, FILE_READ);
+    f = SPRITE_FS.open(path, FILE_READ);
   }
   if (!f) {
     Serial.printf("no existe %s\n", path);
@@ -280,8 +302,8 @@ bool sdSerialCommand(const String &line) {
     // que quedo a medias lo alargaba en vez de reemplazarlo: quedaba un sprite
     // corrupto y mas grande que el original. Importa mas desde que el instalador
     // reanuda transferencias cortadas, porque reintenta justo los que fallaron.
-    if (SD_MMC.exists(path)) SD_MMC.remove(path);
-    File f = SD_MMC.open(path, FILE_WRITE);
+    if (SPRITE_FS.exists(path)) SPRITE_FS.remove(path);
+    File f = SPRITE_FS.open(path, FILE_WRITE);
     if (!f) {
       Serial.println("ERR");
       return true;
@@ -307,12 +329,13 @@ bool sdSerialCommand(const String &line) {
     Serial.println(remaining == 0 ? "DONE" : "ERR");
     return true;
   } else if (line == "SDINFO") {  // diagnostico remoto de "no me reconoce la SD"
-    Serial.printf("total=%llu used=%llu\n", SD_MMC.totalBytes(), SD_MMC.usedBytes());
+    Serial.printf("total=%llu used=%llu\n", (unsigned long long)SPRITE_FS.totalBytes(),
+                  (unsigned long long)SPRITE_FS.usedBytes());
     Serial.println("DONE");
     return true;
   } else if (line == "LS") {
     for (const char *d : { "/mons", "/yard" }) {
-      File dir = SD_MMC.open(d);
+      File dir = SPRITE_FS.open(d);
       if (!dir) continue;
       File e;
       while ((e = dir.openNextFile())) {

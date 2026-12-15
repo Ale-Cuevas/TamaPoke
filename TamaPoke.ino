@@ -23,11 +23,12 @@
 #include <esp_sleep.h>
 #include <driver/gpio.h>
 #include <nvs.h>  // comando NVS: entradas usadas y libres (la caja, v1.37)
-#include "board_amoled_216.h"
+#include "board.h"
 #include "round_display.h"
 #include "species.h"
 #include "dex.h"
 #include "evopick.h"  // selector de evoluciones ramificadas (logica pura)
+#include "artset.h"   // las especies de esta placa (la 1.75C solo lleva las de tools/flash_set.txt)
 #include "typebadge.h" // insignias de tipo (backlog #23): colores
 #include "dexpage.h"  // v4.0: las paginas de la galeria, una region tras otra (logica pura)
 #include "pet.h"
@@ -75,10 +76,10 @@ Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
 Arduino_CO5300 *panel = new Arduino_CO5300(
   bus, BOARD_LCD_RESET, 0 /*rotation*/, BOARD_LCD_WIDTH, BOARD_LCD_HEIGHT,
-  BOARD_LCD_COL_OFFSET, BOARD_LCD_ROW_OFFSET, BOARD_LCD_COL_OFFSET, BOARD_LCD_ROW_OFFSET);
+  BOARD_LCD_COL_OFFSET, BOARD_LCD_ROW_OFFSET, BOARD_LCD_COL_OFFSET2, BOARD_LCD_ROW_OFFSET2);
 // Framebuffer de 466x466 en PSRAM: dibujamos todo y hacemos flush() (sin
 // parpadeo). RoundCanvas lo vuelca centrado en el panel de 480x480 con el marco
-// redondo aplicado (round_display.h).
+// redondo aplicado (round_display.h); en la 1.75C el panel mide 466 y el lienzo lo llena.
 RoundCanvas *roundCanvas = new RoundCanvas(panel);
 Arduino_Canvas *gfx = roundCanvas;
 
@@ -474,7 +475,7 @@ bool wasPressed = false;
 #define STARTER_GEN_H 36
 #define STARTER_GEN_W 92
 #define STARTER_GEN_GAP 8
-#define STARTER_GEN_X0 (CX - (GAL_GENS * STARTER_GEN_W + (GAL_GENS - 1) * STARTER_GEN_GAP) / 2)
+#define STARTER_GEN_XN(n) (CX - ((n) * STARTER_GEN_W + ((n) - 1) * STARTER_GEN_GAP) / 2)  // la 1a de n pestanas
 uint8_t starterGen = 0;  // 0 Kanto, 1 Johto, 2 Hoenn
 // boton "Abrir un huevo (N)" de la casa vacia con huevos en la mochila (v1.40), bajo el huevo gris
 #define VAC_BTN_W 260
@@ -561,6 +562,10 @@ int16_t tX0, tY0, tXl, tYl; // gesto en curso (inicio y ultima posicion)
 uint32_t tStart = 0;
 bool holdFired = false;
 
+#if !BOARD_HAS_RTC
+void openClock();  // prototipo: setup() abre el ajuste de hora tras un corte (sin chip de reloj)
+#endif
+
 void setup() {
   Serial.setRxBufferSize(8192);  // la transferencia a SD llega en bloques de 2 KB
   Serial.begin(115200);
@@ -619,8 +624,11 @@ void setup() {
   // INT activo-bajo: salta cuando hay datos. Gatea las lecturas I2C (ver loop)
   pinMode(BOARD_TP_INT, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(BOARD_TP_INT), touchIsr, FALLING);
-  // tecla USER = brillo (ver onBrightKey). Pull-up externo de 10K: baja al pulsar
+#if BOARD_HAS_USER_BTN
+  // tecla USER = brillo (ver onBrightKey). Pull-up externo de 10K: baja al pulsar. La 1.75C no la
+  // tiene: el brillo queda en los puntos de la pantalla de ajustes
   pinMode(BOARD_BTN_USER, INPUT);
+#endif
   // tecla BOOT = atras (ver onBack). Igual: pull-up externo, baja al pulsar. Es un pin
   // de arranque, pero solo cuenta al encender: despues es una entrada normal
   pinMode(BOARD_BTN_BOOT, INPUT);
@@ -636,6 +644,7 @@ void setup() {
   pwrSetup();
   imuBegin();  // sin IMU, la pagina de paseo lo dice y nada mas cambia
   uint32_t e = rtcEpoch();
+  const bool clockLost = (e == 0);  // 1.75C: tras un corte total (sin chip de reloj), siempre
   if (e == 0) {
     // Sin pila de respaldo, el PCF85063 pierde la hora al cortar la
     // alimentacion. Sembrar siempre la fecha fija haria RETROCEDER el tiempo de
@@ -655,6 +664,13 @@ void setup() {
   // subio sin verse se anuncian (una sola vez, "Nv.12 > Nv.18") en la primera vuelta del loop
   fxArmWatches();
   pet.syncClock(e);
+#if !BOARD_HAS_RTC
+  // sin chip de reloj (1.75C) la hora tras un corte total es la ultima guardada, no la de verdad: se abre
+  // el ajuste de hora (deslizar abajo) para que la pongan. Con BOOT o deslizando se cierra sin cambiarla
+  if (clockLost && !pet.awaitingStarter()) openClock();
+#else
+  (void)clockLost;
+#endif
 
   audioBegin();  // ES8311 + I2S + amplificador (suena un jingle de arranque)
 
@@ -793,8 +809,10 @@ void loop() {
   guardTick(millis());  // bloqueo (v4.11): los disparos y el escudo, en cada vuelta
   static KeyDebounce backKey;  // tecla BOOT = atras
   if (backKey.update(digitalRead(BOARD_BTN_BOOT) == BOARD_BTN_PRESSED_LEVEL, millis())) onBack();
+#if BOARD_HAS_USER_BTN
   static KeyDebounce brightKey;  // tecla USER = brillo
   if (brightKey.update(digitalRead(BOARD_BTN_USER) == BOARD_BTN_PRESSED_LEVEL, millis())) onBrightKey();
+#endif
   if (briSaveAt && !timeLeft(briSaveAt)) saveBright();
   handleSerial();
   ensureMon();
@@ -1029,7 +1047,9 @@ void idleWait(PowerCtx c) {
     c.usb = usbPresentNow();
     if (!lightSleepAllowed(c)) { delay(idleDelayMs(c)); return; }
     if (digitalRead(BOARD_TP_INT) == LOW) { gTouchIrq = true; delay(1); return; }  // toque pendiente: no se duerme
+#if BOARD_HAS_USER_BTN
     if (digitalRead(BOARD_BTN_USER) == BOARD_BTN_PRESSED_LEVEL) { delay(1); return; }  // tecla USER pulsada
+#endif
     if (digitalRead(BOARD_BTN_BOOT) == BOARD_BTN_PRESSED_LEVEL) { delay(1); return; }  // tecla BOOT pulsada
     uint32_t ms = POWER_SLEEP_MS;
     uint32_t iv = frameIntervalMs(c);
@@ -1039,13 +1059,17 @@ void idleWait(PowerCtx c) {
     }
     esp_sleep_enable_timer_wakeup((uint64_t)ms * 1000);
     gpio_wakeup_enable((gpio_num_t)BOARD_TP_INT, GPIO_INTR_LOW_LEVEL);
+#if BOARD_HAS_USER_BTN
     // la tecla USER tambien despierta: una pulsacion corta cabe entera en un sueno de 200 ms
     gpio_wakeup_enable((gpio_num_t)BOARD_BTN_USER, GPIO_INTR_LOW_LEVEL);
+#endif
     gpio_wakeup_enable((gpio_num_t)BOARD_BTN_BOOT, GPIO_INTR_LOW_LEVEL);  // y BOOT
     esp_sleep_enable_gpio_wakeup();
     esp_light_sleep_start();
+#if BOARD_HAS_USER_BTN
     gpio_wakeup_disable((gpio_num_t)BOARD_BTN_USER);
     gpio_set_intr_type((gpio_num_t)BOARD_BTN_USER, GPIO_INTR_DISABLE);  // sin interrupcion: se lee en el loop
+#endif
     gpio_wakeup_disable((gpio_num_t)BOARD_BTN_BOOT);
     gpio_set_intr_type((gpio_num_t)BOARD_BTN_BOOT, GPIO_INTR_DISABLE);
     // la interrupcion del tactil vuelve a ser por flanco (como la dejo attachInterrupt); un toque
@@ -2207,8 +2231,11 @@ void onSwipeV(int dir) {
 // deslizar: dir +1 = hacia la derecha
 void onSwipe(int dir) {
   if (pet.awaitingStarter()) {  // cambiar generacion de iniciales deslizando a izquierda/derecha
-    starterGen = (starterGen + (dir < 0 ? 1 : GAL_GENS - 1)) % GAL_GENS;
-    sfxPlay(SFX_TAP);
+    uint8_t g = starterGenStep(starterGen, dir < 0);  // (1.75C: solo Kanto, no cambia)
+    if (g != starterGen) {
+      starterGen = g;
+      sfxPlay(SFX_TAP);
+    }
     return;
   }
   if (yardDemoOpen) {  // muestra del kit: pasa de pagina como las flechas
@@ -2428,9 +2455,12 @@ void onTap(int16_t x, int16_t y) {
         return;
       }
     }
-    if (y >= STARTER_GEN_Y - 6 && y <= STARTER_GEN_Y + STARTER_GEN_H + 6) {
-      for (uint8_t g = 0; g < GAL_GENS; g++) {
-        int px = STARTER_GEN_X0 + g * (STARTER_GEN_W + STARTER_GEN_GAP);
+    uint8_t gens[GAL_GENS];
+    const uint8_t nGens = starterGensOnBoard(gens);  // las pestanas, solo con mas de una generacion en la placa
+    if (nGens > 1 && y >= STARTER_GEN_Y - 6 && y <= STARTER_GEN_Y + STARTER_GEN_H + 6) {
+      for (uint8_t k = 0; k < nGens; k++) {
+        const uint8_t g = gens[k];
+        int px = STARTER_GEN_XN(nGens) + k * (STARTER_GEN_W + STARTER_GEN_GAP);
         if (x >= px && x <= px + STARTER_GEN_W) {
           if (starterGen != g) {
             starterGen = g;
@@ -2972,6 +3002,13 @@ void renderStarterSelect() {
   setSize(2);
   setCur(centerX(t, 2), 68);
   printT(t);
+  uint8_t gens[GAL_GENS];
+  const uint8_t nGens = starterGensOnBoard(gens);
+  {
+    bool here = false;
+    for (uint8_t k = 0; k < nGens; k++) here |= gens[k] == starterGen;
+    if (!here) starterGen = gens[0];  // 1.75C: la generacion elegida no esta en la placa
+  }
   for (int i = 0; i < STARTER_PER_GEN; i++) {
     int16_t d = STARTER_DEX[starterGen][i];
     const DexEntry &de = DEX_TBL[d];
@@ -2986,8 +3023,9 @@ void renderStarterSelect() {
     printT(dexName(d));
   }
   setSize(2);
-  for (uint8_t g = 0; g < GAL_GENS; g++) {
-    int px = STARTER_GEN_X0 + g * (STARTER_GEN_W + STARTER_GEN_GAP);
+  for (uint8_t k = 0; nGens > 1 && k < nGens; k++) {  // 1.75C (solo Kanto): sin pestanas
+    const uint8_t g = gens[k];
+    int px = STARTER_GEN_XN(nGens) + k * (STARTER_GEN_W + STARTER_GEN_GAP);
     bool sel = (g == starterGen);
     gfx->fillRoundRect(px, STARTER_GEN_Y, STARTER_GEN_W, STARTER_GEN_H, 16, sel ? UI_INK : UI_WHITE);
     if (!sel) gfx->drawRoundRect(px, STARTER_GEN_Y, STARTER_GEN_W, STARTER_GEN_H, 16, UI_INK);
@@ -6244,7 +6282,7 @@ void renderCardProfile() {
   char evoBuf[32];
   const char *evo;
   uint16_t evoCol = Y_TEXT;
-  if (d.evolvesTo == 0) {
+  if (dexBoardFinal(pet.speciesId)) {  // (1.75C: tambien Golbat, Onix... cuya evolucion no esta en la flash)
     evo = T(S_FINAL_FORM);
   } else {
     int needed = d.evolveLevel + pet.careMistakes;
@@ -7231,7 +7269,7 @@ void closeEvoPick() {
 
 void openEvoPick() {
   if (!pet.canEvolveNow()) return;
-  uint8_t n = dexEvoOptions(pet.speciesId, evoPickOpts);
+  uint8_t n = dexBoardEvoOptions(pet.speciesId, evoPickOpts);  // (1.75C: Eevee, sin Espeon ni Umbreon)
   if (n <= 1) {
     choiceKind = 1;
     choiceUntil = millis() + 12000;
@@ -9304,7 +9342,8 @@ void boxFill() {
     if (pet.boxState(k) != BOX_EMPTY) continue;
     PetRecord r;
     memset(&r, 0, sizeof(r));
-    r.speciesId = (int16_t)(1 + random(DEX_COUNT));
+    do r.speciesId = (int16_t)(1 + random(DEX_COUNT));
+    while (!speciesHasArt(r.speciesId));  // (1.75C: solo las de la flash)
     r.growMin = levelStart((uint16_t)(2 + random(58))) + (uint32_t)random(20);
     r.ageMinutes = r.growMin + (uint32_t)random(600);
     r.flags = (random(8) == 0 ? REC_SHINY : 0) | (random(2) ? REC_SLEEP : 0);
@@ -9321,7 +9360,7 @@ void boxFill() {
     r.bond = (uint8_t)random(100);
     // v3.4: un bicho inventado ya "conto" todo a lo que llega: al despertarlo no sube las medallas del jugador
     r.flags |= REC_V3;
-    r.medals = medalPetBits(levelFor(r.growMin), r.bond, DEX_TBL[r.speciesId].evolvesTo == 0, r.weight,
+    r.medals = medalPetBits(levelFor(r.growMin), r.bond, dexBoardFinal(r.speciesId), r.weight,
                             r.careMistakes, false);
     r.storedEpoch = pet.lastSeenEpoch;
     pet.boxPut(k, r);
@@ -10745,7 +10784,7 @@ static void petMenuAct(uint8_t s, uint8_t k, int8_t row) {
       Serial.printf("MENU %u %s\n", s, PM_NAMES[k]);
       sfxPlay(SFX_TAP);
       closePetMenu();
-      if (dexHasBranches(pet.speciesId)) {
+      if (dexBoardHasBranches(pet.speciesId)) {
         openEvoPick();
       } else {
         choiceKind = 1;
@@ -14251,7 +14290,7 @@ uint8_t battleBiome() {
     uint8_t m = pet.yardMapWanted();
     return MAP_BIOME[m <= YARD_MAPS ? m : 0];
   }
-  int16_t boss = stageDef(bt.run.stage).bossDex;  // backlog #7: tambien los expertos
+  int16_t boss = stageBossDex(bt.run.stage);  // backlog #7: tambien los expertos (1.75C: el jefe de Kanto)
   uint8_t bio = (boss >= 1 && boss <= DEX_COUNT) ? DEX_TBL[boss].biome : 0;
   return bio < BIOME_COUNT ? bio : 0;
 }
@@ -15067,7 +15106,7 @@ void renderEncounter(uint32_t now) {
     if (encDoneKind == ENCD_CAUGHT) {
       snprintf(line, sizeof(line), T(S_CAPTURED_FMT), dexName(encShowDex));
       int bob = (int)(3 * sinf(now * 0.006f));
-      drawEggAt(CX, CY + 6 + bob, 2, 0, DEX_TBL[encShowDex].base);  // el huevo de captura: su forma base
+      drawEggAt(CX, CY + 6 + bob, 2, 0, dexBoardBase(encShowDex));  // el huevo de captura: su forma base
       drawMap(SPR_ICON_PLAY, 16, CX + 26, CY + 30, 2, false);
       encShinySparks(now);
       gfx->setTextColor(Y_TEXT_DIM);

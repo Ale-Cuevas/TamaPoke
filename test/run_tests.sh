@@ -10,6 +10,10 @@ fail=0
 echo "== logica del firmware (pet.cpp / i18n.cpp / dex.h) =="
 make --no-print-directory run || fail=1
 
+echo
+echo "== lo que depende de la placa, para la AMOLED-1.75C (-D BOARD_AMOLED_175C) =="
+make --no-print-directory run175 || fail=1
+
 if [[ "${1:-}" == "--asan" ]]; then
   echo
   echo "== la misma bateria con AddressSanitizer + UBSan =="

@@ -1,13 +1,14 @@
 #pragma once
 #include <Arduino_GFX_Library.h>
-#include "board_amoled_216.h"
+#include "board.h"
 #include "roundmask.h"
 #include "ui_frame.h"
 
 // Shows TamaPoke's 466x466 round UI on the 480x480 AMOLED-2.16 panel: the
 // canvas is blitted at UI_ORIGIN and masked to the round frame. The geometry
 // and why it is what it is: ui_frame.h. Since v2.5 the yard fills the whole
-// panel around that round frame (showUnder, TP_FULL_YARD).
+// panel around that round frame (showUnder, TP_FULL_YARD). On the AMOLED-1.75C
+// the panel is the 466 canvas itself (UI_ORIGIN 0, no border).
 
 // Frame timing (PERF serial command): microseconds spent in flush() before the
 // panel transfer (burn-in move, overlay, round mask, border) and in the transfer
@@ -23,7 +24,11 @@ class RoundCanvas : public Arduino_Canvas {
 
   // Burn-in orbit (burnin.h): from the next flush the canvas goes to the panel
   // at UI_ORIGIN + (dx, dy). Both must be even (the CO5300 only takes windows
-  // that start on an even pixel) and keep the canvas on the panel.
+  // that start on an even pixel). On the 2.16 the canvas stays on the panel;
+  // on the 1.75C (no margin) a shifted canvas hangs a few pixels off one edge:
+  // the panel's draw16bitRGBBitmap sends only the part on the panel (the cut
+  // keeps the window even: the shift and the canvas side are even), and the
+  // strip it leaves on the other side is painted black (forBands).
   void setShift(int8_t dx, int8_t dy) {
     wantX_ = UI_ORIGIN + dx;
     wantY_ = UI_ORIGIN + dy;
@@ -111,14 +116,19 @@ class RoundCanvas : public Arduino_Canvas {
 
   // The border as four bands, all starting and spanning an even number of
   // pixels (the CO5300 rule; the canvas position and size are even): above,
-  // below, then left and right of the canvas.
+  // below, then left and right of the canvas. The canvas is first cut to the
+  // panel (it only hangs off it on the 1.75C, with the burn-in orbit); on the
+  // 2.16 that cut changes nothing.
   template <class Paint>
   void forBands(Paint paint) const {
-    const int16_t W = BOARD_LCD_WIDTH, H = BOARD_LCD_HEIGHT, x = _output_x, y = _output_y;
-    if (y > 0) paint(0, 0, W, y);
-    if (y + UI_SIZE < H) paint(0, y + UI_SIZE, W, H - y - UI_SIZE);
-    if (x > 0) paint(0, y, x, UI_SIZE);
-    if (x + UI_SIZE < W) paint(x + UI_SIZE, y, W - x - UI_SIZE, UI_SIZE);
+    const int16_t W = BOARD_LCD_WIDTH, H = BOARD_LCD_HEIGHT;
+    const int16_t x0 = _output_x > 0 ? _output_x : 0, y0 = _output_y > 0 ? _output_y : 0;
+    const int16_t x1 = _output_x + UI_SIZE < W ? _output_x + UI_SIZE : W;
+    const int16_t y1 = _output_y + UI_SIZE < H ? _output_y + UI_SIZE : H;
+    if (y0 > 0) paint(0, 0, W, y0);
+    if (y1 < H) paint(0, y1, W, H - y1);
+    if (x0 > 0) paint(0, y0, x0, y1 - y0);
+    if (x1 < W) paint(x1, y0, W - x1, y1 - y0);
   }
 
   void paintBorderBlack() {
@@ -169,10 +179,15 @@ class RoundCanvas : public Arduino_Canvas {
 };
 
 // Panel set-up that has to follow gfx->begin(): orientation as in Waveshare's
-// demo, then the whole panel cleared to black once. The border around the
-// canvas is never drawn again, and the panel keeps it in its own RAM.
+// demo (the 2.16 writes MADCTL; the 1.75C keeps the library's rotation 0),
+// then the whole panel cleared to black once. The border around the canvas is
+// never drawn again, and the panel keeps it in its own RAM.
 inline void roundDisplayBegin(Arduino_DataBus *bus, Arduino_GFX *panel, RoundCanvas *canvas) {
+#ifdef BOARD_LCD_MADCTL_VALUE
   bus->writeC8D8(BOARD_LCD_MADCTL_REG, BOARD_LCD_MADCTL_VALUE);
+#else
+  (void)bus;
+#endif
   panel->fillScreen(RGB565_BLACK);
   if (!canvas->beginFrame()) Serial.println("round frame: out of memory, showing the square canvas");
 }

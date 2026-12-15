@@ -4,7 +4,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <SensorQMI8658.hpp>
-#include "board_amoled_216.h"
+#include "board.h"
 #include "motion.h"
 
 // El podometro del propio chip conto 0 pasos en esta placa con todas las

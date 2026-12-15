@@ -1,8 +1,9 @@
 #pragma once
 #include <stdint.h>
-#include "board_amoled_216.h"
+#include "board.h"
 
-// Where TamaPoke's round UI sits on the square AMOLED-2.16 panel. Pure
+// Where TamaPoke's round UI sits on the panel (the square AMOLED-2.16's, or
+// the round AMOLED-1.75C's, which the canvas fills exactly). Pure
 // geometry, shared by the display code (round_display.h) and the PC tests
 // (test/test_roundmask.cpp).
 //
@@ -27,11 +28,16 @@
 
 #define UI_SIZE 466  // side of the game canvas (the 1.75" round panel)
 
-// Where the canvas starts on the panel, in both axes. The centred value would
-// be 7, but the CO5300 only accepts address windows that start on an even
-// column/row (and span an even number of pixels), so the canvas sits at 6:
-// one pixel left of and above centre on a 2.16" screen, which is invisible.
+// Where the canvas starts on the panel, in both axes. On the 2.16 the centred
+// value would be 7, but the CO5300 only accepts address windows that start on
+// an even column/row (and span an even number of pixels), so the canvas sits
+// at 6: one pixel left of and above centre on a 2.16" screen, which is
+// invisible. On the 1.75C's 466 panel the canvas is the panel: 0.
+#if BOARD_LCD_WIDTH == UI_SIZE && BOARD_LCD_HEIGHT == UI_SIZE
+#define UI_ORIGIN 0
+#else
 #define UI_ORIGIN 6
+#endif
 static_assert(UI_ORIGIN % 2 == 0, "CO5300 address windows must start on an even pixel");
 static_assert(UI_SIZE % 2 == 0, "CO5300 address windows must span an even number of pixels");
 static_assert(UI_ORIGIN + UI_SIZE <= BOARD_LCD_WIDTH && UI_ORIGIN + UI_SIZE <= BOARD_LCD_HEIGHT,
@@ -56,7 +62,8 @@ static_assert(UI_ORIGIN + UI_SIZE <= BOARD_LCD_WIDTH && UI_ORIGIN + UI_SIZE <= B
 // corners of the canvas and the panel border around it show the yard map
 // instead of black (RoundCanvas::showUnder). On a round 466 panel (the 1.75")
 // there is no border and the glass hides the corners, so it changes nothing
-// there; it is on by default only when the panel is bigger than the canvas.
+// there; it is on by default only when the panel is bigger than the canvas (so
+// off on the 1.75C).
 // Override with -D TP_FULL_YARD=0.
 #ifndef TP_FULL_YARD
 #define TP_FULL_YARD (BOARD_LCD_WIDTH > UI_SIZE || BOARD_LCD_HEIGHT > UI_SIZE)

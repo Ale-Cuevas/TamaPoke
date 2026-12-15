@@ -60,7 +60,7 @@ extern SdThumbs thumbs;
 // hay SD, no existe, o mide mas de maxLen; quien lo pide lo libera con free()
 uint8_t *sdReadYardMap(uint8_t n, size_t maxLen, size_t *len);
 
-bool sdBegin();                 // monta la SD (SDMMC 1-bit), true si hay tarjeta
+bool sdBegin();                 // monta la SD (SDMMC 1-bit; en la 1.75C la particion FFat), true si esta lista
 bool sdSerialCommand(const String &line);  // PUT/LS por USB; true si la maneja
 extern bool sdReady;
 extern bool sdDirty;  // true tras recibir archivos: recargar sprite

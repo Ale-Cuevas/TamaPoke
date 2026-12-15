@@ -1,6 +1,7 @@
 // Marco redondo de la AMOLED-2.16 (roundmask.h + ui_frame.h): la UI de 466x466
 // pensada para la pantalla redonda se ve en el panel cuadrado de 480x480 con
-// las esquinas en negro y el borde del circulo suavizado.
+// las esquinas en negro y el borde del circulo suavizado. Tambien se compila para
+// la AMOLED-1.75C (test/Makefile, run175), donde el panel de 466 es el lienzo.
 #include "framework.h"
 #include "../roundmask.h"
 #include "../ui_frame.h"
@@ -107,8 +108,17 @@ TEST(roundmask, cada_fila_cubre_un_tramo_continuo) {
 TEST(roundmask, el_lienzo_cabe_en_el_panel_y_alineado_a_2px) {
   CHECK_EQ(UI_ORIGIN % 2, 0);
   CHECK(UI_ORIGIN + UI_SIZE <= BOARD_LCD_WIDTH);
+#ifdef BOARD_AMOLED_175C
+  // la 1.75C: el panel redondo de 466 es el lienzo, sin margen ni patio a pantalla completa
+  CHECK_EQ(BOARD_LCD_WIDTH, UI_SIZE);
+  CHECK_EQ(BOARD_LCD_HEIGHT, UI_SIZE);
+  CHECK_EQ(UI_ORIGIN, 0);
+  CHECK_EQ(TP_FULL_YARD, 0);
+#else
   // margen negro por cada lado: 6 a la izquierda/arriba, 8 a la derecha/abajo
   CHECK_EQ(BOARD_LCD_WIDTH - UI_ORIGIN - UI_SIZE, 8);
+  CHECK_EQ(TP_FULL_YARD, 1);
+#endif
   CHECK(UI_FRAME_CENTER - UI_FRAME_RADIUS >= 0.0f);
   CHECK(UI_FRAME_CENTER + UI_FRAME_RADIUS <= (float)UI_SIZE);
 }
@@ -116,8 +126,8 @@ TEST(roundmask, el_lienzo_cabe_en_el_panel_y_alineado_a_2px) {
 TEST(roundmask, el_tactil_pasa_del_panel_al_lienzo) {
   CHECK_EQ(panelToUi(UI_ORIGIN), 0);
   CHECK_EQ(panelToUi(UI_ORIGIN + 233), 233);
-  CHECK_EQ(panelToUi(0), -UI_ORIGIN);                      // borde negro: fuera de todo boton
-  CHECK_EQ(panelToUi(BOARD_LCD_WIDTH - 1), 479 - UI_ORIGIN);
+  CHECK_EQ(panelToUi(0), -UI_ORIGIN);                      // borde negro (2.16): fuera de todo boton
+  CHECK_EQ(panelToUi(BOARD_LCD_WIDTH - 1), BOARD_LCD_WIDTH - 1 - UI_ORIGIN);
 }
 
 // v2.5: con un fondo "debajo" (el mapa del patio) las esquinas lo muestran y el borde se funde con el,

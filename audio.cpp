@@ -1,5 +1,5 @@
 #include "audio.h"
-#include "board_amoled_216.h"
+#include "board.h"
 #include "volume.h"
 #include <Arduino.h>
 #include <Wire.h>

@@ -1,16 +1,21 @@
 #include "batcurve.h"
 #include "rtcbat.h"
-#include "board_amoled_216.h"  // define XPOWERS_CHIP_AXP2101: antes de XPowersLib.h
+#include "board.h"  // define XPOWERS_CHIP_AXP2101: antes de XPowersLib.h
 #include <Wire.h>
 #include <time.h>
+#if BOARD_HAS_RTC
 #include <SensorPCF85063.hpp>
+#else
+#include <sys/time.h>
+#endif
 #include <XPowersLib.h>
 
-static SensorPCF85063 rtc;
 static XPowersPMU pmu;
-static bool rtcOk = false;
 static bool pmuOk = false;
 
+#if BOARD_HAS_RTC
+static SensorPCF85063 rtc;
+static bool rtcOk = false;
 bool rtcBegin() {
   rtcOk = rtc.begin(Wire, BOARD_I2C_SDA, BOARD_I2C_SCL);
   if (!rtcOk) Serial.println("PCF85063 no detectado");
@@ -40,6 +45,26 @@ void rtcSetEpoch(uint32_t e) {
   rtc.setDateTime(RTC_DateTime(tmv.tm_year + 1900, tmv.tm_mon + 1, tmv.tm_mday,
                                tmv.tm_hour, tmv.tm_min, tmv.tm_sec));
 }
+#else
+// AMOLED-1.75C: sin chip de reloj. La hora la lleva el reloj de sistema del ESP32 (el temporizador RTC
+// interno), que sigue contando en light sleep y tras un reinicio por software, pero no sin alimentacion:
+// tras un corte total arranca en 0 y setup() la siembra con la ultima hora guardada (pet.savedEpoch()),
+// asi que el tiempo apagado no cuenta, como con un PCF85063 sin pila. Se pone en hora con el ajuste de
+// la pantalla (deslizar abajo) o el comando serie TIME.
+bool rtcBegin() { return true; }
+
+uint32_t rtcEpoch() {
+  struct timeval tv;
+  gettimeofday(&tv, nullptr);
+  // sin hora valida (la de arranque, 1970): 0, como un PCF85063 sin hora (antes de 2025)
+  return tv.tv_sec >= 1735689600 ? (uint32_t)tv.tv_sec : 0;
+}
+
+void rtcSetEpoch(uint32_t e) {
+  struct timeval tv = { (time_t)e, 0 };
+  settimeofday(&tv, nullptr);
+}
+#endif
 
 bool batBegin() {
   pmuOk = pmu.begin(Wire, BOARD_I2C_ADDR_PMIC, BOARD_I2C_SDA, BOARD_I2C_SCL);
