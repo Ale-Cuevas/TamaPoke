@@ -88,10 +88,16 @@
 
 // --- IMU: QMI8658 -----------------------------------------------------------
 #define BOARD_IMU_INT1 21  // QMI_INT1 -> GPIO21 [sch]; unused
-// Sign of the X axis when the right side of the screen goes down. The 2.16
-// measured -1; this board's IMU orientation is [assumed] the same: check the
-// tilt in the sled game on the board and flip it here if it steers backwards.
-#define BOARD_IMU_X_RIGHT_DOWN_SIGN -1
+// The chip sits turned 90 degrees from the 2.16's. Measured on the board
+// (2026-12-15, IMU over serial, game upright): right side of the screen down
+// reads chip +Y (+0.77 g at ~45 deg), top edge down reads chip -X (-0.76 g).
+// So screen right = chip -Y and screen top = chip +X; Z is the same (out of
+// the screen). imu.cpp turns the chip's axes into the 2.16's screen axes
+// (board_amoled_216.h), so the detectors, their thresholds and IMULOG/IMUREC
+// captures read the same on both boards.
+#define BOARD_IMU_SCREEN_X(cx, cy) (-(cy))
+#define BOARD_IMU_SCREEN_Y(cx, cy) (cx)
+#define BOARD_IMU_X_RIGHT_DOWN_SIGN -1  // after the mapping, as on the 2.16
 
 // --- Buttons ----------------------------------------------------------------
 // BOOT pulls GPIO0 to GND (10K pull-up R7), LOW when pressed [sch].

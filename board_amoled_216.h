@@ -89,8 +89,11 @@
 #define BOARD_IMU_INT2 21  // floats unless enabled: don't use it as is
 // Accelerometer axes with the USB-C at the bottom, measured on the board:
 // +X = screen right, +Y = screen top (the buttons' edge), +Z = out of the
-// screen. Lowering the right side reads X negative. motion.h's tilt uses this
-// sign so another board (the 1.75) can map its own.
+// screen. Lowering the right side reads X negative. These are the screen axes
+// the detectors (motion.h) and the captures in test/data/imu/ use: imu.cpp maps
+// the chip's axes to them with BOARD_IMU_SCREEN_X/Y (here they are the same).
+#define BOARD_IMU_SCREEN_X(cx, cy) (cx)
+#define BOARD_IMU_SCREEN_Y(cx, cy) (cy)
 #define BOARD_IMU_X_RIGHT_DOWN_SIGN -1
 
 // --- RTC: PCF85063ATL -------------------------------------------------------

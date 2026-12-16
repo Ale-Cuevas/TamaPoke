@@ -13,13 +13,13 @@ BUILD    := build
 BIN      := $(BUILD)/tamapoke_tests
 
 SOURCES := main.cpp shim/shim.cpp test_pet.cpp test_dex.cpp test_i18n.cpp test_blit.cpp test_batcurve.cpp test_power.cpp test_roundmask.cpp test_button.cpp \
-           test_steps.cpp test_motion.cpp test_battle.cpp test_wind.cpp test_burnin.cpp test_fx.cpp test_ballgame.cpp test_gametime.cpp test_zengame.cpp test_dashgame.cpp test_swinggame.cpp test_combogame.cpp test_guardgame.cpp test_growth.cpp test_box.cpp test_eggs.cpp test_volume.cpp test_gifts.cpp test_stagereward.cpp test_stage.cpp test_yard_ui.cpp test_yard_bg.cpp test_yard_panels.cpp test_yard.cpp test_yard_spots.cpp test_eggtimer.cpp test_economy.cpp test_shop.cpp test_travel.cpp test_travel_ui.cpp test_encounter.cpp test_eggcolor.cpp test_home2.cpp test_food.cpp test_medals.cpp test_lure.cpp test_upgrades.cpp test_pal_perks.cpp test_pal_fx.cpp test_pals.cpp test_card_release.cpp test_furn_use.cpp test_drink.cpp test_eggs2.cpp test_boxeggs.cpp test_flashset.cpp \
+           test_steps.cpp test_motion.cpp test_battle.cpp test_wind.cpp test_burnin.cpp test_fx.cpp test_ballgame.cpp test_gametime.cpp test_zengame.cpp test_dashgame.cpp test_swinggame.cpp test_combogame.cpp test_guardgame.cpp test_growth.cpp test_box.cpp test_eggs.cpp test_volume.cpp test_gifts.cpp test_stagereward.cpp test_stage.cpp test_yard_ui.cpp test_yard_bg.cpp test_yard_panels.cpp test_yard.cpp test_yard_spots.cpp test_eggtimer.cpp test_economy.cpp test_shop.cpp test_travel.cpp test_travel_ui.cpp test_encounter.cpp test_eggcolor.cpp test_home2.cpp test_food.cpp test_medals.cpp test_lure.cpp test_upgrades.cpp test_pal_perks.cpp test_pal_fx.cpp test_pals.cpp test_card_release.cpp test_furn_use.cpp test_drink.cpp test_eggs2.cpp test_boxeggs.cpp test_flashset.cpp test_imu_axes.cpp \
            $(SRC_DIR)/pet.cpp $(SRC_DIR)/i18n.cpp
 
 # La AMOLED-1.75C (-D BOARD_AMOLED_175C): su panel de 466 (marco, orbita) y el conjunto de especies de la
 # flash (flashset.h). Solo los tests que dependen de la placa; el resto de la bateria es la de la 2.16
 BIN175   := $(BUILD)/tamapoke_tests_175c
-SOURCES175 := main.cpp shim/shim.cpp test_flashset.cpp test_roundmask.cpp test_burnin.cpp \
+SOURCES175 := main.cpp shim/shim.cpp test_flashset.cpp test_roundmask.cpp test_burnin.cpp test_imu_axes.cpp \
               $(SRC_DIR)/pet.cpp $(SRC_DIR)/i18n.cpp
 BOARD_HDRS := ../rowshift.h ../board.h ../board_amoled_216.h ../board_amoled_175c.h ../artset.h ../flashset.h
 

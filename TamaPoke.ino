@@ -1050,11 +1050,14 @@ void idleWait(PowerCtx c) {
   if (lightSleepAllowed(c) && millis() - lastRender >= 100 && !audioBusy()) {
     c.usb = usbPresentNow();
     if (!lightSleepAllowed(c)) { delay(idleDelayMs(c)); return; }
-    if (digitalRead(BOARD_TP_INT) == LOW) { gTouchIrq = true; delay(1); return; }  // toque pendiente: no se duerme
+    // apagada con PWR, el tactil, BOOT y USER no hacen nada: ni impiden el sueno ni lo cortan (PWR se lee del
+    // PMU al despertar por el temporizador)
+    bool keysWake = !c.screenOff;
+    if (keysWake && digitalRead(BOARD_TP_INT) == LOW) { gTouchIrq = true; delay(1); return; }  // toque pendiente: no se duerme
 #if BOARD_HAS_USER_BTN
-    if (digitalRead(BOARD_BTN_USER) == BOARD_BTN_PRESSED_LEVEL) { delay(1); return; }  // tecla USER pulsada
+    if (keysWake && digitalRead(BOARD_BTN_USER) == BOARD_BTN_PRESSED_LEVEL) { delay(1); return; }  // tecla USER pulsada
 #endif
-    if (digitalRead(BOARD_BTN_BOOT) == BOARD_BTN_PRESSED_LEVEL) { delay(1); return; }  // tecla BOOT pulsada
+    if (keysWake && digitalRead(BOARD_BTN_BOOT) == BOARD_BTN_PRESSED_LEVEL) { delay(1); return; }  // tecla BOOT pulsada
     uint32_t ms = POWER_SLEEP_MS;
     uint32_t iv = frameIntervalMs(c);
     if (iv) {  // pantalla encendida: hasta el proximo frame
@@ -1062,13 +1065,15 @@ void idleWait(PowerCtx c) {
       if ((int32_t)due < (int32_t)ms) ms = (int32_t)due > 1 ? due : 1;
     }
     esp_sleep_enable_timer_wakeup((uint64_t)ms * 1000);
-    gpio_wakeup_enable((gpio_num_t)BOARD_TP_INT, GPIO_INTR_LOW_LEVEL);
+    if (keysWake) {
+      gpio_wakeup_enable((gpio_num_t)BOARD_TP_INT, GPIO_INTR_LOW_LEVEL);
 #if BOARD_HAS_USER_BTN
-    // la tecla USER tambien despierta: una pulsacion corta cabe entera en un sueno de 200 ms
-    gpio_wakeup_enable((gpio_num_t)BOARD_BTN_USER, GPIO_INTR_LOW_LEVEL);
+      // la tecla USER tambien despierta: una pulsacion corta cabe entera en un sueno de 200 ms
+      gpio_wakeup_enable((gpio_num_t)BOARD_BTN_USER, GPIO_INTR_LOW_LEVEL);
 #endif
-    gpio_wakeup_enable((gpio_num_t)BOARD_BTN_BOOT, GPIO_INTR_LOW_LEVEL);  // y BOOT
-    esp_sleep_enable_gpio_wakeup();
+      gpio_wakeup_enable((gpio_num_t)BOARD_BTN_BOOT, GPIO_INTR_LOW_LEVEL);  // y BOOT
+      esp_sleep_enable_gpio_wakeup();
+    }
     esp_light_sleep_start();
 #if BOARD_HAS_USER_BTN
     gpio_wakeup_disable((gpio_num_t)BOARD_BTN_USER);
@@ -1425,6 +1430,13 @@ void handleSerial() {
     Serial.println("DONE");
   } else if (line == "IMU") {
     imuReport();
+    Serial.println("DONE");
+  } else if (line == "IMUREC?") {  // la ultima grabacion de IMUREC, en CSV (las columnas de IMULOG)
+    imuRecDump();
+    Serial.println("DONE");
+  } else if (line.startsWith("IMUREC")) {  // IMUREC <s>: graba andando sin cable (imu.h); IMUREC? la saca
+    long secs = line.length() > 6 ? line.substring(7).toInt() : 120;
+    if (!imuRecStart((uint32_t)(secs > 0 ? secs : 120) * 1000UL)) Serial.println("[imurec] can't record (no IMU or PSRAM)");
     Serial.println("DONE");
   } else if (line.startsWith("IMULOG")) {  // IMULOG <s>: muestras en CSV (cualquier tecla para)
     long secs = line.length() > 6 ? line.substring(7).toInt() : 10;
@@ -2095,6 +2107,12 @@ void handleTouch() {
   // familia y usa el mismo driver.)
   if (!gTouchIrq && !wasPressed) return;
   gTouchIrq = false;
+  // apagada con PWR: el tactil no hace nada (ni enciende); solo PWR la vuelve a encender. No se lee el chip:
+  // un dedo apoyado (en el bolsillo) no mantiene la placa despierta
+  if (screenOff) {
+    wasPressed = false;
+    return;
+  }
   // Un ciclo de solo direccion antes de leer. Sin esto, getPoint() se colgaba
   // exactamente 1000 ms (el timeout por defecto del driver I2C, que SensorLib no
   // acota) y congelaba el loop entero: es lo que se percibia como "el minijuego
@@ -2178,8 +2196,7 @@ void handleTouch() {
     tY0 = tYl = y;
     tStart = millis();
     holdFired = false;
-    swallowGesture = (dimStage > 0) || screenOff;  // si estaba a oscuras, solo despierta
-    screenOff = false;
+    swallowGesture = dimStage > 0;  // si estaba atenuada o en el salvapantallas, solo despierta
     wakeUI();
     // el boton de soltar de la ficha empieza a llenarse si el dedo cae en el (card_release.h)
     if (cardOpen && cardPage == CARD_PAGE_RELEASE && !swallowGesture) relHoldDown(relHold, x, y, millis(), releaseCanHold());
@@ -2350,8 +2367,8 @@ void saveBright() {
 
 // tecla USER = brillo. A oscuras solo despierta, como BOOT y el primer toque
 void onBrightKey() {
-  if (screenOff || dimStage > 0) {
-    screenOff = false;
+  if (screenOff) return;  // apagada con PWR: solo PWR la enciende
+  if (dimStage > 0) {
     wakeUI();
     return;
   }
@@ -2360,8 +2377,8 @@ void onBrightKey() {
 }
 
 void onBack() {
-  if (screenOff || dimStage > 0) {  // a oscuras solo despierta (como el primer toque)
-    screenOff = false;
+  if (screenOff) return;  // apagada con PWR: solo PWR la enciende (ni BOOT ni el tactil)
+  if (dimStage > 0) {  // atenuada o en el salvapantallas solo despierta (como el primer toque)
     wakeUI();
     return;
   }

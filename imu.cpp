@@ -6,6 +6,7 @@
 #include <SensorQMI8658.hpp>
 #include "board.h"
 #include "motion.h"
+#include "sdmon.h"  // sdWriteFile / sdReadFile (IMUREC)
 
 // El podometro del propio chip conto 0 pasos en esta placa con todas las
 // configuraciones probadas (FEATURES.md, "Measured on the board"), y los pasos
@@ -42,6 +43,16 @@ static bool dropFirst = true;  // la primera muestra tras resetear el FIFO es ba
 static int16_t rawBuf[IMU_FIFO_SAMPLES][3];
 static float lastX = 0, lastY = 0, lastZ = 0;
 static uint32_t logUntil = 0;
+
+// IMUREC: una muestra en ejes de pantalla, en mg, con los pasos contados hasta ella (12 bytes, little-endian)
+struct ImuRecRow {
+  uint32_t t;
+  int16_t x, y, z;
+  uint16_t steps;
+};
+static ImuRecRow *recBuf = nullptr;
+static uint32_t recCap = 0, recN = 0, recUntil = 0;
+static const char IMU_REC_MAGIC[4] = { 'I', 'M', 'R', '1' };
 
 // estadisticas para el comando IMU
 static uint32_t nReads = 0, nSamples = 0, nErrors = 0, nOverflows = 0;
@@ -172,12 +183,18 @@ static void readNow(uint32_t now) {
   uint32_t width = now - start;
   for (uint16_t i = 0; i < count; i++) {
     const int16_t *v = rawBuf[first + i];
-    float x = v[0] * scale, y = v[1] * scale, z = v[2] * scale;
+    // ejes del chip -> ejes de la pantalla (los de la 2.16; la 1.75C tiene el chip girado 90 grados)
+    float cx = v[0] * scale, cy = v[1] * scale;
+    float x = BOARD_IMU_SCREEN_X(cx, cy), y = BOARD_IMU_SCREEN_Y(cx, cy), z = v[2] * scale;
     uint32_t t = start + (uint32_t)((uint64_t)(i + 1) * width / count);
     flow.feed(t, x, y, z);
     if (logUntil) {
       Serial.printf("%lu,%d,%d,%d,%lu\n", (unsigned long)t, (int)lroundf(x * 1000), (int)lroundf(y * 1000),
                     (int)lroundf(z * 1000), (unsigned long)flow.steps.total);
+    }
+    if (recBuf && recN < recCap) {
+      recBuf[recN++] = { t, (int16_t)lroundf(x * 1000), (int16_t)lroundf(y * 1000), (int16_t)lroundf(z * 1000),
+                         (uint16_t)flow.steps.total };
     }
     lastX = x;
     lastY = y;
@@ -199,8 +216,57 @@ static bool fastMode = false;
 void imuSetFast(bool on) { fastMode = on; }
 float imuRollFast() { return flow.roll.deg; }
 
+// fin de la grabacion: cabecera + filas a la SD / FFat, y se libera la PSRAM
+static void recFinish() {
+  size_t len = 4 + (size_t)recN * sizeof(ImuRecRow);
+  uint8_t *out = (uint8_t *)ps_malloc(len);
+  bool ok = false;
+  if (out) {
+    memcpy(out, IMU_REC_MAGIC, 4);
+    memcpy(out + 4, recBuf, (size_t)recN * sizeof(ImuRecRow));
+    ok = sdWriteFile(IMU_REC_PATH, out, len);
+    free(out);
+  }
+  Serial.printf("[imurec] end: %lu samples %s %s\n", (unsigned long)recN, ok ? "saved to" : "NOT saved to",
+                IMU_REC_PATH);
+  free(recBuf);
+  recBuf = nullptr;
+}
+
+bool imuRecStart(uint32_t ms) {
+  if (!present || !ms) return false;
+  if (ms > IMU_REC_MAX_MS) ms = IMU_REC_MAX_MS;
+  if (recBuf) free(recBuf);
+  recCap = (uint32_t)(ms / IMU_SAMPLE_MS * 1.2f) + 64;  // con margen sobre los 59,5 Hz medidos
+  recBuf = (ImuRecRow *)ps_malloc((size_t)recCap * sizeof(ImuRecRow));
+  recN = 0;
+  if (!recBuf) return false;
+  recUntil = millis() + ms;
+  Serial.printf("[imurec] recording %lu s to %s\n", (unsigned long)(ms / 1000), IMU_REC_PATH);
+  return true;
+}
+
+void imuRecDump() {
+  size_t len = 0;
+  uint8_t *data = sdReadFile(IMU_REC_PATH, 4 + (size_t)(IMU_REC_MAX_MS / IMU_SAMPLE_MS * 1.2f + 64) * sizeof(ImuRecRow), &len);
+  if (!data || len < 4 || memcmp(data, IMU_REC_MAGIC, 4) != 0) {
+    Serial.println("[imurec] no recording");
+    if (data) free(data);
+    return;
+  }
+  Serial.println("t_ms,ax_mg,ay_mg,az_mg,steps");
+  uint32_t n = (len - 4) / sizeof(ImuRecRow);
+  for (uint32_t i = 0; i < n; i++) {
+    ImuRecRow r;
+    memcpy(&r, data + 4 + (size_t)i * sizeof(ImuRecRow), sizeof(r));
+    Serial.printf("%lu,%d,%d,%d,%u\n", (unsigned long)r.t, r.x, r.y, r.z, r.steps);
+  }
+  free(data);
+}
+
 void imuPoll(uint32_t now, bool lit) {
   if (!present) return;
+  if (recBuf && ((int32_t)(now - recUntil) >= 0 || recN >= recCap)) recFinish();
   // la carrera inclina la placa a un lado y a otro: eso no son pasos (FR-DASH.4)
   if (fastMode) flow.steps.pause(now + 1000);
   if (logUntil && (int32_t)(now - logUntil) >= 0) {

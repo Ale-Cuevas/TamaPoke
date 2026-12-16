@@ -62,5 +62,9 @@ uint8_t *sdReadYardMap(uint8_t n, size_t maxLen, size_t *len);
 
 bool sdBegin();                 // monta la SD (SDMMC 1-bit; en la 1.75C la particion FFat), true si esta lista
 bool sdSerialCommand(const String &line);  // PUT/LS por USB; true si la maneja
+// un fichero entero, de depuracion (IMUREC, imu.cpp): escribir reemplaza; leer da un bloque de ps_malloc (quien lo
+// pide lo libera con free()), nullptr si no hay SD, no existe o mide mas de maxLen
+bool sdWriteFile(const char *path, const uint8_t *data, size_t len);
+uint8_t *sdReadFile(const char *path, size_t maxLen, size_t *len);
 extern bool sdReady;
 extern bool sdDirty;  // true tras recibir archivos: recargar sprite

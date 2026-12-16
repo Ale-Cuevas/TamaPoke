@@ -210,7 +210,11 @@ the hardware engine again if the cause is found.
   `STEP_MAX_GAP_MS` of the last; then every step counts, the entry's too.
   Shorter bursts are dropped. v1.20 used 4, like the chip's own entry count;
   taking the board out of a pocket to look at it made bursts of 4 that counted,
-  so v1.21 uses 8 (walks shorter than 8 steps don't count).
+  so v1.21 uses 8 (walks shorter than 8 steps don't count). Since v4.24 the
+  first `STEP_ENTRY_SKIP` (3) of each streak never count: putting the board in
+  a pocket as you set off makes about 3 peaks that run straight into the walk
+  (100 steps counted by hand on the AMOLED-1.75C read 106, `IMUREC` capture
+  `walk-pocket-100-175c`).
 - A shake (Task 2's `ShakeDetector`, which Task 1 ships first) pauses
   counting for a second and breaks the streak, so shaking doesn't farm steps
   (FR-1.8).
@@ -264,6 +268,7 @@ already does. The extra current must be measured; the device test compares an
 | `STEP_PEAK_G` | 0.12 | Smoothed dynamic \|a\| a step must exceed |
 | `STEP_MIN_GAP_MS` / `STEP_MAX_GAP_MS` | 280 / 2000 | Fastest step, longest pause inside a streak |
 | `STEP_ENTRY` | 8 | Steps in a row before counting starts (4 in v1.20) |
+| `STEP_ENTRY_SKIP` | 3 | Of those, the first ones that never count (v4.24) |
 | `STEP_FLUSH_MS` | 30000 | How often counted steps go to `Pet::addSteps()` |
 | `STEP_GOALS` | 3000 / 6000 / 10000 | Daily goals (one, 3000, until v1.25) |
 | `STEPS_PER_JOY` / `STEP_JOY_DAY_CAP` | 100 / 30 | Joy from walking |

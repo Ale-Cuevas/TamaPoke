@@ -285,6 +285,32 @@ void SdMon::unload() {
 // Usar con tools/send_sd.py
 // ---------------------------------------------------------------------------
 
+bool sdWriteFile(const char *path, const uint8_t *data, size_t len) {
+  if (!sdReady) return false;
+  if (SPRITE_FS.exists(path)) SPRITE_FS.remove(path);  // FILE_WRITE anade al final si ya existe
+  File f = SPRITE_FS.open(path, FILE_WRITE);
+  if (!f) return false;
+  bool ok = f.write(data, len) == len;
+  f.close();
+  return ok;
+}
+
+uint8_t *sdReadFile(const char *path, size_t maxLen, size_t *len) {
+  *len = 0;
+  if (!sdReady) return nullptr;
+  File f = SPRITE_FS.open(path, FILE_READ);
+  if (!f) return nullptr;
+  size_t sz = f.size();
+  uint8_t *data = (sz && sz <= maxLen) ? (uint8_t *)ps_malloc(sz) : nullptr;
+  if (data && f.read(data, sz) != sz) {
+    free(data);
+    data = nullptr;
+  }
+  f.close();
+  if (data) *len = sz;
+  return data;
+}
+
 bool sdSerialCommand(const String &line) {
   if (line.startsWith("PUT ")) {
     int sp = line.lastIndexOf(' ');

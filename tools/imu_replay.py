@@ -25,6 +25,7 @@ PEAK_G = 0.12  # smoothed dynamic |a| a step must exceed
 MIN_GAP_S = 0.28  # fastest step, about 3.5 steps/s
 MAX_GAP_S = 2.0  # a slower step breaks the streak
 ENTRY = 8  # steps in a row before they count
+ENTRY_SKIP = 3  # of those, the first ones never count: pocketing the board (v4.24)
 SLOW_TAU_S = 1.0  # gravity estimate for |a|
 FAST_TAU_S = 0.06  # smoothing of the step signal
 SHAKE_G = 1.0  # per-axis swing beyond gravity
@@ -98,7 +99,7 @@ def replay(samples):
                     streak = []
                 streak.append(t)
                 if len(streak) == ENTRY:
-                    steps += ENTRY
+                    steps += ENTRY - ENTRY_SKIP
                 elif len(streak) > ENTRY:
                     steps += 1
         prev2, prev = prev, fast

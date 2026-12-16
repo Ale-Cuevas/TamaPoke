@@ -50,4 +50,6 @@ float imuRollFast() { return 0; }
 void imuSetFast(bool) {}
 void imuLog(uint32_t) {}
 bool imuLogging() { return false; }
+bool imuRecStart(uint32_t) { return false; }
+void imuRecDump() {}
 void imuReport() {}

@@ -11,8 +11,9 @@
 //
 // Ejes medidos en la AMOLED-2.16, con el USB-C abajo: +X = derecha de la
 // pantalla, +Y = arriba (el canto de los botones), +Z = sale de la pantalla.
-// Bajar el lado derecho da X negativa. El signo va en la cabecera de la placa
-// (BOARD_IMU_X_RIGHT_DOWN_SIGN) para que la 1.75 pueda ser distinta.
+// Bajar el lado derecho da X negativa. imu.cpp lleva los ejes de cada chip a
+// estos (BOARD_IMU_SCREEN_X/Y en la cabecera de la placa: la 1.75C lo tiene
+// girado 90 grados), asi que aqui todo esta ya en ejes de pantalla.
 
 // --- sacudida: ida y vuelta corta y rapida en un eje -------------------------
 #define SHAKE_REVERSALS 5      // cambios de sentido rapidos en un mismo eje
