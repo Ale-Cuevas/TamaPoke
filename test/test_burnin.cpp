@@ -13,8 +13,18 @@ TEST(burnin, la_orbita_tiene_9_posiciones_pares_dentro_del_panel) {
     CHECK(o.dx >= -ORBIT_MAX_PX && o.dx <= ORBIT_MAX_PX);
     CHECK(o.dy >= -ORBIT_MAX_PX && o.dy <= ORBIT_MAX_PX);
     int ox = UI_ORIGIN + o.dx, oy = UI_ORIGIN + o.dy;
+#if UI_ORIGIN > 0
+    // 2.16: el lienzo movido sigue entero dentro del panel de 480
     CHECK(ox >= 0 && ox + UI_SIZE <= BOARD_LCD_WIDTH);
     CHECK(oy >= 0 && oy + UI_SIZE <= BOARD_LCD_HEIGHT);
+#else
+    // 1.75C (sin margen): asoma como mucho ORBIT_MAX_PX por un lado; round_display.h manda solo la parte del
+    // panel, una ventana que sigue empezando en pixel par y con un ancho par
+    CHECK(ox >= -ORBIT_MAX_PX && ox + UI_SIZE <= BOARD_LCD_WIDTH + ORBIT_MAX_PX);
+    CHECK(oy >= -ORBIT_MAX_PX && oy + UI_SIZE <= BOARD_LCD_HEIGHT + ORBIT_MAX_PX);
+    int vx0 = ox > 0 ? ox : 0, vx1 = ox + UI_SIZE < BOARD_LCD_WIDTH ? ox + UI_SIZE : BOARD_LCD_WIDTH;
+    CHECK(vx0 % 2 == 0 && (vx1 - vx0) % 2 == 0);
+#endif
     seen.insert(o.dx * 100 + o.dy);
   }
   CHECK_EQ((int)seen.size(), ORBIT_POSITIONS);

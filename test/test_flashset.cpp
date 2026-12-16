@@ -1,0 +1,256 @@
+// Las especies de cada placa (artset.h, flashset.h, noart.h).
+//
+// En la build por defecto (AMOLED-2.16, todas las especies en la SD) los tests fijan que artset.h no cambia
+// nada: cada funcion "de la placa" da lo mismo que dex.h. Es una promesa de diseno (la 2.16 sigue igual), no un
+// numero de tuning.h.
+//
+// La misma fuente se compila tambien con -D BOARD_AMOLED_175C (test/Makefile: build/tamapoke_tests_175c, que
+// run_tests.sh lanza aparte): ahi comprueba que con el conjunto de tools/flash_set.txt ningun camino que produce
+// una especie (huevos, salvajes, capturas, viajes, evoluciones, fases, iniciales) da una fuera de la flash.
+#include "framework.h"
+#include "shim/Arduino.h"
+#include "shim/Preferences.h"
+#include "../pet.h"
+#include "../artset.h"
+#include "../encounter.h"
+#include "../stage.h"
+#include "../dexpage.h"
+#include "../travel.h"
+
+#ifndef BOARD_AMOLED_175C
+
+TEST(flashset, en_la_216_artset_da_lo_mismo_que_dex) {
+  for (int16_t d = 1; d <= DEX_COUNT; d++) {
+    CHECK(speciesOnBoard(d));
+    CHECK_EQ((int)dexBoardRarity(d), (int)DEX_TBL[d].rarity);
+    CHECK_EQ(dexBoardBase(d), DEX_TBL[d].base);
+    CHECK_EQ(dexBoardFinal(d), DEX_TBL[d].evolvesTo == 0);
+    CHECK_EQ(dexBoardHasBranches(d), dexHasBranches(d));
+    int16_t a[EVO_BRANCH_MAX], b[EVO_BRANCH_MAX];
+    uint8_t na = dexEvoOptions(d, a), nb = dexBoardEvoOptions(d, b);
+    CHECK_EQ((int)na, (int)nb);
+    for (uint8_t i = 0; i < na && i < nb; i++) CHECK_EQ(a[i], b[i]);
+  }
+}
+
+TEST(flashset, en_la_216_las_fases_y_los_iniciales_no_cambian) {
+  for (uint8_t s = 0; s < STAGE_ALL; s++) {
+    CHECK_EQ(stageBossDex(s), stageDef(s).bossDex);
+    int16_t pool[STAGE_POOL_MAX];
+    const StageDef &def = stageDef(s);
+    CHECK_EQ((int)stageBoardPool(s, pool), (int)def.poolN);
+    for (uint8_t i = 0; i < def.poolN; i++) CHECK_EQ(pool[i], def.pool[i]);
+  }
+  uint8_t g[GAL_GENS];
+  CHECK_EQ((int)starterGensOnBoard(g), GAL_GENS);
+  CHECK_EQ((int)starterGenStep(0, true), 1);   // como antes: deslizar pasa a la siguiente, con vuelta
+  CHECK_EQ((int)starterGenStep(0, false), 2);
+  CHECK_EQ((int)starterGenStep(2, true), 0);
+  for (uint8_t gg = 0; gg < GAL_GENS; gg++)
+    for (int i = 0; i < STARTER_PER_GEN; i++) CHECK_EQ(starterDex(gg, i), STARTER_DEX[gg][i]);
+  CHECK_EQ(boardSpeciesCount(), (unsigned)DEX_COUNT);
+}
+
+#endif
+
+// Un conjunto de la flash mas pequeno que Kanto (tools/flash_set.txt es editable): las tablas fijas (fases,
+// iniciales) no deben sacar especies de fuera. Se prueba con un conjunto de mentira en las dos placas
+static bool tinySet(int16_t d) { return d >= 10 && d <= 30; }  // Caterpie..Nidorina: sin iniciales ni jefes
+static bool fireless(int16_t d) { return d >= 1 && d <= 3; }   // solo la linea de Bulbasaur
+
+TEST(flashset, con_un_conjunto_pequeno_las_fases_no_salen_de_el) {
+  for (uint8_t s = 0; s < STAGE_ALL; s++) {
+    CHECK(tinySet(stageBossDex(s, tinySet)));
+    int16_t pool[STAGE_POOL_MAX];
+    const uint8_t n = stageBoardPool(s, pool, tinySet);
+    CHECK(n >= 1);
+    for (uint8_t i = 0; i < n; i++) CHECK(tinySet(pool[i]));
+    for (uint8_t i = 0; i < n; i++)
+      for (uint8_t k = 0; k < i; k++) CHECK(pool[i] != pool[k]);
+  }
+}
+
+TEST(flashset, con_un_conjunto_sin_iniciales_salen_especies_del_conjunto) {
+  uint8_t g[GAL_GENS];
+  CHECK_EQ((int)starterGensOnBoard(g, tinySet), 1);
+  CHECK_EQ((int)g[0], 0);
+  for (int i = 0; i < STARTER_PER_GEN; i++) {
+    const int16_t d = starterDex(0, i, tinySet);
+    CHECK(tinySet(d));
+    CHECK_EQ((int)DEX_TBL[d].rarity, (int)R_COMUN);
+  }
+  CHECK(starterDex(0, 0, tinySet) != starterDex(0, 1, tinySet));  // sin Planta ni Fuego: comunes distintas
+  // solo Bulbasaur: Planta lo conserva, Fuego y Agua toman la comun que haya
+  CHECK_EQ(starterDex(0, 0, fireless), (int16_t)1);
+  CHECK(fireless(starterDex(0, 1, fireless)));
+  CHECK(fireless(starterDex(0, 2, fireless)));
+}
+
+#ifdef BOARD_AMOLED_175C
+
+static bool inSet(int16_t d) { return flashSetHas(d); }
+
+static void fsBorn(Pet &p, int16_t starter = 4) {
+  mockClearForcedRandom();
+  mockNvsReset();
+  mockSetMillis(0);
+  mockSerialSilence(true);
+  p.begin();
+  if (p.awaitingStarter()) p.chooseStarter(starter);
+  p.eggTap();
+  p.eggTap();
+  p.eggTap();
+  p.setClock(20000UL * 86400 + 8 * 3600);
+}
+
+TEST(flashset175c, el_conjunto_por_defecto_es_kanto) {
+  CHECK_EQ(FLASH_SET_COUNT, 151);
+  for (int16_t d = 1; d <= DEX_COUNT; d++) {
+    CHECK_EQ(flashSetHas(d), d <= 151);
+    CHECK_EQ(speciesHasArt(d), flashSetHas(d));  // noart.h lo mete en speciesHasArt (NO_ART esta vacia)
+  }
+  CHECK(!flashSetHas(0));
+  CHECK(!flashSetHas(DEX_COUNT + 1));
+}
+
+TEST(flashset175c, las_evoluciones_a_gen2_no_ocurren_y_cuentan_como_forma_final) {
+  // Golbat, Onix, Chansey, Seadra, Scyther, Porygon: su evolucion es de Johto
+  const int16_t stuck[] = { 42, 95, 113, 117, 123, 137 };
+  for (int16_t d : stuck) {
+    CHECK(DEX_TBL[d].evolvesTo != 0);
+    CHECK(dexBoardFinal(d));
+  }
+  int16_t o[EVO_BRANCH_MAX];
+  CHECK_EQ((int)dexBoardEvoOptions(133, o), 3);  // Eevee: Vaporeon, Jolteon, Flareon
+  CHECK_EQ(o[0], (int16_t)134);
+  CHECK_EQ(o[2], (int16_t)136);
+  CHECK_EQ((int)dexBoardEvoOptions(44, o), 1);  // Gloom: solo Vileplume
+  CHECK_EQ(o[0], (int16_t)45);
+  CHECK(!dexBoardHasBranches(44));
+  CHECK(!dexBoardHasBranches(61));  // Poliwhirl
+  CHECK(!dexBoardHasBranches(79));  // Slowpoke
+  CHECK(!dexBoardCanEvolveTo(133, 196));  // Espeon
+  CHECK(dexBoardCanEvolveTo(133, 135));
+  // las lineas que siguen igual
+  CHECK(!dexBoardFinal(25));  // Pikachu -> Raichu
+  CHECK(!dexBoardFinal(41));  // Zubat -> Golbat
+}
+
+TEST(flashset175c, las_lineas_con_bebe_de_johto_empiezan_en_kanto) {
+  CHECK_EQ(dexBoardBase(25), (int16_t)25);
+  CHECK_EQ(dexBoardBase(26), (int16_t)25);
+  CHECK_EQ(dexBoardBase(36), (int16_t)35);
+  CHECK_EQ(dexBoardBase(40), (int16_t)39);
+  CHECK_EQ(dexBoardBase(106), (int16_t)106);
+  CHECK_EQ(dexBoardBase(125), (int16_t)125);
+  CHECK_EQ(dexBoardBase(169), (int16_t)41);  // un Crobat (save de otra placa): huevo de Zubat
+  CHECK_EQ(dexBoardBase(6), (int16_t)4);     // las de siempre, igual
+  CHECK_EQ((int)dexBoardRarity(25), (int)R_COMUN);   // la de Pichu
+  CHECK_EQ((int)dexBoardRarity(26), (int)R_EVO);
+  CHECK_EQ((int)dexBoardRarity(107), (int)R_RARO);   // la de Tyrogue
+  CHECK_EQ((int)dexBoardRarity(124), (int)R_RARO);   // la de Smoochum
+  for (int16_t d = 1; d <= DEX_COUNT; d++) {
+    CHECK(inSet(dexBoardBase(d)) || !inSet(d));
+  }
+}
+
+TEST(flashset175c, los_huevos_solo_dan_especies_de_la_flash) {
+  Pet p;
+  fsBorn(p);
+  randomSeed(7);
+  bool sawPika = false;
+  for (int i = 0; i < 20000; i++) {
+    int16_t d = p.pickEggSpecies();
+    CHECK(inSet(d));
+    sawPika |= d == 25;
+  }
+  CHECK(sawPika);  // con Pichu fuera, Pikachu sale de huevo
+  memset(p.dexReg, 0xFF, sizeof(p.dexReg));  // Pokedex llena: cualquiera del tier
+  for (int i = 0; i < 20000; i++) CHECK(inSet(p.pickEggSpecies()));
+  // y la primera partida (iniciales clasicos)
+  memset(p.dexReg, 0, sizeof(p.dexReg));
+  for (int i = 0; i < 200; i++) CHECK(inSet(p.pickEggSpecies()));
+  // los huevos de viaje, por destino
+  for (uint8_t dest = 1; dest <= YARD_MAPS; dest++)
+    for (int i = 0; i < 300; i++) CHECK(inSet(p.pickTravelEggSpecies(dest)));
+}
+
+TEST(flashset175c, los_salvajes_y_sus_huevos_de_captura_son_de_la_flash) {
+  for (uint8_t map = 0; map <= YARD_MAPS; map++) {
+    uint32_t rng = 1234 + map;
+    for (int i = 0; i < 4000; i++) {
+      // con todos los grupos especiales abiertos y las medallas de las 8 fases y los 8 expertos
+      EncWild w = encRollWild(map, 0xFF, rng, 0xFF, UNLK_ALL);
+      CHECK(inSet(w.dex));
+      CHECK(inSet(dexBoardBase(w.dex)));
+    }
+  }
+  for (uint8_t sp = ENC_SP_FOSSIL; sp <= ENC_SP_LEGEND; sp++) {
+    uint32_t rng = 77 + sp;
+    for (int i = 0; i < 500; i++) {
+      int16_t d = encPickSpecial(sp, UNLK_ALL, nullptr, rng);
+      if (d > 0) CHECK(inSet(d));
+    }
+  }
+  for (int i = 0; i < 2000; i++) {
+    uint32_t rng = 99 + i;
+    CHECK(inSet(evolveForLevel(133, 100, rng)));  // Eevee
+    CHECK_EQ(evolveForLevel(41, 100, rng), (int16_t)42);  // Zubat se queda en Golbat
+    CHECK_EQ(evolveForLevel(172, 100, rng), (int16_t)26);  // (Pichu no sale, pero su linea sigue en Kanto)
+  }
+}
+
+TEST(flashset175c, las_fases_solo_sacan_especies_de_la_flash) {
+  for (uint8_t s = 0; s < STAGE_ALL; s++) {
+    CHECK(inSet(stageBossDex(s)));
+    uint32_t rng = 555 + s;
+    for (int i = 0; i < 300; i++) {
+      StageFoe f[STAGE_FOES_MAX];
+      uint8_t n = stageRollFoes(s, rng, f);
+      for (uint8_t k = 0; k < n; k++) CHECK(inSet(f[k].dex));
+    }
+  }
+  CHECK_EQ(stageBossDex(9), (int16_t)59);    // Tormenta: Blaziken -> Arcanine
+  CHECK_EQ(stageBossDex(15), (int16_t)149);  // Ciudadela: Salamence -> Dragonite
+  CHECK_EQ(stageBossDex(0), stageDef(0).bossDex);  // los de Kanto, los suyos
+  // promesa de diseno: cada experto tiene al menos tantas especies de Kanto como esbirros (3), sin repetir
+  for (uint8_t s = STAGE_COUNT; s < STAGE_ALL; s++) {
+    int16_t pool[STAGE_POOL_MAX];
+    CHECK(stageBoardPool(s, pool) >= HARD_FOES - 1);
+  }
+  int16_t pool[STAGE_POOL_MAX];
+  CHECK_EQ((int)stageBoardPool(14, pool), 7);  // Sombra: Gengar + los 6 de recambio
+  CHECK_EQ(boardSpeciesCount(), 151u);
+}
+
+TEST(flashset175c, solo_los_iniciales_de_kanto) {
+  uint8_t g[GAL_GENS];
+  CHECK_EQ((int)starterGensOnBoard(g), 1);
+  CHECK_EQ((int)g[0], 0);
+  CHECK_EQ((int)starterGenStep(0, true), 0);
+  CHECK_EQ((int)starterGenStep(1, true), 0);  // una guardada de Johto vuelve a Kanto
+}
+
+TEST(flashset175c, golbat_no_evoluciona_y_puede_despedirse) {
+  Pet p;
+  fsBorn(p);
+  p.speciesId = 42;  // Golbat
+  p.setLevel(60);
+  p.fullness = p.joy = p.energy = 90;
+  CHECK(!p.canEvolveNow());
+  p.evolve(169);  // ni pidiendo Crobat a mano
+  CHECK_EQ(p.speciesId, (int16_t)42);
+  p.ageMinutes = FAREWELL_AGE_MIN;
+  CHECK(p.canFarewellNow());  // es su forma final en esta placa
+  // Eevee: la rama elegida sale de las tres de Kanto
+  p.speciesId = 133;
+  p.setLevel(60);
+  CHECK(p.canEvolveNow());
+  p.evolve(197);  // Umbreon: no
+  CHECK_EQ(p.speciesId, (int16_t)133);
+  randomSeed(3);
+  p.evolve();
+  CHECK(p.speciesId >= 134 && p.speciesId <= 136);
+}
+
+#endif

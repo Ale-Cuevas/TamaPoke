@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "dex.h"
 #include "noart.h"  // v4.0: speciesHasArt()
+#include "artset.h"  // dexBoardEvoOptions(): en la 1.75C no se evoluciona a lo que no esta en la flash
 
 // Motor de combate (docs/FEATURES.md, Tarea 3a). Logica pura y determinista para
 // una semilla dada: los estadios de una sola placa (stage.h) y, mas adelante, el
@@ -247,13 +248,15 @@ struct SpecialMeter {
   }
 };
 
-// la forma de una linea que toca a ese nivel (ramas al azar entre las que tienen sprite)
+// la forma de una linea que toca a ese nivel (ramas al azar entre las que tienen sprite). Solo evoluciones de
+// esta placa (artset.h): en la 1.75C un Zubat de nivel alto se queda en Golbat
 static inline int16_t evolveForLevel(int16_t dex, uint16_t level, uint32_t &rng) {
   for (int guard = 0; guard < 4 && dex >= 1 && dex <= DEX_COUNT; guard++) {
     const DexEntry &d = DEX_TBL[dex];
     if (!d.evolvesTo || level < d.evolveLevel) break;
     int16_t all[EVO_BRANCH_MAX];
-    uint8_t total = dexEvoOptions(dex, all);
+    uint8_t total = dexBoardEvoOptions(dex, all);
+    if (total == 0) break;
     if (total > 1) {  // solo las ramas con sprite (noart.h); si todas lo tienen, el mismo sorteo
       int16_t opt[EVO_BRANCH_MAX];
       uint8_t n = 0;

@@ -19,6 +19,11 @@
 // "entrada" del podometro del chip) sacar la placa del bolsillo para mirarla
 // sumaba 4 pasos falsos cada vez (100 pasos contados a mano dieron 114); con 8
 // esas rafagas no cuentan y los paseos grabados dan lo mismo (v1.21).
+// Al llegar a la entrada no se cuentan los STEP_ENTRY_SKIP primeros de la racha
+// (v4.24): meter la placa en el bolsillo justo al echar a andar da 3 picos que
+// enlazan con el paseo sin cortar la racha (medido en la AMOLED-1.75C: 100
+// pasos contados a mano dieron 106, con los 3 primeros picos al guardarla; en
+// las capturas de la 2.16, 104 -> 101 para 100 pasos en la mano).
 // Una sacudida (motion.h) pausa el contador y rompe la racha, para que agitar
 // la placa no sume pasos.
 
@@ -26,6 +31,8 @@
 #define STEP_MIN_GAP_MS 280     // paso mas rapido (~3,5 pasos/s)
 #define STEP_MAX_GAP_MS 2000    // pausa mas larga dentro de una racha
 #define STEP_ENTRY 8            // pasos seguidos antes de empezar a contar
+#define STEP_ENTRY_SKIP 3       // de esos, los primeros que no cuentan (guardarla en el bolsillo)
+static_assert(STEP_ENTRY_SKIP < STEP_ENTRY, "la entrada tiene que contar algun paso");
 #define STEP_SLOW_TAU_MS 1000.0f  // media lenta: la gravedad en |a|
 #define STEP_FAST_TAU_MS 60.0f    // suavizado de la senal de paso
 #define STEP_FLUSH_MS 30000UL     // cada cuanto pasan los pasos contados a Pet::addSteps()
@@ -44,7 +51,8 @@ struct StepCounter {
 
   // Una muestra: t en ms (creciente; las vueltas de millis() se toleran) y la
   // aceleracion en g. Devuelve los pasos que se acaban de contar: 0, 1 o
-  // STEP_ENTRY (cuando una racha llega a la entrada se cuentan todos sus pasos).
+  // STEP_ENTRY - STEP_ENTRY_SKIP (cuando una racha llega a la entrada se cuentan
+  // sus pasos menos los primeros).
   uint8_t feed(uint32_t t, float x, float y, float z) {
     float mag = sqrtf(x * x + y * y + z * z);
     if (!started) {
@@ -75,7 +83,7 @@ struct StepCounter {
         if (streak && (int32_t)(t - lastStep) > STEP_MAX_GAP_MS) streak = 0;
         lastStep = t;
         if (streak < 255) streak++;
-        if (streak == STEP_ENTRY) counted = STEP_ENTRY;
+        if (streak == STEP_ENTRY) counted = STEP_ENTRY - STEP_ENTRY_SKIP;
         else if (streak > STEP_ENTRY) counted = 1;
       }
     }

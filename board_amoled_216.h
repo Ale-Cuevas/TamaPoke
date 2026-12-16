@@ -20,6 +20,13 @@
 
 #include <stdint.h>
 
+#define BOARD_NAME "AMOLED-2.16"
+
+// --- What the board has (board_amoled_175c.h lacks all three) ---------------
+#define BOARD_HAS_SD 1        // microSD slot, SDMMC 1-bit (below)
+#define BOARD_HAS_RTC 1       // PCF85063 (below)
+#define BOARD_HAS_USER_BTN 1  // the user key, Key3 (below)
+
 // --- Display: CO5300 over QSPI ---------------------------------------------
 #define BOARD_LCD_SDIO0 4  // [demo][sch]
 #define BOARD_LCD_SDIO1 5
@@ -35,6 +42,8 @@
 // column offset of 16; the 2.16" demo passes all zeros [demo].
 #define BOARD_LCD_COL_OFFSET 0
 #define BOARD_LCD_ROW_OFFSET 0
+#define BOARD_LCD_COL_OFFSET2 BOARD_LCD_COL_OFFSET  // the second pair (rotations 2/3), the same
+#define BOARD_LCD_ROW_OFFSET2 BOARD_LCD_ROW_OFFSET
 // The demo writes MADCTL (0x36) = 0xA0 right after gfx->begin() [demo].
 // The touch swap/mirror settings below are tuned to this orientation, so
 // change both together.
@@ -80,8 +89,11 @@
 #define BOARD_IMU_INT2 21  // floats unless enabled: don't use it as is
 // Accelerometer axes with the USB-C at the bottom, measured on the board:
 // +X = screen right, +Y = screen top (the buttons' edge), +Z = out of the
-// screen. Lowering the right side reads X negative. motion.h's tilt uses this
-// sign so another board (the 1.75) can map its own.
+// screen. Lowering the right side reads X negative. These are the screen axes
+// the detectors (motion.h) and the captures in test/data/imu/ use: imu.cpp maps
+// the chip's axes to them with BOARD_IMU_SCREEN_X/Y (here they are the same).
+#define BOARD_IMU_SCREEN_X(cx, cy) (cx)
+#define BOARD_IMU_SCREEN_Y(cx, cy) (cy)
 #define BOARD_IMU_X_RIGHT_DOWN_SIGN -1
 
 // --- RTC: PCF85063ATL -------------------------------------------------------

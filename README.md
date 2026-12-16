@@ -577,7 +577,8 @@ Battles between two boards over the air are next (see the roadmap).
 
 Carry the board in a pocket, a bag or your hand: the IMU counts steps whenever
 the board is on, screen lit, dimmed, off (PWR) or asleep. Steps only start
-counting after **8 in a row**, and shaking the board pauses the counter, so
+counting after **8 in a row** (and the first 3 of those don't count, v4.24: that is
+usually the board going into your pocket), and shaking the board pauses the counter, so
 waving it around doesn't farm anything.
 - **Steps today** (reset at local midnight) and a **lifetime total** belong to
   you, not to the pet: they survive a new egg and a restart.
@@ -682,6 +683,36 @@ and **Stats** (the old Battle page). The Medals, Progress and Walk pages are gon
 - The [3D-printed Pokéball case](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
   from upstream is made for the round 1.75" board and does not fit the 2.16".
 
+### Second board: ESP32-S3-Touch-AMOLED-1.75C
+
+The same firmware also builds for the **[Waveshare ESP32-S3-Touch-AMOLED-1.75C](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C)**
+(env `tamapoke175c`, `-D BOARD_AMOLED_175C`; pins in [`board_amoled_175c.h`](board_amoled_175c.h), picked by
+[`board.h`](board.h)). Round 466×466 CO5300 panel (the game's own canvas size, no border), CST9217 touch,
+AXP2101, QMI8658, ES8311, 32 MB flash. What is different:
+
+- **No microSD slot.** The sprites live in a 25.9 MB FAT partition of the internal flash
+  ([`partitions_175c_32MB.csv`](partitions_175c_32MB.csv); nvs, otadata and the two 3 MB app slots are the same
+  as the 2.16's). Only **Kanto (#1–151)** fits, normal sprites only (a shiny is drawn with the normal sprite),
+  plus `thumbs.bin` and the 18 yard maps. On this board every other species is out of the game: eggs, wild
+  pets, evolutions, stages and starters only give species from the set ([`tools/flash_set.txt`](tools/flash_set.txt)).
+  Golbat, Onix, Chansey, Seadra, Scyther and Porygon don't evolve there (their evolutions are Johto's) and count
+  as final forms; Eevee evolves only to Vaporeon, Jolteon or Flareon.
+- **No RTC chip.** The ESP32 keeps the time while it has power (also in light sleep). After a full power-off
+  (battery out or the 4 s PWR power-off) the clock restarts from the last saved time and the clock screen opens
+  at boot to set it.
+- **No USER key.** BOOT is back, PWR switches the screen; brightness is on the settings screen (swipe down).
+
+```bash
+pio run -e tamapoke175c -t upload       # build + flash the firmware
+uv run tools/flash_image.py --flash     # build the sprite image (FAT) and write it to the "ffat" partition
+```
+
+`flash_image.py` reads the set from `tools/flash_set.txt` (edit it and run `--emit` to regenerate
+`flashset.h`, then rebuild the firmware), takes the sprites from `tools/sdcard/mons/` and the yard maps from
+`tools/yard/out/`, builds the wear-levelled FAT image FFat expects and writes it with esptool after checking the
+chip's flash size. Single files can still be sent over serial (`send_sd.py`, `PUT`/`LS`/`SDINFO`). Writing the
+image does not touch the save or the firmware.
+
 <details>
 <summary>The original board (upstream TamaPoke ≤ v1.18)</summary>
 
@@ -723,6 +754,7 @@ is the build CI checked.
 pio run -e tamapoke -t upload      # build + flash the game
 pio device monitor -e tamapoke     # serial console (115200)
 pio run -e bringup -t upload       # hardware test firmware: flash this first on a new board
+pio run -e tamapoke175c -t upload  # the AMOLED-1.75C build (see Hardware; then tools/flash_image.py --flash)
 ```
 
 The `bringup` env (`bringup/main.cpp`) tests each chip on its own: panel colours
@@ -846,22 +878,22 @@ Backgrounds are yours, not the pet's: you start with the meadow, and a map you b
 **Physical PWR button:** short = the next of three views, game → screensaver → screen off → game (v1.32) ·
 long (4 s) = full power-off (the RTC stays alive, so time passes even while it's off). A screensaver that
 came on by itself after 5 minutes counts as the screensaver, so one press turns the screen off; a dimmed or
-face-down screen counts as the game. A touch, USER, BOOT or a shake still wakes the screensaver, and a touch
-wakes the screen from off. Eating or a heart doesn't wake a screensaver you put on with PWR.
+face-down screen counts as the game. A touch, USER, BOOT or a shake still wakes the screensaver, but once PWR
+has turned the screen off **only PWR turns it back on** (v4.24: until then a touch did too). Eating or a heart doesn't wake a screensaver you put on with PWR.
 
 **Physical BOOT button:** back. It closes whatever is open on top: gallery
 detail → grid → home, the Box (its store / wake question first), stat card, USER page (an open medal or souvenir
 card first), rename keyboard (without saving the name),
 clock screen (without applying the time), the minigame or the bag (quit, no
 reward), the pet menu (the food list first goes back to the menu), the "who plays?" picker, and the release /
-evolve / farewell dialogs. On a dim or dark
-screen the first press only wakes it. (Holding BOOT while plugging USB in is still how
+evolve / farewell dialogs. On a dim screen or the screensaver
+the first press only wakes it; with the screen off by PWR it does nothing. (Holding BOOT while plugging USB in is still how
 you force upload mode.)
 
 **Physical USER button:** brightness. Each press steps through 4 levels (the
 last goes back to the dimmest) and shows them for a moment; the level is kept
-across restarts. The idle dimming never goes above it. On a dim or dark screen
-the first press only wakes it.
+across restarts. The idle dimming never goes above it. On a dim screen or the
+screensaver the first press only wakes it; with the screen off by PWR it does nothing.
 
 ## Decisions: you choose, and you watch
 
@@ -1038,7 +1070,8 @@ What the firmware does to save power (the policy is in `power.h`, covered by `te
 - **Static screens are not redrawn.** Keyboard, clock, the card's Stats page, the USER page and the starter choice are painted once
   and again only when something on them changes.
 - **Light sleep when nobody is looking.** With the screen off, or on the screensaver (5 min), and on battery, the CPU
-  sleeps until the next frame or 200 ms; a touch wakes it at once. With USB connected it never sleeps (the
+  sleeps until the next frame or 200 ms; on the screensaver a touch wakes it at once (with the screen off by
+  PWR, only the timer does: PWR is checked each time). With USB connected it never sleeps (the
   serial port for the SD card stays available), and USB is checked right before each sleep.
 - **Speaker amplifier only when it can be used.** It is off while the screen is dimmed
   or off (since v3.34 not while the pets sleep: sound works then too); a sound requested meanwhile (e.g. "ready to evolve") switches it on for 4 s, and sounds wait 50 ms
@@ -1065,7 +1098,9 @@ already spent dying, 60 = too late for a Revive) · `NIGHT` (the night routine's
 `TIME <epoch>` / `RTCSET <epoch>` · `HEALTH` (uptime + heap for the soak test) ·
 `LS` / `PUT` (SD files) · `STEPS <n>` (add n steps through the IMU's path) ·
 `IMU` (FIFO reads, samples/s, acceleration, tilt) · `IMULOG <s>` (stream samples
-as CSV, the `test/data/imu/` format; any key stops it) · `SHAKE` /
+as CSV, the `test/data/imu/` format; any key stops it) · `IMUREC <s>` / `IMUREC?` (record up to 300 s to
+`/imurec.bin` on the SD or the 1.75C's flash, for a walk without the cable; `?` prints it in the IMULOG
+format) · `SHAKE` /
 `FACEDOWN` / `FACEDOWN 0` (inject the motion events) · `STAGE <1-8>` (start that battle stage, even if
 it's locked, with the last team, or the home pet and the Box pets in slot order; the result is logged;
 `BATTLE` is the same as `STAGE 1`) · `STAGEDAY` (today's boss rewards available again) ·

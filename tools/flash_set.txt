@@ -1,0 +1,13 @@
+# Species whose sprites go into the AMOLED-1.75C's flash (no microSD on that board).
+#
+# One dex number or range (A-B) per line; # starts a comment. Only these species can
+# hatch, be met wild, be offered as an evolution or show up in a stage on the 1.75C
+# (the firmware reads the set from flashset.h). After editing:
+#
+#   uv run tools/flash_image.py --emit     # regenerate flashset.h (then rebuild the firmware)
+#   uv run tools/flash_image.py --flash    # rebuild the FAT image and write it to the board
+#
+# Each normal sprite (tools/sdcard/mons/pNNN.bin) is 50-570 KB; the "ffat" partition
+# (partitions_175c_32MB.csv) holds about 25.8 MB. Kanto takes 22.3 MB, so there is
+# room for roughly a dozen more mid-size species, not a region.
+1-151

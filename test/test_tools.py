@@ -222,6 +222,63 @@ class TestGeneratedFiles(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_flashset_h_sale_de_flash_set_txt(self):
+        """flashset.h (las especies de la flash de la AMOLED-1.75C) lo escribe tools/flash_image.py --emit."""
+        import flash_image
+        with open(os.path.join(ROOT, 'flashset.h'), encoding='utf-8') as fh:
+            self.assertEqual(fh.read(), flash_image.header_text(flash_image.read_set()),
+                             'flashset.h no coincide con tools/flash_set.txt: uv run tools/flash_image.py --emit')
+
+    def test_noart_h_sale_de_check_sprites(self):
+        """noart.h lo escribe tools/check_sprites.py --emit (sin red: la lista que ya tiene)."""
+        import check_sprites
+        with open(os.path.join(ROOT, 'noart.h'), encoding='utf-8') as fh:
+            text = fh.read()
+        m = re.search(r'NO_ART\[NO_ART_COUNT \? NO_ART_COUNT : 1\] = \{\n  ([^\n]*)\n', text)
+        self.assertIsNotNone(m)
+        holes = [] if 'NO_ART_COUNT 0' in text else [int(x) for x in m.group(1).split(',')]
+        self.assertEqual(text, check_sprites.noart_text(holes),
+                         'noart.h no coincide con tools/check_sprites.py (regeneralo con --emit)')
+
+    def test_flash_set_por_defecto_cabe_en_la_particion(self):
+        import flash_image
+        dexes = flash_image.read_set()
+        self.assertEqual(dexes, list(range(1, 152)))  # promesa de diseno: Kanto entero en la 1.75C
+        off, size = flash_image.partition()
+        self.assertEqual((off, size), (0x610000, 0x19E0000))
+        mons = flash_image.MONS
+        if not all(os.path.exists(os.path.join(mons, 'p%03d.bin' % d)) for d in dexes):
+            self.skipTest('sin los sprites empaquetados en tools/sdcard/mons')
+        files, missing = flash_image.wanted_files(dexes)
+        self.assertEqual(missing, [])
+        # 8 KB por cluster (lo que da el FAT de 26 MB) y unos 30 sectores de tablas y raiz
+        need = flash_image.clusters_for(files, 8192) * 8192
+        self.assertLess(need, flash_image.wl_fat_sectors(size) * 4096 - 40 * 4096)
+
+    def test_wl_wrap_como_esp_idf(self):
+        """El envoltorio de wear levelling de la imagen FFat, como lo lee WL_Flash.cpp de ESP-IDF."""
+        import zlib
+        import flash_image
+        S = 4096
+        for part in (0x19E0000, 0x100000, 0x20000):
+            n = part // S
+            state = -(-(64 + 16 * n) // S) * S  # WL_Flash::config: cabecera + un registro por sector
+            nfat = (part - 2 * state - S) // S - 1  # flash_size: sin estados, config ni el sector dummy
+            self.assertEqual(flash_image.wl_fat_sectors(part), nfat)
+            fat = bytes(range(256)) * (nfat * S // 256)
+            img = flash_image.wl_wrap(fat, part)
+            self.assertEqual(len(img), part)
+            self.assertEqual(img[:S], b'\xff' * S)  # dummy en 0: el sector i del volumen esta en i + 1
+            self.assertEqual(img[S:S + len(fat)], fat)
+            for a in (part - 2 * state - S, part - state - S):
+                st = img[a:a + 64]
+                self.assertEqual(zlib.crc32(st[:60], 0xFFFFFFFF), struct.unpack('<I', st[60:])[0])
+                self.assertEqual(struct.unpack('<2I', st[:8]), (0, nfat + 1))
+                self.assertEqual(set(img[a + 64:a + state]), {0xFF})  # sin registros de posicion
+            cfg = img[part - S:part - S + 36]
+            self.assertEqual(zlib.crc32(cfg[:32], 0xFFFFFFFF), struct.unpack('<I', cfg[32:])[0])
+            self.assertEqual(struct.unpack('<4I', cfg[:16]), (0, part, S, S))
+
     def test_los_ficheros_generados_avisan_de_que_lo_son(self):
         for name in ('dex.h', 'species.h'):
             with open(os.path.join(ROOT, name)) as fh:

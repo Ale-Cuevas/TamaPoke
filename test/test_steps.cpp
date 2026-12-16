@@ -40,10 +40,16 @@ TEST(steps, las_capturas_se_cargan) {
 // contaban: 103, con la de 8 los 99 del paseo. walk-hand-2 es un paseo en la
 // mano de 73 s a 0,63 s el paso, unos 115 pasos. walk-hand-100-1 son 100 pasos
 // contados a mano con la placa en la mano, ya con la entrada de 8: 105 en la placa.
+// walk-pocket-100-175c son 100 pasos contados a mano en la AMOLED-1.75C (IMUREC,
+// ya en ejes de pantalla), con la placa metida en el bolsillo al echar a andar:
+// 106 en la placa, 3 de ellos al guardarla. Desde la v4.24 no cuentan los
+// STEP_ENTRY_SKIP primeros de cada racha: 3 menos en cada captura (99 -> 96,
+// 104 -> 101, 106 -> 103).
 TEST(steps, cuenta_lo_mismo_que_el_prototipo_en_las_capturas) {
   struct { const char *name; uint32_t proto; } cases[] = {
-    { "walk-pocket-1", 22 }, { "walk-pocket-2", 20 }, { "walk-hand-1", 17 }, { "run-1", 31 },
-    { "walk-pocket-100-1", 99 }, { "walk-hand-2", 112 }, { "walk-hand-100-1", 104 },
+    { "walk-pocket-1", 19 }, { "walk-pocket-2", 17 }, { "walk-hand-1", 14 }, { "run-1", 28 },
+    { "walk-pocket-100-1", 96 }, { "walk-hand-2", 109 }, { "walk-hand-100-1", 101 },
+    { "walk-pocket-100-175c", 103 },
   };
   for (auto &c : cases) {
     uint32_t n = pipelineSteps(loadCapture(c.name));
@@ -85,14 +91,14 @@ TEST(steps, una_rafaga_mas_corta_que_la_entrada_no_cuenta) {
   CHECK_EQ(countSteps(s), (uint32_t)0);
 }
 
-TEST(steps, al_llegar_a_la_entrada_cuenta_los_pasos_de_la_entrada) {
+TEST(steps, al_llegar_a_la_entrada_cuenta_los_pasos_de_la_entrada_menos_los_primeros) {
   StepCounter c;
   uint32_t first = 0;
   for (const ImuSample &m : synthWalk(8000, 1.7f, 0.4f)) {
     uint8_t got = c.feed(m.t, m.x, m.y, m.z);
     if (got && !first) {
       first = got;
-      CHECK_EQ(got, (uint8_t)STEP_ENTRY);
+      CHECK_EQ(got, (uint8_t)(STEP_ENTRY - STEP_ENTRY_SKIP));
     } else if (got) {
       CHECK_EQ(got, (uint8_t)1);
     }
@@ -118,7 +124,7 @@ TEST(steps, una_pausa_corta_no_rompe_la_racha) {
   StepCounter c;
   for (const ImuSample &m : s) c.feed(m.t, m.x, m.y, m.z);
   uint32_t before = c.total;
-  CHECK(before >= STEP_ENTRY);
+  CHECK(before >= STEP_ENTRY - STEP_ENTRY_SKIP);  // la racha llego a la entrada
   for (const ImuSample &m : synthWalk(3000, 1.7f, 0.4f, 7532)) c.feed(m.t, m.x, m.y, m.z);
   CHECK_MSG(c.total >= before + 4, "tras la pausa corta los pasos cuentan sin otra entrada");
 }
@@ -132,10 +138,10 @@ TEST(steps, la_pausa_por_sacudida_no_cuenta_y_rompe_la_racha) {
     c.feed(m.t, m.x, m.y, m.z);
   }
   CHECK(mid > 0);
-  // 1 s de pausa (~1,7 pasos perdidos) + una entrada nueva que si se cuenta
+  // 1 s de pausa (~1,7 pasos perdidos) + una entrada nueva que si se cuenta, menos sus STEP_ENTRY_SKIP primeros
   uint32_t sinPausa = countSteps(s);
   CHECK(c.total < sinPausa);
-  CHECK(c.total + 3 >= sinPausa);
+  CHECK(c.total + 3 + STEP_ENTRY_SKIP >= sinPausa);
 }
 
 TEST(steps, sobrevive_a_la_vuelta_de_millis) {

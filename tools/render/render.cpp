@@ -25,6 +25,10 @@ HardwareSerial Serial;
 EspClass ESP;
 TwoWire Wire;
 SDMMCFS SD_MMC;
+#ifdef BOARD_AMOLED_175C
+#include <FFat.h>
+FFatFS FFat;  // RENDER_FLAGS=-DBOARD_AMOLED_175C: the 1.75C's flash partition, the same host folder
+#endif
 extern bool gStubImuPresent;  // stubs.cpp: el IMU de mentira
 extern int8_t gStubTiltSide;
 extern bool gStubTiltSlide;
@@ -1007,7 +1011,7 @@ static void drinkMenu(uint32_t agoMin) {
 static const std::vector<Scene> &scenes() {
   static const std::vector<Scene> s = {
     { "starter", [] { resetUi(); /* fresh save: the game asks for a starter */ } },
-    { "starter-johto", [] { resetUi(); onTap(STARTER_GEN_X0 + STARTER_GEN_W + STARTER_GEN_GAP + 10, STARTER_GEN_Y + 18); } },
+    { "starter-johto", [] { resetUi(); onTap(STARTER_GEN_XN(GAL_GENS) + STARTER_GEN_W + STARTER_GEN_GAP + 10, STARTER_GEN_Y + 18); } },
     { "starter-hoenn", [] { resetUi(); onSwipe(-1); onSwipe(-1); } },
     { "starter-es", [] { resetUi(); lang(LANG_ES); } },
     { "egg", [] {

@@ -7,6 +7,7 @@
 #include "combogame.h"
 #include "guardgame.h"  // v4.11: el bloqueo (DEF)
 #include "noart.h"      // v4.0: speciesHasArt(): el huevo y el salvaje no sortean lo que no se puede dibujar
+#include "artset.h"     // las especies de esta placa (la 1.75C solo lleva Kanto): evoluciones, base y rareza
 #include "encounter.h"  // encuentros salvajes (v2.2): tiradas del dia, nivel y especie (logica pura)
 
 // ---------- los dos huecos de casa (v3.0) ----------
@@ -692,7 +693,7 @@ bool Pet::lineHasUnregistered(int16_t base) const {
     int16_t cur = q[head++];
     if (!isRegistered(cur)) return true;
     int16_t opts[EVO_BRANCH_MAX];
-    uint8_t n = dexEvoOptions(cur, opts);
+    uint8_t n = dexBoardEvoOptions(cur, opts);  // 1.75C: Crobat, que no puede salir, no deja la linea "incompleta"
     for (uint8_t i = 0; i < n && tail < 12; i++) q[tail++] = opts[i];
     if (cur == DEX_NINCADA && tail < 12) q[tail++] = DEX_SHEDINJA;
   }
@@ -700,15 +701,16 @@ bool Pet::lineHasUnregistered(int16_t base) const {
 }
 
 uint8_t PetLife::eggRarity() const {
-  return (eggTarget >= 1 && eggTarget <= DEX_COUNT) ? DEX_TBL[eggTarget].rarity : R_COMUN;
+  return (eggTarget >= 1 && eggTarget <= DEX_COUNT) ? dexBoardRarity(eggTarget) : (uint8_t)R_COMUN;
 }
 
 // elige la especie del huevo: tirada de rareza (mejorada por una despedida
 // completa, castigada por una escapada) y sesgo hacia lineas incompletas
 int16_t Pet::pickEggSpecies() {
-  // primera partida: inicial clasico
+  // primera partida: inicial clasico (si esta en esta placa; si no, el sorteo de siempre)
   if (registeredCount() == 0) {
-    return CLASSIC_DEX[random(NUM_CLASSIC_DEX)];
+    int16_t c = CLASSIC_DEX[random(NUM_CLASSIC_DEX)];
+    if (speciesHasArt(c)) return c;
   }
 
   uint8_t tier = R_COMUN;
@@ -728,8 +730,8 @@ int16_t Pet::pickEggSpecies() {
       static int16_t cand[DEX_COUNT];  // v4.0: cabe la Pokedex entera (ningun tier se recorta); fuera de la pila
       int n = 0;
       for (int16_t d = 1; d <= DEX_COUNT; d++) {
-        if (DEX_TBL[d].rarity != t) continue;
-        if (!speciesHasArt(d)) continue;  // sin sprite en SpriteCollab (noart.h): nunca de huevo
+        if (dexBoardRarity(d) != t) continue;  // 1.75C: Pikachu como comun, su base Pichu no esta (artset.h)
+        if (!speciesHasArt(d)) continue;  // sin sprite en SpriteCollab (noart.h) o fuera de la flash: nunca de huevo
         if (pass == 0 && !lineHasUnregistered(d)) continue;
         cand[n++] = d;
       }
@@ -809,10 +811,10 @@ void Pet::addBond(uint8_t amt) {
 // a que medallas de bicho llega un individuo ahora
 static uint8_t petReach(const PetLife &l) {
   if (!l.hatched() || l.speciesId > DEX_COUNT) return 0;
-  return medalPetBits(l.level(), l.bond, DEX_TBL[l.speciesId].evolvesTo == 0, l.weight, l.careMistakes, l.berryKnown);
+  return medalPetBits(l.level(), l.bond, dexBoardFinal(l.speciesId), l.weight, l.careMistakes, l.berryKnown);
 }
 static uint8_t recReach(const PetRecord &r) {
-  return medalPetBits(levelFor(r.growMin), r.bond, DEX_TBL[r.speciesId].evolvesTo == 0, r.weight, r.careMistakes,
+  return medalPetBits(levelFor(r.growMin), r.bond, dexBoardFinal(r.speciesId), r.weight, r.careMistakes,
                       (r.flags & REC_FAV6) != 0);
 }
 
@@ -979,7 +981,7 @@ uint16_t Pet::registeredCount() const {
 // release() lo decide). No salta sola, para que la vea. Dormido tambien vale.
 bool PetLife::canFarewellNow() const {
   return !isEgg() && !busyEnding() &&
-         DEX_TBL[speciesId].evolvesTo == 0 && ageMinutes >= FAREWELL_AGE_MIN;
+         dexBoardFinal(speciesId) && ageMinutes >= FAREWELL_AGE_MIN;  // 1.75C: Golbat, que alli no evoluciona, tambien
 }
 
 void Pet::startFarewell() {
@@ -1004,7 +1006,7 @@ void Pet::startDying() {
   deathEgg = 0;
   drinkClear(focusSlot);  // v3.33: la Bebida energetica se acaba (un Revivir no la devuelve)
   if (level() >= DEATH_EGG_LEVEL && random(100) < DEATH_EGG_ODDS) {
-    int16_t b = DEX_TBL[speciesId].base;
+    int16_t b = dexBoardBase(speciesId);  // (1.75C: la primera de la placa, Pikachu y no Pichu)
     deathEgg = b ? b : speciesId;  // la primera forma de su linea: nace bebe
   }
   sfxPlay(SFX_BYE);
@@ -1100,7 +1102,7 @@ void Pet::hatch() {
 bool PetLife::canEvolveNow() const {
   if (isEgg() || sleeping || busyEnding()) return false;
   const DexEntry &d = DEX_TBL[speciesId];
-  if (d.evolvesTo == 0) return false;
+  if (dexBoardFinal(speciesId)) return false;  // (2.16: evolvesTo == 0; 1.75C: tampoco si su evolucion no esta)
   return level() >= (uint16_t)d.evolveLevel + careMistakes && lowestStat() >= EVOLVE_MIN_NEED;
 }
 
@@ -1108,11 +1110,11 @@ void Pet::evolve(int16_t target) {
   lastEvolveGaveShedinja = false;
   if (!canEvolveNow()) return;
   int16_t all[EVO_BRANCH_MAX];
-  uint8_t total = dexEvoOptions(speciesId, all);
+  uint8_t total = dexBoardEvoOptions(speciesId, all);  // las de esta placa (artset.h)
   if (total == 0) return;
   int16_t next = all[0];
   if (target > 0) {
-    if (!dexCanEvolveTo(speciesId, target)) return;
+    if (!dexBoardCanEvolveTo(speciesId, target)) return;
     next = target;
   } else if (total > 1) {
     // sin destino explicito (pruebas / serie): prefiere una rama que falte en la pokedex
@@ -3001,7 +3003,7 @@ uint8_t Pet::captureBlock() const {
 // Todo en un save(): la mochila (bola gastada, huevo nuevo) antes que la lista ("cegg4") y "enc"
 bool Pet::captureWild() {
   if (captureBlock() != CAP_OK) return false;
-  int16_t base = DEX_TBL[encDexV].base;
+  int16_t base = dexBoardBase(encDexV);  // (1.75C: la primera forma de la placa)
   items[IT_BALL]--;
   items[IT_EGG]++;
   kegPush(base, encShiny(), EGO_CAP, false);

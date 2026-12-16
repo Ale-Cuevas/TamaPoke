@@ -39,4 +39,11 @@ void imuSetFast(bool on);
 // el formato de test/data/imu/) durante ms; 0 lo para
 void imuLog(uint32_t ms);
 bool imuLogging();
+// IMUREC (calibrar los pasos andando de verdad, sin cable): graba las muestras (mismas columnas que IMULOG)
+// durante ms en PSRAM y al acabar las guarda en IMU_REC_PATH de la SD / FFat, que sobrevive a un reinicio al
+// enchufar. imuRecDump las saca por serie en CSV.
+#define IMU_REC_PATH "/imurec.bin"
+#define IMU_REC_MAX_MS 300000UL  // 5 min: ~18 000 muestras, ~220 KB de PSRAM
+bool imuRecStart(uint32_t ms);
+void imuRecDump();
 void imuReport();  // comando IMU: lecturas, muestras/s, aceleracion, estado

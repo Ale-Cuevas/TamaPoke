@@ -6,6 +6,36 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.24] - 2026-12-15
+
+### Added
+
+- **TamaPoke now runs on a second board, the Waveshare ESP32-S3-Touch-AMOLED-1.75C.** It has its own build
+  (`pio run -e tamapoke175c`); the AMOLED-2.16 build is unchanged. The round 466 screen is used edge to edge.
+  Because this board has no microSD slot, the sprites live in its 32 MB flash (`tools/flash_image.py --flash`),
+  so only the species in its set (`tools/flash_set.txt`, Kanto 1–151 by default) appear there. Eggs, wild
+  encounters, evolutions, starters and the stages only use those species, and the Pokédex counts only them.
+- **No clock chip on the 1.75C.** The board keeps time while it has power. After a full power-off it asks you to
+  set the clock again (also right after you pick your first Pokémon on a new save), and the clock can only move
+  forward until you do.
+- **The 1.75C has no USER key.** BOOT is Back, PWR switches views, and brightness is set on the settings screen.
+- **Serial `IMUREC <s>` / `IMUREC?`.** These record the motion sensor for up to 5 minutes to the SD card (flash on
+  the 1.75C), so a walk can be recorded without the USB cable, then print it in the same format as `IMULOG`.
+
+### Changed
+
+- **When PWR turns the screen off, only PWR turns it back on.** Touching the screen, BOOT and USER no longer wake
+  it, so it stays dark in a pocket. In the screensaver a tap or BOOT still wakes it, as before.
+- **Steps: pocketing the board no longer adds steps.** The first 3 steps of each walk no longer count, because
+  putting the board in your pocket as you set off looked like about 3 steps. A 100-step walk now reads about 100.
+
+### Fixed
+
+- **Tilting works on the 1.75C.** Its motion sensor is mounted turned 90°, so tilting sideways did nothing and
+  tipping it forward steered instead. The yard walk and the sled now follow a sideways tilt, as on the 2.16.
+- **The burn-in shift on the 1.75C no longer slows the screen.** When the picture is shifted sideways it is sent
+  in one go again (53 ms per frame → 25 ms).
+
 ## [4.23] - 2026-12-10
 
 ### Changed
