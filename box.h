@@ -31,6 +31,16 @@ inline uint8_t boxPageCount(uint8_t owned) {
 inline uint8_t boxSlotPage(uint8_t k) { return (uint8_t)(k / BOX_PER_PAGE); }
 inline uint8_t boxPageFirst(uint8_t page) { return (uint8_t)(page * BOX_PER_PAGE); }
 
+// deslizar en la caja (v4.26): la caja queda a la izquierda del patio (se abre deslizando a la derecha), asi que es
+// la Pokedex en espejo: a la derecha se pasa a la pagina siguiente, a la izquierda a la anterior, y a la izquierda
+// desde la primera se vuelve a casa. dir +1 = a la derecha. Devuelve la pagina nueva (la misma si no hay mas) o -1 =
+// cerrar la caja. Hasta la v4.25, con 2 paginas la izquierda avanzaba y la derecha en la primera cerraba
+inline int boxSwipePage(uint8_t page, uint8_t pages, int dir) {
+  int np = (int)page + (dir > 0 ? 1 : -1);
+  if (np < 0) return -1;
+  return np < (int)pages ? np : (int)page;
+}
+
 // progresion de compra de huecos de la caja (v4.20): extraIdx = 0..BOX_EXTRA_SLOTS-1 (huecos 5..12)
 inline bool boxSlotUnlocked(uint8_t extraIdx, uint8_t badges, uint8_t badges2) {
   if (extraIdx >= BOX_EXTRA_SLOTS) return false;

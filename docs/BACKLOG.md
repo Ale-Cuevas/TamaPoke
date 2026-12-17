@@ -39,9 +39,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 14. [feat] Link: playdates and battles between two boards. Not started. Needs a second board (likely a 1.75).
     L. Model: Opus. Depends on #4 (the Multiplayer entry it fills in). `docs/FEATURES.md#task-3-link-playdates-and-battles`.
 15. [feat] More ideas from `docs/FEATURES.md` "Later, and prior art". M. Model: Opus once one is picked.
-31. [fix] Box swipe directions disagree: with 1 page a left swipe closes it, with 2+ pages a left swipe pages forward
-    and a right swipe on page 0 (the way it opened) closes it (`onSwipe`, Box branch; GAME_LOGIC says "swipe left").
-    Option: mirror the Pokédex (right pages deeper, left from page 0 home). S. Model: Sonnet. Needs decision.
 
 
 ## Icebox
