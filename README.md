@@ -340,7 +340,9 @@ egg: home stays empty".
 ### The Box (v1.37)
 Swipe **right** from the home screen (pet or egg) to open the Box: **6 slots** where pets
 **hibernate** while you raise another. Swipe left, tap the title or press USER to go back.
-The Box has one page (v3.4: the battle **badges** moved to the [USER page](#the-user-page-v34); until v3.3 they
+With more than 6 slots it has pages: swipe **right** for the next page and **left** for the previous one
+(v4.26: like the Pokédex in a mirror, since the Box sits to the left of home); swiping left on the first page
+goes home. Until the Shop sells you more slots the Box has one page (v3.4: the battle **badges** moved to the [USER page](#the-user-page-v34); until v3.3 they
 were its second page). The pets in the Box can also fight in the
 battle stages as part of your team, and a boss reward gives them growth and bond right in their slot.
 - **Store:** tap an empty slot (it shows a "+" when the current pet fits) and confirm. The

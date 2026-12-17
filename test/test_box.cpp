@@ -1182,6 +1182,21 @@ TEST(box, guardar_y_despertar_con_el_hueco_2_solo_dicen_que_si_si_quedo_escrito)
   }
 }
 
+// v4.26: deslizar en la caja es la Pokedex en espejo (la caja esta a la izquierda del patio)
+TEST(box, deslizar_es_la_pokedex_en_espejo) {
+  // una pagina: izquierda a casa (como se volvia siempre), derecha no hace nada
+  CHECK_EQ(boxSwipePage(0, 1, -1), -1);
+  CHECK_EQ(boxSwipePage(0, 1, 1), 0);
+  // dos paginas: derecha avanza, izquierda retrocede, izquierda desde la primera a casa
+  CHECK_EQ(boxSwipePage(0, 2, 1), 1);
+  CHECK_EQ(boxSwipePage(1, 2, 1), 1);   // en la ultima no hay mas
+  CHECK_EQ(boxSwipePage(1, 2, -1), 0);
+  CHECK_EQ(boxSwipePage(0, 2, -1), -1);
+  // la direccion que la abrio (derecha) nunca la cierra
+  for (uint8_t pages = 1; pages <= boxPageCount(BOX_SLOTS); pages++)
+    for (uint8_t p = 0; p < pages; p++) CHECK(boxSwipePage(p, pages, 1) >= 0);
+}
+
 // ---------- v4.20: progresion de espacios de la caja (4 -> 12, 2 paginas de 6) ----------
 TEST(box, progresion_inicial_y_paginas) {
   CHECK_EQ(BOX_START_SLOTS, 4);
