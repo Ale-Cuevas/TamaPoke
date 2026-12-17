@@ -49,6 +49,8 @@
 #include "steps.h"  // STEP_FLUSH_MS
 #include "battle.h" // motor del combate (logica pura)
 #include "stage.h"  // fases de combate: 3 rivales seguidos contra un equipo de 1 a 4 (logica pura)
+#include "link_proto.h"  // protocolo de enlace multijugador (docs/LINK.md, logica pura)
+#include "link.h"        // radio ESP-NOW (link.cpp; stub en render)
 #include "encounter.h" // encuentros salvajes (v2.2): tiradas del dia, nivel y especie (logica pura)
 #include "wind.h"   // viento del paisaje: hierba, flores y copas que se mecen (logica pura)
 #include "burnin.h" // contra el quemado del AMOLED: orbita de la imagen y salvapantallas (logica pura)
@@ -235,9 +237,18 @@ bool screenOff = false;       // pulsacion corta del boton PWR (la tercera de ca
 bool saverPinned = false;
 bool cardOpen = false;        // ficha del bicho (deslizar vertical)
 #define CARD_NAME_TAP_Y 96  // ficha, pagina 0: tocar arriba de esto (el nombre y la especie) = renombrar
-bool kbOpen = false;          // teclado para renombrar al bicho
+bool kbOpen = false;          // teclado para renombrar al bicho o el nombre de entrenador
+bool kbForTrainer = false;    // true = editando pet.trainerName (Enlace)
+bool kbOpenLinkAfter = false; // tras guardar el nombre de entrenador, abre Enlace
 char nameBuf[12] = "";
 uint8_t nameLen = 0;
+// enlace multijugador (docs/LINK.md, Rama 1)
+bool linkOpen = false;
+enum LinkUiPhase : uint8_t { LUI_MODE = 0, LUI_SEARCH, LUI_INVITING, LUI_INVITED, LUI_CONNECTED };
+uint8_t linkUi = LUI_MODE;
+bool linkBattleFair = false;  // combate: false = Libre, true = Nv.50 igualado
+LinkSession gLink;
+LinkBot gLinkBot;
 uint8_t cardPage = 0;         // v3.4: 0 perfil (con descuidos y evolucion), 1 estadisticas (la de combate), 2 soltar
 #define CARD_PAGES 3
 #define CARD_PAGE_RELEASE 2   // la ultima: el boton que hay que mantener para soltar (card_release.h)
@@ -458,9 +469,10 @@ int flashIdxForDex(int16_t dex) {
 
 static const uint16_t INK_K = 0x18C4;  // spriteColor('k')
 
-// indices de los botones del dock del patio para los efectos (fx.h): Jugar 1, Tienda 2 (v3.3, era Cuidar), Mochila 3
+// indices de los botones del dock del patio para los efectos (fx.h): Jugar 1, Tienda 2, Mochila 3, Enlace 4
 #define BTN_SHOP 2
 #define BTN_BAG 3
+#define BTN_LINK 4
 
 // grietas del huevo (pixeles 'k' sobre el sprite)
 static const uint8_t CRACK1[][2] = { {15,8},{16,9},{15,10} };
@@ -728,7 +740,7 @@ void monReset() { monFor[0] = monFor[1] = monBwFor = -2; }
 // bicho y el selector de bicho)
 bool uiModalOpen() {
   return gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || teamOpen || stagesOpen ||
-         cardOpen || userOpen || kbOpen || clockOpen || bagOpen || panelKind || boxOpen || boxMove != BOXMV_NONE || galleryOpen ||
+         cardOpen || userOpen || kbOpen || linkOpen || clockOpen || bagOpen || panelKind || boxOpen || boxMove != BOXMV_NONE || galleryOpen ||
          confirmUntil || choiceKind || itemConfirm || petMenuOpen || petPick || eggPickOpen || evoPickOpen || pet.isDying() || pet.ceremony || pet.evolving() ||
          pet.home(0).isDying() || pet.home(1).isDying() || pet.home(0).ceremony || pet.home(1).ceremony;
 }
@@ -794,7 +806,7 @@ void loop() {
   // la noche (v1.63): con un juego, combate, evolucion o movimiento de la caja en marcha no se duerme
   // solo a las 23 (lo hace al acabar)
   pet.nightHold = pet.home(0).evolving() || pet.home(1).evolving() || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen ||
-                  battleOpen() || boxMove != BOXMV_NONE || encOpen() || teamWild || evoPickOpen;
+                  battleOpen() || boxMove != BOXMV_NONE || encOpen() || teamWild || evoPickOpen || linkOpen;
   pet.update(now);
 
   // v3.34: el sonido ya no se corta con los dos de casa dormidos (antes audioSetSleeping apagaba el amplificador)
@@ -857,6 +869,7 @@ void loop() {
 #endif
   if (briSaveAt && !timeLeft(briSaveAt)) saveBright();
   handleSerial();
+  linkTick(millis());  // enlace ESP-NOW: balizas, acuses, latidos y bot de pruebas
   ensureMon();
   imuTick(now);  // pasos, sacudidas, boca abajo
   dashTick(millis());  // carrera: calibracion o fisica con la inclinacion que acaba de leer
@@ -890,7 +903,7 @@ void loop() {
   // y aqui no hay animacion que se corte ni dedo esperando respuesta. Con 90s
   // de inactividad la pantalla ya atenua, asi que se vuelca enseguida; el uso
   // activo persiste igual por los guardados de cada accion (comer/jugar/...).
-  if (pet.savePending() && (screenOff || dimStage >= 1 || pet.homeAsleep())) {
+  if (pet.savePending() && !linkRadioActive() && (screenOff || dimStage >= 1 || pet.homeAsleep())) {
     pet.flushSave();
   }
 
@@ -978,7 +991,7 @@ void onShake() {
   if (screenOff) return;  // apagada con PWR: se respeta
   if (dimStage > 0) { wakeUI(); return; }
   wakeUI();
-  if (pet.awaitingStarter() || pet.ceremony || pet.evolving() || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen()) return;
+  if (pet.awaitingStarter() || pet.ceremony || pet.evolving() || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || linkOpen) return;
   if (galleryOpen || boxOpen || stagesOpen || teamOpen || cardOpen || userOpen || bagOpen || kbOpen || clockOpen || panelKind || encOpen()) return;  // el bicho no esta en pantalla
   // v3.0: a los dos de casa: los despiertos se marean (y los huevos se tambalean; el del patio dice lo que le
   // queda) y despues los dormidos se despiertan de mal humor
@@ -991,7 +1004,7 @@ void onShake() {
 void onFaceDown(bool down) {
   if (screenOff) return;
   if (!down) { wakeUI(); return; }
-  if (pet.awaitingStarter() || pet.ceremony || pet.evolving() || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen()) return;
+  if (pet.awaitingStarter() || pet.ceremony || pet.evolving() || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || linkOpen) return;
   int h = sceneHour();
   if (h >= 20 || h < 6) pet.sleepDeferred();  // v3.0: los dos de casa (los que esten despiertos)
   lastInteract = millis() - POWER_DIM2_MS - 1;  // casi apagada, como tras 5 min sin tocar
@@ -1010,6 +1023,7 @@ PowerCtx powerCtx(uint32_t now) {
   c.batPct = batPercent();
   c.brightLevel = gBright;
   c.faceDown = gFaceDown;
+  c.linkOpen = linkRadioActive() || linkOpen;
   return c;
 }
 
@@ -1044,6 +1058,7 @@ PwrView pwrPress() {
     return next;
   }
   if (battleOpen()) closeBattle();
+  if (linkOpen) closeLink();
   if (encOpen()) closeEncUi();  // v2.2: el encuentro sigue en el patio (o esperando la Poke Ball)
   zenOpen = false;  // la cascada tambien se abandona (sin premio)
   guardOpen = false;  // y el bloqueo (v4.11)
@@ -1356,6 +1371,50 @@ void handleSerial() {
     Serial.println("DONE");
     delay(100);
     ESP.restart();
+  } else if (line == "TNAME" || line.startsWith("TNAME ")) {  // nombre de entrenador (Enlace)
+    if (line.length() > 6) pet.setTrainerName(line.c_str() + 6);
+    Serial.printf("tname=%s\n", pet.trainerName[0] ? pet.trainerName : "(empty)");
+    Serial.println("DONE");
+  } else if (line == "LINK") {  // estado del enlace ESP-NOW
+    uint8_t mac[6];
+    linkGetMac(mac);
+    Serial.printf("LINK open=%d ui=%u radio=%d mode=%u state=%u host=%d round=%u seed=%08lX peers=%u bot=%d mac=%02X:%02X:%02X:%02X:%02X:%02X\n",
+                  linkOpen ? 1 : 0, linkUi, linkRadioActive() ? 1 : 0, gLink.mode, gLink.state,
+                  gLink.isHost ? 1 : 0, gLink.roundNum, (unsigned long)gLink.sharedSeed, gLink.peerCount,
+                  gLinkBot.enabled ? 1 : 0, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    for (uint8_t i = 0; i < gLink.peerCount; i++) {
+      const LinkPeer &p = gLink.peers[i];
+      Serial.printf("  peer%u name=%s dex=%d lv=%u mode=%u ver=%u flags=%u can=%d\n",
+                    i, p.name, p.leadDex, p.leadLv, p.mode, p.protoVer, p.flags, p.canInvite(gLink.mode) ? 1 : 0);
+    }
+    Serial.println("DONE");
+  } else if (line == "LINKOPEN" || line.startsWith("LINKOPEN ")) {  // abre la pantalla de Enlace
+    wakeUI();
+    uint8_t m = LMODE_NONE;
+    if (line.endsWith("battle") || line.endsWith("BATTLE")) m = LMODE_BATTLE;
+    else if (line.endsWith("playdate") || line.endsWith("PLAYDATE")) m = LMODE_PLAYDATE;
+    openLinkMode(m);
+    Serial.printf("LINKOPEN open=%d ui=%u mode=%u\n", linkOpen ? 1 : 0, linkUi, gLink.mode);
+    Serial.println("DONE");
+  } else if (line == "LINKBOT" || line.startsWith("LINKBOT ")) {  // bot local en memoria (pruebas con 1 placa)
+    String arg = line.length() > 8 ? line.substring(8) : String("battle");
+    arg.trim();
+    const char *as = arg.c_str();
+    if (!strcasecmp(as, "off")) {
+      gLinkBot.stop(millis());
+      linkAttachBot(nullptr);
+      Serial.println("LINKBOT off");
+    } else {
+      uint8_t bm = (!strcasecmp(as, "playdate") || !strcasecmp(as, "pd")) ? LMODE_PLAYDATE : LMODE_BATTLE;
+      uint8_t beh = BOT_ACCEPT;
+      if (!strcasecmp(as, "decline")) { beh = BOT_DECLINE; bm = gLink.mode ? gLink.mode : LMODE_BATTLE; }
+      else if (!strcasecmp(as, "invite")) { beh = BOT_INVITE; bm = gLink.mode ? gLink.mode : LMODE_BATTLE; }
+      else if (!strcasecmp(as, "drop")) { beh = BOT_DROP; bm = gLink.mode ? gLink.mode : LMODE_BATTLE; }
+      gLinkBot.start(bm, beh, millis(), "PIKABOT", 25, 30);
+      linkAttachBot(&gLinkBot);
+      Serial.printf("LINKBOT on mode=%u beh=%u\n", bm, beh);
+    }
+    Serial.println("DONE");
   } else if (line == "REG") {
     Serial.printf("pokedex %u/%u:", pet.registeredCount(), (unsigned)DEX_COUNT);
     for (int i = 1; i <= DEX_COUNT; i++)
@@ -2332,7 +2391,7 @@ void onSwipeV(int dir) {
   if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
   if (petPick || eggPickOpen || evoPickOpen) return;  // v3.3: el selector de bicho (v4.14: huevos / ramas) se cierra con volver o USER
   if (petMenuOpen) closePetMenu();    // v3.3: deslizar cierra el menu del bicho (y sigue con lo suyo)
-  if (gameOpen || galleryOpen || boxOpen || stagesOpen || teamOpen || bagOpen || panelKind || kbOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || pet.busyEnding()) return;
+  if (gameOpen || galleryOpen || boxOpen || stagesOpen || teamOpen || bagOpen || panelKind || kbOpen || linkOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || pet.busyEnding()) return;
   if (clockOpen) { clockOpen = false; return; }
   if (cardOpen) {
     if (dir < 0) cardOpen = false;  // arriba cierra la ficha
@@ -2377,7 +2436,7 @@ void onSwipe(int dir) {
     return;
   }
   if (petMenuOpen) closePetMenu();  // v3.3: deslizar cierra el menu del bicho (y sigue con lo suyo)
-  if (gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || panelKind || kbOpen || clockOpen || battleOpen() || encOpen()) return;
+  if (gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || panelKind || kbOpen || linkOpen || clockOpen || battleOpen() || encOpen()) return;
   if (pet.isDying()) return;  // v1.60: el dialogo del Revivir no se esquiva
   if (cardOpen) {  // dentro de la ficha: cambiar entre las CARD_PAGES paginas
     int p = (int)cardPage + (dir > 0 ? -1 : 1);  // izquierda avanza
@@ -2523,7 +2582,8 @@ void onBack() {
     closeBox();
     return;
   }
-  if (kbOpen) { kbOpen = false; return; }        // descarta el nombre y vuelve a la ficha
+  if (kbOpen) { kbOpen = kbForTrainer = kbOpenLinkAfter = false; return; }  // descarta el nombre
+  if (linkOpen) { linkBack(); return; }          // Enlace: un nivel atras (o apaga la radio y vuelve a casa)
   if (clockOpen) { clockOpen = false; return; }  // sin aplicar la hora, como al deslizar
   if (pet.ceremony) return;                      // durante la despedida no hay vuelta atras
   if (petPick) { closePetPick(); return; }       // v3.3: el selector de bicho -> el panel Jugar o la mochila
@@ -2551,7 +2611,6 @@ void onBack() {
     else closePetMenu();
     return;
   }
-  if (panelKind == PANEL_BATTLE) { panelKind = PANEL_PLAY; return; }  // Combate: un nivel atras, a Jugar
   if (panelKind == PANEL_TRAVEL) { panelKind = PANEL_PLAY; return; }  // viajes: un nivel atras, al panel Jugar
   if (panelKind) { panelKind = PANEL_NONE; return; }  // panel Jugar: a casa
   if (foundShown) { pet.popFound(); foundShown = false; return; }  // cierra el hallazgo
@@ -2614,6 +2673,10 @@ void onTap(int16_t x, int16_t y) {
   }
   if (kbOpen) {
     keyboardTap(x, y);
+    return;
+  }
+  if (linkOpen) {
+    linkTap(x, y);
     return;
   }
   if (clockOpen) {
@@ -3324,7 +3387,7 @@ void mixPanelKey(uint32_t &h);
 void mixTravelKey(uint32_t &h);
 static bool staticScreen() {
   if (pet.awaitingStarter()) return true;
-  if (galleryOpen || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen()) return false;  // la galeria gestiona su propio repintado
+  if (galleryOpen || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || linkOpen) return false;  // la galeria gestiona su propio repintado
   if (stagesOpen || teamOpen) return !timeLeft(stShakeUntil);  // menus quietos, salvo la casilla que tiembla
   if (petPick) return true;  // v3.3: el selector de bicho (miniaturas quietas)
   if (eggPickOpen) return true;  // v4.14: el selector de huevos
@@ -3391,7 +3454,7 @@ static uint32_t screenKey() {
                         (uint32_t)gLang })
       h = mixKey(h, v);
   } else if (kbOpen) {
-    h = mixKey(h, nameLen);
+    h = mixKey(h, (uint32_t)nameLen | ((uint32_t)kbForTrainer << 8));
     for (int i = 0; i < nameLen; i++) h = mixKey(h, (uint8_t)nameBuf[i]);
   } else if (clockOpen) {
     h = mixKey(h, clockH * 60 + clockM);
@@ -3507,6 +3570,10 @@ bool render() {
   if (battleOpen() && renderBattle()) return true;  // false: se acaba de cerrar, se pinta la casa
   if (kbOpen) {
     renderKeyboard();
+    return true;
+  }
+  if (linkOpen) {
+    renderLink();
     return true;
   }
   if (clockOpen) {
@@ -8313,14 +8380,25 @@ static const char KB_KEYS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.-";  // 28 + DEL + OK 
 
 void openKeyboard() {
   kbOpen = true;
+  kbForTrainer = false;
+  kbOpenLinkAfter = false;
   strncpy(nameBuf, pet.nick, sizeof(nameBuf) - 1);
+  nameBuf[sizeof(nameBuf) - 1] = 0;
+  nameLen = strlen(nameBuf);
+}
+
+void openTrainerKeyboard(bool openLinkAfter) {
+  kbOpen = true;
+  kbForTrainer = true;
+  kbOpenLinkAfter = openLinkAfter;
+  strncpy(nameBuf, pet.trainerName, sizeof(nameBuf) - 1);
   nameBuf[sizeof(nameBuf) - 1] = 0;
   nameLen = strlen(nameBuf);
 }
 
 void renderKeyboard() {
   yPanelBg();
-  yTitle(T(S_NAME), nullptr);
+  yTitle(T(kbForTrainer ? S_TRAINER_NAME : S_NAME), nullptr);
   // buffer actual
   yCard(KB_BOX_X, KB_BOX_Y, KB_BOX_W, KB_BOX_H, true);
   gfx->setTextColor(Y_TEXT);
@@ -8347,8 +8425,10 @@ void keyboardTap(int16_t x, int16_t y) {
   // filtra ANTES de dividir: con x/y menores que KB_X/KB_Y la resta da negativo
   // y la division entera trunca hacia cero (no hacia -inf), asi que col/row
   // saldria 0 en vez de negativo y el filtro de abajo no lo detectaria
-  if (yBackHit(x, y)) {  // como la tecla USER: descarta el nombre y vuelve a la ficha
+  if (yBackHit(x, y)) {  // como la tecla USER: descarta el nombre y vuelve
     kbOpen = false;
+    kbForTrainer = false;
+    kbOpenLinkAfter = false;
     return;
   }
   if (x < KB_X || y < KB_Y) return;
@@ -8359,8 +8439,17 @@ void keyboardTap(int16_t x, int16_t y) {
   if (i == 28) {  // borrar
     if (nameLen) nameBuf[--nameLen] = 0;
   } else if (i == 29) {  // OK
-    pet.rename(nameBuf);
-    kbOpen = false;
+    if (kbForTrainer) {
+      bool reopen = kbOpenLinkAfter;
+      pet.setTrainerName(nameBuf);
+      kbOpen = false;
+      kbForTrainer = false;
+      kbOpenLinkAfter = false;
+      if (reopen && pet.trainerName[0]) openLinkMode(LMODE_NONE);
+    } else {
+      pet.rename(nameBuf);
+      kbOpen = false;
+    }
   } else if (nameLen < sizeof(nameBuf) - 1) {
     nameBuf[nameLen++] = KB_KEYS[i];
     nameBuf[nameLen] = 0;
@@ -10129,9 +10218,9 @@ void yBackBtn() {
   gfx->fillTriangle(Y_BACK_X - 1, Y_BACK_Y - 12, Y_BACK_X - 1, Y_BACK_Y - 1, Y_BACK_X - 8, Y_BACK_Y - 6, Y_TEXT);
 }
 
-// dock de la casa: 3 circulos de color con su icono y una sombra debajo, y su nombre encima
+// dock de la casa: 4 circulos de color con su icono y una sombra debajo, y su nombre encima
 void yDock(const YDockItem *items, int pressed) {
-  static const StrId names[Y_DOCK_N] = { S_DOCK_GAMES, S_DOCK_BAG, S_DOCK_SHOP };
+  static const StrId names[Y_DOCK_N] = { S_DOCK_GAMES, S_DOCK_BAG, S_DOCK_SHOP, S_DOCK_LINK };
   for (int i = 0; i < Y_DOCK_N; i++) {
     int by = yDockY(i);
     int cx = yDockX(i), cy = by + (i == pressed ? 2 : 0);
@@ -10222,7 +10311,7 @@ void openPlayPanel() {
 
 // que tarjeta se puede usar ahora (las que no, con contorno e icono apagado)
 static bool panelItemOn(uint8_t kind, uint8_t i) {
-  if (kind == PANEL_BATTLE) return i == PB_GYM && stagesCanOpen();  // Multijugador: apagado (aun no hay enlace)
+  (void)kind;
   if (i == PP_BATTLE) return stagesCanOpen();
   if (i == PP_TRAVEL) return playSlotsMask(PP_BALL) != 0;  // (como antes: con alguien despierto en casa)
   return playSlotsMask(i) != 0;
@@ -10294,19 +10383,12 @@ static void renderPlayPanel() {
   panelCardDraw(PP_TRAVEL, SPR_ICON_TRAVEL, T(S_TRV_TITLE));  // Y5b: los viajes
 }
 
-static void renderBattlePanel() {
-  yTitle(T(S_PLAY_BATTLE), nullptr);
-  panelCardDraw(PB_GYM, SPR_ICON_BATTLE, T(S_GYM));
-  panelCardDraw(PB_MULTI, SPR_ICON_FLAG, T(S_MULTI));  // apagada: aun no hay enlace entre consolas
-}
-
 void renderPanel() {
   if (panelKind == PANEL_TRAVEL) {
     renderTravel();  // pinta su propio fondo (la ventana del mapa)
   } else {
     yPanelBg();
-    if (panelKind == PANEL_BATTLE) renderBattlePanel();
-    else renderPlayPanel();
+    renderPlayPanel();
   }
   yBackBtn();
   furnToastDraw(millis());  // muebles a mano: "<nombre> esta entrenando"
@@ -10335,19 +10417,6 @@ static void startPlayFor(uint8_t s, uint8_t i) {
   else if (i == PP_ZEN) startZen();
 }
 
-// el panel Combate: Gimnasio abre la lista de fases (el panel queda debajo: volver regresa aqui);
-// Multijugador esta apagado y solo avisa
-static void battlePanelTap(int i) {
-  if (!panelItemOn(PANEL_BATTLE, i)) {
-    panelDeny(i);
-    if (i == PB_MULTI) furnToast(T(S_MULTI), T(S_SOON), false);
-    else furnTrainingToast(-1);  // el Gimnasio apagado: si es porque entrena, lo dice (como el panel Jugar)
-    return;
-  }
-  sfxPlay(SFX_TAP);
-  openStages();  // v1.65: las fases; el selector de equipo elige
-}
-
 static void playPanelTap(int i) {
   if (!panelItemOn(PANEL_PLAY, i)) {
     panelDeny(i);
@@ -10359,10 +10428,8 @@ static void playPanelTap(int i) {
     openTravel();
     return;
   }
-  if (i == PP_BATTLE) {  // backlog #4: el panel Combate (Gimnasio / Multijugador), un nivel por encima de Jugar
-    panelKind = PANEL_BATTLE;
-    panelShakeIdx = -1;
-    panelShakeUntil = 0;
+  if (i == PP_BATTLE) {  // directo a los gimnasios (Enlace ahora esta en el dock)
+    openStages();
     return;
   }
   uint8_t m = playSlotsMask((uint8_t)i);
@@ -10378,15 +10445,14 @@ void panelTap(int16_t x, int16_t y) {
     travelTap(x, y);
     return;
   }
-  if (yBackHit(x, y)) {  // volver: a casa, como USER (Combate: un nivel atras, a Jugar)
+  if (yBackHit(x, y)) {  // volver: a casa, como USER
     sfxPlay(SFX_TAP);
-    panelKind = panelKind == PANEL_BATTLE ? PANEL_PLAY : PANEL_NONE;
+    panelKind = PANEL_NONE;
     return;
   }
   int i = panelHit(panelKind, x, y);
   if (i < 0) return;  // fuera de las tarjetas: nada (es una pantalla, no un menu que se cierra)
-  if (panelKind == PANEL_BATTLE) battlePanelTap(i);
-  else playPanelTap(i);
+  playPanelTap(i);
 }
 
 // ---- usar los muebles a mano (furn_use.h): lo que comparten el selector, el menu y el patio ----
@@ -11536,6 +11602,7 @@ static void yDemoWorld() {
     { SPR_ICON_PLAY, Y_DOCK_PLAY, false },
     { SPR_ICON_BAG, Y_DOCK_BAG, false },
     { SPR_ICON_SHOP, Y_DOCK_SHOP, false },
+    { SPR_ICON_LINK, Y_DOCK_LINK, false },
   };
   yDock(dock, -1);
 }
@@ -13237,12 +13304,14 @@ void drawBatteryHud(int x, int y) {
   }
 }
 
-// el dock (v3.3): Jugar, Mochila, Tienda. Cuidar se fue al menu de cada bicho (tocarlo en el patio)
-enum : uint8_t { DOCK_PLAY = 0, DOCK_BAG, DOCK_SHOP };
+// el dock: Jugar, Mochila, Tienda, Enlace
+enum : uint8_t { DOCK_PLAY = 0, DOCK_BAG, DOCK_SHOP, DOCK_LINK };
 // boton del dock -> boton de la fila vieja, para los efectos de pulsar y temblar (fx.h)
-static int yardDockFx(int d) { return d == DOCK_PLAY ? 1 : d == DOCK_BAG ? BTN_BAG : BTN_SHOP; }
+static int yardDockFx(int d) {
+  return d == DOCK_PLAY ? 1 : d == DOCK_BAG ? BTN_BAG : d == DOCK_SHOP ? BTN_SHOP : BTN_LINK;
+}
 // v3.0: con que cualquiera de los dos de casa pueda. Jugar: alguno nacido y despierto, o bichos en la caja
-// (las fases). La Mochila y la Tienda, siempre
+// (las fases). Mochila, Tienda y Enlace, siempre (Enlace avisa si queda poca bateria)
 static bool yardDockOff(int d) {
   bool anyAwake = false;
   for (uint8_t s = 0; s < HOME_SLOTS; s++) {
@@ -13259,6 +13328,7 @@ void yardDrawHud() {
     { SPR_ICON_PLAY, Y_DOCK_PLAY, yardDockOff(DOCK_PLAY) },
     { SPR_ICON_BAG, Y_DOCK_BAG, yardDockOff(DOCK_BAG) },
     { SPR_ICON_SHOP, Y_DOCK_SHOP, yardDockOff(DOCK_SHOP) },
+    { SPR_ICON_LINK, Y_DOCK_LINK, yardDockOff(DOCK_LINK) },
   };
   int pressed = -1;
   for (int d = 0; d < Y_DOCK_N; d++)
@@ -13300,7 +13370,8 @@ void yardTap(int16_t x, int16_t y) {
     sfxPlay(SFX_TAP);
     if (d == DOCK_PLAY) openPlayPanel();
     else if (d == DOCK_BAG) openBag();
-    else openShop();
+    else if (d == DOCK_SHOP) openShop();
+    else openLink();
     return;
   }
   int es = yardEggAt(x, y);
@@ -13503,7 +13574,8 @@ void closeForDying() {
   }
   if (boxOpen && boxMove == BOXMV_NONE) closeBox();
   closeStages();
-  kbOpen = clockOpen = cardOpen = userOpen = false;
+  closeLink();
+  kbOpen = kbForTrainer = kbOpenLinkAfter = clockOpen = cardOpen = userOpen = false;
   closeBag();
   itemConfirm = 0;
   closeEvoPick();
@@ -15248,4 +15320,438 @@ void renderEncounter(uint32_t now) {
     }
   }
   gfx->flush();
+}
+
+// ============================================================================================
+//  Enlace multijugador (docs/LINK.md, Rama 1: descubrimiento ESP-NOW, invitacion, revancha)
+// ============================================================================================
+
+static LinkIdentity linkBuildSelf() {
+  LinkIdentity id;
+  linkGetMac(id.mac);
+  linkSanitizeName(id.name, sizeof(id.name), pet.trainerName, sizeof(pet.trainerName));
+  if (!id.name[0]) strcpy(id.name, "PLAYER");
+  // bicho de portada para el radar: el del foco, el otro de casa, o el primero de la caja
+  int16_t dex = 0;
+  uint8_t shy = 0, lv = 1;
+  if (pet.hatched()) {
+    dex = pet.speciesId; shy = pet.shiny ? 1 : 0; lv = (uint8_t)(pet.level() > 100 ? 100 : pet.level());
+  } else if (pet.other.hatched()) {
+    dex = pet.other.speciesId; shy = pet.other.shiny ? 1 : 0; lv = (uint8_t)(pet.other.level() > 100 ? 100 : pet.other.level());
+  } else {
+    for (uint8_t k = 0; k < BOX_SLOTS; k++) {
+      if (pet.boxIsPet(k)) {
+        const PetRecord &r = pet.boxRecord(k);
+        dex = r.speciesId;
+        shy = (r.flags & REC_SHINY) ? 1 : 0;
+        uint16_t blv = levelFor(r.growMin);
+        lv = (uint8_t)(blv > 100 ? 100 : blv);
+        break;
+      }
+    }
+  }
+  id.leadDex = dex > 0 ? dex : 25;
+  id.leadShiny = shy;
+  id.leadLv = lv;
+  id.flags = 0;
+#ifndef BOARD_AMOLED_175C
+  id.flags |= LINK_F_ALL_ART;
+#endif
+  if (linkBattleFair) id.flags |= LINK_F_FAIR;
+  return id;
+}
+
+static void linkStopSearch() {
+  gLink.stop(millis(), true);
+  linkRadioStop();
+}
+
+void closeLink() {
+  if (!linkOpen && !linkRadioActive()) return;
+  linkStopSearch();
+  linkOpen = false;
+  linkUi = LUI_MODE;
+}
+
+static bool linkStartSearch(uint8_t m) {
+  uint8_t mac[6];
+  if (!linkRadioStart(mac)) {
+    sfxPlay(SFX_DENY);
+    furnToast(T(S_DOCK_LINK), T(S_LINK_RADIO_ERR), false);
+    return false;
+  }
+  LinkIdentity id = linkBuildSelf();
+  memcpy(id.mac, mac, 6);
+  gLink.start(linkTransport(), id, m, millis(), (uint32_t)micros() ^ (uint32_t)random(1, 0x7FFFFFFF));
+  linkUi = LUI_SEARCH;
+  return true;
+}
+
+void openLinkMode(uint8_t forceMode) {
+  if (!usbPresent() && !batCharging() && batPercent() >= 0 && batPercent() < LINK_MIN_BATTERY) {
+    sfxPlay(SFX_DENY);
+    furnToast(T(S_DOCK_LINK), T(S_LINK_LOWBAT), false);
+    return;
+  }
+  if (!pet.trainerName[0] && forceMode == LMODE_NONE) {
+    openTrainerKeyboard(true);
+    return;
+  }
+  panelKind = PANEL_NONE;
+  closePetMenu();
+  linkOpen = true;
+  linkUi = LUI_MODE;
+  if (forceMode == LMODE_BATTLE || forceMode == LMODE_PLAYDATE) {
+    if (!linkStartSearch(forceMode)) linkUi = LUI_MODE;
+  }
+}
+
+void openLink() { openLinkMode(LMODE_NONE); }
+
+static const char *linkEndText(uint8_t reason) {
+  switch (reason) {
+    case LEND_DECLINED: return T(S_LINK_DECLINED);
+    case LEND_BUSY:     return T(S_LINK_BUSY);
+    case LEND_MODE:     return T(S_LINK_OTHER_MODE);
+    case LEND_VER:      return T(S_LINK_UPDATE);
+    case LEND_TIMEOUT:  return T(S_LINK_TIMEOUT);
+    case LEND_LOST:     return T(S_LINK_LOST);
+    default:            return T(S_LINK_LOST);
+  }
+}
+
+void linkTick(uint32_t now) {
+  if (!linkOpen && !gLinkBot.enabled) return;
+  if (linkRadioActive()) linkRadioDrain(gLink, now);
+  if (gLink.active()) gLink.tick(now);
+  if (gLinkBot.enabled) gLinkBot.step(gLink, now);
+  LinkEvent ev;
+  while (gLink.popEvent(ev)) {
+    if (ev.kind == LEV_INVITED) {
+      linkUi = LUI_INVITED;
+      sfxPlay(SFX_WILD);
+    } else if (ev.kind == LEV_CONNECTED) {
+      linkUi = LUI_CONNECTED;
+      sfxPlay(SFX_MEDAL);
+      Serial.printf("LINK connected peer=%s host=%d seed=%08lX\n", gLink.peerName, gLink.isHost ? 1 : 0,
+                    (unsigned long)gLink.sharedSeed);
+    } else if (ev.kind == LEV_REMATCH_PEER) {
+      sfxPlay(SFX_TAP);
+    } else if (ev.kind == LEV_REMATCH_GO) {
+      linkUi = LUI_CONNECTED;
+      sfxPlay(SFX_LEVELUP);
+      Serial.printf("LINK rematch round=%u seed=%08lX\n", gLink.roundNum, (unsigned long)gLink.sharedSeed);
+    } else if (ev.kind == LEV_ENDED) {
+      Serial.printf("LINK ended reason=%u\n", ev.endReason);
+      if (ev.endReason == LEND_BYE || ev.endReason == LEND_IDLE) {
+        bool wasIdle = ev.endReason == LEND_IDLE;
+        closeLink();
+        if (wasIdle) furnToast(T(S_DOCK_LINK), T(S_LINK_TIMEOUT), false);
+      } else {
+        sfxPlay(SFX_DENY);
+        furnToast(T(S_DOCK_LINK), linkEndText(ev.endReason), false);
+        gLink.backToSearch(now);
+        linkUi = LUI_SEARCH;
+      }
+    }
+  }
+}
+
+void linkBack() {
+  sfxPlay(SFX_TAP);
+  if (linkUi == LUI_INVITING) {
+    gLink.cancelInvite(millis());
+    linkUi = LUI_SEARCH;
+    return;
+  }
+  if (linkUi == LUI_INVITED) {
+    gLink.declineInvite(millis());
+    linkUi = LUI_SEARCH;
+    return;
+  }
+  if (linkUi == LUI_CONNECTED) {
+    gLink.finishSession(millis());
+    closeLink();
+    return;
+  }
+  if (linkUi == LUI_SEARCH) {
+    linkStopSearch();
+    linkUi = LUI_MODE;
+    return;
+  }
+  closeLink();
+}
+
+// geometria de las pantallas de Enlace (todas dentro de Y_SAFE_R = 221 y >= 48 px tocables)
+#define LNK_NAME_X 133
+#define LNK_NAME_Y 82
+#define LNK_NAME_W 200
+#define LNK_NAME_H 34
+#define LNK_MODE_W 144
+#define LNK_MODE_H 152
+#define LNK_MODE_Y 148
+#define LNK_MODE_LX 80
+#define LNK_MODE_RX 242
+#define LNK_RULE_X 108
+#define LNK_RULE_Y 100
+#define LNK_RULE_W 250
+#define LNK_RULE_H 32
+#define LNK_ROW_X 76
+#define LNK_ROW_W 314
+#define LNK_ROW_H 50
+#define LNK_ROW_PITCH 56
+
+static int linkRowY0() { return gLink.mode == LMODE_BATTLE ? 146 : 122; }
+
+static void linkDrawThumbBox(int16_t dex, int cx, int cy, int box, bool dim, uint16_t bg) {
+  const uint8_t *th = dex > 0 ? thumbs.get(dex) : nullptr;
+  if (th) drawThumbFit(th, cx, cy, box, box, dim, bg);
+  else drawMap(SPR_ICON_LINK, 16, cx - 16, cy - 16, 2, false);
+}
+
+static void linkFormatModeRule(char *buf, size_t n, uint8_t m, bool fair) {
+  if (m == LMODE_BATTLE) snprintf(buf, n, "%s - %s", T(S_PLAY_BATTLE), T(fair ? S_LINK_FAIR_RULE : S_LINK_OPEN_RULE));
+  else snprintf(buf, n, "%s", T(S_LINK_PLAYDATE));
+}
+
+void renderLink() {
+  uint32_t now = millis();
+  yPanelBg();
+
+  if (linkUi == LUI_MODE) {
+    yTitle(T(S_DOCK_LINK), nullptr);
+    // pildora del nombre de entrenador (tocable para editar)
+    yCard(LNK_NAME_X, LNK_NAME_Y, LNK_NAME_W, LNK_NAME_H, false);
+    gfx->drawRoundRect(LNK_NAME_X, LNK_NAME_Y, LNK_NAME_W, LNK_NAME_H, Y_CARD_RAD, Y_DOCK_LINK);
+    const char *tn = pet.trainerName[0] ? pet.trainerName : "PLAYER";
+    gfx->setTextColor(Y_TEXT);
+    printTight(tn, Y_CX, LNK_NAME_Y + 10, LNK_NAME_W - 16);
+    // dos tarjetas: Combate | Cita
+    yCard(LNK_MODE_LX, LNK_MODE_Y, LNK_MODE_W, LNK_MODE_H, false);
+    drawMap(SPR_ICON_BATTLE, 16, LNK_MODE_LX + (LNK_MODE_W - 64) / 2, LNK_MODE_Y + 24, 4, false);
+    gfx->setTextColor(Y_TEXT);
+    printTight(T(S_PLAY_BATTLE), LNK_MODE_LX + LNK_MODE_W / 2, LNK_MODE_Y + 106, LNK_MODE_W - 12);
+
+    yCard(LNK_MODE_RX, LNK_MODE_Y, LNK_MODE_W, LNK_MODE_H, false);
+    drawMap(SPR_ICON_PET, 16, LNK_MODE_RX + (LNK_MODE_W - 64) / 2, LNK_MODE_Y + 24, 4, false);
+    gfx->setTextColor(Y_TEXT);
+    printTight(T(S_LINK_PLAYDATE), LNK_MODE_RX + LNK_MODE_W / 2, LNK_MODE_Y + 106, LNK_MODE_W - 12);
+    yBackBtn();
+  } else if (linkUi == LUI_SEARCH) {
+    yTitle(T(gLink.mode == LMODE_BATTLE ? S_PLAY_BATTLE : S_LINK_PLAYDATE),
+           T(gLink.peerCount ? S_LINK_NEARBY : S_LINK_SEARCHING));
+    if (gLink.mode == LMODE_BATTLE) {
+      int hw = LNK_RULE_W / 2;
+      gfx->fillRoundRect(LNK_RULE_X, LNK_RULE_Y, LNK_RULE_W, LNK_RULE_H, Y_CARD_RAD, Y_CARD);
+      int ax = linkBattleFair ? (LNK_RULE_X + hw) : LNK_RULE_X;
+      gfx->fillRoundRect(ax + 2, LNK_RULE_Y + 2, hw - 4, LNK_RULE_H - 4, Y_CARD_RAD - 2, Y_ACCENT_GO);
+      gfx->setTextColor(!linkBattleFair ? Y_TEXT : Y_TEXT_DIM);
+      printTight(T(S_LINK_OPEN_RULE), LNK_RULE_X + hw / 2, LNK_RULE_Y + 9, hw - 8);
+      gfx->setTextColor(linkBattleFair ? Y_TEXT : Y_TEXT_DIM);
+      printTight(T(S_LINK_FAIR_RULE), LNK_RULE_X + hw + hw / 2, LNK_RULE_Y + 9, hw - 8);
+    }
+    if (gLink.peerCount == 0) {
+      int cy = gLink.mode == LMODE_BATTLE ? 260 : 246;
+      uint32_t phase = now % 1800;
+      for (int k = 0; k < 3; k++) {
+        uint32_t p = (phase + k * 600) % 1800;
+        int r = 24 + (int)(p * 66 / 1800);
+        uint16_t col = p < 900 ? Y_DOCK_LINK : Y_CARD_HI;
+        gfx->drawCircle(Y_CX, cy, r, col);
+      }
+      gfx->fillCircle(Y_CX, cy, 28, Y_CARD);
+      drawMap(SPR_ICON_LINK, 16, Y_CX - 24, cy - 24, 3, false);
+    } else {
+      int y0 = linkRowY0();
+      for (uint8_t i = 0; i < gLink.peerCount; i++) {
+        const LinkPeer &p = gLink.peers[i];
+        int ry = y0 + i * LNK_ROW_PITCH;
+        bool ok = p.canInvite(gLink.mode);
+        yCard(LNK_ROW_X, ry, LNK_ROW_W, LNK_ROW_H, false);
+        if (ok) gfx->drawRoundRect(LNK_ROW_X, ry, LNK_ROW_W, LNK_ROW_H, Y_CARD_RAD, Y_DOCK_LINK);
+        linkDrawThumbBox(p.leadDex, LNK_ROW_X + 28, ry + LNK_ROW_H / 2, 40, !ok, Y_CARD);
+        gfx->setTextColor(ok ? Y_TEXT : Y_TEXT_DIM);
+        setSize(2);
+        setCur(LNK_ROW_X + 58, ry + 8);
+        printT(p.name);
+        char sub[28];
+        if (p.verMismatch()) snprintf(sub, sizeof(sub), "%s", T(S_LINK_UPDATE));
+        else if (p.modeMismatch(gLink.mode)) snprintf(sub, sizeof(sub), "%s", T(S_LINK_OTHER_MODE));
+        else if (p.busy()) snprintf(sub, sizeof(sub), "%s", T(S_LINK_BUSY));
+        else snprintf(sub, sizeof(sub), "Lv.%u", (unsigned)p.leadLv);
+        gfx->setTextColor(ok ? Y_DOCK_LINK : Y_ACCENT_BAD);
+        setSize(2);
+        setCur(LNK_ROW_X + 58, ry + 28);
+        printT(sub);
+        gfx->fillCircle(LNK_ROW_X + LNK_ROW_W - 20, ry + LNK_ROW_H / 2, 7, ok ? Y_ACCENT_GO : Y_TEXT_DIM);
+      }
+    }
+    yBackBtn();
+  } else if (linkUi == LUI_INVITING || linkUi == LUI_INVITED) {
+    bool incoming = linkUi == LUI_INVITED;
+    yTitle(T(S_DOCK_LINK), nullptr);
+    yCard(68, 114, 330, 236, false);
+    linkDrawThumbBox(gLink.peerDex, Y_CX, 152, 56, false, Y_CARD);
+    char hdr[48];
+    snprintf(hdr, sizeof(hdr), T(incoming ? S_LINK_INVITED : S_LINK_INVITING), gLink.peerName);
+    gfx->setTextColor(Y_TEXT);
+    printTight(hdr, Y_CX, 192, 310);
+    char sub[40];
+    linkFormatModeRule(sub, sizeof(sub), gLink.mode, gLink.battleFair());
+    gfx->setTextColor(Y_TEXT_DIM);
+    printTight(sub, Y_CX, 220, 310);
+    // barra de cuenta atras de 10 s
+    uint32_t left = gLink.inviteLeftMs(now);
+    int bw = 240, fill = (int)((uint64_t)bw * left / LINK_INVITE_MS);
+    gfx->fillRoundRect(Y_CX - bw / 2, 250, bw, 10, 5, Y_PANEL_BG);
+    if (fill > 0) gfx->fillRoundRect(Y_CX - bw / 2, 250, fill, 10, 5, Y_DOCK_LINK);
+    if (incoming) {
+      gfx->fillRoundRect(86, 286, 138, 44, Y_CARD_RAD, Y_ACCENT_GO);
+      gfx->setTextColor(Y_TEXT);
+      printTight(T(S_LINK_ACCEPT), 86 + 69, 301, 128);
+      gfx->fillRoundRect(242, 286, 138, 44, Y_CARD_RAD, Y_ACCENT_BAD);
+      gfx->setTextColor(Y_TEXT);
+      printTight(T(S_LINK_DECLINE), 242 + 69, 301, 128);
+    } else {
+      gfx->fillRoundRect(153, 286, 160, 44, Y_CARD_RAD, Y_CARD_HI);
+      gfx->setTextColor(Y_TEXT);
+      printTight(T(S_LINK_CANCEL), Y_CX, 301, 148);
+    }
+  } else if (linkUi == LUI_CONNECTED) {
+    char sub[56];
+    char mr[40];
+    linkFormatModeRule(mr, sizeof(mr), gLink.mode, gLink.battleFair());
+    snprintf(sub, sizeof(sub), "%s - %s", mr, T(gLink.isHost ? S_LINK_HOST : S_LINK_GUEST));
+    yTitle(T(S_LINK_CONNECTED), sub);
+    // tarjeta izquierda (tu) y derecha (rival)
+    yCard(78, 114, 144, 128, false);
+    linkDrawThumbBox(gLink.self.leadDex, 78 + 72, 162, 64, false, Y_CARD);
+    gfx->setTextColor(Y_TEXT);
+    printTight(gLink.self.name, 78 + 72, 212, 132);
+
+    yCard(244, 114, 144, 128, false);
+    linkDrawThumbBox(gLink.peerDex, 244 + 72, 162, 64, false, Y_CARD);
+    gfx->setTextColor(Y_TEXT);
+    printTight(gLink.peerName, 244 + 72, 212, 132);
+
+    // punto de enlace animado entre los dos
+    bool pulse = ((now / 400) & 1) == 0;
+    gfx->fillCircle(Y_CX, 178, pulse ? 8 : 5, Y_ACCENT_GO);
+
+    char info[36];
+    snprintf(info, sizeof(info), "R%u  #%04X", (unsigned)gLink.roundNum, (unsigned)(gLink.sharedSeed & 0xFFFFu));
+    gfx->setTextColor(Y_TEXT_DIM);
+    printTight(info, Y_CX, 258, 300);
+
+    if (gLink.state == LST_REMATCH_WAIT) {
+      gfx->setTextColor(Y_DOCK_LINK);
+      printTight(T(S_LINK_WAITING), Y_CX, 284, 300);
+    } else if (gLink.peerRematch) {
+      char msg[48];
+      snprintf(msg, sizeof(msg), T(S_LINK_PEER_AGAIN), gLink.peerName);
+      gfx->setTextColor(Y_DOCK_LINK);
+      printTight(msg, Y_CX, 284, 320);
+    }
+
+    // botones Revancha / Salir
+    bool waitR = gLink.state == LST_REMATCH_WAIT;
+    gfx->fillRoundRect(86, 320, 138, 44, Y_CARD_RAD, waitR ? Y_CARD : Y_ACCENT_GO);
+    gfx->setTextColor(waitR ? Y_TEXT_DIM : Y_TEXT);
+    printTight(T(S_LINK_REMATCH), 86 + 69, 335, 128);
+
+    gfx->fillRoundRect(242, 320, 138, 44, Y_CARD_RAD, Y_CARD_HI);
+    gfx->setTextColor(Y_TEXT);
+    printTight(T(S_LINK_DONE), 242 + 69, 335, 128);
+  }
+
+  furnToastDraw(now);
+  gfx->flush();
+}
+
+void linkTap(int16_t x, int16_t y) {
+  uint32_t now = millis();
+  if (linkUi == LUI_MODE) {
+    if (yBackHit(x, y)) { linkBack(); return; }
+    if (yInRect(x, y, LNK_NAME_X, LNK_NAME_Y - 7, LNK_NAME_W, 48)) {
+      sfxPlay(SFX_TAP);
+      openTrainerKeyboard(true);
+      return;
+    }
+    if (yInRect(x, y, LNK_MODE_LX, LNK_MODE_Y, LNK_MODE_W, LNK_MODE_H)) {
+      sfxPlay(SFX_TAP);
+      linkStartSearch(LMODE_BATTLE);
+      return;
+    }
+    if (yInRect(x, y, LNK_MODE_RX, LNK_MODE_Y, LNK_MODE_W, LNK_MODE_H)) {
+      sfxPlay(SFX_TAP);
+      linkStartSearch(LMODE_PLAYDATE);
+      return;
+    }
+    return;
+  }
+  if (linkUi == LUI_SEARCH) {
+    if (yBackHit(x, y)) { linkBack(); return; }
+    if (gLink.mode == LMODE_BATTLE && yInRect(x, y, LNK_RULE_X, LNK_RULE_Y - 8, LNK_RULE_W, 48)) {
+      bool wantFair = x >= LNK_RULE_X + LNK_RULE_W / 2;
+      if (wantFair != linkBattleFair) {
+        linkBattleFair = wantFair;
+        gLink.setFairRule(linkBattleFair);
+        sfxPlay(SFX_TAP);
+      }
+      return;
+    }
+    int y0 = linkRowY0();
+    for (uint8_t i = 0; i < gLink.peerCount; i++) {
+      int ry = y0 + i * LNK_ROW_PITCH;
+      if (yInRect(x, y, LNK_ROW_X, ry, LNK_ROW_W, LNK_ROW_H)) {
+        const LinkPeer &p = gLink.peers[i];
+        if (!p.canInvite(gLink.mode)) {
+          sfxPlay(SFX_DENY);
+          const char *why = p.verMismatch() ? T(S_LINK_UPDATE)
+                            : p.modeMismatch(gLink.mode) ? T(S_LINK_OTHER_MODE) : T(S_LINK_BUSY);
+          furnToast(p.name, why, false);
+          return;
+        }
+        if (gLink.invitePeer(i, now)) {
+          sfxPlay(SFX_TAP);
+          linkUi = LUI_INVITING;
+        } else {
+          sfxPlay(SFX_DENY);
+        }
+        return;
+      }
+    }
+    return;
+  }
+  if (linkUi == LUI_INVITING) {
+    if (yInRect(x, y, 153, 284, 160, 48)) {
+      linkBack();
+    }
+    return;
+  }
+  if (linkUi == LUI_INVITED) {
+    if (yInRect(x, y, 86, 284, 138, 48)) {
+      sfxPlay(SFX_TAP);
+      gLink.acceptInvite(now);
+      return;
+    }
+    if (yInRect(x, y, 242, 284, 138, 48)) {
+      linkBack();
+      return;
+    }
+    return;
+  }
+  if (linkUi == LUI_CONNECTED) {
+    if (yInRect(x, y, 86, 318, 138, 48) && gLink.state != LST_REMATCH_WAIT) {
+      sfxPlay(SFX_TAP);
+      gLink.requestRematch(now);
+      return;
+    }
+    if (yInRect(x, y, 242, 318, 138, 48)) {
+      sfxPlay(SFX_TAP);
+      gLink.finishSession(now);
+      closeLink();
+      return;
+    }
+  }
 }

@@ -807,6 +807,28 @@ def icon_bag():
     ]
 
 
+def icon_link():
+    # ondas de radio sobre un punto (boton Enlace del dock)
+    return [
+        "................",
+        "....kkkkkkkk....",
+        "..kkwwwwwwwwkk..",
+        ".kwwmmmmmmmmwwk.",
+        ".kwmkkkkkkkkmwk.",
+        ".kk.kkwwwwkk.kk.",
+        "....kwmmmmwk....",
+        "....kmnkknmk....",
+        "....kk.kk.kk....",
+        "......kwwk......",
+        ".....kwmmwk.....",
+        ".....kwmnwk.....",
+        "......kmmk......",
+        "......kkkk......",
+        "................",
+        "................",
+    ]
+
+
 def icon_sun():
     # sol (despertar), junto a la luna de ICON_LIGHT
     g = G(16)
@@ -1629,6 +1651,7 @@ SPRITES = {
     "ICON_LETTER": icon_letter(),
     "ICON_LURE": icon_lure(),
     "ICON_EDRINK": icon_edrink(),
+    "ICON_LINK": icon_link(),
     "BADGE_GRASS": badge_grass(),
     "BADGE_WATER": badge_water(),
     "BADGE_ROCK": badge_rock(),
@@ -1684,6 +1707,7 @@ SPR_NOTE = {
     "ICON_LETTER": "16x16: carta, Despedirse en el menu del bicho (v3.3)",
     "ICON_LURE": "16x16: pez de cebo con sedal y anzuelo, el Cebo de la mochila (v3.14)",
     "ICON_EDRINK": "16x16: lata azul con un rayo, la Bebida energetica de la mochila (v3.33)",
+    "ICON_LINK": "16x16: ondas de radio sobre un punto, el boton Enlace del dock (Link)",
     "BED1": "32x32: cama de paja (v3.20, mejoras de casa nivel 1)",
     "BED2": "32x32: cama de cojin (v3.20, nivel 2)",
     "BED3": "32x32: cama real (v3.20, nivel 3)",

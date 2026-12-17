@@ -333,3 +333,12 @@ TEST(power, el_salvapantallas_del_pwr_es_el_de_los_dos_minutos) {
   }
   CHECK(!saverActive(ctx(POWER_SAVER_IDLE_MS - 1)));  // un ms antes, aun atenuada
 }
+
+TEST(power, con_enlace_abierto_no_atenua_ni_salvapantallas_ni_light_sleep) {
+  PowerCtx c = ctx(POWER_SAVER_IDLE_MS + 10000);
+  c.linkOpen = true;
+  CHECK(!saverActive(c));
+  CHECK(!lightSleepAllowed(c));
+  CHECK_EQ((int)brightnessFor(c), (int)brightLevelValue(BRIGHT_DEFAULT));
+  CHECK_EQ((int)frameIntervalMs(c), (int)GAME_FRAME_MS);
+}

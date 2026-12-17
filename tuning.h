@@ -744,3 +744,35 @@ static const uint32_t MEDAL_T[][3] = {
   { 10, 50, 200 },          // Companeros de juego: escenas de juego y animos vistos (v3.22; de evento)
   { 3, 6, 8 },              // Campeon experto: gimnasios expertos vencidos (backlog #7)
 };
+
+// --------------------------------------------------------------------------------------------
+// Enlace entre placas (docs/LINK.md, link_proto.h, link.cpp): ESP-NOW sin router
+// --------------------------------------------------------------------------------------------
+#define LINK_CHANNEL 1             // canal Wi-Fi fijo que comparten las dos placas
+#define LINK_HELLO_MS 500UL        // periodo de balizas de descubrimiento (2 Hz)
+#define LINK_PING_MS 1000UL        // latido dentro de una sesion (1 Hz)
+#define LINK_RESEND_MS 300UL       // reenvio de un mensaje con acuse si no llega ACK
+#define LINK_RESEND_TRIES 10       // reintentos antes de darlo por perdido (~3 s)
+#define LINK_SILENCE_MS 5000UL     // silencio del rival que cierra la sesion ("sin conexion")
+#define LINK_PEER_TTL_MS 3500UL    // tiempo sin HELLO antes de sacar una placa del radar
+#define LINK_INVITE_MS 10000UL     // duracion del dialogo de invitacion
+#define LINK_IDLE_MS 120000UL      // el radar se cierra solo tras 2 min sin conectar
+#define LINK_MIN_BATTERY 10        // % por debajo del cual no se abre Enlace (en bateria)
+// citas de juego (Rama 2) y combates multijugador (Rama 3): constantes ya fijadas en docs/LINK.md
+#define PLAYDATE_MS 50000UL        // duracion de la cita (45-60 s)
+#define PLAYDATE_REWARD_CAP_DAY 3  // citas premiadas al dia
+#define PLAYDATE_JOY 20            // felicidad al bicho de casa
+#define PLAYDATE_BOND 4            // vinculo al bicho elegido
+#define PLAYDATE_GROW_MIN 15       // minutos de crecimiento al bicho elegido
+#define FEGG_BASE_PCT 10           // probabilidad (%) de Huevo de amistad con vinculo 0...
+#define FEGG_MAX_PCT 60            // ...hasta 60 % con vinculo 100 del bicho que lo regala
+#define PVP_REWARD_CAP_DAY 3       // combates multijugador premiados al dia
+#define PVP_PICK_MS 6000UL         // ventana tras un KO para elegir el siguiente bicho (con 2+ vivos)
+#define PVP_WIN_GROW_MIN 30        // premio ganador: crecimiento del equipo...
+#define PVP_WIN_BOND 3             // ...vinculo...
+#define PVP_WIN_JOY 15             // ...felicidad en casa...
+#define PVP_WIN_COINS 20           // ...y monedas
+#define PVP_LOSS_GROW_MIN 15       // premio perdedor
+#define PVP_LOSS_BOND 1
+#define PVP_LOSS_JOY 5
+#define PVP_LOSS_COINS 5

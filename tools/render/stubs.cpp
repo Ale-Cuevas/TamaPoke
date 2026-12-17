@@ -4,6 +4,7 @@
 // the scene set, with an IMU that is present and whose tilt the scene sets.
 #include "../../audio.h"
 #include "../../imu.h"
+#include "../../link.h"
 #include "../../rtcbat.h"
 
 static uint32_t gEpoch = 0;
@@ -22,6 +23,7 @@ bool usbPresent() { return false; }
 bool usbPresentNow() { return false; }
 void pwrSetup() {}
 bool pwrShortPressed() { return false; }
+PwrKeyIrq pwrReadIrq() { return {}; }
 
 uint8_t gStubVol = 2;  // VOL_DEFAULT; render.cpp's scenes set it
 void audioBegin() {}
@@ -53,3 +55,26 @@ bool imuLogging() { return false; }
 bool imuRecStart(uint32_t) { return false; }
 void imuRecDump() {}
 void imuReport() {}
+
+static bool gStubLinkOn = false;
+static LinkBot *gStubBot = nullptr;
+static const uint8_t gStubMac[6] = { 0x02, 0xAA, 0xBB, 0xCC, 0xDD, 0x01 };
+struct StubLinkTx : LinkTransport {
+  bool send(const uint8_t mac[6], const uint8_t *data, size_t len) override {
+    if (gStubBot && gStubBot->enabled && (linkMacEq(mac, LINK_BCAST_MAC) || linkMacEq(mac, LINK_BOT_MAC)))
+      return gStubBot->toBot.send(mac, data, len);
+    return gStubLinkOn;
+  }
+};
+static StubLinkTx gStubLinkTx;
+bool linkRadioStart(uint8_t outMac[6]) {
+  gStubLinkOn = true;
+  memcpy(outMac, gStubMac, 6);
+  return true;
+}
+void linkRadioStop() { gStubLinkOn = false; }
+bool linkRadioActive() { return gStubLinkOn; }
+void linkGetMac(uint8_t outMac[6]) { memcpy(outMac, gStubMac, 6); }
+LinkTransport *linkTransport() { return &gStubLinkTx; }
+void linkRadioDrain(LinkSession &, uint32_t) {}
+void linkAttachBot(LinkBot *bot) { gStubBot = bot; }

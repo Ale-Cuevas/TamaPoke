@@ -29,10 +29,11 @@ constexpr uint16_t yRgb(uint32_t hex) {
 #define Y_COIN_DARK  yRgb(0xB8860B)  // su canto
 #define Y_HILITE     yRgb(0xFF6FA8)  // valores positivos en los registros ("+2 felicidad")
 #define Y_SHADOW     yRgb(0x10121A)  // sombra del texto sobre el mapa
-// los tres botones del dock (v3.3: Jugar, Mochila, Tienda; el de Cuidar se fue al menu de cada bicho)
+// los cuatro botones del dock (Jugar, Mochila, Tienda, Enlace; el de Cuidar se fue al menu de cada bicho)
 #define Y_DOCK_PLAY  yRgb(0xF0A830)  // ambar
 #define Y_DOCK_BAG   yRgb(0x5E8FE0)  // azul
 #define Y_DOCK_SHOP  yRgb(0xD8609A)  // rosa (la moneda dorada encima se ve bien)
+#define Y_DOCK_LINK  yRgb(0x2EC48A)  // verde agua (enlace entre consolas)
 
 // ---------- geometria comun (lienzo de 466x466, centro 233,233) ----------
 #define Y_CX 233
@@ -50,23 +51,31 @@ constexpr uint16_t yRgb(uint32_t hex) {
 #define Y_BACK_R 20
 #define Y_BACK_HIT_R 28
 
-// dock de la casa (backlog #10): 3 circulos de r 24 sobre un arco que sigue el borde redondo (radio 179 desde el
-// centro, el del medio abajo del todo y los de los lados ~30 grados mas arriba); se tocan en r 30. Cada uno lleva
-// su etiqueta (S_DOCK_GAMES / BAG / SHOP, tamano 2) encima; con el menu de un bicho abierto no se dibujan (el
-// dock no responde y la columna de 5 filas baja hasta los botones).
-#define Y_DOCK_N 3
-#define Y_DOCK_R 24
-#define Y_DOCK_HIT_R 30
-#define Y_DOCK_ARC_R 179      // radio del arco de centros
-#define Y_DOCK_SIDE_DX 90     // desplazamiento en x de los de los lados (179 * sen 30)
-#define Y_DOCK_SIDE_DY 155    // y bajan 179 * cos 30 desde el centro: 233 + 155 = 388
-#define Y_DOCK_Y (Y_CY + Y_DOCK_ARC_R)  // 412: el del medio, el mas bajo
+// dock de la casa: 4 circulos de r 22 sobre un arco que sigue el borde redondo (radio 185 desde el centro:
+// dos interiores a +-12,5 grados y dos exteriores a +-34,5 grados); se tocan en r 26 (diametro 52 >= Y_HIT_MIN).
+// Cada uno lleva su etiqueta (S_DOCK_GAMES / BAG / SHOP / LINK, tamano 2) encima; con el menu de un bicho
+// abierto no se dibujan (el dock no responde y la columna de 5 filas baja hasta y 362, justo encima de los lados).
+#define Y_DOCK_N 4
+#define Y_DOCK_R 22
+#define Y_DOCK_HIT_R 26
+#define Y_DOCK_ARC_R 185      // radio del arco de centros
+#define Y_DOCK_IN_DX 40       // interiores (1 y 2): 185 * sen 12,5
+#define Y_DOCK_IN_DY 181      // 185 * cos 12,5 -> y = 414
+#define Y_DOCK_OUT_DX 105     // exteriores (0 y 3): 185 * sen 34,5
+#define Y_DOCK_OUT_DY 152     // 185 * cos 34,5 -> y = 385
+#define Y_DOCK_Y (Y_CY + Y_DOCK_IN_DY)  // 414: los dos de abajo
 #define Y_DOCK_LABEL_GAP 6    // entre el circulo y el texto de la etiqueta
 #define Y_DOCK_LABEL_H 14     // alto del texto de tamano 2
-inline int yDockX(int i) { return Y_CX + (i - 1) * Y_DOCK_SIDE_DX; }
-inline int yDockY(int i) { return i == 1 ? Y_DOCK_Y : Y_CY + Y_DOCK_SIDE_DY; }
-// centro en x de la etiqueta: la de los lados se corre 8 px hacia fuera para no tocar a la del medio
-inline int yDockLabelX(int i) { return yDockX(i) + (i - 1) * 8; }
+inline int yDockX(int i) {
+  static const int8_t dx[Y_DOCK_N] = { -Y_DOCK_OUT_DX, -Y_DOCK_IN_DX, Y_DOCK_IN_DX, Y_DOCK_OUT_DX };
+  return Y_CX + dx[i & 3];
+}
+inline int yDockY(int i) { return (i == 1 || i == 2) ? Y_DOCK_Y : Y_CY + Y_DOCK_OUT_DY; }
+// centro en x de la etiqueta: los interiores se corren 3 y 5 px a la derecha para equilibrar "Mochila" (84 px) y "Tienda" (72)
+inline int yDockLabelX(int i) {
+  static const int8_t adj[Y_DOCK_N] = { 0, 3, 5, 0 };
+  return yDockX(i) + adj[i & 3];
+}
 // borde superior de la etiqueta del boton i
 inline int yDockLabelY(int i) { return yDockY(i) - Y_DOCK_R - Y_DOCK_LABEL_GAP - Y_DOCK_LABEL_H; }
 
