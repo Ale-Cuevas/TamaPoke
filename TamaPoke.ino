@@ -63,6 +63,7 @@
 #include "yard_spots.h"  // v3.20: donde va cada mueble de casa en cada mapa (logica pura)
 #include "pals.h"     // v3.22: los dos bichos juntos, el director de escenas del patio (logica pura)
 #include "card_release.h"  // soltar desde la ultima pagina de la ficha, manteniendo el boton (logica pura)
+#include "gesture.h"       // seguir el dedo y decidir tocar / deslizar al levantarlo (logica pura)
 #include "shop.h"     // la tienda de la mochila y el selector de fondos (v2.0, Y4b): logica pura
 #include "travel_ui.h"      // los viajes y la coleccion (v2.0, Y5b): geometria y logica pura de las pantallas
 #include "souvenir_icons.h"  // los 45 recuerdos y la maleta (generado por tools/souvenirs.py)
@@ -558,8 +559,8 @@ uint32_t holdStart = 0;     // pulsacion larga sobre el bicho
 uint32_t confirmUntil = 0;  // dialogo "soltar?" activo hasta este millis
 uint8_t choiceKind = 0;     // dialogo de decision: 0 ninguno, 1 evolucion
 uint32_t choiceUntil = 0;   // se cierra solo a este millis
-int16_t tX0, tY0, tXl, tYl; // gesto en curso (inicio y ultima posicion)
-uint32_t tStart = 0;
+TouchTrack gTouch;          // gesto en curso: inicio, ultima posicion, lecturas perdidas (gesture.h)
+uint8_t gTouchLog = 0;      // TOUCHLOG por serie: 1 cada gesto decidido, 2 tambien cada lectura
 bool holdFired = false;
 
 #if !BOARD_HAS_RTC
@@ -1671,6 +1672,11 @@ void handleSerial() {
     else onTap(x, y);
     Serial.printf("tap %d %d battle=%d phase=%u %s\n", x, y, battleOpen() ? 1 : 0, battlePhase(), battlePhaseName());
     Serial.println("DONE");
+  } else if (line == "TOUCHLOG" || line.startsWith("TOUCHLOG ")) {  // TOUCHLOG 0|1|2 (v4.25): 1 = una linea GESTURE por
+    // gesto decidido (dx, dy, dt, lecturas, perdidas, mayor hueco entre lecturas); 2 = tambien cada lectura (TOUCH). Solo RAM
+    if (line.length() > 9) gTouchLog = (uint8_t)constrain(line.substring(9).toInt(), 0, 2);
+    Serial.printf("touchlog=%u\n", gTouchLog);
+    Serial.println("DONE");
   } else if (line == "BOX") {  // la caja (v1.37): cada hueco con uid, especie, nivel y CRC
     boxReport();
     Serial.println("DONE");
@@ -2111,6 +2117,7 @@ void handleTouch() {
   // un dedo apoyado (en el bolsillo) no mantiene la placa despierta
   if (screenOff) {
     wasPressed = false;
+    touchReset(gTouch);
     return;
   }
   // Un ciclo de solo direccion antes de leer. Sin esto, getPoint() se colgaba
@@ -2140,6 +2147,7 @@ void handleTouch() {
   if (sackOpen || comboOpen || guardOpen) {  // v4.11: el bloqueo, igual (cada toque levanta el escudo)
     static uint32_t strReleaseAt = 0;  // ultima suelta: un hueco de una lectura del chip no es un toque nuevo
     if (!pressed && wasPressed) strReleaseAt = millis();
+    touchReset(gTouch);  // estas pantallas leen el dedo a su manera
     if (pressed && !wasPressed && millis() - strReleaseAt >= STR_TAP_REARM_MS) {
       wakeUI();
       if (sackOpen) {
@@ -2156,6 +2164,7 @@ void handleTouch() {
 
   // cascada: cuenta el dedo PUESTO, no solo el toque (FR-ZEN.5); salir solo con la tecla USER
   if (zenOpen) {
+    touchReset(gTouch);
     if (pressed && !wasPressed) {
       wakeUI();
       zenTouched = true;
@@ -2167,6 +2176,7 @@ void handleTouch() {
 
   // carrera: se juega inclinando; los toques no hacen nada (salir: tecla USER)
   if (dashOpen) {
+    touchReset(gTouch);
     if (pressed && !wasPressed) {
       wakeUI();
     }
@@ -2176,13 +2186,12 @@ void handleTouch() {
 
   // combate: cada toque carga el especial al momento (tocar rapido)
   if (battleOpen()) {
+    touchReset(gTouch);
     if (pressed && !wasPressed) {
       wakeUI();
       battleTap(x, y);
       if (!battleOpen()) {  // ese toque cerro el resultado: el resto del gesto no acciona nada
-        tX0 = tXl = x;
-        tY0 = tYl = y;
-        tStart = millis();
+        touchStep(gTouch, true, x, y, millis());
         holdFired = true;
         swallowGesture = true;
       }
@@ -2191,38 +2200,42 @@ void handleTouch() {
     return;
   }
 
-  if (pressed && !wasPressed) {  // empieza el gesto
-    tX0 = tXl = x;
-    tY0 = tYl = y;
-    tStart = millis();
+  // el resto: un gesto que se decide al levantar el dedo (gesture.h). Una lectura vacia suelta no lo levanta
+  uint32_t now = millis();
+  if (gTouchLog >= 2) Serial.printf("TOUCH t=%lu p=%d x=%d y=%d\n", (unsigned long)now, pressed ? 1 : 0, pressed ? x : 0, pressed ? y : 0);
+  TouchEv ev = touchStep(gTouch, pressed, x, y, now);
+  if (ev == TEV_DOWN) {  // empieza el gesto
     holdFired = false;
     swallowGesture = dimStage > 0;  // si estaba atenuada o en el salvapantallas, solo despierta
     wakeUI();
     // el boton de soltar de la ficha empieza a llenarse si el dedo cae en el (card_release.h)
-    if (cardOpen && cardPage == CARD_PAGE_RELEASE && !swallowGesture) relHoldDown(relHold, x, y, millis(), releaseCanHold());
+    if (cardOpen && cardPage == CARD_PAGE_RELEASE && !swallowGesture) relHoldDown(relHold, x, y, now, releaseCanHold());
     else relHoldUp(relHold);
-  } else if (pressed) {  // sigue apoyado
-    tXl = x;
-    tYl = y;
+  } else if (ev == TEV_MOVE) {  // sigue apoyado
     // soltar: el boton de la ultima pagina de la ficha, mantenido RELEASE_HOLD_MS (era la pulsacion larga de 3 s
     // sobre el bicho del patio). Lleno: se cierra la ficha y sale el dialogo "soltar?" (SI suelta)
     if (relHold.active && !(cardOpen && cardPage == CARD_PAGE_RELEASE)) relHoldUp(relHold);
-    if (relHoldMove(relHold, tXl, tYl, millis())) {
+    if (relHoldMove(relHold, gTouch.xl, gTouch.yl, now)) {
       holdFired = true;
       releaseHoldFire();
     }
-  } else if (wasPressed) {  // levanta el dedo: resolver gesto
+  } else if (ev == TEV_UP) {  // levanto el dedo: resolver gesto
     wakeUI();
     relHoldUp(relHold);
-    int dx = tXl - tX0, dy = tYl - tY0;
-    uint32_t dt = millis() - tStart;
-    if (!holdFired && !swallowGesture) {
-      if (abs(dx) > 80 && abs(dy) < 70 && dt < 800) onSwipe(dx > 0 ? 1 : -1);
-      else if (abs(dy) > 80 && abs(dx) < 70 && dt < 800) onSwipeV(dy > 0 ? 1 : -1);
-      else if (dt < 1500 && abs(dx) < 40 && abs(dy) < 40) onTap(tX0, tY0);
+    Gesture g = gestOf(gTouch);
+    bool act = !holdFired && !swallowGesture;
+    if (gTouchLog) {
+      Serial.printf("GESTURE %s dx=%d dy=%d dt=%lu reads=%u drops=%u maxgap=%u%s\n", gestName(g), gTouch.xl - gTouch.x0,
+                    gTouch.yl - gTouch.y0, (unsigned long)(gTouch.tl - gTouch.t0), gTouch.reads, gTouch.drops, gTouch.maxGap,
+                    act ? "" : (holdFired ? " (held)" : " (wake only)"));
+    }
+    if (act) {
+      if (g.kind == GEST_SWIPE_H) onSwipe(g.dir);
+      else if (g.kind == GEST_SWIPE_V) onSwipeV(g.dir);
+      else if (g.kind == GEST_TAP) onTap(gTouch.x0, gTouch.y0);
     }
   }
-  wasPressed = pressed;
+  wasPressed = gTouch.down;  // durante una lectura perdida sigue pulsado (lo pulsado se sigue viendo pulsado)
 }
 
 // deslizar vertical: abre/cierra la ficha del bicho
@@ -10139,8 +10152,8 @@ static bool panelItemOn(uint8_t kind, uint8_t i) {
 // la tarjeta bajo el dedo (se ve pulsada), o -1
 static int panelPressed() {
   if (!wasPressed || holdFired || swallowGesture) return -1;
-  int i = panelHit(panelKind, tX0, tY0);
-  return (i >= 0 && panelHit(panelKind, tXl, tYl) == i) ? i : -1;
+  int i = panelHit(panelKind, gTouch.x0, gTouch.y0);
+  return (i >= 0 && panelHit(panelKind, gTouch.xl, gTouch.yl) == i) ? i : -1;
 }
 
 static int panelShakeDx(int8_t idx) {
@@ -10580,8 +10593,8 @@ static void pmDeny(uint8_t s, int8_t row, const char *what) {
 // la fila bajo el dedo (se ve pulsada), o -1
 static int pmPressedRow(uint8_t n) {
   if (!wasPressed || holdFired || swallowGesture) return -1;
-  int r = petMenuHit(n, tX0, tY0);
-  return (r >= 0 && petMenuHit(n, tXl, tYl) == r) ? r : -1;
+  int r = petMenuHit(n, gTouch.x0, gTouch.y0);
+  return (r >= 0 && petMenuHit(n, gTouch.xl, gTouch.yl) == r) ? r : -1;
 }
 
 // una fila: sombra y tarjeta (sobre el mapa)

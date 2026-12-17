@@ -41,6 +41,16 @@
 #define POWER_DIM1_MS 270000UL  // pantalla atenuada (DIM_LOW)
 #define POWER_DIM2_MS 300000UL  // salvapantallas (o casi apagada boca abajo)
 
+// Gestos del tactil (gesture.h, handleTouch). El gesto se decide al levantar el dedo (como en un movil); x/y en px
+// del lienzo de 466. Hasta la v4.24: deslizar = |dx| > 80 con |dy| < 70 y < 800 ms; tocar = < 40 px y < 1500 ms
+#define TOUCH_LIFT_READS 2      // lecturas seguidas sin dedo para darlo por levantado: getPoint() devuelve 0 tambien
+                                // si una lectura falla, y una sola cortaba el deslizar en dos (un toque y un trozo)
+#define TAP_SLOP_PX 40          // tocar: el dedo se mueve menos que esto en x y en y...
+#define TAP_MAX_MS 1500         // ...y se levanta antes de esto
+#define SWIPE_MIN_PX 60         // deslizar: el eje principal recorre al menos esto...
+#define SWIPE_AXIS_X10 12       // ...y al menos 12/10 de lo del otro eje (~40 grados de margen: un pulgar hace arco)
+#define SWIPE_MAX_MS 1200       // ...en menos de esto (mas lento es apoyar, arrastrar fuera de un boton para no pulsarlo)
+
 // 1 tick = 1 minuto de juego. Baja este valor para probar mas rapido
 // (p. ej. 5000UL = las estadisticas caen 12x mas rapido).
 #define PET_TICK_MS 60000UL
