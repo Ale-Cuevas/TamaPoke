@@ -684,6 +684,7 @@ public:
   // ultima hora real persistida; sirve para resembrar un RTC que perdio la hora
   uint32_t savedEpoch() { return prefs.getUInt("seen", 0); }
   void flushSave();
+  void saveNow() { save(); }  // guarda ya, haya cambios o no (el apagado con PWR de la 1.75C, softPowerOff)
 
   // --- la caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37; v4.20: progresion de 4 a BOX_SLOTS = 12 huecos,
   // "bcap" en NVS, box0..box11).

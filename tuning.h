@@ -41,6 +41,12 @@
 #define POWER_DIM1_MS 270000UL  // pantalla atenuada (DIM_LOW)
 #define POWER_DIM2_MS 300000UL  // salvapantallas (o casi apagada boca abajo)
 
+// PWR mantenido (pwrhold.h, v4.28). En la 2.16 el AXP2101 corta a los 4 s y el PCF85063 sigue con la hora. En
+// la 1.75C (sin chip de reloj) el firmware apaga a los PWR_SOFTOFF_MS en deep sleep, que conserva la hora, y el
+// PMU corta de verdad solo a los 10 s (red de seguridad si el firmware se cuelga).
+#define PWR_SOFTOFF_MS 4000UL  // mantenido hasta aqui: apagado (los mismos 4 s que en la 2.16)
+#define PWR_LONG_IRQ_MS 1500UL // umbral de la pulsacion larga del PMU (XPOWERS_AXP2101_IRQ_TIME_1S5, rtcbat.cpp)
+
 // Gestos del tactil (gesture.h, handleTouch). El gesto se decide al levantar el dedo (como en un movil); x/y en px
 // del lienzo de 466. Hasta la v4.24: deslizar = |dx| > 80 con |dy| < 70 y < 800 ms; tocar = < 40 px y < 1500 ms
 #define TOUCH_LIFT_READS 2      // lecturas seguidas sin dedo para darlo por levantado: getPoint() devuelve 0 tambien

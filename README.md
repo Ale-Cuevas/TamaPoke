@@ -698,9 +698,10 @@ AXP2101, QMI8658, ES8311, 32 MB flash. What is different:
   pets, evolutions, stages and starters only give species from the set ([`tools/flash_set.txt`](tools/flash_set.txt)).
   Golbat, Onix, Chansey, Seadra, Scyther and Porygon don't evolve there (their evolutions are Johto's) and count
   as final forms; Eevee evolves only to Vaporeon, Jolteon or Flareon.
-- **No RTC chip.** The ESP32 keeps the time while it has power (also in light sleep). After a full power-off
-  (battery out or the 4 s PWR power-off) the clock restarts from the last saved time and the clock screen opens
-  at boot to set it.
+- **No RTC chip.** The ESP32 keeps the time while it has power, also in light sleep and in the deep sleep that
+  the 4 s PWR power-off uses on this board (v4.28): time passes while it is off, as on the 2.16. A short PWR
+  press (or BOOT) turns it back on. After a real power cut (battery flat or out, or PWR held 10 s) the clock
+  restarts from the last saved time and the clock screen opens at boot to set it.
 - **No USER key.** BOOT is back, PWR switches the screen; brightness is on the settings screen (swipe down).
 
 ```bash
@@ -877,7 +878,8 @@ Backgrounds are yours, not the pet's: you start with the meadow, and a map you b
 - Long press (3 s) on the creature = **release** dialog.
 
 **Physical PWR button:** short = the next of three views, game → screensaver → screen off → game (v1.32) ·
-long (4 s) = full power-off (the RTC stays alive, so time passes even while it's off). A screensaver that
+long (4 s) = power-off (the clock keeps running, so time passes even while it's off; on the 1.75C it is a deep
+sleep, v4.28). A screensaver that
 came on by itself after 5 minutes counts as the screensaver, so one press turns the screen off; a dimmed or
 face-down screen counts as the game. A touch, USER, BOOT or a shake still wakes the screensaver, but once PWR
 has turned the screen off **only PWR turns it back on** (v4.24: until then a touch did too). Eating or a heart doesn't wake a screensaver you put on with PWR.

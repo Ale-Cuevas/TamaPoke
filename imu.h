@@ -17,6 +17,7 @@
 
 bool imuBegin();    // configura el chip; false si no contesta (todo lo del IMU se esconde)
 bool imuPresent();
+void imuSleep();    // apaga el chip (apagado con PWR de la 1.75C); imuBegin lo resetea al arrancar
 // lee el FIFO si toca (cada FIFO_READ_LIT_MS o FIFO_READ_DARK_MS) y alimenta
 // los detectores; lit = pantalla encendida y sin atenuar del todo
 void imuPoll(uint32_t now, bool lit);

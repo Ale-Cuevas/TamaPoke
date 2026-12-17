@@ -214,6 +214,7 @@ static void readNow(uint32_t now) {
 static bool fastMode = false;
 
 void imuSetFast(bool on) { fastMode = on; }
+void imuSleep() { if (present) qmi.powerDown(); }
 float imuRollFast() { return flow.roll.deg; }
 
 // fin de la grabacion: cabecera + filas a la SD / FFat, y se libera la PSRAM
