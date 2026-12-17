@@ -120,14 +120,15 @@ TEST(gesture, un_deslizar_con_arco_cuenta_por_su_eje) {
   CHECK(gestClassify(main - 1, other, 250).kind == GEST_NONE);
 }
 
-// diseño: lo que la regla de antes (v4.24: > 80 px, el otro eje < 70) tomaba por deslizar sigue siendolo, salvo lo
-// casi diagonal (81 x 69 ya no). Valores fijos a proposito: la regla vieja no esta en tuning.h
-TEST(gesture, lo_que_ya_deslizaba_sigue_deslizando) {
-  const int olds[][2] = { { 81, 0 }, { 120, 69 }, { 300, 60 }, { 81, 60 }, { 200, 10 } };
-  for (auto &d : olds) {
-    CHECK(gestClassify(d[0], d[1], 700).kind == GEST_SWIPE_H);
-    CHECK(gestClassify(-d[1], -d[0], 700).kind == GEST_SWIPE_V);
-  }
+// diseño: deslizares de verdad medidos en la placa con TOUCHLOG (v4.25) siguen siendolo, y los toques que resbalan
+// (60-83 px por su eje) no. Valores fijos a proposito: son lo que hace un dedo, no lo que diga tuning.h
+TEST(gesture, medido_en_la_placa) {
+  const int swipes[][3] = { { 109, -37, 119 }, { 133, 10, 100 }, { 13, 134, 200 }, { -166, 29, 140 },
+                            { -183, 22, 160 }, { -265, 60, 200 }, { 303, -67, 119 }, { -58, 258, 201 } };
+  for (auto &d : swipes) CHECK(gestClassify(d[0], d[1], d[2]).kind != GEST_NONE && gestClassify(d[0], d[1], d[2]).kind != GEST_TAP);
+  const int slips[][3] = { { -83, 8, 140 }, { -11, 60, 139 }, { 7, 82, 100 } };
+  for (auto &d : slips) CHECK(gestClassify(d[0], d[1], d[2]).kind == GEST_NONE);
+  CHECK(gestClassify(-37, 7, 140).kind == GEST_TAP);  // un toque que resbalo poco sigue siendo toque
 }
 
 TEST(gesture, nombres_para_el_registro) {

@@ -414,11 +414,11 @@ on the card's Stats page in the band under the title (y 69, the slim 26 px pill)
     gesture is decided **on lift** by `gestClassify` (v4.25):
     - lift: `getPoint()` returns 0 both on release and on a failed read, so one empty read does not end the
       gesture; it takes `TOUCH_LIFT_READS` 2 in a row (a dropped read used to split a swipe into a tap and a stub);
-    - a swipe goes by its main axis: at least `SWIPE_MIN_PX` 60 and `SWIPE_AXIS_X10` 12/10 of the other axis, in
+    - a swipe goes by its main axis: at least `SWIPE_MIN_PX` 95 (measured on the board: real swipes ≥ 109 px, a slipping tap 60-83 px) and `SWIPE_AXIS_X10` 12/10 of the other axis, in
       under `SWIPE_MAX_MS` 1200 → `onSwipe` `:2266` (horizontal) / `onSwipeV` `:2244` (vertical). Until v4.24 it
       was |dx| > 80 with |dy| < 70 in < 800 ms, so an arcing thumb swipe did nothing;
     - a tap (< `TAP_MAX_MS` 1500, < `TAP_SLOP_PX` 40 on both axes) → `onTap` `:2481`, at the touch-down point;
-    - between the two (40-60 px, or diagonal) nothing happens. The duration ends at the last read with a finger;
+    - between the two (40-95 px, or diagonal) nothing happens. The duration ends at the last read with a finger;
     - `TOUCHLOG 1` prints a `GESTURE` line per lift (verdict, dx, dy, dt, reads, dropped reads, the largest gap
       between reads: how long a frame kept the touch unread); `TOUCHLOG 2` also every read.
     - the screens that read raw presses above reset `gTouch` (`touchReset`), so a gesture never spans them;

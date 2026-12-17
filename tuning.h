@@ -47,7 +47,8 @@
                                 // si una lectura falla, y una sola cortaba el deslizar en dos (un toque y un trozo)
 #define TAP_SLOP_PX 40          // tocar: el dedo se mueve menos que esto en x y en y...
 #define TAP_MAX_MS 1500         // ...y se levanta antes de esto
-#define SWIPE_MIN_PX 60         // deslizar: el eje principal recorre al menos esto...
+#define SWIPE_MIN_PX 95         // deslizar: el eje principal recorre al menos esto (v4.25, medido en la placa: los
+                                // deslizares queridos >= 109 px; un toque que resbala, 60-83 px)...
 #define SWIPE_AXIS_X10 12       // ...y al menos 12/10 de lo del otro eje (~40 grados de margen: un pulgar hace arco)
 #define SWIPE_MAX_MS 1200       // ...en menos de esto (mas lento es apoyar, arrastrar fuera de un boton para no pulsarlo)
 
