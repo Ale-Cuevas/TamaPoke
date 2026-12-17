@@ -17,7 +17,15 @@ void batPowerOff();                // apagado fisico del PMU
 bool usbPresent();
 bool usbPresentNow();             // sin cache (una lectura I2C): para decidir si se puede dormir
 
-// boton PWR del AXP2101: pulsacion larga 4s = apagado fisico (RTC sigue vivo);
-// la pulsacion corta la captura el firmware (pantalla on/off)
+// boton PWR del AXP2101. La pulsacion corta la captura el firmware (pantalla on/off). Mantenido 4 s:
+//  - 2.16: apagado fisico del PMU (el PCF85063 sigue con la hora)
+//  - 1.75C (sin chip de reloj): lo hace el firmware en deep sleep, que conserva la hora (pwrhold.h,
+//    softPowerOff); el PMU solo corta a los 10 s, de red de seguridad
 void pwrSetup();
-bool pwrShortPressed();  // sondear en el loop
+struct PwrKeyIrq {
+  bool shortPress = false;  // pulsacion corta (al soltar)
+  bool press = false;       // flanco de pulsar   (solo 1.75C)
+  bool release = false;     // flanco de soltar   (solo 1.75C)
+  bool longPress = false;   // lleva PWR_LONG_IRQ_MS pulsada (solo 1.75C)
+};
+PwrKeyIrq pwrReadIrq();  // sondear en el loop: una lectura del PMU, y la borra

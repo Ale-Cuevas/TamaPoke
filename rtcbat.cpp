@@ -47,7 +47,8 @@ void rtcSetEpoch(uint32_t e) {
 }
 #else
 // AMOLED-1.75C: sin chip de reloj. La hora la lleva el reloj de sistema del ESP32 (el temporizador RTC
-// interno), que sigue contando en light sleep y tras un reinicio por software, pero no sin alimentacion:
+// interno), que sigue contando en light sleep, en deep sleep (el apagado con PWR 4 s, v4.28: softPowerOff)
+// y tras un reinicio por software, pero no sin alimentacion (bateria agotada, PWR 10 s, desenchufada):
 // tras un corte total arranca en 0 y setup() la siembra con la ultima hora guardada (pet.savedEpoch()),
 // asi que el tiempo apagado no cuenta, como con un PCF85063 sin pila. Se pone en hora con el ajuste de
 // la pantalla (deslizar abajo) o el comando serie TIME.
@@ -123,16 +124,32 @@ bool usbPresentNow() { return pmuOk ? pmu.isVbusIn() : true; }
 
 void pwrSetup() {
   if (!pmuOk) return;
-  pmu.setPowerKeyPressOffTime(XPOWERS_POWEROFF_4S);
   pmu.disableIRQ(XPOWERS_AXP2101_ALL_IRQ);
+#if BOARD_HAS_RTC
+  pmu.setPowerKeyPressOffTime(XPOWERS_POWEROFF_4S);
   pmu.enableIRQ(XPOWERS_AXP2101_PKEY_SHORT_IRQ);
+#else
+  // 1.75C: el apagado de 4 s lo hace el firmware (pwrhold.h): el PMU corta solo a los 10 s (un firmware
+  // colgado), y avisa de la pulsacion larga y de los flancos para medir cuanto se mantiene
+  pmu.setPowerKeyPressOffTime(XPOWERS_POWEROFF_10S);
+  pmu.setIrqLevelTime(XPOWERS_AXP2101_IRQ_TIME_1S5);  // = PWR_LONG_IRQ_MS (tuning.h)
+  pmu.enableIRQ(XPOWERS_AXP2101_PKEY_SHORT_IRQ | XPOWERS_AXP2101_PKEY_LONG_IRQ |
+                XPOWERS_AXP2101_PKEY_NEGATIVE_IRQ | XPOWERS_AXP2101_PKEY_POSITIVE_IRQ);
+#endif
   pmu.clearIrqStatus();
 }
 
-bool pwrShortPressed() {
-  if (!pmuOk) return false;
+PwrKeyIrq pwrReadIrq() {
+  PwrKeyIrq k;
+  if (!pmuOk) return k;
   pmu.getIrqStatus();
-  bool hit = pmu.isPekeyShortPressIrq();
-  if (hit) pmu.clearIrqStatus();
-  return hit;
+  k.shortPress = pmu.isPekeyShortPressIrq();
+#if !BOARD_HAS_RTC
+  // PWRON baja al pulsar: flanco negativo = pulsar, positivo = soltar (pwrhold.h no depende de ello)
+  k.press = pmu.isPekeyNegativeIrq();
+  k.release = pmu.isPekeyPositiveIrq();
+  k.longPress = pmu.isPekeyLongPressIrq();
+#endif
+  if (k.shortPress || k.press || k.release || k.longPress) pmu.clearIrqStatus();
+  return k;
 }

@@ -6,6 +6,20 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.28] - 2026-12-17
+
+### Fixed
+
+- **1.75C: turning the board off with PWR (hold 4 s) no longer freezes the game.** The 1.75C has no clock
+  chip, so the power-off used to wipe the time: on the next start the clock had to be set again and the
+  pets' time stood still while it was off. Now holding PWR 4 s puts the board into a deep sleep that keeps
+  the clock running; a short PWR press turns it back on, the time is right, and the pets catch up on the time
+  off (needs, sleep, growth, eggs) the same way as on the 2.16. The screen, touch, motion sensor and speaker are
+  off while it sleeps. Holding PWR 10 s still cuts the power completely (for a frozen board); that one, or a
+  flat battery, still loses the time.
+- New serial commands on the 1.75C: `OFF` (same as holding PWR 4 s) and `OFF s` (also turns back on by itself
+  after s seconds, for testing). `TIME` also prints how the board last started (`boot reset= wake= clock=`).
+
 ## [4.27] - 2026-12-17
 
 ### Changed
