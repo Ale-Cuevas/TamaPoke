@@ -1,6 +1,6 @@
 # TamaPoke game logic
 
-> **Current as of firmware v4.26 (2026-12-17).** What changed in each version is in [CHANGELOG.md](../CHANGELOG.md).
+> **Current as of firmware v4.27 (2026-12-17).** What changed in each version is in [CHANGELOG.md](../CHANGELOG.md).
 > If `FW_VERSION` in `TamaPoke.ino` is past this, sections may be stale. The rule (CLAUDE.md) is that every commit
 > that changes game logic updates this guide in the same commit; `tools/release.py bump` moves this line.
 
@@ -316,7 +316,7 @@ stateDiagram-v2
   Yard --> Gallery: swipe left
   Gallery --> Yard: swipe right on page 0, USER
   Yard --> Box: swipe right
-  Box --> Yard: swipe left, USER
+  Box --> Yard: swipe right on page 0, USER
   Yard --> User: swipe up
   User --> Yard: swipe right on page 0, USER, back
   Card --> Keyboard: tap name
@@ -875,7 +875,7 @@ A death sets `lastEnd = CER_DEATH`, which curses the next random egg to Common. 
 
 ## 6. The Box
 
-Since v4.20 the Box has **progression from 4 up to 12 slots** (`BOX_START_SLOTS = 4`, `BOX_SLOTS = 12`, `BOX_PER_PAGE = 6` in `box.h`), displayed in **pages of 6** (3×2 grid, with `<` / `>` chevrons, horizontal swipe, and a `"1/2"` pager pill when more than 6 slots are owned). Swipes mirror the Pokédex, since the Box sits left of the yard (v4.26, `boxSwipePage` `box.h:38`): right goes to the next page, left to the previous one, and left from page 0 goes home; the swipe that opened it never closes it (until v4.25, with 2 pages left paged forward and right on page 0 closed it). New players start with 4 slots (`boxCap = 4`, NVS `"bcap"`), and unlock 8 extra slots to buy in the Shop's Home page (`BOX_SLOT_PRICE` / `BOX_SLOT_REQ` in `tuning.h`, `boxSlotCheck` in `box.h`, `Pet::buyBoxSlot` in `pet.cpp`):
+Since v4.20 the Box has **progression from 4 up to 12 slots** (`BOX_START_SLOTS = 4`, `BOX_SLOTS = 12`, `BOX_PER_PAGE = 6` in `box.h`), displayed in **pages of 6** (3×2 grid, with `<` / `>` chevrons, horizontal swipe, and a `"1/2"` pager pill when more than 6 slots are owned). Swipes follow the Pokédex rule (v4.27, `boxSwipePage` `box.h:38`): left goes to the next page, right to the previous one, and right from page 0 goes home (with one page, right goes home and left does nothing). v4.26 had it mirrored (right paged forward), which felt backwards; until v4.25 a one-page Box closed on a left swipe. New players start with 4 slots (`boxCap = 4`, NVS `"bcap"`), and unlock 8 extra slots to buy in the Shop's Home page (`BOX_SLOT_PRICE` / `BOX_SLOT_REQ` in `tuning.h`, `boxSlotCheck` in `box.h`, `Pet::buyBoxSlot` in `pet.cpp`):
 - Slots 5–6: available from the start, **400** coins each.
 - Slot 7: after clearing the 4th normal gym (`badges` bit 3), **600** coins.
 - Slot 8: after clearing the 8th normal gym (`badges` bit 7), **800** coins.
