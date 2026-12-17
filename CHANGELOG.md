@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.27] - 2026-12-17
+
+### Changed
+
+- **The Box turns its pages the same way as the Pokédex.** Swipe left for the next page and right for the previous
+  one; swiping right on the first page takes you home. That holds with one page too: swipe right to leave. v4.26
+  had the page swipes the other way round, which felt backwards next to the Pokédex.
+
 ## [4.26] - 2026-12-17
 
 ### Changed

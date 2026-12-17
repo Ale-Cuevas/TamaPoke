@@ -71,7 +71,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.26"
+#define FW_VERSION "4.27"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -2310,10 +2310,10 @@ void onSwipe(int dir) {
     return;
   }
   if (stagesOpen) return;  // menus de fase: ni a casa ni a la Pokedex (se sale con USER o la cabecera)
-  if (boxOpen) {  // la caja (v4.20: paginas de 6; v4.26: la Pokedex en espejo, boxSwipePage en box.h)
+  if (boxOpen) {  // la caja (v4.20: paginas de 6; v4.27: como la Pokedex, boxSwipePage en box.h)
     if (boxMove || boxAsk) return;
     int np = boxSwipePage(boxPage, boxPageCount(pet.boxSlots()), dir);
-    if (np < 0) closeBox();  // izquierda desde la primera: a casa
+    if (np < 0) closeBox();  // derecha desde la primera: a casa
     else boxPage = (uint8_t)np;
     return;
   }

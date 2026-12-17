@@ -31,12 +31,12 @@ inline uint8_t boxPageCount(uint8_t owned) {
 inline uint8_t boxSlotPage(uint8_t k) { return (uint8_t)(k / BOX_PER_PAGE); }
 inline uint8_t boxPageFirst(uint8_t page) { return (uint8_t)(page * BOX_PER_PAGE); }
 
-// deslizar en la caja (v4.26): la caja queda a la izquierda del patio (se abre deslizando a la derecha), asi que es
-// la Pokedex en espejo: a la derecha se pasa a la pagina siguiente, a la izquierda a la anterior, y a la izquierda
-// desde la primera se vuelve a casa. dir +1 = a la derecha. Devuelve la pagina nueva (la misma si no hay mas) o -1 =
-// cerrar la caja. Hasta la v4.25, con 2 paginas la izquierda avanzaba y la derecha en la primera cerraba
+// deslizar en la caja (v4.27): la misma regla que la Pokedex (onSwipe, galeria). El dedo a la izquierda pasa a la
+// pagina siguiente, a la derecha a la anterior, y a la derecha desde la primera se vuelve a casa (con una sola
+// pagina, la derecha sale y la izquierda no hace nada). dir +1 = a la derecha. Devuelve la pagina nueva (la misma si
+// no hay mas) o -1 = cerrar la caja. La v4.26 iba al reves (la derecha avanzaba): se veia como una Pokedex invertida
 inline int boxSwipePage(uint8_t page, uint8_t pages, int dir) {
-  int np = (int)page + (dir > 0 ? 1 : -1);
+  int np = (int)page + (dir > 0 ? -1 : 1);
   if (np < 0) return -1;
   return np < (int)pages ? np : (int)page;
 }
