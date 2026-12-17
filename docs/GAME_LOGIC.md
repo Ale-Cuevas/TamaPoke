@@ -1,6 +1,6 @@
 # TamaPoke game logic
 
-> **Current as of firmware v4.24 (2026-12-15).** What changed in each version is in [CHANGELOG.md](../CHANGELOG.md).
+> **Current as of firmware v4.25 (2026-12-17).** What changed in each version is in [CHANGELOG.md](../CHANGELOG.md).
 > If `FW_VERSION` in `TamaPoke.ino` is past this, sections may be stale. The rule (CLAUDE.md) is that every commit
 > that changes game logic updates this guide in the same commit; `tools/release.py bump` moves this line.
 

@@ -6,6 +6,27 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.25] - 2026-12-17
+
+### Changed
+
+- **Swipes are more reliable.** A swipe that curves a little, as a thumb swipe usually does, now counts by its main
+  direction. Before, a long swipe with some vertical drift did nothing. A slow, deliberate drag (up to 1.2 s) also
+  counts now. Swipes are still decided when you lift your finger.
+- **A tap where your finger slips is no longer a swipe.** A swipe now needs about 1 cm of travel (95 px; measured
+  on the board, real swipes go 110 px or more and slipping taps 60-85 px).
+
+### Fixed
+
+- **A swipe or press could break in two.** The touch chip sometimes skips one reading mid-gesture, and that was
+  taken as lifting the finger: the swipe became a tap plus a short stub. One missed reading no longer ends the
+  gesture.
+
+### Added
+
+- **Serial `TOUCHLOG 0|1|2`.** `1` prints a `GESTURE` line each time you lift your finger (what it was, how far
+  and how long it moved, missed readings, the longest gap between readings); `2` also prints every reading.
+
 ## [4.24] - 2026-12-15
 
 ### Added
