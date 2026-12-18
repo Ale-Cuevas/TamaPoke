@@ -156,7 +156,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "DESBLOQUEADO!", "CEBO FOSIL FORJADO!", "Huevo de viaje", "Fragmento Fosil",
     "Espacio Caja", "%u/%u huecos", "Supera Gim. %u", "Supera Exp. %u",
     "NUEVO", "Evolucion (Lv 20)",
-    "Enlace", "Tu nombre", "Cita", "Buscando...", "Toca una consola",
+    "Enlace", "Tu nombre", "Cita de juegos", "Buscando...", "Toca una consola",
     "Libre", "Nv.50", "Invitando a %s...", "%s te invita",
     "Aceptar", "Rechazar", "Cancelar", "Conectado!",
     "Anfitrion", "Invitado", "Otra vez", "Salir", "Esperando...",

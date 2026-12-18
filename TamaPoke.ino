@@ -8136,6 +8136,15 @@ void yTitleFit(const char *t) {
   setCur(centerX(t, ts), ts == 3 ? Y_TITLE_Y : Y_TITLE_Y + 4);
   printT(t);
 }
+void yTitleFitSub(const char *t, const char *sub) {
+  yTitleFit(t);
+  if (sub && *sub) {
+    gfx->setTextColor(Y_TEXT_DIM);
+    setSize(2);
+    setCur(centerX(sub, 2), Y_SUB_Y);
+    printT(sub);
+  }
+}
 
 // la tarjeta de una medalla: que mide, lo que lleva y sus tres tramos con lo que pagan. Tapa la lista entera
 #define UMED_TIP_X (CARD_ROW_X - 4)
@@ -15514,6 +15523,33 @@ static void linkFormatModeRule(char *buf, size_t n, uint8_t m, bool fair) {
   else snprintf(buf, n, "%s", T(S_LINK_PLAYDATE));
 }
 
+// etiqueta de tarjeta de modo: a tamano 2 en una linea si cabe, o partida por el espacio mas centrado en dos lineas
+static void linkDrawModeLabel(const char *s, int cx, int cardY, int maxW) {
+  if (!gCjkFont && (int)textW(s, 2) > maxW) {
+    int len = (int)strlen(s), best = -1, bestDiff = len + 1;
+    for (int i = 1; i + 1 < len; i++) {
+      if (s[i] != ' ') continue;
+      int d = abs(len - 2 * i);
+      if (d < bestDiff) { bestDiff = d; best = i; }
+    }
+    if (best > 0 && best < 24) {
+      char l1[24];
+      memcpy(l1, s, best);
+      l1[best] = 0;
+      const char *l2 = s + best + 1;
+      if ((int)textW(l1, 2) <= maxW && (int)textW(l2, 2) <= maxW) {
+        setSize(2);
+        setCur(cx - (int)textW(l1, 2) / 2, cardY + 98);
+        printT(l1);
+        setCur(cx - (int)textW(l2, 2) / 2, cardY + 116);
+        printT(l2);
+        return;
+      }
+    }
+  }
+  printTight(s, cx, cardY + 106, maxW);
+}
+
 void renderLink() {
   uint32_t now = millis();
   yPanelBg();
@@ -15526,20 +15562,20 @@ void renderLink() {
     const char *tn = pet.trainerName[0] ? pet.trainerName : "PLAYER";
     gfx->setTextColor(Y_TEXT);
     printTight(tn, Y_CX, LNK_NAME_Y + 10, LNK_NAME_W - 16);
-    // dos tarjetas: Combate | Cita
+    // dos tarjetas: Combate | Cita de juegos
     yCard(LNK_MODE_LX, LNK_MODE_Y, LNK_MODE_W, LNK_MODE_H, false);
     drawMap(SPR_ICON_BATTLE, 16, LNK_MODE_LX + (LNK_MODE_W - 64) / 2, LNK_MODE_Y + 24, 4, false);
     gfx->setTextColor(Y_TEXT);
-    printTight(T(S_PLAY_BATTLE), LNK_MODE_LX + LNK_MODE_W / 2, LNK_MODE_Y + 106, LNK_MODE_W - 12);
+    linkDrawModeLabel(T(S_PLAY_BATTLE), LNK_MODE_LX + LNK_MODE_W / 2, LNK_MODE_Y, LNK_MODE_W - 12);
 
     yCard(LNK_MODE_RX, LNK_MODE_Y, LNK_MODE_W, LNK_MODE_H, false);
     drawMap(SPR_ICON_PET, 16, LNK_MODE_RX + (LNK_MODE_W - 64) / 2, LNK_MODE_Y + 24, 4, false);
     gfx->setTextColor(Y_TEXT);
-    printTight(T(S_LINK_PLAYDATE), LNK_MODE_RX + LNK_MODE_W / 2, LNK_MODE_Y + 106, LNK_MODE_W - 12);
+    linkDrawModeLabel(T(S_LINK_PLAYDATE), LNK_MODE_RX + LNK_MODE_W / 2, LNK_MODE_Y, LNK_MODE_W - 12);
     yBackBtn();
   } else if (linkUi == LUI_SEARCH) {
-    yTitle(T(gLink.mode == LMODE_BATTLE ? S_PLAY_BATTLE : S_LINK_PLAYDATE),
-           T(gLink.peerCount ? S_LINK_NEARBY : S_LINK_SEARCHING));
+    yTitleFitSub(T(gLink.mode == LMODE_BATTLE ? S_PLAY_BATTLE : S_LINK_PLAYDATE),
+                 T(gLink.peerCount ? S_LINK_NEARBY : S_LINK_SEARCHING));
     if (gLink.mode == LMODE_BATTLE) {
       int hw = LNK_RULE_W / 2;
       gfx->fillRoundRect(LNK_RULE_X, LNK_RULE_Y, LNK_RULE_W, LNK_RULE_H, Y_CARD_RAD, Y_CARD);
@@ -15622,7 +15658,9 @@ void renderLink() {
     char mr[40];
     linkFormatModeRule(mr, sizeof(mr), gLink.mode, gLink.battleFair());
     snprintf(sub, sizeof(sub), "%s - %s", mr, T(gLink.isHost ? S_LINK_HOST : S_LINK_GUEST));
-    yTitle(T(S_LINK_CONNECTED), sub);
+    yTitle(T(S_LINK_CONNECTED), nullptr);
+    gfx->setTextColor(Y_TEXT_DIM);
+    printTight(sub, Y_CX, Y_SUB_Y, 300);
     // tarjeta izquierda (tu) y derecha (rival)
     yCard(78, 114, 144, 128, false);
     linkDrawThumbBox(gLink.self.leadDex, 78 + 72, 162, 64, false, Y_CARD);

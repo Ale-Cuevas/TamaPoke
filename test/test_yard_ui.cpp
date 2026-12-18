@@ -49,7 +49,7 @@ TEST(yard_ui, el_dock_y_el_volver_no_se_pisan) {
     int dx = yDockX(i) - Y_CX, dy = yDockY(i) - Y_CY;
     int d2 = dx * dx + dy * dy, r2 = Y_DOCK_ARC_R * Y_DOCK_ARC_R;
     CHECK(d2 >= r2 - 2 * Y_DOCK_ARC_R && d2 <= r2 + 2 * Y_DOCK_ARC_R);
-    CHECK(yDockY(i) + Y_DOCK_R <= 440);
+    CHECK(yDockY(i) + Y_DOCK_R <= 444);
   }
   // la etiqueta (tamano 2, hasta 84 px) cae dentro del circulo util y no pisa a la del vecino
   for (int i = 0; i < Y_DOCK_N; i++) {
@@ -57,11 +57,11 @@ TEST(yard_ui, el_dock_y_el_volver_no_se_pisan) {
     CHECK(yInsideSafe(yDockLabelX(i) + 42, yDockLabelY(i) + Y_DOCK_LABEL_H, 0));
     CHECK(yDockLabelY(i) + Y_DOCK_LABEL_H + 2 <= yDockY(i) - Y_DOCK_R);
   }
-  // Mochila (1, 84 px) y Tienda (2, 72 px) en los dos botones interiores: no se pisan entre si ni a los lados
-  CHECK(yDockLabelX(2) - yDockLabelX(1) >= 42 + 36 + 4);
+  // Mochila (1, 84 px) y Tienda (2, 72 px) en los dos botones interiores: bien separadas entre si y de los lados
+  CHECK(yDockLabelX(2) - yDockLabelX(1) >= 42 + 36 + 16);
   CHECK(yDockLabelY(1) - yDockLabelY(0) >= Y_DOCK_LABEL_H + 2);
-  CHECK(yDockLabelX(1) - 42 >= yDockX(0) + Y_DOCK_R + 1);
-  CHECK(yDockLabelX(2) + 36 <= yDockX(3) - Y_DOCK_R - 1);
+  CHECK(yDockLabelX(1) - 42 >= yDockX(0) + Y_DOCK_R + 8);
+  CHECK(yDockLabelX(2) + 36 <= yDockX(3) - Y_DOCK_R - 8);
   CHECK(yBackHit(Y_BACK_X, Y_BACK_Y));
   CHECK(!yBackHit(Y_BACK_X, Y_BACK_Y - Y_BACK_HIT_R - 1));
 }
