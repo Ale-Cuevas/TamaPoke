@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.33] - 2026-12-18
+
+### Fixed
+
+- **Instant PvP Special Meter taps:** route `LUI_PVP_FIGHT` presses through the same direct press-down path in
+  `handleTouch()` as Gym/Wild battles (`battleOpen()`), bypassing the lift-debounced gesture recognizer so rapid taps
+  to charge the 5-pip Special Meter register 100 % reliably.
+
 ## [4.32] - 2026-12-18
 
 ### Added
