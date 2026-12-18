@@ -36,8 +36,6 @@ One list for new features and fixes. Ordered by priority, not by type.
     `docs/NEXT_FEATURES.md` (OTA section). Needs decision: when to merge and what to number it.
 13. [feat] OTA-b: sprite updates over Wi-Fi, a daily check while charging (dot on the clock screen), SD-card update
     at boot. L. Model: Opus. Depends on #12. `docs/NEXT_FEATURES.md`, OTA phases.
-14. [feat] Link: playdates (`feat/link-playdate`) and 4v4 battles (`feat/link-battle`) between two boards.
-    Link core shipped in v4.29 (`docs/LINK.md`). L. Model: Opus.
 15. [feat] More ideas from `docs/FEATURES.md` "Later, and prior art". M. Model: Opus once one is picked.
 
 
