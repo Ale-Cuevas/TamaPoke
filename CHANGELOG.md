@@ -6,6 +6,18 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.30] - 2026-12-17
+
+### Changed
+
+- **Wider 4-icon home dock spacing:** spread the 4 dock buttons further apart along a larger bottom arc (radius 195 px,
+  inner pair at ±50, +188, outer pair at ±122, +152) so the Spanish labels (`Juegos`, `Mochila`, `Tienda`, `Enlace`)
+  have clear breathing room without overlapping each other, the neighbouring icons, or the 5-row pet menu. Updated the
+  matching yard walk mask zones (`yard.h`, `tools/pack_yard.py`).
+- **Spanish Playdate label:** changed the Spanish Link Playdate string from `"Cita"` to `"Cita de juegos"` (keeping
+  `"Playdate"` in English) and added 2-line card wrapping plus tight header/subtitle fitting on the Link screens so the
+  longer phrase stays readable at size 2.
+
 ## [4.29] - 2026-12-17
 
 ### Added
