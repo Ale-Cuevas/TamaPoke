@@ -965,6 +965,14 @@ enum LinkBotBehavior : uint8_t {
   BOT_DROP = 3,     // acepta y corta el envio tras 1,5 s (prueba perdida de conexion)
 };
 
+// gancho opcional para logica de aplicacion del bot (Rama 3: PvpBot en pvp.h)
+struct LinkBotApp {
+  virtual ~LinkBotApp() {}
+  virtual void reset() {}
+  virtual void onEvent(LinkSession &sess, const LinkEvent &ev, uint32_t now) = 0;
+  virtual void onTick(LinkSession &sess, uint32_t now) = 0;
+};
+
 struct LinkBot {
   struct PipeTx : LinkTransport {
     struct Frame {
@@ -1018,6 +1026,7 @@ struct LinkBot {
   bool pdRunning = false;
   uint32_t pdNextEmoteAt = 0;
   uint8_t pdEmoteSeq = 0;
+  LinkBotApp *app = nullptr;  // logica opcional para combates (pvp.h: PvpBot)
 
   void start(uint8_t linkMode, uint8_t beh, uint32_t now, const char *botName = "PIKABOT", int16_t dex = 25,
              uint8_t lv = 30, uint8_t bond = 60) {
@@ -1030,6 +1039,7 @@ struct LinkBot {
     pdReadyPending = pdBotReady = pdPeerReady = pdRunning = false;
     pdReadyAt = pdNextEmoteAt = 0;
     pdEmoteSeq = 0;
+    if (app) app->reset();
     toBot.clear();
     toPlayer.clear();
     toBot.muted = false;
@@ -1051,6 +1061,7 @@ struct LinkBot {
     enabled = false;
     actPending = false;
     pdReadyPending = pdBotReady = pdPeerReady = pdRunning = false;
+    if (app) app->reset();
     toBot.clear();
     toPlayer.clear();
   }
@@ -1099,6 +1110,7 @@ struct LinkBot {
         // vuelve al radar por si el jugador prueba de nuevo
         if (sess.state == LST_ENDED) sess.backToSearch(now);
       }
+      if (app) app->onEvent(sess, ev, now);
     }
 
     // cita de juego: el bot manda su PD_READY y, si es anfitrion, arranca la escena con PD_START
@@ -1131,6 +1143,8 @@ struct LinkBot {
         pdNextEmoteAt = now + 7000;
       }
     }
+
+    if (app && sess.inSession()) app->onTick(sess, now);
 
     // accion retardada (aceptar / rechazar / revancha)
     if (actPending && (int32_t)(now - actAt) >= 0) {

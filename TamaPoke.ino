@@ -50,6 +50,7 @@
 #include "battle.h" // motor del combate (logica pura)
 #include "stage.h"  // fases de combate: 3 rivales seguidos contra un equipo de 1 a 4 (logica pura)
 #include "link_proto.h"  // protocolo de enlace multijugador (docs/LINK.md, logica pura)
+#include "pvp.h"         // combates multijugador 4v4 (docs/LINK.md §5, logica pura)
 #include "link.h"        // radio ESP-NOW (link.cpp; stub en render)
 #include "encounter.h" // encuentros salvajes (v2.2): tiradas del dia, nivel y especie (logica pura)
 #include "wind.h"   // viento del paisaje: hierba, flores y copas que se mecen (logica pura)
@@ -247,11 +248,13 @@ bool linkOpen = false;
 enum LinkUiPhase : uint8_t {
   LUI_MODE = 0, LUI_SEARCH, LUI_INVITING, LUI_INVITED, LUI_CONNECTED,
   LUI_PD_PICK, LUI_PD_SCENE, LUI_PD_RESULT,
+  LUI_PVP_PICK, LUI_PVP_FIGHT, LUI_PVP_RESULT,
 };
 uint8_t linkUi = LUI_MODE;
 bool linkBattleFair = false;  // combate: false = Libre, true = Nv.50 igualado
 LinkSession gLink;
 LinkBot gLinkBot;
+PvpBot gPvpBot;
 struct PdState {
   uint32_t myUid = 0;
   PlaydatePetInfo myPet;
@@ -267,6 +270,39 @@ struct PdState {
   bool previewRewarded = false;
 };
 PdState gPd;
+enum PvpAnimPhase : uint8_t { PVA_INTRO = 0, PVA_FIGHT, PVA_PICK, PVA_SWAP };
+struct PvpUiState {
+  uint32_t myUids[TEAM_MAX] = { 0 };
+  uint8_t myCount = 0;
+  uint8_t pickPage = 0;
+  PvpTeamMsg myTeam;
+  PvpTeamMsg peerTeam;
+  bool myReady = false;
+  bool peerReady = false;
+  bool startPending = false;
+  uint32_t startSeed = 0;
+  bool startFair = false;
+  PvpRun run;
+  uint8_t animPhase = PVA_INTRO;
+  uint32_t phaseAt = 0;
+  uint32_t nextAtkAt = 0;
+  uint32_t pickStartAt = 0;
+  uint32_t koFaintAt = 0;
+  bool koWaitingAnim = false;
+  uint8_t swapSide = 0;
+  bool haveEv = false;
+  BattleEvent ev;
+  uint32_t evAt = 0;
+  uint16_t prevHp[2] = { 0, 0 };
+  bool hitSfxPlayed = false;
+  bool recoilSfxPlayed = false;
+  bool specialSent = false;
+  uint8_t specialSeq = 0;
+  bool myPickSent = false;
+  bool rewardApplied = false;
+  Pet::PvpReward reward = { false, 0, 0, 0, 0, 0 };
+};
+PvpUiState gPvp;
 uint8_t cardPage = 0;         // v3.4: 0 perfil (con descuidos y evolucion), 1 estadisticas (la de combate), 2 soltar
 #define CARD_PAGES 3
 #define CARD_PAGE_RELEASE 2   // la ultima: el boton que hay que mantener para soltar (card_release.h)
@@ -1428,6 +1464,7 @@ void handleSerial() {
       if (!strcasecmp(as, "decline")) { beh = BOT_DECLINE; bm = gLink.mode ? gLink.mode : LMODE_BATTLE; }
       else if (!strcasecmp(as, "invite")) { beh = BOT_INVITE; bm = gLink.mode ? gLink.mode : LMODE_BATTLE; }
       else if (!strcasecmp(as, "drop")) { beh = BOT_DROP; bm = gLink.mode ? gLink.mode : LMODE_BATTLE; }
+      gLinkBot.app = &gPvpBot;
       gLinkBot.start(bm, beh, millis(), "PIKABOT", 25, 30, 80);
       gLinkBot.botFavBerry = favBerryOf(25);
       linkAttachBot(&gLinkBot);
@@ -15481,6 +15518,266 @@ static void pdTryStart(uint32_t now) {
   }
 }
 
+// ---------- combate multijugador 4v4 (docs/LINK.md §5, Rama 3) ----------
+
+static uint8_t pvpMySide() { return gLink.isHost ? 0 : 1; }
+static uint8_t pvpPeerSide() { return gLink.isHost ? 1 : 0; }
+
+static const char *pvpPetName(uint8_t side, uint8_t idx) {
+  if (side >= 2 || idx >= gPvp.run.teamN[side]) return "";
+  const PvpPetSpec &s = gPvp.run.spec[side].pets[idx];
+  return s.nick[0] ? s.nick : dexName(s.dex);
+}
+
+static const char *pvpActiveName(uint8_t side) {
+  return pvpPetName(side, gPvp.run.active[side]);
+}
+
+static void pvpLoadMon(uint8_t side) {
+  if (side >= 2 || gPvp.run.active[side] >= gPvp.run.teamN[side]) return;
+  const PvpPetSpec &s = gPvp.run.spec[side].pets[gPvp.run.active[side]];
+  PmdMon &m = (side == pvpMySide()) ? allyPmd : foePmd;
+  if (m.loaded) m.unload();
+  if (s.dex >= 1) m.load(s.dex, s.shiny != 0);
+}
+
+static int pvpSelectedOrder(uint32_t uid) {
+  for (uint8_t i = 0; i < gPvp.myCount; i++)
+    if (gPvp.myUids[i] == uid) return i + 1;
+  return 0;
+}
+
+static void pvpBeginPick() {
+  pdUnloadSprites();
+  gPvp = PvpUiState{};
+  teamBuildCands();
+  if (teamCandN > 0) {
+    gPvp.myUids[0] = teamCand[0].uid;
+    gPvp.myCount = 1;
+  }
+  linkUi = LUI_PVP_PICK;
+}
+
+static bool pvpBuildMyTeam(PvpTeamMsg &out) {
+  out = PvpTeamMsg{};
+  out.flags = pet.battlesLeftToday() > 0 ? PVP_F_REWARD_OK : 0;
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < gPvp.myCount && n < TEAM_MAX; i++) {
+    uint32_t uid = gPvp.myUids[i];
+    int8_t k = uid ? pet.teamSlotOf(uid) : -1;
+    PvpPetSpec &s = out.pets[n];
+    if (teamIsHome(k)) {
+      const PetLife &l = pet.home(teamHomeSlot(k));
+      if (!l.hatched()) continue;
+      s.dex = l.speciesId;
+      s.shiny = l.shiny ? 1 : 0;
+      uint16_t lv = l.level();
+      s.level = (uint8_t)(lv > BATTLE_LEVEL_CAP ? BATTLE_LEVEL_CAP : (lv < 1 ? 1 : lv));
+      s.gAtk = l.geneAtk;
+      s.gDef = l.geneDef;
+      s.gSpe = l.geneSpe;
+      s.tAtk = l.trAtk;
+      s.tDef = l.trDef;
+      s.tSpe = l.trSpe;
+      const char *nm = l.nick[0] ? l.nick : dexName(l.speciesId);
+      linkSanitizeName(s.nick, sizeof(s.nick), nm, LINK_NAME_MAX);
+      n++;
+    } else if (k >= 0 && pet.boxIsPet((uint8_t)k) && !pet.slotTravelling((uint8_t)k)) {
+      const PetRecord &r = pet.boxRecord((uint8_t)k);
+      s.dex = r.speciesId;
+      s.shiny = (r.flags & REC_SHINY) ? 1 : 0;
+      uint16_t lv = levelFor(r.growMin);
+      s.level = (uint8_t)(lv > BATTLE_LEVEL_CAP ? BATTLE_LEVEL_CAP : (lv < 1 ? 1 : lv));
+      s.gAtk = r.geneAtk;
+      s.gDef = r.geneDef;
+      s.gSpe = r.geneSpe;
+      s.tAtk = r.trAtk;
+      s.tDef = r.trDef;
+      s.tSpe = r.trSpe;
+      const char *nm = r.nick[0] ? r.nick : dexName(r.speciesId);
+      linkSanitizeName(s.nick, sizeof(s.nick), nm, LINK_NAME_MAX);
+      n++;
+    }
+  }
+  out.count = n;
+  return n >= 1;
+}
+
+static void pvpStartFight(uint32_t seed, bool fair, uint32_t now) {
+  pdUnloadSprites();
+  if (gLink.isHost) gPvp.run.begin(gPvp.myTeam, gPvp.peerTeam, fair, seed);
+  else gPvp.run.begin(gPvp.peerTeam, gPvp.myTeam, fair, seed);
+  pvpLoadMon(0);
+  pvpLoadMon(1);
+  gPvp.animPhase = PVA_INTRO;
+  gPvp.phaseAt = now;
+  gPvp.nextAtkAt = now + INTRO_MS;
+  gPvp.haveEv = false;
+  gPvp.koWaitingAnim = false;
+  gPvp.specialSent = false;
+  gPvp.myPickSent = false;
+  gPvp.rewardApplied = false;
+  gPvp.prevHp[0] = gPvp.run.eng.f[0].hp;
+  gPvp.prevHp[1] = gPvp.run.eng.f[1].hp;
+  linkUi = LUI_PVP_FIGHT;
+  sfxPlay(SFX_WILD);
+  Serial.printf("PVP start host=%d fair=%d teams=%u/%u seed=%08lX\n", gLink.isHost ? 1 : 0, fair ? 1 : 0,
+                (unsigned)gPvp.run.teamN[0], (unsigned)gPvp.run.teamN[1], (unsigned long)seed);
+}
+
+static void pvpTryStart(uint32_t now) {
+  if (linkUi != LUI_PVP_PICK || !gPvp.myReady || !gPvp.peerReady) return;
+  if (gLink.isHost) {
+    bool fair = gLink.battleFair();
+    uint8_t pl[PVP_START_LEN];
+    pvpPackStart(pl, gLink.sharedSeed, fair);
+    gLink.sendApp(LMSG_BT_START, pl, PVP_START_LEN, true, now);
+    pvpStartFight(gLink.sharedSeed, fair, now);
+  } else if (gPvp.startPending) {
+    gPvp.startPending = false;
+    pvpStartFight(gPvp.startSeed, gPvp.startFair, now);
+  }
+}
+
+static void pvpDoSwap(uint8_t side, uint8_t nextIdx, uint32_t now) {
+  gPvp.run.commitSwap(side, nextIdx);
+  pvpLoadMon(side);
+  gPvp.swapSide = side;
+  gPvp.animPhase = PVA_SWAP;
+  gPvp.phaseAt = now;
+  gPvp.haveEv = false;
+  gPvp.koWaitingAnim = false;
+  gPvp.myPickSent = false;
+  if (side == 1) gPvp.specialSent = false;
+  gPvp.prevHp[0] = gPvp.run.eng.f[0].hp;
+  gPvp.prevHp[1] = gPvp.run.eng.f[1].hp;
+  sfxPlay(SFX_TAP);
+}
+
+static void pvpCommitHostPick(uint8_t side, uint8_t idx, uint32_t now) {
+  uint8_t prevPair = gPvp.run.pairing;
+  uint8_t chosen = gPvp.run.isAlive(side, idx) ? idx : gPvp.run.nextAlive(side);
+  uint8_t pk[PVP_PICK_LEN];
+  pvpPackPick(pk, prevPair, side, chosen);
+  gLink.sendApp(LMSG_BT_PICK, pk, PVP_PICK_LEN, true, now);
+  pvpDoSwap(side, chosen, now);
+}
+
+static void pvpFinish(uint32_t now) {
+  (void)now;
+  bool won = (gPvp.run.winner == (gLink.isHost ? PVP_WIN_HOST : PVP_WIN_GUEST));
+  if (!gPvp.rewardApplied) {
+    gPvp.reward = pet.pvpBattleDone(won, gPvp.myUids, gPvp.myCount, true);
+    gPvp.rewardApplied = true;
+  }
+  linkUi = LUI_PVP_RESULT;
+  sfxPlay(won ? SFX_LEVELUP : SFX_DENY);
+  Serial.printf("PVP done won=%d rewarded=%d coins=%u\n", won ? 1 : 0, gPvp.reward.rewarded ? 1 : 0,
+                (unsigned)gPvp.reward.coins);
+}
+
+static uint16_t pvpShownHp(uint8_t side, uint32_t now) {
+  uint16_t cur = gPvp.run.eng.f[side].hp;
+  if (!gPvp.haveEv || gPvp.animPhase != PVA_FIGHT) return cur;
+  uint32_t dt = (uint32_t)(now - gPvp.evAt);
+  uint16_t prev = gPvp.prevHp[side];
+  if (prev == cur) return cur;
+  uint32_t t0 = (side == gPvp.ev.attacker && gPvp.ev.recoil) ? BT_RECOIL_MS : BT_HIT_MS;
+  if (dt <= t0) return prev;
+  if (dt >= t0 + BT_HPBAR_MS) return cur;
+  return (uint16_t)(prev - (uint32_t)(prev - cur) * (dt - t0) / BT_HPBAR_MS);
+}
+
+static void pvpTickFight(uint32_t now) {
+  if (gPvp.animPhase == PVA_INTRO) {
+    if ((uint32_t)(now - gPvp.phaseAt) >= INTRO_MS) {
+      gPvp.animPhase = PVA_FIGHT;
+      gPvp.phaseAt = now;
+      gPvp.nextAtkAt = now + 350;
+    }
+    return;
+  }
+  if (gPvp.animPhase == PVA_SWAP) {
+    if ((uint32_t)(now - gPvp.phaseAt) >= BT_SWAP_MS) {
+      gPvp.animPhase = PVA_FIGHT;
+      gPvp.phaseAt = now;
+      gPvp.nextAtkAt = now + 350;
+    }
+    return;
+  }
+  if (gPvp.animPhase == PVA_PICK) {
+    if (gLink.isHost && (uint32_t)(now - gPvp.pickStartAt) >= PVP_PICK_MS && gPvp.run.koPending()) {
+      pvpCommitHostPick(gPvp.run.koSide, gPvp.run.nextAlive(gPvp.run.koSide), now);
+    }
+    return;
+  }
+
+  // PVA_FIGHT: sonidos sincronizados con el golpe y el retroceso
+  if (gPvp.haveEv) {
+    uint32_t dt = (uint32_t)(now - gPvp.evAt);
+    if (!gPvp.hitSfxPlayed && dt >= BT_HIT_MS) {
+      gPvp.hitSfxPlayed = true;
+      sfxPlay(gPvp.ev.special ? SFX_LEVELUP : (gPvp.ev.damage ? SFX_HIT : SFX_TAP));
+    }
+    if (!gPvp.recoilSfxPlayed && gPvp.ev.recoil && dt >= BT_RECOIL_MS) {
+      gPvp.recoilSfxPlayed = true;
+      sfxPlay(SFX_HIT);
+    }
+  }
+
+  // fin de la animacion de KO
+  if (gPvp.koWaitingAnim && (int32_t)(now - gPvp.koFaintAt) >= 0) {
+    gPvp.koWaitingAnim = false;
+    if (gPvp.run.over()) {
+      pvpFinish(now);
+    } else if (gPvp.run.pickNeeded) {
+      gPvp.animPhase = PVA_PICK;
+      gPvp.pickStartAt = now;
+      gPvp.myPickSent = false;
+      sfxPlay(SFX_WILD);
+    } else if (gPvp.run.koPending()) {
+      pvpDoSwap(gPvp.run.koSide, gPvp.run.autoNextIdx, now);
+    }
+    return;
+  }
+
+  // el anfitrion programa cada ataque cada ATTACK_MS (1300 ms) y manda LMSG_BT_TURN
+  if (gLink.isHost && !gPvp.koWaitingAnim && !gPvp.run.over() && !gPvp.run.koPending() &&
+      (int32_t)(now - gPvp.nextAtkAt) >= 0) {
+    gPvp.prevHp[0] = gPvp.run.eng.f[0].hp;
+    gPvp.prevHp[1] = gPvp.run.eng.f[1].hp;
+    PvpTurnMsg tm = gPvp.run.stepHost();
+    uint8_t pl[PVP_TURN_LEN];
+    pvpPackTurn(pl, tm);
+    gLink.sendApp(LMSG_BT_TURN, pl, PVP_TURN_LEN, true, now);
+
+    BattleEvent ev;
+    ev.index = tm.index;
+    ev.attacker = tm.attacker;
+    ev.damage = tm.damage;
+    ev.eff4 = tm.eff4;
+    ev.crit = tm.crit();
+    ev.special = tm.special();
+    ev.hp[0] = tm.hp[0];
+    ev.hp[1] = tm.hp[1];
+    ev.result = tm.result;
+    ev.recoil = tm.recoil;
+    ev.sudden = tm.sudden();
+    gPvp.ev = ev;
+    gPvp.haveEv = true;
+    gPvp.evAt = now;
+    gPvp.hitSfxPlayed = false;
+    gPvp.recoilSfxPlayed = false;
+
+    if (tm.result != BR_NONE) {
+      gPvp.koWaitingAnim = true;
+      gPvp.koFaintAt = now + BT_HIT_MS + 400 + BT_FAINT_MS;
+    } else {
+      gPvp.nextAtkAt = now + ATTACK_MS;
+    }
+  }
+}
+
 void closeLink() {
   if (!linkOpen && !linkRadioActive()) return;
   linkStopSearch();
@@ -15491,9 +15788,9 @@ void closeLink() {
 }
 
 static bool linkStartSearch(uint8_t m) {
-  if (m == LMODE_PLAYDATE && !pdHasCandidate()) {
+  if ((m == LMODE_PLAYDATE || m == LMODE_BATTLE) && !pdHasCandidate()) {
     sfxPlay(SFX_DENY);
-    furnToast(T(S_LINK_PLAYDATE), T(S_PD_NO_PET), false);
+    furnToast(T(m == LMODE_BATTLE ? S_PLAY_BATTLE : S_LINK_PLAYDATE), T(S_PD_NO_PET), false);
     return false;
   }
   uint8_t mac[6];
@@ -15557,6 +15854,7 @@ void linkTick(uint32_t now) {
       Serial.printf("LINK connected peer=%s host=%d seed=%08lX\n", gLink.peerName, gLink.isHost ? 1 : 0,
                     (unsigned long)gLink.sharedSeed);
       if (gLink.mode == LMODE_PLAYDATE) pdBeginPick();
+      else if (gLink.mode == LMODE_BATTLE) pvpBeginPick();
       else linkUi = LUI_CONNECTED;
     } else if (ev.kind == LEV_REMATCH_PEER) {
       sfxPlay(SFX_TAP);
@@ -15564,6 +15862,7 @@ void linkTick(uint32_t now) {
       sfxPlay(SFX_LEVELUP);
       Serial.printf("LINK rematch round=%u seed=%08lX\n", gLink.roundNum, (unsigned long)gLink.sharedSeed);
       if (gLink.mode == LMODE_PLAYDATE) pdBeginPick();
+      else if (gLink.mode == LMODE_BATTLE) pvpBeginPick();
       else linkUi = LUI_CONNECTED;
     } else if (ev.kind == LEV_APP_MSG && gLink.mode == LMODE_PLAYDATE) {
       if (ev.msgType == LMSG_PD_READY) {
@@ -15584,6 +15883,63 @@ void linkTick(uint32_t now) {
         if (pdUnpackEmote(ev.data, ev.len, em, sq)) {
           gPd.scene.onPeerEmote(em, now);
           sfxPlay(SFX_TAP);
+        }
+      }
+    } else if (ev.kind == LEV_APP_MSG && gLink.mode == LMODE_BATTLE) {
+      if (ev.msgType == LMSG_BT_TEAM) {
+        PvpTeamMsg tm;
+        if (pvpUnpackTeam(ev.data, ev.len, tm)) {
+          gPvp.peerTeam = tm;
+          gPvp.peerReady = true;
+          sfxPlay(SFX_TAP);
+          pvpTryStart(now);
+        }
+      } else if (ev.msgType == LMSG_BT_START) {
+        uint32_t seed = 0;
+        bool fair = false;
+        if (pvpUnpackStart(ev.data, ev.len, seed, fair) && linkUi == LUI_PVP_PICK) {
+          if (gPvp.myReady && gPvp.peerReady) {
+            pvpStartFight(seed, fair, now);
+          } else {
+            gPvp.startPending = true;
+            gPvp.startSeed = seed;
+            gPvp.startFair = fair;
+          }
+        }
+      } else if (ev.msgType == LMSG_BT_TURN && linkUi == LUI_PVP_FIGHT && !gLink.isHost) {
+        PvpTurnMsg tm;
+        BattleEvent bev;
+        gPvp.prevHp[0] = gPvp.run.eng.f[0].hp;
+        gPvp.prevHp[1] = gPvp.run.eng.f[1].hp;
+        if (pvpUnpackTurn(ev.data, ev.len, tm) && gPvp.run.applyGuestTurn(tm, bev)) {
+          if (tm.attacker == 1 && tm.special()) gPvp.specialSent = false;
+          gPvp.ev = bev;
+          gPvp.haveEv = true;
+          gPvp.evAt = now;
+          gPvp.hitSfxPlayed = false;
+          gPvp.recoilSfxPlayed = false;
+          if (gPvp.animPhase == PVA_INTRO || gPvp.animPhase == PVA_SWAP) gPvp.animPhase = PVA_FIGHT;
+          if (tm.result != BR_NONE) {
+            gPvp.koWaitingAnim = true;
+            gPvp.koFaintAt = now + BT_HIT_MS + 400 + BT_FAINT_MS;
+          }
+        }
+      } else if (ev.msgType == LMSG_BT_SPECIAL && linkUi == LUI_PVP_FIGHT && gLink.isHost) {
+        uint8_t pair = 0, sq = 0;
+        if (pvpUnpackSpecial(ev.data, ev.len, pair, sq)) gPvp.run.onGuestSpecial(pair);
+      } else if (ev.msgType == LMSG_BT_PICK && linkUi == LUI_PVP_FIGHT) {
+        uint8_t pair = 0, side = 0, idx = 0;
+        if (pvpUnpackPick(ev.data, ev.len, pair, side, idx)) {
+          if (gLink.isHost) {
+            if (gPvp.run.koPending() && gPvp.run.pickNeeded && gPvp.run.koSide == 1 && side == 1 &&
+                pair == gPvp.run.pairing) {
+              pvpCommitHostPick(1, idx, now);
+            }
+          } else {
+            if (gPvp.run.koPending() && side == gPvp.run.koSide && pair == gPvp.run.pairing) {
+              pvpDoSwap(side, idx, now);
+            }
+          }
         }
       }
     } else if (ev.kind == LEV_ENDED) {
@@ -15618,6 +15974,9 @@ void linkTick(uint32_t now) {
                     (unsigned)gPd.reward.giftItem, gPd.reward.friendEggDex);
     }
   }
+  if (linkOpen && linkUi == LUI_PVP_FIGHT) {
+    pvpTickFight(now);
+  }
 }
 
 void linkBack() {
@@ -15632,7 +15991,8 @@ void linkBack() {
     linkUi = LUI_SEARCH;
     return;
   }
-  if (linkUi == LUI_CONNECTED || linkUi == LUI_PD_PICK || linkUi == LUI_PD_SCENE || linkUi == LUI_PD_RESULT) {
+  if (linkUi == LUI_CONNECTED || linkUi == LUI_PD_PICK || linkUi == LUI_PD_SCENE || linkUi == LUI_PD_RESULT ||
+      linkUi == LUI_PVP_PICK || linkUi == LUI_PVP_FIGHT || linkUi == LUI_PVP_RESULT) {
     gLink.finishSession(millis());
     closeLink();
     return;
@@ -15732,6 +16092,49 @@ static void linkDrawModeLabel(const char *s, int cx, int cardY, int maxW) {
     }
   }
   printTight(s, cx, cardY + 106, maxW);
+}
+
+// dibuja un luchador PvP (lado 0 = tu / abajo-izquierda, 1 = rival / arriba-derecha) con PMD o miniatura escalada
+static void pvpDrawFighter(uint8_t viewSide, uint8_t act, int x, int ground, uint32_t t, bool loop, bool sil, uint8_t maxS) {
+  uint8_t s = viewSide == 0 ? pvpMySide() : pvpPeerSide();
+  PmdMon &m = viewSide == 0 ? allyPmd : foePmd;
+  int16_t dex = gPvp.run.spec[s].pets[gPvp.run.active[s]].dex;
+  if (m.loaded) {
+    if (!m.has(act)) act = PMD_IDLE;
+    btPmd(m, act, x, ground, t, loop, sil, maxS);
+    return;
+  }
+  const uint8_t *th = dex > 0 ? thumbs.get(dex) : nullptr;
+  if (th) {
+    int maxBox = viewSide == 0 ? 118 : 96;
+    if (!sil) linkDrawThumbStanding(th, x, ground, maxBox, maxBox);
+    else btThumb(th, x - GAL_CELL / 2, ground - GAL_CELL, 2, true);
+    return;
+  }
+  if (x < btClipX0 + 18 || x > btClipX1 - 18) return;
+  gfx->setTextColor(UI_INK);
+  setSize(6);
+  setCur(x - 18, ground - 60);
+  printT("?");
+}
+
+static uint8_t pvpAliveList(uint8_t side, uint8_t out[TEAM_MAX]) {
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < gPvp.run.teamN[side]; i++)
+    if (gPvp.run.team[side][i].hp > 0) out[n++] = i;
+  return n;
+}
+
+static void pvpPickCardRect(uint8_t idx, uint8_t total, int &x, int &y, int &w, int &h) {
+  y = 194;
+  h = 132;
+  if (total <= 2) {
+    w = 148;
+    x = idx == 0 ? 76 : 242;
+  } else {
+    w = 104;
+    x = 68 + idx * 113;
+  }
 }
 
 void renderLink() {
@@ -16111,6 +16514,411 @@ void renderLink() {
     gfx->fillRoundRect(242, 332, 138, 44, Y_CARD_RAD, Y_CARD_HI);
     gfx->setTextColor(Y_TEXT);
     printTight(T(S_LINK_DONE), 242 + 69, 347, 128);
+  } else if (linkUi == LUI_PVP_PICK) {
+    teamBuildCands();
+    uint8_t left = pet.battlesLeftToday();
+    char sub[40];
+    const char *rule = T(gLink.battleFair() ? S_LINK_FAIR_RULE : S_LINK_OPEN_RULE);
+    if (left > 0) snprintf(sub, sizeof(sub), "%s - %u/%u", rule, (unsigned)left, (unsigned)PVP_REWARD_CAP_DAY);
+    else snprintf(sub, sizeof(sub), "%s - %s", rule, T(S_PVP_FRIENDLY));
+    yTitleFitSub(T(S_PICK_TEAM), sub);
+
+    uint8_t pages = teamCandN ? (uint8_t)((teamCandN + 3) / 4) : 1;
+    if (gPvp.pickPage >= pages) gPvp.pickPage = (uint8_t)(pages - 1);
+    const int cw = 148, ch = 84, gx[2] = { 80, 238 }, gy[2] = { 114, 206 };
+    for (uint8_t k = 0; k < 4; k++) {
+      uint8_t idx = (uint8_t)(gPvp.pickPage * 4 + k);
+      if (idx >= teamCandN) break;
+      const TeamCand &c = teamCand[idx];
+      int cx = gx[k & 1], cy = gy[k >> 1];
+      int ord = pvpSelectedOrder(c.uid);
+      yCard(cx, cy, cw, ch, false);
+      if (ord > 0) {
+        gfx->drawRoundRect(cx, cy, cw, ch, Y_CARD_RAD, Y_ACCENT_GO);
+        gfx->drawRoundRect(cx + 1, cy + 1, cw - 2, ch - 2, Y_CARD_RAD - 1, Y_ACCENT_GO);
+      }
+      int16_t dex = 1;
+      uint16_t lv = 1;
+      char nm[16];
+      if (teamIsHome(c.slot)) {
+        const PetLife &l = pet.home(teamHomeSlot(c.slot));
+        dex = l.speciesId;
+        lv = l.level();
+        snprintf(nm, sizeof(nm), "%s", l.nick[0] ? l.nick : dexName(dex));
+      } else {
+        const PetRecord &r = pet.boxRecord((uint8_t)c.slot);
+        dex = r.speciesId;
+        lv = levelFor(r.growMin);
+        snprintf(nm, sizeof(nm), "%s", r.nick[0] ? r.nick : dexName(dex));
+      }
+      linkDrawThumbBox(dex, cx + 28, cy + ch / 2, 44, gPvp.myReady && !ord, Y_CARD);
+      gfx->setTextColor(gPvp.myReady && !ord ? Y_TEXT_DIM : Y_TEXT);
+      printTight(nm, cx + 56 + (cw - 62) / 2, cy + 20, cw - 62);
+      char lvs[14];
+      uint16_t showLv = gLink.battleFair() ? PVP_FAIR_LEVEL : (lv > BATTLE_LEVEL_CAP ? BATTLE_LEVEL_CAP : lv);
+      snprintf(lvs, sizeof(lvs), "Lv.%u", (unsigned)showLv);
+      gfx->setTextColor(ord > 0 ? Y_ACCENT_GO : Y_TEXT_DIM);
+      printTight(lvs, cx + 56 + (cw - 62) / 2, cy + 48, cw - 62);
+      if (ord > 0) {
+        gfx->fillCircle(cx + 13, cy + 13, 10, Y_ACCENT_GO);
+        char ob[4];
+        snprintf(ob, sizeof(ob), "%d", ord);
+        gfx->setTextColor(UI_INK);
+        setSize(2);
+        setCur(cx + 13 - textW(ob, 2) / 2, cy + 6);
+        printT(ob);
+      }
+    }
+    if (gPvp.pickPage > 0) yChevron(Y_CHEV_LX, 198, -1, Y_TEXT);
+    if (gPvp.pickPage + 1 < pages) yChevron(Y_CHEV_RX, 198, 1, Y_TEXT);
+
+    if (gPvp.myReady) {
+      char wmsg[48];
+      snprintf(wmsg, sizeof(wmsg), T(S_PD_WAIT_PEER), gLink.peerName);
+      gfx->setTextColor(Y_DOCK_LINK);
+      printTight(wmsg, Y_CX, 300, 320);
+    } else if (gPvp.peerReady) {
+      char rmsg[48];
+      snprintf(rmsg, sizeof(rmsg), "%s: %s! (%u)", gLink.peerName, T(S_PD_READY), (unsigned)gPvp.peerTeam.count);
+      gfx->setTextColor(Y_ACCENT_GO);
+      printTight(rmsg, Y_CX, 300, 320);
+    } else {
+      char cnt[20];
+      snprintf(cnt, sizeof(cnt), "%u / %u", (unsigned)gPvp.myCount, (unsigned)TEAM_MAX);
+      gfx->setTextColor(Y_TEXT_DIM);
+      printTight(cnt, Y_CX, 300, 200);
+    }
+
+    bool canReady = !gPvp.myReady && gPvp.myCount >= 1;
+    gfx->fillRoundRect(86, 328, 138, 44, Y_CARD_RAD, canReady ? Y_ACCENT_GO : Y_CARD);
+    gfx->setTextColor(canReady ? Y_TEXT : Y_TEXT_DIM);
+    printTight(T(S_PD_READY), 86 + 69, 343, 128);
+
+    gfx->fillRoundRect(242, 328, 138, 44, Y_CARD_RAD, Y_CARD_HI);
+    gfx->setTextColor(Y_TEXT);
+    printTight(T(S_LINK_DONE), 242 + 69, 343, 128);
+  } else if (linkUi == LUI_PVP_FIGHT) {
+    uint8_t myS = pvpMySide(), prS = pvpPeerSide();
+    btPanelBg();
+    char hdr[40];
+    snprintf(hdr, sizeof(hdr), "vs %s", gLink.peerName);
+    yTitle(hdr, T(gPvp.run.fair ? S_LINK_FAIR_RULE : S_LINK_OPEN_RULE));
+
+    if (gPvp.animPhase == PVA_INTRO && (uint32_t)(now - gPvp.phaseAt) < BT_VS_MS) {
+      char lv[12];
+      const int cx = 70, cw = 326, ch = 82;
+      for (uint8_t vs = 0; vs < 2; vs++) {
+        uint8_t s = vs == 0 ? myS : prS;
+        int y = vs ? 108 : 276;
+        int16_t dex = gPvp.run.spec[s].pets[gPvp.run.active[s]].dex;
+        gfx->fillRoundRect(cx, y, cw, ch, Y_CARD_RAD, lerp565(DEX_TBL[dex].accent, Y_CARD, 5, 8));
+        const char *nm = pvpActiveName(s);
+        setSize(3);
+        uint8_t ts = textW(nm, 3) <= cw - 24 ? 3 : 2;
+        setSize(ts);
+        gfx->setTextColor(Y_TEXT);
+        setCur(centerX(nm, ts), y + (ts == 3 ? 14 : 18));
+        printT(nm);
+        snprintf(lv, sizeof(lv), T(S_LVL_FMT), (unsigned)gPvp.run.eng.f[s].level);
+        gfx->setTextColor(Y_TEXT_DIM);
+        setSize(2);
+        setCur(centerX(lv, 2), y + 52);
+        printT(lv);
+      }
+      gfx->fillCircle(CX, CY, 36, Y_ACCENT_BAD);
+      gfx->drawCircle(CX, CY, 36, Y_PANEL_BG);
+      gfx->drawCircle(CX, CY, 37, Y_PANEL_BG);
+      gfx->setTextColor(Y_TEXT);
+      setSize(4);
+      setCur(CX - textW("VS", 4) / 2, CY - 15);
+      printT("VS");
+    } else {
+      // animacion de ambos luchadores (viewSide 0 = yo, 1 = rival)
+      uint8_t act[2] = { PMD_IDLE, PMD_IDLE };
+      uint32_t at[2] = { now, now };
+      bool loop[2] = { true, true }, sil[2] = { false, false }, hidden[2] = { false, false };
+      int x[2] = { BT_ME_X, BT_FOE_X }, g[2] = { BT_ME_GROUND, BT_FOE_GROUND };
+      int shake = 0;
+      bool flash = false;
+
+      if (gPvp.animPhase == PVA_INTRO) {
+        float p = (float)(now - gPvp.phaseAt - BT_VS_MS) / (INTRO_MS - BT_VS_MS);
+        if (p > 1) p = 1;
+        x[0] = (int)(-70 + (BT_ME_X + 70) * p);
+        x[1] = (int)(536 - (536 - BT_FOE_X) * p);
+        act[0] = PMD_WALKR;
+        act[1] = PMD_WALKL;
+      } else if (gPvp.animPhase == PVA_SWAP) {
+        uint8_t vs = (gPvp.swapSide == myS) ? 0 : 1;
+        int32_t w = (int32_t)(now - gPvp.phaseAt) - (BT_SWAP_MS - BT_SWAP_WALK_MS);
+        if (w < 0) {
+          hidden[vs] = true;
+        } else {
+          float p = (float)w / BT_SWAP_WALK_MS;
+          if (p > 1) p = 1;
+          x[vs] = vs ? (int)(536 - (536 - BT_FOE_X) * p) : (int)(-70 + (BT_ME_X + 70) * p);
+          act[vs] = vs ? PMD_WALKL : PMD_WALKR;
+        }
+      } else if (gPvp.haveEv) {
+        uint8_t a = (gPvp.ev.attacker == myS) ? 0 : 1;
+        uint8_t d = 1 - a;
+        uint32_t dt = (uint32_t)(now - gPvp.evAt);
+        if (dt < 700) {
+          act[a] = PMD_ATTACK;
+          at[a] = dt;
+          loop[a] = false;
+          float k = sinf((float)PI * (dt < 600 ? dt : 600) / 600.0f);
+          x[a] += (int)(k * (a == 0 ? 34 : -34));
+          g[a] += (int)(k * (a == 0 ? -24 : 24));
+        }
+        if (dt >= BT_HIT_MS && dt < BT_HIT_MS + 500 && gPvp.ev.damage) {
+          act[d] = PMD_HURT;
+          at[d] = dt - BT_HIT_MS;
+          x[d] += (int)(4 * sinf(dt * 0.12f));
+        }
+        if (gPvp.ev.recoil && dt >= BT_RECOIL_MS && dt < BT_RECOIL_MS + 500) {
+          act[a] = PMD_HURT;
+          at[a] = dt - BT_RECOIL_MS;
+          x[a] += (int)(4 * sinf(dt * 0.12f));
+        }
+        for (uint8_t vs = 0; vs < 2; vs++) {
+          uint8_t rs = vs == 0 ? myS : prS;
+          if (gPvp.ev.hp[rs] != 0) continue;
+          uint32_t t0 = (vs == a && gPvp.ev.recoil) ? BT_RECOIL_MS : BT_HIT_MS;
+          if (dt < t0 + 400) continue;
+          uint32_t f = dt - t0 - 400;
+          if (f >= BT_FAINT_MS) hidden[vs] = true;
+          sil[vs] = (f / 90) % 2;
+          g[vs] += (int)(f * 40 / BT_FAINT_MS);
+          act[vs] = PMD_HURT;
+        }
+        if (gPvp.ev.special && dt >= BT_HIT_MS && dt < BT_HIT_MS + 350) {
+          shake = (int)(8 * sinf(dt * 0.15f));
+          flash = dt < BT_HIT_MS + 90;
+        }
+      }
+
+      drawBattleWindow(BT_WIN_Y, BT_WIN_H, BT_HORIZON, shake, false);
+      btSetClip(BT_WIN_X, BT_WIN_Y, BT_WIN_W, BT_WIN_H);
+      uint8_t order[2] = { 1, 0 };
+      if (gPvp.haveEv && gPvp.animPhase == PVA_FIGHT) {
+        uint8_t av = (gPvp.ev.attacker == myS) ? 0 : 1;
+        order[0] = 1 - av;
+        order[1] = av;
+      }
+      for (uint8_t vs : order)
+        if (!hidden[vs])
+          pvpDrawFighter(vs, act[vs], x[vs] + shake, g[vs], at[vs], loop[vs], sil[vs], vs == 0 ? 3 : 2);
+      if (flash) gfx->fillRoundRect(BT_WIN_X, BT_WIN_Y, BT_WIN_W, BT_WIN_H, BT_WIN_R, UI_WHITE);
+      gfx->drawRoundRect(BT_WIN_X, BT_WIN_Y, BT_WIN_W, BT_WIN_H, BT_WIN_R, Y_CARD_HI);
+
+      // barras de HP (izquierda = tu, derecha = rival)
+      for (uint8_t vs = 0; vs < 2; vs++) {
+        uint8_t rs = vs == 0 ? myS : prS;
+        const Fighter &f = gPvp.run.eng.f[rs];
+        int hx = vs == 0 ? BT_ME_HP_X : BT_FOE_HP_X;
+        const char *nm = pvpActiveName(rs);
+        gfx->setTextColor(Y_TEXT);
+        setSize(2);
+        setCur(vs == 0 ? hx : hx + BT_HP_W - textW(nm, 2), BT_NAME_Y);
+        printT(nm);
+        yHpBar(hx, BT_HP_Y, BT_HP_W, pvpShownHp(rs, now), f.maxHp, vs == 0 ? Y_ACCENT_GO : Y_ACCENT_BAD);
+        char lv[10];
+        snprintf(lv, sizeof(lv), T(S_LVL_FMT), (unsigned)f.level);
+        gfx->setTextColor(Y_TEXT_DIM);
+        setSize(2);
+        setCur(hx + BT_HP_W - textW(lv, 2), BT_HP_Y - 20);
+        printT(lv);
+      }
+
+      if (gPvp.animPhase == PVA_FIGHT) {
+        // medidor especial local
+        const SpecialMeter &mt = gPvp.run.meter[myS];
+        bool armed = mt.armed(), locked = mt.locked();
+        const char *tap = T(S_TAP_BOX);
+        setSize(2);
+        int tw = textW(tap, 2), bw = tw + 16 < METER_TAP_MIN ? METER_TAP_MIN : tw + 16, bh = 28;
+        int arrows = (SPECIAL_TAPS - 1) * METER_PITCH + METER_W;
+        int x0 = CX - (arrows + METER_TAP_GAP + bw) / 2;
+        for (int i = 0; i < SPECIAL_TAPS; i++) {
+          int cx = x0 + i * METER_PITCH;
+          if (locked) {
+            drawChevron(cx, METER_Y, false, 0, Y_CARD_HI);
+          } else if (i < mt.pips) {
+            uint16_t c = (armed && (now / 160) % 2) ? UI_WHITE : UI_BAR_WARN;
+            drawChevron(cx, METER_Y, true, c, c);
+          } else {
+            drawChevron(cx, METER_Y, true, Y_CARD_HI, Y_CARD_HI);
+          }
+        }
+        if (!locked && mt.pips < SPECIAL_TAPS && !gPvp.koWaitingAnim && !gPvp.run.over()) {
+          int bx = x0 + arrows + METER_TAP_GAP, by = METER_Y - bh / 2;
+          gfx->fillRoundRect(bx, by, bw, bh, bh / 2, UI_BAR_WARN);
+          gfx->setTextColor(UI_INK);
+          setCur(bx + (bw - tw) / 2, by + (bh - 14) / 2);
+          printT(tap);
+        }
+
+        // registro de dos lineas del golpe
+        const char *l1 = nullptr, *l2 = nullptr;
+        uint16_t c1 = Y_TEXT, c2 = Y_TEXT_DIM;
+        bool hint = false;
+        bool hit = gPvp.haveEv && (uint32_t)(now - gPvp.evAt) >= BT_HIT_MS;
+        if (!hit) {
+          if (!gPvp.haveEv) { l2 = T(S_TAP_CHARGE); hint = true; }
+        } else if (!gPvp.ev.eff4) {
+          l1 = T(S_NO_EFFECT);
+        } else {
+          if (gPvp.ev.special) { l1 = T(S_SPECIAL); c1 = Y_HILITE; }
+          else if (gPvp.ev.crit) l1 = T(S_CRITICAL);
+          if (gPvp.ev.eff4 >= 8) l2 = T(S_SUPER_EFF);
+          else if (gPvp.ev.eff4 <= 2) l2 = T(S_NOT_EFF);
+        }
+        if (gPvp.haveEv && gPvp.run.eng.attacks >= SUDDEN_DEATH_AT) {
+          if (!l1) { l1 = T(S_SUDDEN_DEATH); c1 = Y_ACCENT_BAD; }
+          else { l2 = T(S_SUDDEN_DEATH); c2 = Y_ACCENT_BAD; }
+        }
+        if (gPvp.haveEv && gPvp.ev.recoil && (uint32_t)(now - gPvp.evAt) >= BT_RECOIL_MS) {
+          l2 = T(S_RECOIL);
+          c2 = Y_ACCENT_BAD;
+        }
+        if (hint && !l1) { l1 = l2; c1 = Y_TEXT_DIM; l2 = nullptr; }
+        drawBattleLog(l1, c1, l2, c2);
+      } else if (gPvp.animPhase == PVA_SWAP) {
+        char go[40];
+        if (gPvp.swapSide == myS) {
+          snprintf(go, sizeof(go), T(S_GO_FMT), pvpActiveName(myS));
+          drawBattleLog(go, Y_TEXT, nullptr, Y_TEXT_DIM);
+        } else {
+          drawBattleLog(T(S_NEXT_RIVAL), Y_TEXT, pvpActiveName(prS), Y_TEXT_DIM);
+        }
+      }
+
+      // tiras de ambos equipos (tu equipo a la izquierda en verde, rival a la derecha en rojo)
+      for (uint8_t vs = 0; vs < 2; vs++) {
+        uint8_t rs = vs == 0 ? myS : prS;
+        uint8_t tn = gPvp.run.teamN[rs];
+        int baseX = vs == 0 ? (CX - 28 - (tn - 1) * 24) : (CX + 28);
+        for (uint8_t i = 0; i < tn; i++) {
+          int px = baseX + i * 24 - 8, py = BT_PIP_Y - 5;
+          bool cur = (i == gPvp.run.active[rs]);
+          bool alive = cur ? (pvpShownHp(rs, now) > 0) : (gPvp.run.team[rs][i].hp > 0);
+          uint16_t col = vs == 0 ? Y_ACCENT_GO : Y_ACCENT_BAD;
+          if (alive) gfx->fillRoundRect(px, py, 16, 10, 5, col);
+          else gfx->drawRoundRect(px, py, 16, 10, 5, BT_PIP_DEAD);
+          if (cur && alive) gfx->drawRoundRect(px - 2, py - 2, 20, 14, 7, Y_TEXT);
+        }
+      }
+
+      // ventana de 6 s tras KO para elegir quien entra (solo con 2+ vivos)
+      if (gPvp.animPhase == PVA_PICK) {
+        uint32_t el = (uint32_t)(now - gPvp.pickStartAt);
+        uint32_t leftMs = el >= PVP_PICK_MS ? 0 : (PVP_PICK_MS - el);
+        if (gPvp.run.koSide == myS) {
+          yCard(56, 130, 354, 212, false);
+          gfx->drawRoundRect(56, 130, 354, 212, Y_CARD_RAD, Y_DOCK_LINK);
+          gfx->setTextColor(Y_TEXT);
+          printTight(T(S_PVP_PICK_NEXT), CX, 142, 320);
+          int bw = 260, fill = (int)((uint64_t)bw * leftMs / PVP_PICK_MS);
+          gfx->fillRoundRect(CX - bw / 2, 170, bw, 8, 4, Y_PANEL_BG);
+          if (fill > 0) gfx->fillRoundRect(CX - bw / 2, 170, fill, 8, 4, Y_ACCENT_GO);
+
+          uint8_t alive[TEAM_MAX];
+          uint8_t an = pvpAliveList(myS, alive);
+          for (uint8_t k = 0; k < an && k < 3; k++) {
+            uint8_t idx = alive[k];
+            int cx, cy, cw, ch;
+            pvpPickCardRect(k, an, cx, cy, cw, ch);
+            gfx->fillRoundRect(cx, cy, cw, ch, Y_CARD_RAD, Y_PANEL_BG);
+            gfx->drawRoundRect(cx, cy, cw, ch, Y_CARD_RAD, gPvp.myPickSent ? Y_CARD_HI : Y_ACCENT_GO);
+            int16_t dex = gPvp.run.spec[myS].pets[idx].dex;
+            linkDrawThumbBox(dex, cx + cw / 2, cy + 34, 48, gPvp.myPickSent, Y_PANEL_BG);
+            gfx->setTextColor(Y_TEXT);
+            printTight(pvpPetName(myS, idx), cx + cw / 2, cy + 68, cw - 8);
+            const Fighter &f = gPvp.run.team[myS][idx];
+            int hbw = cw - 20, hbx = cx + 10, hby = cy + 92;
+            gfx->fillRoundRect(hbx, hby, hbw, 8, 4, Y_CARD);
+            int hbf = f.maxHp ? (int)((uint32_t)hbw * f.hp / f.maxHp) : 0;
+            if (hbf > 0) gfx->fillRoundRect(hbx, hby, hbf, 8, 4, Y_ACCENT_GO);
+            char lvs[12];
+            snprintf(lvs, sizeof(lvs), "Lv.%u", (unsigned)f.level);
+            gfx->setTextColor(Y_TEXT_DIM);
+            printTight(lvs, cx + cw / 2, cy + 108, cw - 8);
+          }
+        } else {
+          yCard(76, 176, 314, 118, false);
+          gfx->drawRoundRect(76, 176, 314, 118, Y_CARD_RAD, Y_DOCK_LINK);
+          char wmsg[48];
+          snprintf(wmsg, sizeof(wmsg), T(S_PVP_PEER_PICK), gLink.peerName);
+          gfx->setTextColor(Y_TEXT);
+          printTight(wmsg, CX, 206, 290);
+          int bw = 220, fill = (int)((uint64_t)bw * leftMs / PVP_PICK_MS);
+          gfx->fillRoundRect(CX - bw / 2, 246, bw, 10, 5, Y_PANEL_BG);
+          if (fill > 0) gfx->fillRoundRect(CX - bw / 2, 246, fill, 10, 5, Y_DOCK_LINK);
+        }
+      }
+    }
+  } else if (linkUi == LUI_PVP_RESULT) {
+    uint8_t myS = pvpMySide(), prS = pvpPeerSide();
+    bool won = (gPvp.run.winner == (gLink.isHost ? PVP_WIN_HOST : PVP_WIN_GUEST));
+    char sub[48];
+    snprintf(sub, sizeof(sub), "vs %s - %s", gLink.peerName, T(gPvp.run.fair ? S_LINK_FAIR_RULE : S_LINK_OPEN_RULE));
+    yTitleFitSub(T(won ? S_WIN : S_LOSE), sub);
+
+    int16_t myDex = gPvp.run.spec[myS].pets[gPvp.run.active[myS]].dex;
+    int16_t prDex = gPvp.run.spec[prS].pets[gPvp.run.active[prS]].dex;
+    linkDrawThumbBox(myDex, Y_CX - 68, 148, 56, !won, Y_PANEL_BG);
+    gfx->setTextColor(won ? Y_ACCENT_GO : Y_ACCENT_BAD);
+    setSize(3);
+    setCur(Y_CX - textW("VS", 3) / 2, 138);
+    printT("VS");
+    linkDrawThumbBox(prDex, Y_CX + 68, 148, 56, won, Y_PANEL_BG);
+
+    yCard(76, 192, 314, 106, false);
+    if (gPvp.reward.rewarded) {
+      char l1[44];
+      snprintf(l1, sizeof(l1), "+%um  +%u \003", (unsigned)gPvp.reward.growMin, (unsigned)gPvp.reward.bond);
+      gfx->setTextColor(Y_TEXT);
+      printTight(l1, Y_CX, 206, 294);
+
+      char l2[44];
+      if (gPvp.reward.joy > 0)
+        snprintf(l2, sizeof(l2), "+%u %s  +%u$", (unsigned)gPvp.reward.joy, T(S_BAR_JOY), (unsigned)gPvp.reward.coins);
+      else
+        snprintf(l2, sizeof(l2), "+%u$", (unsigned)gPvp.reward.coins);
+      gfx->setTextColor(Y_COIN);
+      printTight(l2, Y_CX, 240, 294);
+
+      uint8_t left = pet.battlesLeftToday();
+      char l3[32];
+      snprintf(l3, sizeof(l3), T(S_PD_LEFT_FMT), (unsigned)left, (unsigned)PVP_REWARD_CAP_DAY);
+      gfx->setTextColor(Y_TEXT_DIM);
+      printTight(l3, Y_CX, 270, 294);
+    } else {
+      gfx->setTextColor(Y_TEXT);
+      printTight(T(S_PVP_FRIENDLY), Y_CX, 218, 294);
+      gfx->setTextColor(Y_TEXT_DIM);
+      printTight(T(S_PD_CAP_NOTE), Y_CX, 250, 294);
+    }
+
+    if (gLink.state == LST_REMATCH_WAIT) {
+      gfx->setTextColor(Y_DOCK_LINK);
+      printTight(T(S_LINK_WAITING), Y_CX, 306, 300);
+    } else if (gLink.peerRematch) {
+      char msg[48];
+      snprintf(msg, sizeof(msg), T(S_LINK_PEER_AGAIN), gLink.peerName);
+      gfx->setTextColor(Y_DOCK_LINK);
+      printTight(msg, Y_CX, 306, 320);
+    }
+
+    bool waitR = gLink.state == LST_REMATCH_WAIT;
+    gfx->fillRoundRect(86, 332, 138, 44, Y_CARD_RAD, waitR ? Y_CARD : Y_ACCENT_GO);
+    gfx->setTextColor(waitR ? Y_TEXT_DIM : Y_TEXT);
+    printTight(T(S_LINK_REMATCH), 86 + 69, 347, 128);
+
+    gfx->fillRoundRect(242, 332, 138, 44, Y_CARD_RAD, Y_CARD_HI);
+    gfx->setTextColor(Y_TEXT);
+    printTight(T(S_LINK_DONE), 242 + 69, 347, 128);
   }
 
   furnToastDraw(now);
@@ -16180,10 +16988,10 @@ void linkTap(int16_t x, int16_t y) {
   }
   if (linkUi == LUI_INVITED) {
     if (yInRect(x, y, 86, 284, 138, 48)) {
-      if (gLink.mode == LMODE_PLAYDATE && !pdHasCandidate()) {
+      if ((gLink.mode == LMODE_PLAYDATE || gLink.mode == LMODE_BATTLE) && !pdHasCandidate()) {
         sfxPlay(SFX_DENY);
         gLink.declineInvite(now, LDEC_NOPET);
-        furnToast(T(S_LINK_PLAYDATE), T(S_PD_NO_PET), false);
+        furnToast(T(gLink.mode == LMODE_BATTLE ? S_PLAY_BATTLE : S_LINK_PLAYDATE), T(S_PD_NO_PET), false);
         linkUi = LUI_SEARCH;
         return;
       }
@@ -16268,6 +17076,114 @@ void linkTap(int16_t x, int16_t y) {
     return;
   }
   if (linkUi == LUI_PD_RESULT) {
+    if (yInRect(x, y, 86, 330, 138, 48) && gLink.state != LST_REMATCH_WAIT) {
+      sfxPlay(SFX_TAP);
+      gLink.requestRematch(now);
+      return;
+    }
+    if (yInRect(x, y, 242, 330, 138, 48)) {
+      sfxPlay(SFX_TAP);
+      gLink.finishSession(now);
+      closeLink();
+      return;
+    }
+    return;
+  }
+  if (linkUi == LUI_PVP_PICK) {
+    if (yInRect(x, y, 242, 326, 138, 48)) {
+      sfxPlay(SFX_TAP);
+      gLink.finishSession(now);
+      closeLink();
+      return;
+    }
+    if (!gPvp.myReady) {
+      teamBuildCands();
+      uint8_t pages = teamCandN ? (uint8_t)((teamCandN + 3) / 4) : 1;
+      if (gPvp.pickPage > 0 && x < 72 && y >= 140 && y <= 260) {
+        gPvp.pickPage--;
+        sfxPlay(SFX_TAP);
+        return;
+      }
+      if (gPvp.pickPage + 1 < pages && x > 466 - 72 && y >= 140 && y <= 260) {
+        gPvp.pickPage++;
+        sfxPlay(SFX_TAP);
+        return;
+      }
+      const int cw = 148, ch = 84, gx[2] = { 80, 238 }, gy[2] = { 114, 206 };
+      for (uint8_t k = 0; k < 4; k++) {
+        uint8_t idx = (uint8_t)(gPvp.pickPage * 4 + k);
+        if (idx >= teamCandN) break;
+        if (yInRect(x, y, gx[k & 1], gy[k >> 1], cw, ch)) {
+          uint32_t uid = teamCand[idx].uid;
+          int ord = pvpSelectedOrder(uid);
+          if (ord > 0) {
+            for (uint8_t j = (uint8_t)(ord - 1); j + 1 < gPvp.myCount; j++) gPvp.myUids[j] = gPvp.myUids[j + 1];
+            gPvp.myCount--;
+            sfxPlay(SFX_TAP);
+          } else if (gPvp.myCount < TEAM_MAX) {
+            gPvp.myUids[gPvp.myCount++] = uid;
+            sfxPlay(SFX_TAP);
+          } else {
+            sfxPlay(SFX_DENY);
+          }
+          return;
+        }
+      }
+      if (yInRect(x, y, 86, 326, 138, 48) && gPvp.myCount >= 1) {
+        if (pvpBuildMyTeam(gPvp.myTeam)) {
+          uint8_t pl[PVP_TEAM_MAX_LEN];
+          uint8_t n = pvpPackTeam(pl, gPvp.myTeam);
+          if (n > 0 && gLink.sendApp(LMSG_BT_TEAM, pl, n, true, now)) {
+            gPvp.myReady = true;
+            sfxPlay(SFX_TAP);
+            pvpTryStart(now);
+            return;
+          }
+        }
+        sfxPlay(SFX_DENY);
+        return;
+      }
+    }
+    return;
+  }
+  if (linkUi == LUI_PVP_FIGHT) {
+    uint8_t myS = pvpMySide();
+    if (gPvp.animPhase == PVA_PICK && gPvp.run.koSide == myS && !gPvp.myPickSent) {
+      uint8_t alive[TEAM_MAX];
+      uint8_t an = pvpAliveList(myS, alive);
+      for (uint8_t k = 0; k < an && k < 3; k++) {
+        int cx, cy, cw, ch;
+        pvpPickCardRect(k, an, cx, cy, cw, ch);
+        if (yInRect(x, y, cx, cy, cw, ch)) {
+          uint8_t chosen = alive[k];
+          if (gLink.isHost) {
+            pvpCommitHostPick(0, chosen, now);
+          } else {
+            uint8_t pk[PVP_PICK_LEN];
+            pvpPackPick(pk, gPvp.run.pairing, 1, chosen);
+            gLink.sendApp(LMSG_BT_PICK, pk, PVP_PICK_LEN, true, now);
+            gPvp.myPickSent = true;
+            sfxPlay(SFX_TAP);
+          }
+          return;
+        }
+      }
+      return;
+    }
+    if (gPvp.animPhase == PVA_FIGHT && !gPvp.koWaitingAnim && !gPvp.run.over()) {
+      if (gPvp.run.tapLocal(myS)) {
+        sfxPlay(gPvp.run.meter[myS].armed() ? SFX_LEVELUP : SFX_TAP);
+        if (!gLink.isHost && gPvp.run.meter[1].armed() && !gPvp.specialSent) {
+          uint8_t sp[PVP_SPECIAL_LEN];
+          pvpPackSpecial(sp, gPvp.run.pairing, ++gPvp.specialSeq);
+          gLink.sendApp(LMSG_BT_SPECIAL, sp, PVP_SPECIAL_LEN, true, now);
+          gPvp.specialSent = true;
+        }
+      }
+    }
+    return;
+  }
+  if (linkUi == LUI_PVP_RESULT) {
     if (yInRect(x, y, 86, 330, 138, 48) && gLink.state != LST_REMATCH_WAIT) {
       sfxPlay(SFX_TAP);
       gLink.requestRematch(now);

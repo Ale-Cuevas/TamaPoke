@@ -620,10 +620,19 @@ public:
     int16_t friendEggDex;  // especie del Huevo de amistad (0 si no salio o mochila llena)
     bool friendEggFull;    // salio Huevo de amistad pero la mochila de huevos estaba llena
   };
+  struct PvpReward {
+    bool rewarded;      // false si ya se alcanzo el tope diario (PVP_REWARD_CAP_DAY)
+    uint8_t pets;       // bichos del equipo que recibieron crecimiento/vinculo
+    uint8_t joy;        // felicidad a los bichos de casa del equipo (0 si solo caja)
+    uint8_t bond;       // vinculo por bicho del equipo
+    uint16_t growMin;   // minutos de crecimiento por bicho del equipo
+    uint16_t coins;     // monedas ganadas
+  };
   uint8_t playdatesLeftToday() const { return linkPlaydatesLeft(linkDay, today()); }
   uint8_t battlesLeftToday() const { return linkBattlesLeft(linkDay, today()); }
   PlaydateReward playdateDone(uint32_t petUid, int16_t friendDex, uint8_t friendBond, uint8_t friendFavBerry,
                               uint32_t rollSeed, bool deferSave = false);
+  PvpReward pvpBattleDone(bool won, const uint32_t *uids, uint8_t n, bool deferSave = false);
 
   StageReward stageDone(uint8_t stage, bool cleared, const uint32_t *uids, uint8_t n);
 
