@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.32"
+#define FW_VERSION "4.33"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -2386,13 +2386,15 @@ void handleTouch() {
     return;
   }
 
-  // combate: cada toque carga el especial al momento (tocar rapido)
-  if (battleOpen()) {
+  // combate (estadio/salvaje y PvP): cada toque carga el especial al momento (tocar rapido)
+  if (battleOpen() || (linkOpen && linkUi == LUI_PVP_FIGHT)) {
+    bool wasPvp = linkOpen && linkUi == LUI_PVP_FIGHT;
     touchReset(gTouch);
     if (pressed && !wasPressed) {
       wakeUI();
-      battleTap(x, y);
-      if (!battleOpen()) {  // ese toque cerro el resultado: el resto del gesto no acciona nada
+      if (wasPvp) linkTap(x, y);
+      else battleTap(x, y);
+      if ((!wasPvp && !battleOpen()) || (wasPvp && (!linkOpen || linkUi != LUI_PVP_FIGHT))) {
         touchStep(gTouch, true, x, y, millis());
         holdFired = true;
         swallowGesture = true;
