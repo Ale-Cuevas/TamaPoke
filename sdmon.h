@@ -61,6 +61,7 @@ extern SdThumbs thumbs;
 uint8_t *sdReadYardMap(uint8_t n, size_t maxLen, size_t *len);
 
 bool sdBegin();                 // monta la SD (SDMMC 1-bit; en la 1.75C la particion FFat), true si esta lista
+bool sdLoadFlashSet();          // 1.75C: carga /mons/flashset.bin si existe (en la 2.16 no hace nada)
 bool sdSerialCommand(const String &line);  // PUT/LS por USB; true si la maneja
 // un fichero entero, de depuracion (IMUREC, imu.cpp): escribir reemplaza; leer da un bloque de ps_malloc (quien lo
 // pide lo libera con free()), nullptr si no hay SD, no existe o mide mas de maxLen

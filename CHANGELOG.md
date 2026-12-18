@@ -6,6 +6,22 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.34] - 2026-12-18
+
+### Added
+
+- **AMOLED-1.75C custom Gen 1–3 pet picker & runtime `/mons/flashset.bin` (`flashset_rt.h`, `tools/pick_pets.py`):**
+  - **Runtime species bitset on 1.75C:** `sdBegin()` now mounts `FFat` before `pet.begin()` and loads `/mons/flashset.bin`
+    (`"TPFS"` header + 386-bit species mask) into RAM, falling back to the compiled-in `flashset.h` if missing or invalid
+    (also reloaded on `sdDirty` in `ensureMon()`). Swapping the 1.75C's available species now only requires flashing the
+    `ffat` sprite image — no firmware rebuild needed.
+  - **Local browser pet picker (`uv run tools/pick_pets.py`):** zero-dependency web UI showing all 386 Gen 1–3 species
+    with pixel-art thumbnails from `thumbs.bin`, live 8 KiB FAT cluster storage meter (~24.04 MiB usable for sprites),
+    generation/search/selected filters, presets, one-click evolution-line toggling (including branched and cross-gen
+    lines), and one-click Save / Build / Flash with live output streaming.
+  - **`tools/flash_image.py`:** bundles `/mons/flashset.bin` into every `ffat` image and allows custom `tools/flash_set.txt`
+    rosters without requiring `flashset.h` to be regenerated.
+
 ## [4.33] - 2026-12-18
 
 ### Fixed

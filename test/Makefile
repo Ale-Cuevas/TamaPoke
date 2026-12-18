@@ -21,7 +21,7 @@ SOURCES := main.cpp shim/shim.cpp test_pet.cpp test_dex.cpp test_i18n.cpp test_b
 BIN175   := $(BUILD)/tamapoke_tests_175c
 SOURCES175 := main.cpp shim/shim.cpp test_flashset.cpp test_roundmask.cpp test_burnin.cpp test_imu_axes.cpp \
               $(SRC_DIR)/pet.cpp $(SRC_DIR)/i18n.cpp
-BOARD_HDRS := ../rowshift.h ../board.h ../board_amoled_216.h ../board_amoled_175c.h ../artset.h ../flashset.h
+BOARD_HDRS := ../rowshift.h ../board.h ../board_amoled_216.h ../board_amoled_175c.h ../artset.h ../flashset.h ../flashset_rt.h
 
 .PHONY: all run run175 clean asan
 all: run run175

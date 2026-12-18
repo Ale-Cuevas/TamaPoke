@@ -253,4 +253,64 @@ TEST(flashset175c, golbat_no_evoluciona_y_puede_despedirse) {
   CHECK(p.speciesId >= 134 && p.speciesId <= 136);
 }
 
+TEST(flashset175c, runtime_flashset_bin_sobrescribe_y_valida) {
+  CHECK(!flashSetIsRuntime());
+  CHECK_EQ(boardSpeciesCount(), (unsigned)FLASH_SET_COUNT);
+
+  // Construye un flashset.bin valido con mezcla Gen 1 + Gen 2 + Gen 3:
+  // Chikorita(152), Mudkip(258), Eevee(133), Umbreon(197), Torchic(255)
+  const int16_t picked[] = {133, 152, 197, 255, 258};
+  uint8_t buf[FLASH_SET_BIN_SIZE] = {};
+  memcpy(buf, "TPFS", 4);
+  buf[4] = FLASH_SET_DEX_COUNT & 0xFF;
+  buf[5] = (FLASH_SET_DEX_COUNT >> 8) & 0xFF;
+  buf[6] = 5;
+  buf[7] = 0;
+  for (int16_t d : picked) buf[FLASH_SET_BIN_HDR + ((d - 1) >> 3)] |= (uint8_t)(1u << ((d - 1) & 7));
+
+  CHECK(flashSetLoadBytes(buf, sizeof(buf)));
+  CHECK(flashSetIsRuntime());
+  CHECK_EQ(boardSpeciesCount(), 5u);
+  CHECK(speciesOnBoard(152));
+  CHECK(speciesOnBoard(258));
+  CHECK(speciesOnBoard(197));
+  CHECK(!speciesOnBoard(1));     // Bulbasaur ya no esta
+  CHECK(!speciesHasArt(1));
+  CHECK(speciesHasArt(258));
+  // Eevee ahora solo puede evolucionar a Umbreon (197)
+  int16_t evos[EVO_BRANCH_MAX];
+  CHECK_EQ((int)dexBoardEvoOptions(133, evos), 1);
+  CHECK_EQ(evos[0], (int16_t)197);
+
+  // Ficheros corruptos se rechazan sin tocar el conjunto activo
+  uint8_t bad[FLASH_SET_BIN_SIZE];
+  memcpy(bad, buf, sizeof(bad));
+  bad[0] = 'X';
+  CHECK(!flashSetLoadBytes(bad, sizeof(bad)));
+  CHECK_EQ(boardSpeciesCount(), 5u);
+
+  memcpy(bad, buf, sizeof(bad));
+  bad[6] = 4;  // cuenta no coincide con popcount
+  CHECK(!flashSetLoadBytes(bad, sizeof(bad)));
+  CHECK_EQ(boardSpeciesCount(), 5u);
+
+  memcpy(bad, buf, sizeof(bad));
+  bad[4] = 151; bad[5] = 0;  // dexCount distinto
+  CHECK(!flashSetLoadBytes(bad, sizeof(bad)));
+
+  uint8_t empty[FLASH_SET_BIN_SIZE] = {};
+  memcpy(empty, "TPFS", 4);
+  empty[4] = FLASH_SET_DEX_COUNT & 0xFF;
+  empty[5] = (FLASH_SET_DEX_COUNT >> 8) & 0xFF;
+  CHECK(!flashSetLoadBytes(empty, sizeof(empty)));  // 0 especies prohibido
+  CHECK(!flashSetLoadBytes(buf, sizeof(buf) - 1));  // truncado
+
+  // Reset devuelve el conjunto compilado
+  flashSetReset();
+  CHECK(!flashSetIsRuntime());
+  CHECK_EQ(boardSpeciesCount(), (unsigned)FLASH_SET_COUNT);
+  CHECK(speciesOnBoard(1));
+  CHECK(!speciesOnBoard(258));
+}
+
 #endif

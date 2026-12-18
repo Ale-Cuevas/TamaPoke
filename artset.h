@@ -122,7 +122,7 @@ static inline uint8_t boardThemeSpecies(uint8_t t1, uint8_t t2, int16_t *out, ui
 // cuantas especies hay en esta placa (el total del contador de la Pokedex): 2.16 DEX_COUNT, 1.75C las de la flash
 static inline unsigned boardSpeciesCount() {
 #ifdef BOARD_AMOLED_175C
-  return FLASH_SET_COUNT;
+  return flashSetCount();
 #else
   return DEX_COUNT;
 #endif

@@ -16,6 +16,4 @@ static const uint8_t FLASH_SET_BITS[(FLASH_SET_DEX_COUNT + 7) / 8] = {
   0x00,
 };
 
-static inline bool flashSetHas(int16_t d) {
-  return d >= 1 && d <= FLASH_SET_DEX_COUNT && ((FLASH_SET_BITS[(d - 1) >> 3] >> ((d - 1) & 7)) & 1);
-}
+#include "flashset_rt.h"

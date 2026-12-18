@@ -10,6 +10,7 @@
 // LS y SDINFO. Se llena con tools/flash_image.py (imagen FAT de una vez) o con tools/send_sd.py por serie
 #include <FFat.h>
 #define SPRITE_FS FFat
+#include "flashset.h"
 #endif
 
 bool sdReady = false;
@@ -181,11 +182,41 @@ bool sdBegin() {
                   (unsigned)(FFat.totalBytes() / 1024));
     FFat.mkdir("/mons");
     FFat.mkdir("/yard");
+    sdLoadFlashSet();
   } else {
     Serial.println("FFat no monta (sin particion \"" BOARD_FFAT_LABEL "\"?): el juego pinta numeros");
+    flashSetReset();
   }
 #endif
   return sdReady;
+}
+
+bool sdLoadFlashSet() {
+#if BOARD_HAS_SD
+  return false;
+#else
+  if (!sdReady) {
+    flashSetReset();
+    return false;
+  }
+  File f = SPRITE_FS.open("/mons/flashset.bin", FILE_READ);
+  if (!f) {
+    flashSetReset();
+    Serial.printf("sin /mons/flashset.bin (conjunto compilado: %u especies)\n", (unsigned)flashSetCount());
+    return false;
+  }
+  uint8_t buf[FLASH_SET_BIN_SIZE];
+  const size_t sz = f.size();
+  const size_t n = (sz == FLASH_SET_BIN_SIZE) ? f.read(buf, FLASH_SET_BIN_SIZE) : 0;
+  f.close();
+  if (n == FLASH_SET_BIN_SIZE && flashSetLoadBytes(buf, n)) {
+    Serial.printf("flashset.bin cargado: %u especies\n", (unsigned)flashSetCount());
+    return true;
+  }
+  flashSetReset();
+  Serial.printf("flashset.bin invalido (conjunto compilado: %u especies)\n", (unsigned)flashSetCount());
+  return false;
+#endif
 }
 
 uint8_t *sdReadYardMap(uint8_t n, size_t maxLen, size_t *len) {
