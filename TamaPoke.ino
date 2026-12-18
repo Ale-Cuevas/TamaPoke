@@ -15672,6 +15672,36 @@ static void linkDrawThumbBox(int16_t dex, int cx, int cy, int box, bool dim, uin
   else drawMap(SPR_ICON_LINK, 16, cx - 16, cy - 16, 2, false);
 }
 
+// miniatura escalada y anclada por los pies (groundY) para bichos remotos sin PMD en la flash (1.75C)
+static void linkDrawThumbStanding(const uint8_t *b, int cx, int groundY, int maxW, int maxH) {
+  uint8_t w = b[0], h = b[1], n = b[2];
+  const uint8_t *pal = b + 3;
+  const uint8_t *d = pal + n * 2;
+  int x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (int r = 0; r < h; r++)
+    for (int c = 0; c < w; c++)
+      if (d[r * w + c] != 0xFF) {
+        if (c < x0) x0 = c;
+        if (c > x1) x1 = c;
+        if (r < y0) y0 = r;
+        if (r > y1) y1 = r;
+      }
+  if (x1 < 0) return;
+  int bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  int s = 1;
+  while (s < 5 && bw * (s + 1) <= maxW && bh * (s + 1) <= maxH) s++;
+  if (s < 2) s = 2;
+  int ox = cx - bw * s / 2, oy = groundY - bh * s;
+  for (int r = y0; r <= y1; r++) {
+    const uint8_t *row = d + r * w + x0;
+    forRuns(bw, [&](int c) { return indexedKey(row[c], false); },
+            [&](int c0, int len, int k) {
+              uint16_t col = (uint16_t)(pal[k * 2] | (pal[k * 2 + 1] << 8));
+              gfx->fillRect(ox + c0 * s, oy + (r - y0) * s, len * s, s, col);
+            });
+  }
+}
+
 static void linkFormatModeRule(char *buf, size_t n, uint8_t m, bool fair) {
   if (m == LMODE_BATTLE) snprintf(buf, n, "%s - %s", T(S_PLAY_BATTLE), T(fair ? S_LINK_FAIR_RULE : S_LINK_OPEN_RULE));
   else snprintf(buf, n, "%s", T(S_LINK_PLAYDATE));
@@ -15958,7 +15988,7 @@ void renderLink() {
       } else {
         int bob = (hop || walk) ? -((int)((now / 150) & 1) * 6) : 0;
         const uint8_t *th = dex > 0 ? thumbs.get(dex) : nullptr;
-        if (th) drawThumbFit(th, cx, gy - 40 + bob, 76, 76, false, grass);
+        if (th) linkDrawThumbStanding(th, cx, gy + bob, 136, 128);
         else drawMap(SPR_ICON_PET, 16, cx - 24, gy - 56 + bob, 3, false);
       }
     };

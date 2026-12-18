@@ -2530,6 +2530,22 @@ static const std::vector<Scene> &scenes() {
        gHostMillis += 9000;
        linkTap(233, 233);  // live emote
      } },
+    { "pd-scene-fallback-en", [] {
+       pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 197, 32, 80);  // Umbreon (Gen 2)
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PD_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);  // Ready
+       for (int i = 0; i < 20 && linkUi != LUI_PD_SCENE; i++) { gHostMillis += 150; linkTick(millis()); }
+       foePmd.unload();  // simula la 1.75C sin PMD de Gen 2 en flash
+       gHostMillis += 9000;
+     } },
     { "pd-scene-gift-en", [] {
        pokemon(25, 13);
        if (!pet.uid) pet.uid = 1001;
