@@ -88,10 +88,10 @@ enum : uint8_t { REC_SHINY = 1 << 0, REC_BERRY = 1 << 1, REC_SLEEP = 1 << 2, REC
                  REC_V3 = 1 << 5, REC_NIGHT = 1 << 6, REC_EGG = 1 << 7 };
 
 // origen de un huevo conocido (v4.14; 0 = un huevo misterioso; v4.19: EGO_TRAVEL = huevo de viaje con tipo del destino;
-// EGO_SHEDINJA = huevo especial de Shedinja Lv 20 al evolucionar Nincada).
+// EGO_SHEDINJA = huevo especial de Shedinja Lv 20 al evolucionar Nincada; v4.31: EGO_FRIEND = Huevo de amistad de una cita).
 // En la mochila (lista "cegg4") y en el registro de un huevo de la caja (v4.16, en geneAtk)
-enum : uint8_t { EGO_CAP = 1, EGO_HEIR = 2, EGO_TRAVEL = 3, EGO_SHEDINJA = 4 };
-inline bool eggOriginValid(uint8_t o) { return o >= EGO_CAP && o <= EGO_SHEDINJA; }
+enum : uint8_t { EGO_CAP = 1, EGO_HEIR = 2, EGO_TRAVEL = 3, EGO_SHEDINJA = 4, EGO_FRIEND = 5 };
+inline bool eggOriginValid(uint8_t o) { return o >= EGO_CAP && o <= EGO_FRIEND; }
 inline bool eggOriginShort(uint8_t o) { return o == EGO_CAP || o == EGO_SHEDINJA; }
 inline uint8_t homeEggOrigin(int16_t target, bool cap, bool heir) {
   if (cap) return target == DEX_SHEDINJA ? EGO_SHEDINJA : EGO_CAP;
@@ -155,11 +155,11 @@ inline bool recordValid(const PetRecord &r) {
 inline bool recordIsEgg(const PetRecord &r) { return r.ver == PET_RECORD_VER_EGG && (r.flags & REC_EGG); }
 inline uint8_t eggRecordOrigin(const PetRecord &r) { return eggOriginValid(r.geneAtk) ? r.geneAtk : 0; }
 inline uint32_t eggRecordMinutesLeft(const PetRecord &r) { return r.ageMinutes; }
-// con nombre en la caja: captura, herederos y Shedinja (los de viaje y los misteriosos ocultan la especie
+// con nombre en la caja: captura, herederos, Shedinja y amistad (los de viaje y los misteriosos ocultan la especie
 // hasta nacer, aunque se vean pintados de su color)
 inline bool eggRecordNamed(const PetRecord &r) {
   uint8_t o = eggRecordOrigin(r);
-  return r.speciesId > 0 && (o == EGO_CAP || o == EGO_HEIR || o == EGO_SHEDINJA);
+  return r.speciesId > 0 && (o == EGO_CAP || o == EGO_HEIR || o == EGO_SHEDINJA || o == EGO_FRIEND);
 }
 
 // "boxE" (v4.16): un movimiento de huevo en marcha, [origen, hueco k, uid u32 LE, huevos de la mochila antes,

@@ -2480,13 +2480,121 @@ static const std::vector<Scene> &scenes() {
        pokemon(25, 13);
        pet.setTrainerName("ALE");
        lang(LANG_ES);
-       openLinkMode(LMODE_PLAYDATE);
-       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 133, 22);
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 133, 22);
        linkAttachBot(&gLinkBot);
        for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
        gLink.invitePeer(0, millis());
        linkUi = LUI_INVITING;
        for (int i = 0; i < 15 && linkUi != LUI_CONNECTED; i++) { gHostMillis += 150; linkTick(millis()); }
+     } },
+    { "pd-pick-en", [] {
+       pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 133, 22, 80);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PD_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       for (int i = 0; i < 8; i++) { gHostMillis += 150; linkTick(millis()); }
+     } },
+    { "pd-pick-es", [] {
+       pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       lang(LANG_ES);
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 133, 22, 80);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PD_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+     } },
+    { "pd-scene-en", [] {
+       pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 133, 22, 80);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PD_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);  // Ready
+       for (int i = 0; i < 20 && linkUi != LUI_PD_SCENE; i++) { gHostMillis += 150; linkTick(millis()); }
+       gHostMillis += 9000;
+       linkTap(233, 233);  // live emote
+     } },
+    { "pd-scene-fallback-en", [] {
+       pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 197, 32, 80);  // Umbreon (Gen 2)
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PD_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);  // Ready
+       for (int i = 0; i < 20 && linkUi != LUI_PD_SCENE; i++) { gHostMillis += 150; linkTick(millis()); }
+       foePmd.unload();  // simula la 1.75C sin PMD de Gen 2 en flash
+       gHostMillis += 9000;
+     } },
+    { "pd-scene-gift-en", [] {
+       pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 133, 22, 80);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PD_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);  // Ready
+       for (int i = 0; i < 20 && linkUi != LUI_PD_SCENE; i++) { gHostMillis += 150; linkTick(millis()); }
+       gHostMillis += PD_ACT_END_MS + 4000;  // gift opened
+     } },
+    { "pd-result-en", [] {
+       pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 133, 22, 100);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PD_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);  // Ready
+       for (int i = 0; i < 20 && linkUi != LUI_PD_SCENE; i++) { gHostMillis += 150; linkTick(millis()); }
+       gPd.reward = { true, PLAYDATE_JOY, PLAYDATE_BOND, PLAYDATE_GROW_MIN, IT_CAKE, 133, false };
+       gPd.rewardApplied = true;
+       linkUi = LUI_PD_RESULT;
+     } },
+    { "pd-result-es", [] {
+       pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       lang(LANG_ES);
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 133, 22, 100);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PD_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);  // Ready
+       for (int i = 0; i < 20 && linkUi != LUI_PD_SCENE; i++) { gHostMillis += 150; linkTick(millis()); }
+       gPd.reward = { true, PLAYDATE_JOY, PLAYDATE_BOND, PLAYDATE_GROW_MIN, IT_CAKE, 133, false };
+       gPd.rewardApplied = true;
+       linkUi = LUI_PD_RESULT;
      } },
   };
   return s;

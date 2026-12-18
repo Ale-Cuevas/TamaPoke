@@ -1008,13 +1008,28 @@ struct LinkBot {
   uint32_t actAt = 0;
   bool actPending = false;
   uint32_t dropAt = 0;
+  // estado del bot en citas de juego (Rama 2)
+  uint8_t botBond = 60;
+  uint8_t botFavBerry = 0;
+  bool pdReadyPending = false;
+  uint32_t pdReadyAt = 0;
+  bool pdBotReady = false;
+  bool pdPeerReady = false;
+  bool pdRunning = false;
+  uint32_t pdNextEmoteAt = 0;
+  uint8_t pdEmoteSeq = 0;
 
   void start(uint8_t linkMode, uint8_t beh, uint32_t now, const char *botName = "PIKABOT", int16_t dex = 25,
-             uint8_t lv = 30) {
+             uint8_t lv = 30, uint8_t bond = 60) {
     enabled = true;
     behavior = beh;
     actPending = false;
     dropAt = 0;
+    botBond = bond > 100 ? 100 : bond;
+    botFavBerry = 0;
+    pdReadyPending = pdBotReady = pdPeerReady = pdRunning = false;
+    pdReadyAt = pdNextEmoteAt = 0;
+    pdEmoteSeq = 0;
     toBot.clear();
     toPlayer.clear();
     toBot.muted = false;
@@ -1035,6 +1050,7 @@ struct LinkBot {
     if (enabled) sess.stop(now, false);
     enabled = false;
     actPending = false;
+    pdReadyPending = pdBotReady = pdPeerReady = pdRunning = false;
     toBot.clear();
     toPlayer.clear();
   }
@@ -1060,14 +1076,59 @@ struct LinkBot {
       if (ev.kind == LEV_INVITED) {
         actPending = true;
         actAt = now + 700;
-      } else if (ev.kind == LEV_CONNECTED && behavior == BOT_DROP) {
-        dropAt = now + 1500;
+      } else if (ev.kind == LEV_CONNECTED || ev.kind == LEV_REMATCH_GO) {
+        if (ev.kind == LEV_CONNECTED && behavior == BOT_DROP) dropAt = now + 1500;
+        pdBotReady = pdPeerReady = pdRunning = false;
+        pdNextEmoteAt = 0;
+        if (sess.mode == LMODE_PLAYDATE) {
+          pdReadyPending = true;
+          pdReadyAt = now + 800;
+        }
       } else if (ev.kind == LEV_REMATCH_PEER) {
         actPending = true;
         actAt = now + 500;
+      } else if (ev.kind == LEV_APP_MSG && sess.mode == LMODE_PLAYDATE) {
+        if (ev.msgType == LMSG_PD_READY && ev.len >= 19) {
+          pdPeerReady = true;
+        } else if (ev.msgType == LMSG_PD_START && ev.len >= 4) {
+          pdRunning = true;
+          pdNextEmoteAt = now + 6000;
+        }
       } else if (ev.kind == LEV_ENDED) {
+        pdReadyPending = pdBotReady = pdPeerReady = pdRunning = false;
         // vuelve al radar por si el jugador prueba de nuevo
         if (sess.state == LST_ENDED) sess.backToSearch(now);
+      }
+    }
+
+    // cita de juego: el bot manda su PD_READY y, si es anfitrion, arranca la escena con PD_START
+    if (sess.inSession() && sess.mode == LMODE_PLAYDATE) {
+      if (pdReadyPending && (int32_t)(now - pdReadyAt) >= 0) {
+        pdReadyPending = false;
+        pdBotReady = true;
+        uint8_t pl[19];
+        memset(pl, 0, sizeof(pl));
+        linkWriteU16(pl, (uint16_t)sess.self.leadDex);
+        pl[2] = sess.self.leadShiny ? 1 : 0;
+        pl[3] = sess.self.leadLv;
+        pl[4] = botBond;
+        pl[5] = botFavBerry;
+        pl[6] = 1;  // PD_F_REWARD_OK
+        strncpy((char *)(pl + 7), sess.self.name, LINK_NAME_MAX - 1);
+        sess.sendApp(LMSG_PD_READY, pl, sizeof(pl), true, now);
+      }
+      if (pdBotReady && pdPeerReady && !pdRunning && sess.isHost) {
+        uint8_t st[4];
+        linkWriteU32(st, sess.sharedSeed);
+        sess.sendApp(LMSG_PD_START, st, sizeof(st), true, now);
+        pdRunning = true;
+        pdNextEmoteAt = now + 6000;
+      }
+      if (pdRunning && pdNextEmoteAt && (int32_t)(now - pdNextEmoteAt) >= 0) {
+        uint8_t em[2] = { (uint8_t)(pdEmoteSeq % 3), pdEmoteSeq };
+        pdEmoteSeq++;
+        sess.sendApp(LMSG_PD_EMOTE, em, sizeof(em), false, now);
+        pdNextEmoteAt = now + 7000;
       }
     }
 

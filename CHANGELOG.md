@@ -6,6 +6,25 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.31] - 2026-12-18
+
+### Added
+
+- **Multiplayer Link 1v1 Playdates (`docs/LINK.md` §4, `playdate.h`):** two connected boards can now run a synced
+  50-second playdate between any two hatched pets (Home or Box, not travelling).
+  - **Parallel pet picker & Ready:** choose 1 hatched pet on each board, with a daily reward counter (`3/day` persisted
+    in NVS `"lnk"` with CRC-16).
+  - **Synced 50 s yard scene & live emotes:** shared-seed choreography (walk-in greet, 3–4 randomized activities —
+    hop, chase, ball pass, nuzzle, type-particle sparkle show — 8 s gift exchange & unwrap, and goodbye) plus live tap
+    emotes (`LMSG_PD_EMOTE`) shown on both screens. Off-board remote species (e.g. Gen 2/3 on a 1.75C) render their
+    `thumbs.bin` sprite scaled up and foot-anchored to match PMD sprites.
+  - **Free gifts, stats & Friendship Egg (`EGO_FRIEND = 5`):** up to 3 rewarded playdates/day grant `+20 JOY` (if Home),
+    `+4 bond`, `+15 growth min` (Home or Box), 1 free Tamagotchi-style gift item weighted toward the friend's favourite
+    berry (no Backpack items spent), and a Friendship Egg roll (`10%` at bond 0 to `60%` at bond 100 of the friend pet,
+    board-agnostic species fallback). Stored in `cegg4` / `PetRecord` with no blob size change.
+  - **Single-board `LINKBOT playdate`:** extended the in-memory test bot to send `PD_READY`, `PD_START`, and periodic
+    `PD_EMOTE` frames.
+
 ## [4.30] - 2026-12-17
 
 ### Changed

@@ -77,7 +77,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.30"
+#define FW_VERSION "4.31"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -242,13 +242,31 @@ bool kbForTrainer = false;    // true = editando pet.trainerName (Enlace)
 bool kbOpenLinkAfter = false; // tras guardar el nombre de entrenador, abre Enlace
 char nameBuf[12] = "";
 uint8_t nameLen = 0;
-// enlace multijugador (docs/LINK.md, Rama 1)
+// enlace multijugador (docs/LINK.md, Ramas 1-3)
 bool linkOpen = false;
-enum LinkUiPhase : uint8_t { LUI_MODE = 0, LUI_SEARCH, LUI_INVITING, LUI_INVITED, LUI_CONNECTED };
+enum LinkUiPhase : uint8_t {
+  LUI_MODE = 0, LUI_SEARCH, LUI_INVITING, LUI_INVITED, LUI_CONNECTED,
+  LUI_PD_PICK, LUI_PD_SCENE, LUI_PD_RESULT,
+};
 uint8_t linkUi = LUI_MODE;
 bool linkBattleFair = false;  // combate: false = Libre, true = Nv.50 igualado
 LinkSession gLink;
 LinkBot gLinkBot;
+struct PdState {
+  uint32_t myUid = 0;
+  PlaydatePetInfo myPet;
+  PlaydatePetInfo peerPet;
+  bool myReady = false;
+  bool peerReady = false;
+  uint8_t pickPage = 0;
+  PlaydateScene scene;
+  Pet::PlaydateReward reward = { false, 0, 0, 0, (uint8_t)IT_COUNT, 0, false };
+  bool rewardApplied = false;
+  bool giftSfxPlayed = false;
+  uint8_t previewGift = IT_COUNT;
+  bool previewRewarded = false;
+};
+PdState gPd;
 uint8_t cardPage = 0;         // v3.4: 0 perfil (con descuidos y evolucion), 1 estadisticas (la de combate), 2 soltar
 #define CARD_PAGES 3
 #define CARD_PAGE_RELEASE 2   // la ultima: el boton que hay que mantener para soltar (card_release.h)
@@ -1410,7 +1428,8 @@ void handleSerial() {
       if (!strcasecmp(as, "decline")) { beh = BOT_DECLINE; bm = gLink.mode ? gLink.mode : LMODE_BATTLE; }
       else if (!strcasecmp(as, "invite")) { beh = BOT_INVITE; bm = gLink.mode ? gLink.mode : LMODE_BATTLE; }
       else if (!strcasecmp(as, "drop")) { beh = BOT_DROP; bm = gLink.mode ? gLink.mode : LMODE_BATTLE; }
-      gLinkBot.start(bm, beh, millis(), "PIKABOT", 25, 30);
+      gLinkBot.start(bm, beh, millis(), "PIKABOT", 25, 30, 80);
+      gLinkBot.botFavBerry = favBerryOf(25);
       linkAttachBot(&gLinkBot);
       Serial.printf("LINKBOT on mode=%u beh=%u\n", bm, beh);
     }
@@ -7311,7 +7330,7 @@ void renderEggPick() {
     } else {
       snprintf(nm, sizeof(nm), T(S_EGG_OF_FMT), dexName(dex));
       if (textW(nm, 2) > 2 * (Y_SAFE_R - 16)) snprintf(nm, sizeof(nm), "%s", dexName(dex));  // (no cabe: solo el nombre)
-      orig = T(o == EGO_SHEDINJA ? S_EGG_ORIG_SHEDINJA : o == EGO_CAP ? S_EGG_ORIG_CAP : S_EGG_ORIG_HEIR);
+      orig = T(o == EGO_FRIEND ? S_EGG_ORIG_FRIEND : o == EGO_SHEDINJA ? S_EGG_ORIG_SHEDINJA : o == EGO_CAP ? S_EGG_ORIG_CAP : S_EGG_ORIG_HEIR);
     }
   } else {
     drawEggAt(CX, EGGPK_EGG_CY, EGGPK_EGG_S, 0, 0);  // el clasico, con una "?"
@@ -9464,9 +9483,12 @@ void drawBoxAppear(uint32_t now) {
 
 // v4.14: la lista de huevos conocidos ("i origen dex shiny") y cuantos misteriosos (serie EGGS, KEGG, EGGPICK)
 void knownEggsReport() {
-  for (uint8_t i = 0; i < pet.knownEggs(); i++)
-    Serial.printf("egg %u %s %d %d\n", i, pet.knownEggOrigin(i) == EGO_CAP ? "cap" : "heir", pet.knownEggSpecies(i),
+  for (uint8_t i = 0; i < pet.knownEggs(); i++) {
+    uint8_t eo = pet.knownEggOrigin(i);
+    const char *eos = eo == EGO_CAP ? "cap" : eo == EGO_HEIR ? "heir" : eo == EGO_TRAVEL ? "travel" : eo == EGO_SHEDINJA ? "shedinja" : "friend";
+    Serial.printf("egg %u %s %d %d\n", i, eos, pet.knownEggSpecies(i),
                   pet.knownEggShiny(i) ? 1 : 0);
+  }
   Serial.printf("mystery %u (bag %u)\n", pet.mysteryEggs(), pet.items[IT_EGG]);
 }
 
@@ -9545,7 +9567,7 @@ void boxReport() {
       if (r.speciesId) snprintf(dx, sizeof(dx), "%d", r.speciesId);
       else snprintf(dx, sizeof(dx), "?");
       Serial.printf("box%u egg %s %s %lu uid=%08lX shiny=%d taps=%u shake=%u stored=%lu\n", k, dx,
-                    o == EGO_CAP ? "cap" : o == EGO_HEIR ? "heir" : "mystery", (unsigned long)eggRecordMinutesLeft(r),
+                    o == EGO_CAP ? "cap" : o == EGO_HEIR ? "heir" : o == EGO_TRAVEL ? "travel" : o == EGO_SHEDINJA ? "shedinja" : o == EGO_FRIEND ? "friend" : "mystery", (unsigned long)eggRecordMinutesLeft(r),
                     (unsigned long)r.uid, (r.flags & REC_SHINY) ? 1 : 0, r.trAtk, r.trDef, (unsigned long)r.storedEpoch);
     } else {
       const PetRecord &r = pet.boxRecord(k);
@@ -15375,14 +15397,105 @@ static void linkStopSearch() {
   linkRadioStop();
 }
 
+static bool pdHasCandidate() {
+  teamBuildCands();
+  return teamCandN > 0;
+}
+
+static uint32_t pdRollSeed() {
+  return gLink.sharedSeed ^ (gPd.myUid * 2654435761u) ^ ((uint32_t)gLink.roundNum << 16);
+}
+
+static void pdUnloadSprites() {
+  if (allyPmd.loaded) allyPmd.unload();
+  if (foePmd.loaded) foePmd.unload();
+}
+
+static void pdBeginPick() {
+  pdUnloadSprites();
+  gPd = PdState{};
+  teamBuildCands();
+  if (teamCandN > 0) gPd.myUid = teamCand[0].uid;
+  linkUi = LUI_PD_PICK;
+}
+
+static bool pdBuildMyPet(PlaydatePetInfo &out) {
+  out = PlaydatePetInfo{};
+  int8_t k = gPd.myUid ? pet.teamSlotOf(gPd.myUid) : -1;
+  if (teamIsHome(k)) {
+    const PetLife &l = pet.home(teamHomeSlot(k));
+    if (!l.hatched()) return false;
+    out.dex = l.speciesId;
+    out.shiny = l.shiny ? 1 : 0;
+    uint16_t lv = l.level();
+    out.lv = (uint8_t)(lv > 100 ? 100 : lv);
+    out.bond = l.bond;
+    out.favBerry = favBerryOf((uint16_t)l.speciesId);
+    out.flags = pet.playdatesLeftToday() > 0 ? PD_F_REWARD_OK : 0;
+    const char *nm = l.nick[0] ? l.nick : dexName(l.speciesId);
+    linkSanitizeName(out.nick, sizeof(out.nick), nm, LINK_NAME_MAX);
+    return true;
+  }
+  if (k >= 0 && pet.boxIsPet((uint8_t)k)) {
+    const PetRecord &r = pet.boxRecord((uint8_t)k);
+    out.dex = r.speciesId;
+    out.shiny = (r.flags & REC_SHINY) ? 1 : 0;
+    uint16_t lv = levelFor(r.growMin);
+    out.lv = (uint8_t)(lv > 100 ? 100 : lv);
+    out.bond = r.bond;
+    out.favBerry = favBerryOf((uint16_t)r.speciesId);
+    out.flags = pet.playdatesLeftToday() > 0 ? PD_F_REWARD_OK : 0;
+    const char *nm = r.nick[0] ? r.nick : dexName(r.speciesId);
+    linkSanitizeName(out.nick, sizeof(out.nick), nm, LINK_NAME_MAX);
+    return true;
+  }
+  return false;
+}
+
+static void pdStartScene(uint32_t seed, uint32_t now) {
+  pdUnloadSprites();
+  if (gPd.myPet.dex >= 1) allyPmd.load(gPd.myPet.dex, gPd.myPet.shiny != 0);
+  if (gPd.peerPet.dex >= 1) foePmd.load(gPd.peerPet.dex, gPd.peerPet.shiny != 0);
+  gPd.scene.start(seed, now);
+  gPd.rewardApplied = false;
+  gPd.giftSfxPlayed = false;
+  gPd.previewRewarded = pet.playdatesLeftToday() > 0;
+  uint32_t rng = pdRollSeed();
+  if (!rng) rng = 0x51A7BEEFu;
+  uint32_t r1 = linkNextRng(rng);
+  uint32_t r2 = linkNextRng(rng);
+  gPd.previewGift = pdRollGift(gPd.peerPet.favBerry, r1 % 100u, r2);
+  linkUi = LUI_PD_SCENE;
+  sfxPlay(SFX_MEDAL);
+  Serial.printf("PD start my=%d peer=%d(bond=%u) seed=%08lX\n", gPd.myPet.dex, gPd.peerPet.dex,
+                (unsigned)gPd.peerPet.bond, (unsigned long)seed);
+}
+
+static void pdTryStart(uint32_t now) {
+  if (linkUi != LUI_PD_PICK || !gPd.myReady || !gPd.peerReady) return;
+  if (gLink.isHost) {
+    uint8_t pl[PD_START_LEN];
+    pdPackStart(pl, gLink.sharedSeed);
+    gLink.sendApp(LMSG_PD_START, pl, PD_START_LEN, true, now);
+    pdStartScene(gLink.sharedSeed, now);
+  }
+}
+
 void closeLink() {
   if (!linkOpen && !linkRadioActive()) return;
   linkStopSearch();
+  pdUnloadSprites();
   linkOpen = false;
   linkUi = LUI_MODE;
+  if (pet.savePending()) pet.flushSave();
 }
 
 static bool linkStartSearch(uint8_t m) {
+  if (m == LMODE_PLAYDATE && !pdHasCandidate()) {
+    sfxPlay(SFX_DENY);
+    furnToast(T(S_LINK_PLAYDATE), T(S_PD_NO_PET), false);
+    return false;
+  }
   uint8_t mac[6];
   if (!linkRadioStart(mac)) {
     sfxPlay(SFX_DENY);
@@ -15440,18 +15553,42 @@ void linkTick(uint32_t now) {
       linkUi = LUI_INVITED;
       sfxPlay(SFX_WILD);
     } else if (ev.kind == LEV_CONNECTED) {
-      linkUi = LUI_CONNECTED;
       sfxPlay(SFX_MEDAL);
       Serial.printf("LINK connected peer=%s host=%d seed=%08lX\n", gLink.peerName, gLink.isHost ? 1 : 0,
                     (unsigned long)gLink.sharedSeed);
+      if (gLink.mode == LMODE_PLAYDATE) pdBeginPick();
+      else linkUi = LUI_CONNECTED;
     } else if (ev.kind == LEV_REMATCH_PEER) {
       sfxPlay(SFX_TAP);
     } else if (ev.kind == LEV_REMATCH_GO) {
-      linkUi = LUI_CONNECTED;
       sfxPlay(SFX_LEVELUP);
       Serial.printf("LINK rematch round=%u seed=%08lX\n", gLink.roundNum, (unsigned long)gLink.sharedSeed);
+      if (gLink.mode == LMODE_PLAYDATE) pdBeginPick();
+      else linkUi = LUI_CONNECTED;
+    } else if (ev.kind == LEV_APP_MSG && gLink.mode == LMODE_PLAYDATE) {
+      if (ev.msgType == LMSG_PD_READY) {
+        PlaydatePetInfo pi;
+        if (pdUnpackReady(ev.data, ev.len, pi)) {
+          gPd.peerPet = pi;
+          gPd.peerReady = true;
+          sfxPlay(SFX_TAP);
+          pdTryStart(now);
+        }
+      } else if (ev.msgType == LMSG_PD_START) {
+        uint32_t seed = 0;
+        if (pdUnpackStart(ev.data, ev.len, seed) && linkUi == LUI_PD_PICK && gPd.myReady && gPd.peerReady) {
+          pdStartScene(seed, now);
+        }
+      } else if (ev.msgType == LMSG_PD_EMOTE && linkUi == LUI_PD_SCENE) {
+        uint8_t em = 0, sq = 0;
+        if (pdUnpackEmote(ev.data, ev.len, em, sq)) {
+          gPd.scene.onPeerEmote(em, now);
+          sfxPlay(SFX_TAP);
+        }
+      }
     } else if (ev.kind == LEV_ENDED) {
       Serial.printf("LINK ended reason=%u\n", ev.endReason);
+      pdUnloadSprites();
       if (ev.endReason == LEND_BYE || ev.endReason == LEND_IDLE) {
         bool wasIdle = ev.endReason == LEND_IDLE;
         closeLink();
@@ -15462,6 +15599,23 @@ void linkTick(uint32_t now) {
         gLink.backToSearch(now);
         linkUi = LUI_SEARCH;
       }
+    }
+  }
+  // avance de la escena de cita de juego (50 s): regalo y pantalla de resultado
+  if (linkOpen && linkUi == LUI_PD_SCENE) {
+    PlaydatePose pose = gPd.scene.eval(now);
+    if (pose.giftOpened && !gPd.giftSfxPlayed) {
+      gPd.giftSfxPlayed = true;
+      sfxPlay(SFX_MEDAL);
+    }
+    if (gPd.scene.finished(now) && !gPd.rewardApplied) {
+      gPd.reward = pet.playdateDone(gPd.myUid, gPd.peerPet.dex, gPd.peerPet.bond, gPd.peerPet.favBerry,
+                                    pdRollSeed(), true);
+      gPd.rewardApplied = true;
+      linkUi = LUI_PD_RESULT;
+      sfxPlay(SFX_LEVELUP);
+      Serial.printf("PD done rewarded=%d gift=%u fegg=%d\n", gPd.reward.rewarded ? 1 : 0,
+                    (unsigned)gPd.reward.giftItem, gPd.reward.friendEggDex);
     }
   }
 }
@@ -15478,7 +15632,7 @@ void linkBack() {
     linkUi = LUI_SEARCH;
     return;
   }
-  if (linkUi == LUI_CONNECTED) {
+  if (linkUi == LUI_CONNECTED || linkUi == LUI_PD_PICK || linkUi == LUI_PD_SCENE || linkUi == LUI_PD_RESULT) {
     gLink.finishSession(millis());
     closeLink();
     return;
@@ -15516,6 +15670,36 @@ static void linkDrawThumbBox(int16_t dex, int cx, int cy, int box, bool dim, uin
   const uint8_t *th = dex > 0 ? thumbs.get(dex) : nullptr;
   if (th) drawThumbFit(th, cx, cy, box, box, dim, bg);
   else drawMap(SPR_ICON_LINK, 16, cx - 16, cy - 16, 2, false);
+}
+
+// miniatura escalada y anclada por los pies (groundY) para bichos remotos sin PMD en la flash (1.75C)
+static void linkDrawThumbStanding(const uint8_t *b, int cx, int groundY, int maxW, int maxH) {
+  uint8_t w = b[0], h = b[1], n = b[2];
+  const uint8_t *pal = b + 3;
+  const uint8_t *d = pal + n * 2;
+  int x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (int r = 0; r < h; r++)
+    for (int c = 0; c < w; c++)
+      if (d[r * w + c] != 0xFF) {
+        if (c < x0) x0 = c;
+        if (c > x1) x1 = c;
+        if (r < y0) y0 = r;
+        if (r > y1) y1 = r;
+      }
+  if (x1 < 0) return;
+  int bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  int s = 1;
+  while (s < 5 && bw * (s + 1) <= maxW && bh * (s + 1) <= maxH) s++;
+  if (s < 2) s = 2;
+  int ox = cx - bw * s / 2, oy = groundY - bh * s;
+  for (int r = y0; r <= y1; r++) {
+    const uint8_t *row = d + r * w + x0;
+    forRuns(bw, [&](int c) { return indexedKey(row[c], false); },
+            [&](int c0, int len, int k) {
+              uint16_t col = (uint16_t)(pal[k * 2] | (pal[k * 2 + 1] << 8));
+              gfx->fillRect(ox + c0 * s, oy + (r - y0) * s, len * s, s, col);
+            });
+  }
 }
 
 static void linkFormatModeRule(char *buf, size_t n, uint8_t m, bool fair) {
@@ -15700,6 +15884,233 @@ void renderLink() {
     gfx->fillRoundRect(242, 320, 138, 44, Y_CARD_RAD, Y_CARD_HI);
     gfx->setTextColor(Y_TEXT);
     printTight(T(S_LINK_DONE), 242 + 69, 335, 128);
+  } else if (linkUi == LUI_PD_PICK) {
+    teamBuildCands();
+    uint8_t left = pet.playdatesLeftToday();
+    char sub[40];
+    if (left > 0) snprintf(sub, sizeof(sub), T(S_PD_LEFT_FMT), (unsigned)left, (unsigned)PLAYDATE_REWARD_CAP_DAY);
+    else snprintf(sub, sizeof(sub), "%s", T(S_PD_CAP_NOTE));
+    yTitleFitSub(T(S_PD_PICK_TITLE), sub);
+
+    uint8_t pages = teamCandN ? (uint8_t)((teamCandN + 3) / 4) : 1;
+    if (gPd.pickPage >= pages) gPd.pickPage = (uint8_t)(pages - 1);
+    const int cw = 148, ch = 84, gx[2] = { 80, 238 }, gy[2] = { 114, 206 };
+    for (uint8_t k = 0; k < 4; k++) {
+      uint8_t idx = (uint8_t)(gPd.pickPage * 4 + k);
+      if (idx >= teamCandN) break;
+      const TeamCand &c = teamCand[idx];
+      int cx = gx[k & 1], cy = gy[k >> 1];
+      bool sel = (c.uid == gPd.myUid);
+      yCard(cx, cy, cw, ch, false);
+      if (sel) {
+        gfx->drawRoundRect(cx, cy, cw, ch, Y_CARD_RAD, Y_ACCENT_GO);
+        gfx->drawRoundRect(cx + 1, cy + 1, cw - 2, ch - 2, Y_CARD_RAD - 1, Y_ACCENT_GO);
+      }
+      int16_t dex = 1;
+      uint16_t lv = 1;
+      char nm[16];
+      if (teamIsHome(c.slot)) {
+        const PetLife &l = pet.home(teamHomeSlot(c.slot));
+        dex = l.speciesId;
+        lv = l.level();
+        snprintf(nm, sizeof(nm), "%s", l.nick[0] ? l.nick : dexName(dex));
+      } else {
+        const PetRecord &r = pet.boxRecord((uint8_t)c.slot);
+        dex = r.speciesId;
+        lv = levelFor(r.growMin);
+        snprintf(nm, sizeof(nm), "%s", r.nick[0] ? r.nick : dexName(dex));
+      }
+      linkDrawThumbBox(dex, cx + 28, cy + ch / 2, 44, gPd.myReady && !sel, Y_CARD);
+      gfx->setTextColor(gPd.myReady && !sel ? Y_TEXT_DIM : Y_TEXT);
+      printTight(nm, cx + 56 + (cw - 62) / 2, cy + 20, cw - 62);
+      char lvs[14];
+      snprintf(lvs, sizeof(lvs), "Lv.%u", (unsigned)(lv > 100 ? 100 : lv));
+      gfx->setTextColor(sel ? Y_ACCENT_GO : Y_TEXT_DIM);
+      printTight(lvs, cx + 56 + (cw - 62) / 2, cy + 48, cw - 62);
+    }
+    if (gPd.pickPage > 0) yChevron(Y_CHEV_LX, 198, -1, Y_TEXT);
+    if (gPd.pickPage + 1 < pages) yChevron(Y_CHEV_RX, 198, 1, Y_TEXT);
+
+    if (gPd.myReady) {
+      char wmsg[48];
+      snprintf(wmsg, sizeof(wmsg), T(S_PD_WAIT_PEER), gLink.peerName);
+      gfx->setTextColor(Y_DOCK_LINK);
+      printTight(wmsg, Y_CX, 300, 320);
+    } else if (gPd.peerReady) {
+      char rmsg[48];
+      snprintf(rmsg, sizeof(rmsg), "%s: %s!", gLink.peerName, T(S_PD_READY));
+      gfx->setTextColor(Y_ACCENT_GO);
+      printTight(rmsg, Y_CX, 300, 320);
+    }
+
+    bool canReady = !gPd.myReady && gPd.myUid != 0;
+    gfx->fillRoundRect(86, 328, 138, 44, Y_CARD_RAD, canReady ? Y_ACCENT_GO : Y_CARD);
+    gfx->setTextColor(canReady ? Y_TEXT : Y_TEXT_DIM);
+    printTight(T(S_PD_READY), 86 + 69, 343, 128);
+
+    gfx->fillRoundRect(242, 328, 138, 44, Y_CARD_RAD, Y_CARD_HI);
+    gfx->setTextColor(Y_TEXT);
+    printTight(T(S_LINK_DONE), 242 + 69, 343, 128);
+  } else if (linkUi == LUI_PD_SCENE) {
+    PlaydatePose pose = gPd.scene.eval(now);
+    uint32_t el = gPd.scene.elapsed(now);
+    // cabecera con los dos nombres y barra de progreso
+    char pair[40];
+    const char *myNm = gPd.myPet.nick[0] ? gPd.myPet.nick : dexName(gPd.myPet.dex);
+    const char *prNm = gPd.peerPet.nick[0] ? gPd.peerPet.nick : dexName(gPd.peerPet.dex);
+    snprintf(pair, sizeof(pair), "%s & %s", myNm, prNm);
+    gfx->setTextColor(Y_TEXT);
+    printTight(pair, Y_CX, 54, 280);
+    int pbW = 220, pbFill = (int)((uint64_t)pbW * (el > PLAYDATE_MS ? PLAYDATE_MS : el) / PLAYDATE_MS);
+    gfx->fillRoundRect(Y_CX - pbW / 2, 82, pbW, 8, 4, Y_CARD);
+    if (pbFill > 0) gfx->fillRoundRect(Y_CX - pbW / 2, 82, pbFill, 8, 4, Y_ACCENT_GO);
+
+    // ventana de patio (cielo + prado)
+    const int wx = 44, wy = 104, ww = 378, wh = 250, hz = 228, groundY = 316;
+    uint16_t skyTop = C565(0x6e, 0xb8, 0xe8), skyBot = C565(0xc8, 0xea, 0xe4), grass = C565(0x64, 0xb8, 0x58);
+    gfx->fillRoundRect(wx, wy, ww, wh, 20, grass);
+    gfx->fillRoundRect(wx, wy, ww, 40, 20, skyTop);
+    for (int yy = wy + 20; yy < hz; yy += 6)
+      gfx->fillRect(wx, yy, ww, hz - yy < 6 ? hz - yy : 6, lerp565(skyTop, skyBot, yy - wy, hz - wy));
+    gfx->drawFastHLine(wx, hz, ww, C565(0x4a, 0x94, 0x42));
+
+    // sombras en el suelo
+    int lx = Y_CX + pose.lx, rx = Y_CX + pose.rx;
+    gfx->fillRoundRect(lx - 26, groundY - 5, 52, 10, 5, C565(0x48, 0x8e, 0x40));
+    gfx->fillRoundRect(rx - 26, groundY - 5, 52, 10, 5, C565(0x48, 0x8e, 0x40));
+
+    // dibuja cada bicho (PMD si existe en esta placa; si no, miniatura escalada con salto)
+    auto drawPdMon = [&](PmdMon &m, int16_t dex, int cx, int gy, bool walk, bool hop, bool rightSide) {
+      uint8_t act = hop ? PMD_HOP : walk ? (rightSide ? PMD_WALKL : PMD_WALKR) : PMD_IDLE;
+      if (m.loaded) {
+        if (!m.has(act)) act = m.has(PMD_IDLE) ? PMD_IDLE : 0;
+        drawPmdActM(m, act, cx, gy, now, true, false, 4);
+      } else {
+        int bob = (hop || walk) ? -((int)((now / 150) & 1) * 6) : 0;
+        const uint8_t *th = dex > 0 ? thumbs.get(dex) : nullptr;
+        if (th) linkDrawThumbStanding(th, cx, gy + bob, 136, 128);
+        else drawMap(SPR_ICON_PET, 16, cx - 24, gy - 56 + bob, 3, false);
+      }
+    };
+    drawPdMon(allyPmd, gPd.myPet.dex, lx, groundY + pose.ly, pose.lWalk, pose.lHop, false);
+    drawPdMon(foePmd, gPd.peerPet.dex, rx, groundY + pose.ry, pose.rWalk, pose.rHop, true);
+
+    // pelota en PDA_BALL
+    if (pose.ballActive) {
+      int bx = Y_CX + pose.ballX, by = groundY + pose.ballY;
+      gfx->fillCircle(bx, by, 10, C565(0xf2, 0x52, 0x44));
+      gfx->drawCircle(bx, by, 10, C565(0x28, 0x20, 0x20));
+      gfx->fillCircle(bx - 3, by - 3, 3, C565(0xff, 0xe8, 0xd8));
+    }
+
+    // intercambio de regalos (37..45 s)
+    if (pose.giftShown) {
+      if (!pose.giftOpened) {
+        int bob = ((now / 200) & 1) ? -4 : 0;
+        drawMap(SPR_GIFT, 16, Y_CX - 40, groundY - 38 + bob, 2, false);
+        drawMap(SPR_GIFT, 16, Y_CX + 8, groundY - 38 - bob, 2, false);
+        gfx->setTextColor(Y_TEXT);
+        printTight(T(S_PD_GIFT_TIME), Y_CX, 126, 260);
+      } else {
+        yCard(Y_CX - 110, 112, 220, 82, false);
+        gfx->drawRoundRect(Y_CX - 110, 112, 220, 82, Y_CARD_RAD, Y_ACCENT_GO);
+        if (gPd.previewRewarded && gPd.previewGift < IT_COUNT) {
+          drawMap(ITEM_ICON[gPd.previewGift], 16, Y_CX - 24, 119, 3, false);
+          gfx->setTextColor(Y_TEXT);
+          printTight(T((StrId)(S_IT_GOLDEN + gPd.previewGift)), Y_CX, 171, 206);
+        } else {
+          drawMap(SPR_HEART, 32, Y_CX - 16, 121, 1, false);
+          gfx->setTextColor(Y_TEXT_DIM);
+          printTight(T(S_PD_CAP_NOTE), Y_CX, 167, 206);
+        }
+      }
+    }
+
+    // destellos de tipo (PDA_SPARKLE o apertura de regalo)
+    if (pose.sparkleBurst) {
+      yardDrawPalEmote(PE_SPARKLE, lx, groundY - 66, gPd.myPet.dex, pose.sparkleT);
+      yardDrawPalEmote(PE_SPARKLE, rx, groundY - 66, gPd.peerPet.dex, pose.sparkleT);
+    }
+
+    // emoticonos: los en vivo al tocar tienen prioridad durante 1,8 s sobre los del guion
+    bool myLive = gPd.scene.myEmoteAt && (uint32_t)(now - gPd.scene.myEmoteAt) < 1800u;
+    bool peerLive = gPd.scene.peerEmoteAt && (uint32_t)(now - gPd.scene.peerEmoteAt) < 1800u;
+    if (myLive) {
+      yardDrawPalEmote(pdEmoteToPal(gPd.scene.myEmoteKind), lx, groundY - 92, gPd.myPet.dex,
+                       (uint32_t)(now - gPd.scene.myEmoteAt));
+    } else if (pose.lEmote != PE_NONE && pose.lEmote != PE_SPARKLE) {
+      yardDrawPalEmote(pose.lEmote, lx, groundY - 92, gPd.myPet.dex, now);
+    }
+    if (peerLive) {
+      yardDrawPalEmote(pdEmoteToPal(gPd.scene.peerEmoteKind), rx, groundY - 92, gPd.peerPet.dex,
+                       (uint32_t)(now - gPd.scene.peerEmoteAt));
+    } else if (pose.rEmote != PE_NONE && pose.rEmote != PE_SPARKLE) {
+      yardDrawPalEmote(pose.rEmote, rx, groundY - 92, gPd.peerPet.dex, now);
+    }
+
+    // pie: pista de toque
+    gfx->setTextColor(Y_TEXT_DIM);
+    printTight(T(S_PD_TAP_EMOTE), Y_CX, 372, 300);
+  } else if (linkUi == LUI_PD_RESULT) {
+    char pair[40];
+    const char *myNm = gPd.myPet.nick[0] ? gPd.myPet.nick : dexName(gPd.myPet.dex);
+    const char *prNm = gPd.peerPet.nick[0] ? gPd.peerPet.nick : dexName(gPd.peerPet.dex);
+    snprintf(pair, sizeof(pair), "%s & %s", myNm, prNm);
+    yTitleFitSub(T(S_PD_DONE_TITLE), pair);
+
+    // miniaturas de ambos con corazon en medio
+    linkDrawThumbBox(gPd.myPet.dex, Y_CX - 68, 148, 56, false, Y_PANEL_BG);
+    drawMap(SPR_HEART, 32, Y_CX - 16, 132, 1, false);
+    linkDrawThumbBox(gPd.peerPet.dex, Y_CX + 68, 148, 56, false, Y_PANEL_BG);
+
+    // tarjeta de premios
+    yCard(76, 192, 314, 110, false);
+    if (gPd.reward.rewarded) {
+      char stats[44];
+      if (gPd.reward.joy > 0)
+        snprintf(stats, sizeof(stats), "+%u %s  +%u \003  +%um", (unsigned)gPd.reward.joy, T(S_BAR_JOY),
+                 (unsigned)gPd.reward.bond, (unsigned)gPd.reward.growMin);
+      else
+        snprintf(stats, sizeof(stats), "+%u \003  +%um", (unsigned)gPd.reward.bond,
+                 (unsigned)gPd.reward.growMin);
+      gfx->setTextColor(Y_TEXT);
+      printTight(stats, Y_CX, 202, 298);
+
+      if (gPd.reward.giftItem < IT_COUNT) {
+        drawMap(ITEM_ICON[gPd.reward.giftItem], 16, 98, 228, 2, false);
+        gfx->setTextColor(Y_DOCK_LINK);
+        printTight(T((StrId)(S_IT_GOLDEN + gPd.reward.giftItem)), Y_CX + 16, 236, 236);
+      }
+      if (gPd.reward.friendEggDex > 0) {
+        char eg[44];
+        snprintf(eg, sizeof(eg), T(S_PD_FRIEND_EGG), dexName(gPd.reward.friendEggDex));
+        drawMap(SPR_ICON_EGG, 16, 98, 264, 2, false);
+        gfx->setTextColor(Y_ACCENT_GO);
+        printTight(eg, Y_CX + 16, 272, 236);
+      }
+    } else {
+      gfx->setTextColor(Y_TEXT_DIM);
+      printTight(T(S_PD_CAP_NOTE), Y_CX, 238, 294);
+    }
+
+    if (gLink.state == LST_REMATCH_WAIT) {
+      gfx->setTextColor(Y_DOCK_LINK);
+      printTight(T(S_LINK_WAITING), Y_CX, 308, 300);
+    } else if (gLink.peerRematch) {
+      char msg[48];
+      snprintf(msg, sizeof(msg), T(S_LINK_PEER_AGAIN), gLink.peerName);
+      gfx->setTextColor(Y_DOCK_LINK);
+      printTight(msg, Y_CX, 308, 320);
+    }
+
+    bool waitR = gLink.state == LST_REMATCH_WAIT;
+    gfx->fillRoundRect(86, 332, 138, 44, Y_CARD_RAD, waitR ? Y_CARD : Y_ACCENT_GO);
+    gfx->setTextColor(waitR ? Y_TEXT_DIM : Y_TEXT);
+    printTight(T(S_PD_PLAY_AGAIN), 86 + 69, 347, 128);
+
+    gfx->fillRoundRect(242, 332, 138, 44, Y_CARD_RAD, Y_CARD_HI);
+    gfx->setTextColor(Y_TEXT);
+    printTight(T(S_LINK_DONE), 242 + 69, 347, 128);
   }
 
   furnToastDraw(now);
@@ -15769,6 +16180,13 @@ void linkTap(int16_t x, int16_t y) {
   }
   if (linkUi == LUI_INVITED) {
     if (yInRect(x, y, 86, 284, 138, 48)) {
+      if (gLink.mode == LMODE_PLAYDATE && !pdHasCandidate()) {
+        sfxPlay(SFX_DENY);
+        gLink.declineInvite(now, LDEC_NOPET);
+        furnToast(T(S_LINK_PLAYDATE), T(S_PD_NO_PET), false);
+        linkUi = LUI_SEARCH;
+        return;
+      }
       sfxPlay(SFX_TAP);
       gLink.acceptInvite(now);
       return;
@@ -15786,6 +16204,76 @@ void linkTap(int16_t x, int16_t y) {
       return;
     }
     if (yInRect(x, y, 242, 318, 138, 48)) {
+      sfxPlay(SFX_TAP);
+      gLink.finishSession(now);
+      closeLink();
+      return;
+    }
+    return;
+  }
+  if (linkUi == LUI_PD_PICK) {
+    if (yInRect(x, y, 242, 326, 138, 48)) {
+      sfxPlay(SFX_TAP);
+      gLink.finishSession(now);
+      closeLink();
+      return;
+    }
+    if (!gPd.myReady) {
+      teamBuildCands();
+      uint8_t pages = teamCandN ? (uint8_t)((teamCandN + 3) / 4) : 1;
+      if (gPd.pickPage > 0 && x < 72 && y >= 140 && y <= 260) {
+        gPd.pickPage--;
+        sfxPlay(SFX_TAP);
+        return;
+      }
+      if (gPd.pickPage + 1 < pages && x > 466 - 72 && y >= 140 && y <= 260) {
+        gPd.pickPage++;
+        sfxPlay(SFX_TAP);
+        return;
+      }
+      const int cw = 148, ch = 84, gx[2] = { 80, 238 }, gy[2] = { 114, 206 };
+      for (uint8_t k = 0; k < 4; k++) {
+        uint8_t idx = (uint8_t)(gPd.pickPage * 4 + k);
+        if (idx >= teamCandN) break;
+        if (yInRect(x, y, gx[k & 1], gy[k >> 1], cw, ch)) {
+          gPd.myUid = teamCand[idx].uid;
+          sfxPlay(SFX_TAP);
+          return;
+        }
+      }
+      if (yInRect(x, y, 86, 326, 138, 48) && gPd.myUid != 0) {
+        if (pdBuildMyPet(gPd.myPet)) {
+          uint8_t pl[PD_READY_LEN];
+          pdPackReady(pl, gPd.myPet);
+          gLink.sendApp(LMSG_PD_READY, pl, PD_READY_LEN, true, now);
+          gPd.myReady = true;
+          sfxPlay(SFX_TAP);
+          pdTryStart(now);
+        } else {
+          sfxPlay(SFX_DENY);
+        }
+        return;
+      }
+    }
+    return;
+  }
+  if (linkUi == LUI_PD_SCENE) {
+    uint8_t em = 0, sq = 0;
+    if (gPd.scene.triggerMyEmote(now, em, sq)) {
+      uint8_t pl[PD_EMOTE_LEN];
+      pdPackEmote(pl, em, sq);
+      gLink.sendApp(LMSG_PD_EMOTE, pl, PD_EMOTE_LEN, false, now);
+      sfxPlay(SFX_TAP);
+    }
+    return;
+  }
+  if (linkUi == LUI_PD_RESULT) {
+    if (yInRect(x, y, 86, 330, 138, 48) && gLink.state != LST_REMATCH_WAIT) {
+      sfxPlay(SFX_TAP);
+      gLink.requestRematch(now);
+      return;
+    }
+    if (yInRect(x, y, 242, 330, 138, 48)) {
       sfxPlay(SFX_TAP);
       gLink.finishSession(now);
       closeLink();
