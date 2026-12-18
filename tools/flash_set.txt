@@ -1,11 +1,14 @@
 # Species whose sprites go into the AMOLED-1.75C's flash (no microSD on that board).
 #
 # One dex number or range (A-B) per line; # starts a comment. Only these species can
-# hatch, be met wild, be offered as an evolution or show up in a stage on the 1.75C
-# (the firmware reads the set from flashset.h). After editing:
+# hatch, be met wild, be offered as an evolution or show up in a stage on the 1.75C.
+# The firmware loads /mons/flashset.bin from the ffat partition at boot (falling back
+# to the compiled-in flashset.h), so changing this list only needs rebuilding & flashing
+# the sprite image — no firmware rebuild required.
 #
-#   uv run tools/flash_image.py --emit     # regenerate flashset.h (then rebuild the firmware)
+#   uv run tools/pick_pets.py              # interactive browser picker + one-click flash
 #   uv run tools/flash_image.py --flash    # rebuild the FAT image and write it to the board
+#   uv run tools/flash_image.py --emit     # (optional) update compiled-in fallback flashset.h
 #
 # Each normal sprite (tools/sdcard/mons/pNNN.bin) is 50-570 KB; the "ffat" partition
 # (partitions_175c_32MB.csv) holds about 25.8 MB. Kanto takes 22.3 MB, so there is

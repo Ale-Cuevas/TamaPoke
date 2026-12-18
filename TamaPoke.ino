@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.33"
+#define FW_VERSION "4.34"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -730,9 +730,9 @@ void setup() {
   // de arranque, pero solo cuenta al encender: despues es una entrada normal
   pinMode(BOARD_BTN_BOOT, INPUT);
 
+  sdBegin();  // en 1.75C carga /mons/flashset.bin antes de pet.begin()
   pet.timedEggs = true;  // Y3: los huevos se ponen en el patio y eclosionan a las 2 h (EGG_HATCH_MIN; los de captura, a los 30 min: CAPTURE_EGG_MIN)
   pet.begin();
-  sdBegin();
   thumbs.load();
 
   // reloj real: aplica el tiempo que estuvo apagado
@@ -832,6 +832,7 @@ void ensureMon() {
   // los ficheros recien recibidos pueden incluir un thumbs.bin nuevo, que se
   // cargaba solo en setup(): sin esto no se veia en la galeria hasta reiniciar
   if (sdDirty) {
+    sdLoadFlashSet();
     thumbs.unload();
     thumbs.load();
     sdEpoch++;

@@ -74,10 +74,51 @@ def read_set(path=SET_FILE):
     return sorted(out)
 
 
-def header_text(dexes):
+def bits_for(dexes):
     bits = bytearray((DEX_COUNT + 7) // 8)
     for d in dexes:
         bits[(d - 1) >> 3] |= 1 << ((d - 1) & 7)
+    return bytes(bits)
+
+
+def flashset_bin_bytes(dexes):
+    """Binary /mons/flashset.bin loaded at boot by the 1.75C (see flashset_rt.h)."""
+    return b'TPFS' + struct.pack('<HH', DEX_COUNT, len(dexes)) + bits_for(dexes)
+
+
+def format_ranges(dexes):
+    """Compact sorted dex numbers into 'A' or 'A-B' lines."""
+    if not dexes:
+        return []
+    out = []
+    start = prev = dexes[0]
+    for d in dexes[1:]:
+        if d == prev + 1:
+            prev = d
+        else:
+            out.append('%d-%d' % (start, prev) if start != prev else '%d' % start)
+            start = prev = d
+    out.append('%d-%d' % (start, prev) if start != prev else '%d' % start)
+    return out
+
+
+def write_set(dexes, path=SET_FILE):
+    """Write dexes as compact ranges to tools/flash_set.txt, keeping its header comments."""
+    header = []
+    if os.path.isfile(path):
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                if line.lstrip().startswith('#') or not line.strip():
+                    header.append(line.rstrip('\n'))
+                else:
+                    break
+    lines = header + format_ranges(sorted(set(dexes)))
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+
+
+def header_text(dexes):
+    bits = bits_for(dexes)
     rows = []
     for i in range(0, len(bits), 16):
         rows.append('  ' + ', '.join('0x%02X' % b for b in bits[i:i + 16]) + ',')
@@ -91,9 +132,7 @@ def header_text(dexes):
             '#define FLASH_SET_COUNT %d\n'
             '#define FLASH_SET_DEX_COUNT %d  // DEX_COUNT when it was generated (artset.h checks it)\n'
             'static const uint8_t FLASH_SET_BITS[(FLASH_SET_DEX_COUNT + 7) / 8] = {\n%s\n};\n\n'
-            'static inline bool flashSetHas(int16_t d) {\n'
-            '  return d >= 1 && d <= FLASH_SET_DEX_COUNT && ((FLASH_SET_BITS[(d - 1) >> 3] >> ((d - 1) & 7)) & 1);\n'
-            '}\n') % (len(dexes), DEX_COUNT, '\n'.join(rows))
+            '#include "flashset_rt.h"\n') % (len(dexes), DEX_COUNT, '\n'.join(rows))
 
 
 def emit(dexes):
@@ -141,13 +180,18 @@ def clusters_for(files, cluster):
     return sum((os.path.getsize(p) + cluster - 1) // cluster for p, _ in files)
 
 
-def stage(files):
+def stage(files, dexes=None):
     if os.path.isdir(STAGE):
         shutil.rmtree(STAGE)
     for src, dst in files:
         out = os.path.join(STAGE, dst)
         os.makedirs(os.path.dirname(out), exist_ok=True)
         shutil.copyfile(src, out)
+    if dexes is not None:
+        fs_out = os.path.join(STAGE, 'mons', 'flashset.bin')
+        os.makedirs(os.path.dirname(fs_out), exist_ok=True)
+        with open(fs_out, 'wb') as f:
+            f.write(flashset_bin_bytes(dexes))
 
 
 def fat_info(img):
@@ -220,8 +264,8 @@ def wl_wrap(fat, part_size, device_id=0x7A3A0175):
     return img
 
 
-def build(files):
-    stage(files)
+def build(files, dexes=None):
+    stage(files, dexes)
     _, size = partition()
     for p in (IMAGE, RAW):
         if os.path.exists(p):
@@ -242,7 +286,7 @@ def build(files):
     if img[SECTOR + 510:SECTOR + 512] != b'\x55\xaa' or tot != wl_fat_sectors(size):
         raise SystemExit('the FAT boot sector is not where wear levelling puts volume sector 0, or not its size')
     cl, total, free = fat_info(img)
-    need = clusters_for(files, cl)
+    need = clusters_for(files, cl) + (1 if dexes is not None else 0)
     used = total - free
     # every file's clusters (plus the two folders) must be in use: a file the builder dropped would leave them free
     if used < need:
@@ -289,22 +333,23 @@ def main():
         emit(dexes)
         return 0
 
-    # flashset.h must match the list the image is built from
-    with open(HEADER, encoding='utf-8') as f:
-        if f.read() != header_text(dexes):
-            raise SystemExit('flashset.h does not match tools/flash_set.txt: run --emit and rebuild the firmware')
+    # /mons/flashset.bin is bundled in the image and loaded at boot, so custom sets work without rebuilding firmware
+    if os.path.isfile(HEADER):
+        with open(HEADER, encoding='utf-8') as f:
+            if f.read() != header_text(dexes):
+                print('note: /mons/flashset.bin overrides compiled-in flashset.h at boot (no firmware rebuild needed)')
 
     files, missing = wanted_files(dexes)
     off, size = partition()
     total = sum(os.path.getsize(p) for p, _ in files)
     print('set: %d species (%d-%d), %d files, %.1f MB; partition ffat at 0x%X, %.2f MB'
-          % (len(dexes), dexes[0], dexes[-1], len(files), total / 1e6, off, size / 1048576))
+          % (len(dexes), dexes[0], dexes[-1], len(files) + 1, total / 1e6, off, size / 1048576))
     if missing:
         raise SystemExit('missing sprites (tools/pack_pmd.py): %s' % ' '.join(map(str, missing)))
     if args.list:
         return 0
 
-    cl, ncl, free = build(files)
+    cl, ncl, free = build(files, dexes)
     print('image: %s, %d bytes; FAT clusters of %d B: %d in use, %d free (%.2f MB free)'
           % (os.path.relpath(IMAGE, ROOT), size, cl, ncl - free, free, free * cl / 1048576))
     if args.flash:
