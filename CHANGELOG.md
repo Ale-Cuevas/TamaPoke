@@ -6,6 +6,26 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.32] - 2026-12-18
+
+### Added
+
+- **Multiplayer Link 4v4 PvP Battles (`docs/LINK.md` §5, `pvp.h`):** two connected boards can now battle 1v1 up to 4v4
+  over ESP-NOW.
+  - **Parallel 1–4 team picker & rulesets:** pick 1–4 hatched pets from Home (awake or asleep) and Box (not travelling)
+    in order and tap Ready. Supports **Open** (real levels capped at 100) and **Fair Lv 50** (all pets set to Lv 50,
+    keeping species, genes, and real training).
+  - **Synced combat & 6 s KO counter-pick (`PvpRun`):** Host runs the deterministic `Battle::beginCarry` engine and
+    streams `LMSG_BT_TURN`; both players tap locally for their 5-pip Special Meter (`LMSG_BT_SPECIAL`, `+30%` power,
+    2-attack cooldown), carry-over HP, and Sudden Death at attack 21. On KO with 2+ surviving pets, the knocked-out side
+    gets a 6 s (`PVP_PICK_MS`) counter-pick overlay (`LMSG_BT_PICK`, defaults to next alive on timeout); with 1 left, it
+    enters immediately. Off-board remote species (e.g. Gen 2/3 on a 1.75C) render scaled, window-clipped `thumbs.bin`
+    sprites matching PMD fighter scale.
+  - **Free entry, daily rewards & Rematch:** 0 ENE / 0 FOOD cost; up to 3 rewarded battles/day (tracked in NVS `"lnk"`
+    independently of playdates) grant winner `+30` growth min, `+3` bond, home `+15` JOY, `+20` coins (loser `+15` growth
+    min, `+1` bond, home `+5` JOY, `+5` coins), then friendly matches. Result screen offers **Rematch** / **Done**.
+  - **Single-board `LINKBOT battle` (`PvpBot`):** full in-memory 4v4 opponent supporting Host and Guest roles + Rematch.
+
 ## [4.31] - 2026-12-18
 
 ### Added
