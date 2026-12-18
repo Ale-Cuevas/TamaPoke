@@ -16094,6 +16094,39 @@ static void linkDrawModeLabel(const char *s, int cx, int cardY, int maxW) {
   printTight(s, cx, cardY + 106, maxW);
 }
 
+// miniatura escalada, recortada a la ventana de combate (btFill) y anclada por los pies (groundY)
+static void btThumbStanding(const uint8_t *b, int cx, int groundY, int maxW, int maxH, int maxS, bool sil) {
+  uint8_t w = b[0], h = b[1], n = b[2];
+  const uint8_t *pal = b + 3;
+  const uint8_t *d = pal + n * 2;
+  int x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (int r = 0; r < h; r++)
+    for (int c = 0; c < w; c++)
+      if (d[r * w + c] != 0xFF) {
+        if (c < x0) x0 = c;
+        if (c > x1) x1 = c;
+        if (r < y0) y0 = r;
+        if (r > y1) y1 = r;
+      }
+  if (x1 < 0) return;
+  int bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  int s = 1;
+  while (s < maxS && bw * (s + 1) <= maxW && bh * (s + 1) <= maxH) s++;
+  if (s < 2 && bw * 2 <= maxW && bh * 2 <= maxH) s = 2;
+  int ox = cx - bw * s / 2, oy = groundY - bh * s;
+  for (int r = y0; r <= y1; r++) {
+    int ry = oy + (r - y0) * s;
+    if (ry + s <= btClipY0) continue;
+    if (ry >= btClipY1) break;
+    const uint8_t *row = d + r * w + x0;
+    forRuns(bw, [&](int c) { return indexedKey(row[c], sil); },
+            [&](int c0, int len, int k) {
+              uint16_t col = sil ? INK_K : (uint16_t)(pal[k * 2] | (pal[k * 2 + 1] << 8));
+              btFill(ox + c0 * s, ry, len * s, s, col);
+            });
+  }
+}
+
 // dibuja un luchador PvP (lado 0 = tu / abajo-izquierda, 1 = rival / arriba-derecha) con PMD o miniatura escalada
 static void pvpDrawFighter(uint8_t viewSide, uint8_t act, int x, int ground, uint32_t t, bool loop, bool sil, uint8_t maxS) {
   uint8_t s = viewSide == 0 ? pvpMySide() : pvpPeerSide();
@@ -16106,9 +16139,8 @@ static void pvpDrawFighter(uint8_t viewSide, uint8_t act, int x, int ground, uin
   }
   const uint8_t *th = dex > 0 ? thumbs.get(dex) : nullptr;
   if (th) {
-    int maxBox = viewSide == 0 ? 118 : 96;
-    if (!sil) linkDrawThumbStanding(th, x, ground, maxBox, maxBox);
-    else btThumb(th, x - GAL_CELL / 2, ground - GAL_CELL, 2, true);
+    int maxBox = viewSide == 0 ? 84 : 64;
+    btThumbStanding(th, x, ground, maxBox, maxBox, 4, sil);
     return;
   }
   if (x < btClipX0 + 18 || x > btClipX1 - 18) return;

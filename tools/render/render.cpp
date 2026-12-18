@@ -2659,6 +2659,24 @@ static const std::vector<Scene> &scenes() {
        linkTap(233, 380);
        linkTap(233, 380);
      } },
+    { "pvp-fight-fallback-en", [] {
+       pokemon(25, 42);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 158, 10);  // Totodile (Gen 2)
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);  // Ready
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_FIGHT; i++) { gHostMillis += 150; linkTick(millis()); }
+       gHostMillis += INTRO_MS + 100;
+       linkTick(millis());
+       foePmd.unload();  // simula 1.75C sin PMD de Totodile en flash
+     } },
     { "pvp-ko-pick-en", [] {
        pokemon(25, 42);
        if (!pet.uid) pet.uid = 1001;
