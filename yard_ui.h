@@ -51,19 +51,19 @@ constexpr uint16_t yRgb(uint32_t hex) {
 #define Y_BACK_R 20
 #define Y_BACK_HIT_R 28
 
-// dock de la casa: 4 circulos de r 22 sobre un arco que sigue el borde redondo (radio 185 desde el centro:
-// dos interiores a +-12,5 grados y dos exteriores a +-34,5 grados); se tocan en r 26 (diametro 52 >= Y_HIT_MIN).
+// dock de la casa: 4 circulos de r 22 sobre un arco que sigue el borde redondo (radio 195 desde el centro:
+// dos interiores a +-15 grados y dos exteriores a +-39 grados); se tocan en r 26 (diametro 52 >= Y_HIT_MIN).
 // Cada uno lleva su etiqueta (S_DOCK_GAMES / BAG / SHOP / LINK, tamano 2) encima; con el menu de un bicho
 // abierto no se dibujan (el dock no responde y la columna de 5 filas baja hasta y 362, justo encima de los lados).
 #define Y_DOCK_N 4
 #define Y_DOCK_R 22
 #define Y_DOCK_HIT_R 26
-#define Y_DOCK_ARC_R 185      // radio del arco de centros
-#define Y_DOCK_IN_DX 40       // interiores (1 y 2): 185 * sen 12,5
-#define Y_DOCK_IN_DY 181      // 185 * cos 12,5 -> y = 414
-#define Y_DOCK_OUT_DX 105     // exteriores (0 y 3): 185 * sen 34,5
-#define Y_DOCK_OUT_DY 152     // 185 * cos 34,5 -> y = 385
-#define Y_DOCK_Y (Y_CY + Y_DOCK_IN_DY)  // 414: los dos de abajo
+#define Y_DOCK_ARC_R 195      // radio del arco de centros
+#define Y_DOCK_IN_DX 50       // interiores (1 y 2): 195 * sen 14,9
+#define Y_DOCK_IN_DY 188      // 195 * cos 14,9 -> y = 421
+#define Y_DOCK_OUT_DX 122     // exteriores (0 y 3): 195 * sen 38,8
+#define Y_DOCK_OUT_DY 152     // 195 * cos 38,8 -> y = 385
+#define Y_DOCK_Y (Y_CY + Y_DOCK_IN_DY)  // 421: los dos de abajo
 #define Y_DOCK_LABEL_GAP 6    // entre el circulo y el texto de la etiqueta
 #define Y_DOCK_LABEL_H 14     // alto del texto de tamano 2
 inline int yDockX(int i) {
@@ -71,9 +71,9 @@ inline int yDockX(int i) {
   return Y_CX + dx[i & 3];
 }
 inline int yDockY(int i) { return (i == 1 || i == 2) ? Y_DOCK_Y : Y_CY + Y_DOCK_OUT_DY; }
-// centro en x de la etiqueta: los interiores se corren 3 y 5 px a la derecha para equilibrar "Mochila" (84 px) y "Tienda" (72)
+// centro en x de la etiqueta: "Mochila" (84 px) se corre 2 px a la derecha para dar mas aire al circulo de Juegos
 inline int yDockLabelX(int i) {
-  static const int8_t adj[Y_DOCK_N] = { 0, 3, 5, 0 };
+  static const int8_t adj[Y_DOCK_N] = { 0, 2, 0, 0 };
   return yDockX(i) + adj[i & 3];
 }
 // borde superior de la etiqueta del boton i

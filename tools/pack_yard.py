@@ -61,9 +61,9 @@ WALK_BYTES = (GRID * GRID + 7) // 8  # 29
 FRAME_INSET = 12             # nada se pisa a menos de 12 px del borde redondo
 # zonas del HUD en coordenadas del lienzo (x0, y0, x1, y1): hora + monedas, y el dock
 CLOCK_ZONE = (140, 20, 326, 110)
-DOCK_ZONE = (106, 362, 360, 440)   # = yard.h; los 4 botones del dock van sobre un arco (yard_ui.h)
+DOCK_ZONE = (78, 362, 388, 444)    # = yard.h; los 4 botones del dock van sobre un arco (yard_ui.h)
 # etiquetas de los botones de los lados del dock, mas arriba: = yard.h
-DOCK_LABEL_ZONES = ((84, 340, 172, 366), (294, 340, 382, 366))
+DOCK_LABEL_ZONES = ((74, 340, 150, 366), (316, 340, 392, 366))
 # colores del dock (yard_ui.h: Y_DOCK_PLAY / BAG / SHOP / LINK)
 DOCK_COLS = ((0xF0, 0xA8, 0x30), (0x5E, 0x8F, 0xE0), (0xD8, 0x60, 0x9A), (0x2E, 0xC4, 0x8A))
 
@@ -1081,7 +1081,7 @@ def add_mock_hud(im, sprites):
     d.text(((CANVAS - w) / 2, 30), t, font=f_big, fill=(255, 255, 255))
     d.ellipse((205, 76, 223, 94), fill=(242, 194, 48), outline=(184, 134, 11), width=2)
     d.text((229, 74), '117', font=f_small, fill=(255, 255, 255), stroke_width=2, stroke_fill=(16, 18, 26))
-    dock_pos = ((-105, 152), (-40, 181), (40, 181), (105, 152))
+    dock_pos = ((-122, 152), (-50, 188), (50, 188), (122, 152))
     for i, col in enumerate(DOCK_COLS):
         cx = CANVAS // 2 + dock_pos[i][0]
         cy = CANVAS // 2 + dock_pos[i][1]
