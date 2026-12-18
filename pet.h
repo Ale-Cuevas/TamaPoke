@@ -346,7 +346,7 @@ public:
   void dbgEggSpecies(int16_t dex);
   // primera partida: el jugador elige inicial (Bulbasaur/Charmander/Squirtle)
   bool awaitingStarter() const { return starterPick; }
-  void chooseStarter(int16_t dex) { eggTarget = dex; starterPick = false; save(); }
+  void chooseStarter(int16_t dex);
   void factoryReset() { prefs.clear(); }  // borra la NVS (test: comando serie WIPE)
   void dbgSetAge(uint32_t m) { ageMinutes = m; save(); }  // serie AGE (pruebas)
   void dbgClearGifts() { giftN = 0; }  // renderizador: cada escena empieza sin regalos

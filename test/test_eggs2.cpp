@@ -24,6 +24,8 @@ static void born(Pet &p, int16_t dex = 4) {
   mockSetMillis(0);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(dex);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   hatchIt(p);
   p.setClock(DAY * 86400 + 10 * 3600);
 }
@@ -783,6 +785,8 @@ static void twoPets(Pet &p) {
   mockSetMillis(1000);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(4);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   p.items[IT_EGG] = ITEM_MAX;
   hatchIt(p);
   p.setClock(DAY * 86400 + 10 * 3600);

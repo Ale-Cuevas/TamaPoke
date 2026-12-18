@@ -19,6 +19,8 @@ static void lBorn(Pet &p) {
   mockSerialSilence(true);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(4);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   p.eggTap();
   p.eggTap();
   p.eggTap();

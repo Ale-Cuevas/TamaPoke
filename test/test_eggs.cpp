@@ -25,6 +25,8 @@ static void born(Pet &p, int16_t dex = 4) {
   mockSetMillis(0);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(dex);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   hatchIt(p);
   p.setClock(DAY * 86400 + 10 * 3600);
 }
@@ -133,6 +135,7 @@ TEST(eggs, cuentan_dormido_y_con_un_huevo_en_casa) {
   mockNvsReset();
   q.begin();
   q.chooseStarter(1);
+  q.dbgClearGifts();
   q.addSteps(EGG_MAX_STEPS, DAY);
   CHECK(q.isEgg() && !q.isVacant());
   CHECK_EQ(q.giftEggs(), (uint8_t)1);

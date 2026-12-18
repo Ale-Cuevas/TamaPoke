@@ -6,6 +6,14 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.36] - 2026-12-18
+
+### Added
+
+- **New-save welcome items (`tuning.h`, `pet.cpp`):** completing starter selection on a fresh save (`Pet::chooseStarter()`)
+  now grants 1 wrapped egg gift in the home (`NEW_SAVE_GIFT_EGGS`, `IT_EGG`) and 1 Lure in the Backpack (`NEW_SAVE_LURES`,
+  `IT_LURE`) when reaching the home screen for the first time.
+
 ## [4.35] - 2026-12-18
 
 ### Added

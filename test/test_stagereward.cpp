@@ -27,6 +27,8 @@ static void sBorn(Pet &p, int16_t dex = 4) {
   mockSetMillis(1000);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(dex);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   sHatch(p);
   p.items[IT_EGG] = ITEM_MAX;
   p.setClock(ST);  // guarda

@@ -26,6 +26,8 @@ static void makePet(Pet &p, int16_t dex) {
   mockSetMillis(0);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(dex);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   p.eggTap();
   p.eggTap();
   p.eggTap();  // 3 toques = eclosion inmediata

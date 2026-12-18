@@ -14,6 +14,8 @@ static void eBorn(Pet &p, int16_t dex = 4) {
   mockSetMillis(1000);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(dex);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   p.eggTap();
   p.eggTap();
   p.eggTap();

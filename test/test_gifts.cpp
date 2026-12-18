@@ -23,6 +23,8 @@ static void gBorn(Pet &p, int16_t dex = 4) {
   mockSetMillis(0);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(dex);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   gHatch(p);
   p.setClock(GDAY * 86400 + 10 * 3600);
 }
@@ -274,4 +276,31 @@ TEST(gifts, uno_que_no_cabe_no_tapa_a_los_de_detras) {
   CHECK_EQ(p.openGift(&full), (uint8_t)IT_EGG);  // solo queda el que no cabe: lo dice y sigue ahi
   CHECK(full);
   CHECK_EQ(p.giftCount(), (uint8_t)1);
+}
+
+TEST(gifts, nueva_partida_trae_huevo_de_regalo_y_cebo) {
+  mockClearForcedRandom();
+  mockNvsReset();
+  mockSetMillis(0);
+  Pet p;
+  p.begin();
+  CHECK(p.awaitingStarter());
+  CHECK_EQ(p.giftCount(), (uint8_t)0);
+  CHECK_EQ(p.items[IT_LURE], (uint8_t)0);
+  p.chooseStarter(4);
+  CHECK_EQ(p.giftCount(), (uint8_t)NEW_SAVE_GIFT_EGGS);
+  CHECK_EQ(p.giftItem(0), (uint8_t)IT_EGG);
+  CHECK_EQ(p.items[IT_LURE], (uint8_t)NEW_SAVE_LURES);
+
+  // elegir de nuevo no duplica los regalos de bienvenida
+  p.chooseStarter(4);
+  CHECK_EQ(p.giftCount(), (uint8_t)NEW_SAVE_GIFT_EGGS);
+  CHECK_EQ(p.items[IT_LURE], (uint8_t)NEW_SAVE_LURES);
+
+  // persiste en NVS tras un reinicio
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.giftCount(), (uint8_t)NEW_SAVE_GIFT_EGGS);
+  CHECK_EQ(q.giftItem(0), (uint8_t)IT_EGG);
+  CHECK_EQ(q.items[IT_LURE], (uint8_t)NEW_SAVE_LURES);
 }

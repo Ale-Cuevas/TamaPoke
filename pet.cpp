@@ -969,6 +969,18 @@ void Pet::setTrainerAvatar(uint8_t avatar) {
   save();
 }
 
+void Pet::chooseStarter(int16_t dex) {
+  const bool first = starterPick;
+  eggTarget = dex;
+  starterPick = false;
+  if (first) {
+    for (uint8_t i = 0; i < NEW_SAVE_GIFT_EGGS; i++) giveGift(IT_EGG);
+    uint16_t nl = (uint16_t)items[IT_LURE] + NEW_SAVE_LURES;
+    items[IT_LURE] = (uint8_t)(nl > itemCap(IT_LURE) ? itemCap(IT_LURE) : nl);
+  }
+  save();
+}
+
 static uint16_t calcStat(uint8_t base, uint8_t gene, uint16_t lvl, uint8_t tr) {
   return (uint16_t)base * gene / 100 + lvl + tr;
 }

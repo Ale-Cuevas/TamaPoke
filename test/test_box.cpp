@@ -32,6 +32,8 @@ static void freshPet(Pet &p, int16_t dex) {
   mockSetMillis(0);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(dex);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   p.items[IT_EGG] = ITEM_MAX;
   hatchNow(p);  // hatch() guarda: la mochila tambien
 }

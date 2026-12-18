@@ -30,6 +30,8 @@ static void game(Pet &p, int16_t dex = 4) {
   mockSetMillis(0);
   boot(p);
   if (p.awaitingStarter()) p.chooseStarter(dex);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   p.setClock(T0);
   hatchIt(p);
 }

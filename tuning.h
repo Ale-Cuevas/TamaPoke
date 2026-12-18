@@ -205,6 +205,8 @@ static_assert(ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY
 #define EGG_SHAKE_COOLDOWN_MS 30000    // entre dos sacudidas que cuentan
 #define STARTER_EGG_TAPS 3             // el huevo del inicial se abre con 3 toques...
 #define STARTER_EGG_MIN 3              // ...o solo a los 3 min (tambien un huevo de antes de v2.0)
+#define NEW_SAVE_GIFT_EGGS 1           // huevos envueltos de bienvenida al llegar al patio por primera vez
+#define NEW_SAVE_LURES 1               // cebos en la mochila al empezar una partida nueva
 #define EGG_MIN_STEPS 8000             // un huevo cada 8000-15000 pasos (al azar)
 #define EGG_MAX_STEPS 15000
 // rareza de un huevo al azar (%): raro = RARE + careBonus; legendario = LEG + careBonus / 3, y solo con

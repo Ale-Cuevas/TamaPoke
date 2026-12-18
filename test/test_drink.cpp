@@ -23,6 +23,8 @@ static void dBorn(Pet &p, int h = 9) {
   mockSerialSilence(true);
   p.begin();
   if (p.awaitingStarter()) p.chooseStarter(4);
+  p.dbgClearGifts();
+  p.items[IT_LURE] = 0;
   p.eggTap();
   p.eggTap();
   p.eggTap();
