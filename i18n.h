@@ -209,6 +209,8 @@ enum StrId : uint16_t {
   S_PD_FRIEND_EGG, S_PD_CAP_NOTE, S_PD_NO_PET, S_PD_LEFT_FMT,
   // combates multijugador 4v4 (docs/LINK.md, Rama 3)
   S_PVP_PICK_NEXT, S_PVP_PEER_PICK, S_PVP_FRIENDLY,
+  // nueva partida: elegir entrenador (chico / chica)
+  S_CHOOSE_TRAINER, S_AVATAR_BOY, S_AVATAR_GIRL,
   STR_COUNT
 };
 

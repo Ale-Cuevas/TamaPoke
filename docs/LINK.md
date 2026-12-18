@@ -11,9 +11,9 @@
 
 - **Home yard dock (`yard_ui.h`):** 4 arc buttons along the bottom circle: **Games | Bag | Shop | Link** (`Y_DOCK_N = 4`).
 - **Gyms shortcut:** `Play → Battle` opens Gyms (`openStages()`) directly. The old 2-card `PANEL_BATTLE` submenu (Gym + greyed Multiplayer) is retired.
-- **Trainer Name:** Stored in `Pet::trainerName[12]` (max 11 chars + NUL, same sanitized character set as pet nicknames `A-Z`, `.`, `-`, space-free or uppercase keyboard chars), persisted under NVS key `"tname"`.
-  - First time opening **Link** with an empty trainer name opens the existing on-screen keyboard to set it.
-  - Editable anytime by tapping your Trainer Name pill on the Link mode screen or from Settings, or via serial `TNAME <name>`.
+- **Trainer Identity:**
+  - **Trainer Name:** Stored in `Pet::trainerName[12]` (max 11 chars + NUL, same sanitized character set as pet nicknames `A-Z`, `.`, `-`, space-free or uppercase keyboard chars), persisted under NVS key `"tname"`. Set during new-save onboarding (Step 2) or edited anytime from Link / Settings / serial `TNAME <name>`.
+  - **Trainer Avatar:** Stored in `Pet::trainerAvatar` (`0 = Boy`, `1 = Girl`), persisted under NVS key `"tava"` (defaults to `0` on legacy saves). Chosen during new-save onboarding (Step 1), editable anytime from Link (`LUI_MODE`) or Settings (`renderClock`) or via serial `TAVATAR <0|1>`, and broadcast in `HELLO` / `INVITE` via `LINK_F_GIRL` (`1 << 3`, compatible with `LINK_PROTO_VER = 1`).
 - **Mode-First Flow:** Tapping **Link** opens the mode chooser (**Battle** | **Playdate**) with your Trainer Name pill above. Picking a mode opens the nearby radar for that mode.
 - **Battery & Power Guards:**
   - Opening Link below `LINK_MIN_BATTERY` (10 %) is refused with a toast.
@@ -102,5 +102,6 @@ Never check generation numbers (`dex <= 151`). Always use `speciesOnBoard(dex)` 
 - **No new Player Medals** (solo players keep 100 % medal completion; no `PM_VER` migration).
 - **NVS keys:**
   - `"tname"` — Trainer Name (string, up to 11 chars).
+  - `"tava"` — Trainer Avatar (`uint8_t`, `0 = Boy`, `1 = Girl`).
   - `"lnk"` — Daily reward cap blob (added in Branch 2/3: `ver`, `day`, `battlesToday`, `playdatesToday`, CRC-16).
   - `EGO_FRIEND = 5` in `cegg4` / `PetRecord` (added in Branch 2; reuses existing known-egg format with no size change).

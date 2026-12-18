@@ -61,6 +61,17 @@ PALETTE = {
     'm': '#b4ecf6',  # hielo
     'n': '#6cc4d8',  # hielo sombra
     'D': '#2c2f38',  # siniestro sombra (el siniestro es 'e')
+    # entrenadores (chico / chica, estilo GBA 20x20)
+    'F': '#fec695',  # piel
+    'E': '#dd9472',  # piel sombra
+    '1': '#fdd8c7',  # piel brillo
+    '2': '#fe6b4a',  # rojo claro (gorra / falda)
+    '3': '#c63938',  # rojo medio (gorra / chaleco / cinta)
+    '4': '#854242',  # marron oscuro (pelo / contorno gorra)
+    '5': '#ad6a58',  # marron medio (pelo)
+    '6': '#383979',  # azul marino (pantalon / visera / sombra sombrero)
+    '7': '#b5b4d6',  # lila palido (sombra blanco)
+    '8': '#74a3c5',  # azul claro (manga / bolso / vaquero)
 }
 
 W = H = 32
@@ -1598,6 +1609,58 @@ def toy3():
     return g.rows()
 
 
+def trainer_boy():
+    """20x20 GBA-style boy trainer."""
+    return [
+        "....................",
+        "......44444444......",
+        ".....4322222234.....",
+        "....432222222234....",
+        "....43322ww22334....",
+        "....k4337337334k....",
+        "....kk4zwwwwz4kk....",
+        "...4Fk16666661kF4...",
+        "...4F511k11k115F4...",
+        "....4EEFkFFkFEE4....",
+        ".....4EEEFFEEE4.....",
+        ".....kk4EEEE4kk.....",
+        "....k8k3kkkk3k8k....",
+        "...4FFk337733kFF4...",
+        "...4EEk72zz27kEE4...",
+        "....kk66zzzz66kk....",
+        ".....k86666668k.....",
+        ".....k48866884k.....",
+        ".....k434kk434k.....",
+        "......kkk..kkk......",
+    ]
+
+
+def trainer_girl():
+    """20x20 GBA-style girl trainer."""
+    return [
+        "........6666........",
+        "......66777766......",
+        ".....67zwwwwz76.....",
+        "....66zww22wwz66....",
+        "...6w73z2ww2z37w6...",
+        "..46www333333www64..",
+        "...k67wwwwwwww76k...",
+        "..k44446666664444k..",
+        "...k44E1k11k1E44k...",
+        "...kkkFFk11kFFkkk...",
+        "...k4k5EFFFFE5k4k...",
+        "...k44k5EEEE5k44k...",
+        "...k4k4E6666E4k4k...",
+        "....kFF4HH684FFk....",
+        "....4EE48fff4EE4....",
+        ".....kk3388ffkk.....",
+        ".....kE322223Ek.....",
+        "......4EE55EE4......",
+        "......k7wkkw7k......",
+        ".......kk..kk.......",
+    ]
+
+
 SPRITES = {
     "CHARMANDER": charmander(),
     "CHARMELEON": charmeleon(),
@@ -1685,6 +1748,8 @@ SPRITES = {
     "TOY1": toy1(),
     "TOY2": toy2(),
     "TOY3": toy3(),
+    "TRAINER_BOY": trainer_boy(),
+    "TRAINER_GIRL": trainer_girl(),
 }
 
 # comentario a medida en la declaracion C (por defecto "NxN") y linea de
@@ -1717,6 +1782,8 @@ SPR_NOTE = {
     "TOY1": "32x32: pelota de goma (v3.20, juguete nivel 1)",
     "TOY2": "32x32: pelota y cuerda de tirar (v3.20, nivel 2)",
     "TOY3": "32x32: columpio (v3.20, nivel 3)",
+    "TRAINER_BOY": "20x20: entrenador chico estilo GBA",
+    "TRAINER_GIRL": "20x20: entrenadora chica estilo GBA",
 }
 SPR_PRELUDE = {
     "ICON_EGG": "// huevo de la mochila (v1.39): el de la pantalla principal (SPR_EGG) en pequeno",

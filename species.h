@@ -94,6 +94,16 @@ static inline uint16_t spriteColor(char ch) {
     case 'm': return 0xB77E;  // #b4ecf6
     case 'n': return 0x6E3B;  // #6cc4d8
     case 'D': return 0x2967;  // #2c2f38
+    case 'F': return 0xFE32;  // #fec695
+    case 'E': return 0xDCAE;  // #dd9472
+    case '1': return 0xFED8;  // #fdd8c7
+    case '2': return 0xFB49;  // #fe6b4a
+    case '3': return 0xC1C7;  // #c63938
+    case '4': return 0x8208;  // #854242
+    case '5': return 0xAB4B;  // #ad6a58
+    case '6': return 0x39CF;  // #383979
+    case '7': return 0xB5BA;  // #b5b4d6
+    case '8': return 0x7518;  // #74a3c5
     default: return 0;
   }
 }
@@ -2075,6 +2085,52 @@ static const char* const SPR_TOY3[32] = {  // 32x32: columpio (v3.20, nivel 3)
   ".kkk....kkk...........kkk....kkk",
   "................................",
   "................................",
+};
+
+static const char* const SPR_TRAINER_BOY[20] = {  // 20x20: entrenador chico estilo GBA
+  "....................",
+  "......44444444......",
+  ".....4322222234.....",
+  "....432222222234....",
+  "....43322ww22334....",
+  "....k4337337334k....",
+  "....kk4zwwwwz4kk....",
+  "...4Fk16666661kF4...",
+  "...4F511k11k115F4...",
+  "....4EEFkFFkFEE4....",
+  ".....4EEEFFEEE4.....",
+  ".....kk4EEEE4kk.....",
+  "....k8k3kkkk3k8k....",
+  "...4FFk337733kFF4...",
+  "...4EEk72zz27kEE4...",
+  "....kk66zzzz66kk....",
+  ".....k86666668k.....",
+  ".....k48866884k.....",
+  ".....k434kk434k.....",
+  "......kkk..kkk......",
+};
+
+static const char* const SPR_TRAINER_GIRL[20] = {  // 20x20: entrenadora chica estilo GBA
+  "........6666........",
+  "......66777766......",
+  ".....67zwwwwz76.....",
+  "....66zww22wwz66....",
+  "...6w73z2ww2z37w6...",
+  "..46www333333www64..",
+  "...k67wwwwwwww76k...",
+  "..k44446666664444k..",
+  "...k44E1k11k1E44k...",
+  "...kkkFFk11kFFkkk...",
+  "...k4k5EFFFFE5k4k...",
+  "...k44k5EEEE5k44k...",
+  "...k4k4E6666E4k4k...",
+  "....kFF4HH684FFk....",
+  "....4EE48fff4EE4....",
+  ".....kk3388ffkk.....",
+  ".....kE322223Ek.....",
+  "......4EE55EE4......",
+  "......k7wkkw7k......",
+  ".......kk..kk.......",
 };
 
 static const Species SPECIES[NUM_SPECIES] = {

@@ -372,7 +372,9 @@ public:
   // racha / vinculo / nombre
   void rename(const char *name);
   void setTrainerName(const char *name);
+  void setTrainerAvatar(uint8_t avatar);
   char trainerName[12] = "";  // nombre del jugador para Enlace (NVS "tname", max 11 + NUL)
+  uint8_t trainerAvatar = 0;  // 0 = chico, 1 = chica (NVS "tava")
   // celebraciones pendientes (v1.30, fx.h): las recoge la UI, que decide cuando se ven y
   // cuanto duran. takeMilestone = dias del hito; las medallas (v3.4), takeMedalNews
   uint16_t takeMilestone() { uint16_t d = milestoneNew; milestoneNew = 0; return d; }

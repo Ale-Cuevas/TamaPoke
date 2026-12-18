@@ -46,6 +46,7 @@ enum : uint8_t {
   LINK_F_BUSY    = 1 << 0,  // ocupado en invitacion o sesion
   LINK_F_FAIR    = 1 << 1,  // combate: 1 = Nivel 50 igualado, 0 = Libre
   LINK_F_ALL_ART = 1 << 2,  // la placa lleva todas las especies (informativo)
+  LINK_F_GIRL    = 1 << 3,  // avatar del entrenador: 0 = chico, 1 = chica
 };
 
 // tipos de trama
@@ -260,6 +261,7 @@ struct LinkPeer {
   bool verMismatch() const { return protoVer != LINK_PROTO_VER; }
   bool modeMismatch(uint8_t myMode) const { return mode != myMode; }
   bool busy() const { return (flags & LINK_F_BUSY) != 0; }
+  bool isGirl() const { return (flags & LINK_F_GIRL) != 0; }
   bool canInvite(uint8_t myMode) const { return active && !verMismatch() && !modeMismatch(myMode) && !busy(); }
 };
 
@@ -297,6 +299,7 @@ struct LinkSession {
   int16_t peerDex = 0;
   uint8_t peerShiny = 0;
   uint8_t peerLv = 1;
+  uint8_t peerAvatar = 0;    // 0 = chico, 1 = chica (LINK_F_GIRL)
   uint8_t sessionFlags = 0;  // p. ej. LINK_F_FAIR del INVITE
   uint16_t sid = 0;
   bool isHost = false;
@@ -420,6 +423,7 @@ struct LinkSession {
     if (state != LST_SEARCH || idx >= peerCount) return false;
     const LinkPeer &p = peers[idx];
     if (!p.canInvite(mode)) return false;
+    peerAvatar = p.isGirl() ? 1 : 0;
     return inviteMac(p.mac, p.name, p.leadDex, p.leadShiny, p.leadLv, now);
   }
 
@@ -699,7 +703,7 @@ private:
 
   void packInvite(uint8_t out[LINK_INVITE_LEN]) const {
     out[0] = mode;
-    out[1] = sessionFlags;
+    out[1] = (uint8_t)((sessionFlags & LINK_F_FAIR) | (self.flags & LINK_F_GIRL));
     linkWriteU32(out + 2, myNonce);
     linkWriteU16(out + 6, (uint16_t)self.leadDex);
     out[8] = self.leadShiny ? 1 : 0;
@@ -824,8 +828,9 @@ private:
       bool iHost = linkIsHost(self.mac, srcMac);
       if (!iHost) {
         sid = h.sid;
-        sessionFlags = pl[1];
+        sessionFlags = (uint8_t)(pl[1] & LINK_F_FAIR);
       }
+      peerAvatar = (pl[1] & LINK_F_GIRL) ? 1 : 0;
       peerNonce = linkReadU32(pl + 2);
       peerDex = linkClampDex((int16_t)linkReadU16(pl + 6));
       peerShiny = pl[8] ? 1 : 0;
@@ -861,7 +866,8 @@ private:
     if (!tx || !tx->ensurePeer(srcMac)) return;
     memcpy(peerMac, srcMac, 6);
     sid = h.sid;
-    sessionFlags = pl[1];
+    sessionFlags = (uint8_t)(pl[1] & LINK_F_FAIR);
+    peerAvatar = (pl[1] & LINK_F_GIRL) ? 1 : 0;
     peerNonce = linkReadU32(pl + 2);
     peerDex = linkClampDex((int16_t)linkReadU16(pl + 6));
     peerShiny = pl[8] ? 1 : 0;

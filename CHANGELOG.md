@@ -6,6 +6,22 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.35] - 2026-12-18
+
+### Added
+
+- **New-save 3-step onboarding & GBA trainer avatars (`tools/sprites.py`, `species.h`, `pet.h`, `link_proto.h`):**
+  - **Step 1 — Trainer avatar:** new saves start by choosing between 20×20 GBA-style Boy (`SPR_TRAINER_BOY`) and Girl
+    (`SPR_TRAINER_GIRL`) trainer sprites, persisted in NVS under `"tava"` (existing saves default to Boy; serial `TAVATAR <0|1>`).
+  - **Step 2 — Trainer name:** immediately enters the trainer name (`"tname"`, used in Link games) via the on-screen keyboard
+    (requires at least one non-space character; Back returns to avatar selection).
+  - **Step 3 — Starter selection with 1.75C silhouettes (`dexpage.h`):** shows every generation with at least one starter
+    present on the board; missing starters in a shown generation render as locked dark silhouettes (`"???"`) and play `SFX_DENY`
+    on tap. Back returns to name entry.
+  - **Link & Settings integration:** broadcasts the trainer avatar via `LINK_F_GIRL` (`1 << 3`, compatible with `LINK_PROTO_VER = 1`)
+    and displays trainer sprites across Link screens (`LUI_MODE`, `LUI_SEARCH`, `LUI_INVITING`/`LUI_INVITED`, `LUI_CONNECTED`)
+    plus a compact Trainer pill in Settings (`renderClock`) where both avatar and name can be edited anytime.
+
 ## [4.34] - 2026-12-18
 
 ### Added

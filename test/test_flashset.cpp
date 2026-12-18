@@ -70,20 +70,42 @@ TEST(flashset, con_un_conjunto_pequeno_las_fases_no_salen_de_el) {
   }
 }
 
+static bool onePerGen(int16_t d) { return d == 1 || d == 155 || d == 258; }  // Bulbasaur, Cyndaquil, Mudkip
+
 TEST(flashset, con_un_conjunto_sin_iniciales_salen_especies_del_conjunto) {
   uint8_t g[GAL_GENS];
   CHECK_EQ((int)starterGensOnBoard(g, tinySet), 1);
   CHECK_EQ((int)g[0], 0);
   for (int i = 0; i < STARTER_PER_GEN; i++) {
+    CHECK(starterSlotAvailable(0, i, tinySet));
     const int16_t d = starterDex(0, i, tinySet);
     CHECK(tinySet(d));
     CHECK_EQ((int)DEX_TBL[d].rarity, (int)R_COMUN);
   }
   CHECK(starterDex(0, 0, tinySet) != starterDex(0, 1, tinySet));  // sin Planta ni Fuego: comunes distintas
-  // solo Bulbasaur: Planta lo conserva, Fuego y Agua toman la comun que haya
+
+  // solo Bulbasaur: Kanto aparece con Bulbasaur elegible y Charmander/Squirtle como siluetas bloqueadas
+  CHECK_EQ((int)starterGensOnBoard(g, fireless), 1);
+  CHECK_EQ((int)g[0], 0);
+  CHECK(starterSlotAvailable(0, 0, fireless));
+  CHECK(!starterSlotAvailable(0, 1, fireless));
+  CHECK(!starterSlotAvailable(0, 2, fireless));
   CHECK_EQ(starterDex(0, 0, fireless), (int16_t)1);
-  CHECK(fireless(starterDex(0, 1, fireless)));
-  CHECK(fireless(starterDex(0, 2, fireless)));
+  CHECK_EQ(starterDex(0, 1, fireless), (int16_t)4);
+  CHECK_EQ(starterDex(0, 2, fireless), (int16_t)7);
+
+  // un inicial de cada generacion (1.75C): aparecen las 3 pestanas y solo el presente de cada gen se puede elegir
+  CHECK_EQ((int)starterGensOnBoard(g, onePerGen), 3);
+  CHECK_EQ((int)g[0], 0);
+  CHECK_EQ((int)g[1], 1);
+  CHECK_EQ((int)g[2], 2);
+  for (uint8_t gen = 0; gen < GAL_GENS; gen++) {
+    for (int i = 0; i < STARTER_PER_GEN; i++) {
+      bool expect = (i == (int)gen);  // Kanto[0]=1, Johto[1]=155, Hoenn[2]=258
+      CHECK_EQ(starterSlotAvailable(gen, i, onePerGen), expect);
+      CHECK_EQ(starterDex(gen, i, onePerGen), STARTER_DEX[gen][i]);
+    }
+  }
 }
 
 #ifdef BOARD_AMOLED_175C

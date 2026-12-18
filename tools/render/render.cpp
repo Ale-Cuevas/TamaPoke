@@ -145,6 +145,11 @@ static void resetUi() {
   userBadgePage = 0;  // backlog #7
   userMedalTip = -1;
   starterGen = 0;
+  newSaveStep = NEW_AVATAR;
+  pet.trainerAvatar = 0;
+#ifdef BOARD_AMOLED_175C
+  flashSetReset();
+#endif
   galleryOpen = cardOpen = bagOpen = kbOpen = clockOpen = gameOpen = sackOpen = comboOpen = zenOpen = guardOpen = dashOpen = false;
   kbForTrainer = kbOpenLinkAfter = false;
   closeLink();
@@ -1016,10 +1021,29 @@ static void drinkMenu(uint32_t agoMin) {
 }
 static const std::vector<Scene> &scenes() {
   static const std::vector<Scene> s = {
-    { "starter", [] { resetUi(); /* fresh save: the game asks for a starter */ } },
-    { "starter-johto", [] { resetUi(); onTap(STARTER_GEN_XN(GAL_GENS) + STARTER_GEN_W + STARTER_GEN_GAP + 10, STARTER_GEN_Y + 18); } },
-    { "starter-hoenn", [] { resetUi(); onSwipe(-1); onSwipe(-1); } },
-    { "starter-es", [] { resetUi(); lang(LANG_ES); } },
+    { "onboarding-avatar", [] { resetUi(); } },
+    { "onboarding-avatar-es", [] { resetUi(); lang(LANG_ES); } },
+    { "onboarding-name", [] { resetUi(); onTap(AVA_CARD_LX + 40, AVA_CARD_Y + 40); } },
+    { "onboarding-name-es", [] { resetUi(); lang(LANG_ES); onTap(AVA_CARD_RX + 40, AVA_CARD_Y + 40); } },
+    { "starter", [] { resetUi(); newSaveStep = NEW_STARTER; } },
+    { "starter-johto", [] { resetUi(); newSaveStep = NEW_STARTER; onTap(STARTER_GEN_XN(GAL_GENS) + STARTER_GEN_W + STARTER_GEN_GAP + 10, STARTER_GEN_Y + 18); } },
+    { "starter-hoenn", [] { resetUi(); newSaveStep = NEW_STARTER; onSwipe(-1); onSwipe(-1); } },
+    { "starter-es", [] { resetUi(); newSaveStep = NEW_STARTER; lang(LANG_ES); } },
+#ifdef BOARD_AMOLED_175C
+    { "starter-partial-175c", [] {
+       resetUi();
+       uint8_t buf[FLASH_SET_BIN_SIZE] = { 0 };
+       memcpy(buf, "TPFS", 4);
+       buf[4] = (uint8_t)(FLASH_SET_DEX_COUNT & 0xFF);
+       buf[5] = (uint8_t)(FLASH_SET_DEX_COUNT >> 8);
+       buf[6] = 3; buf[7] = 0;  // 3 especies: Bulbasaur(1), Cyndaquil(155), Mudkip(258)
+       for (int16_t d : { (int16_t)1, (int16_t)155, (int16_t)258 })
+         buf[FLASH_SET_BIN_HDR + ((d - 1) >> 3)] |= (uint8_t)(1u << ((d - 1) & 7));
+       flashSetLoadBytes(buf, sizeof(buf));
+       newSaveStep = NEW_STARTER;
+       starterGen = 1;  // Johto: Chikorita (silueta), Cyndaquil (activo), Totodile (silueta)
+     } },
+#endif
     { "egg", [] {
        resetUi();
        pet.chooseStarter(4);

@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.34"
+#define FW_VERSION "4.35"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -538,16 +538,41 @@ bool wasPressed = false;
 // puntos que getPoint() puede llegar a escribir: el CST92xx reporta hasta 2
 // (CST92XX_MAX_FINGER_NUM en SensorLib, protegido); 5 cubre cualquier CSTxxx
 #define TOUCH_MAX_POINTS 5
-// eleccion de inicial (primera partida): 3 filas + selector de generacion (Kanto / Johto / Hoenn)
-#define STARTER_ROW_Y 110
-#define STARTER_ROW_H 70
+// eleccion de inicial (primera partida): 3 pasos (avatar -> nombre -> inicial)
+enum NewSaveStep : uint8_t { NEW_AVATAR = 0, NEW_NAME = 1, NEW_STARTER = 2 };
+uint8_t newSaveStep = NEW_AVATAR;
+#define AVA_CARD_W 154
+#define AVA_CARD_H 196
+#define AVA_CARD_Y 134
+#define AVA_CARD_GAP 18
+#define AVA_CARD_LX (CX - AVA_CARD_GAP / 2 - AVA_CARD_W)
+#define AVA_CARD_RX (CX + AVA_CARD_GAP / 2)
+#define STARTER_ROW_Y 104
+#define STARTER_ROW_H 68
 #define STARTER_ROW_GAP 8
-#define STARTER_GEN_Y 356
+#define STARTER_GEN_Y 336
 #define STARTER_GEN_H 36
 #define STARTER_GEN_W 92
 #define STARTER_GEN_GAP 8
 #define STARTER_GEN_XN(n) (CX - ((n) * STARTER_GEN_W + ((n) - 1) * STARTER_GEN_GAP) / 2)  // la 1a de n pestanas
 uint8_t starterGen = 0;  // 0 Kanto, 1 Johto, 2 Hoenn
+
+static inline const char *const *trainerSprite(uint8_t avatar) {
+  return avatar ? SPR_TRAINER_GIRL : SPR_TRAINER_BOY;
+}
+static bool nameBufHasText() {
+  for (uint8_t i = 0; i < nameLen; i++)
+    if (nameBuf[i] != ' ') return true;
+  return false;
+}
+void openNewSaveName() {
+  newSaveStep = NEW_NAME;
+  kbForTrainer = true;
+  kbOpenLinkAfter = false;
+  strncpy(nameBuf, pet.trainerName, sizeof(nameBuf) - 1);
+  nameBuf[sizeof(nameBuf) - 1] = 0;
+  nameLen = strlen(nameBuf);
+}
 // boton "Abrir un huevo (N)" de la casa vacia con huevos en la mochila (v1.40), bajo el huevo gris
 #define VAC_BTN_W 260
 #define VAC_BTN_H 46
@@ -1429,6 +1454,13 @@ void handleSerial() {
   } else if (line == "TNAME" || line.startsWith("TNAME ")) {  // nombre de entrenador (Enlace)
     if (line.length() > 6) pet.setTrainerName(line.c_str() + 6);
     Serial.printf("tname=%s\n", pet.trainerName[0] ? pet.trainerName : "(empty)");
+    Serial.println("DONE");
+  } else if (line == "TAVATAR" || line.startsWith("TAVATAR ")) {  // avatar de entrenador (0 chico, 1 chica)
+    if (line.length() > 8) {
+      const char *a = line.c_str() + 8;
+      pet.setTrainerAvatar((a[0] == '1' || a[0] == 'g' || a[0] == 'G') ? 1 : 0);
+    }
+    Serial.printf("tavatar=%u\n", (unsigned)pet.trainerAvatar);
     Serial.println("DONE");
   } else if (line == "LINK") {  // estado del enlace ESP-NOW
     uint8_t mac[6];
@@ -2470,7 +2502,8 @@ void onSwipeV(int dir) {
 // deslizar: dir +1 = hacia la derecha
 void onSwipe(int dir) {
   if (pet.awaitingStarter()) {  // cambiar generacion de iniciales deslizando a izquierda/derecha
-    uint8_t g = starterGenStep(starterGen, dir < 0);  // (1.75C: solo Kanto, no cambia)
+    if (newSaveStep != NEW_STARTER) return;
+    uint8_t g = starterGenStep(starterGen, dir < 0);  // (1.75C: solo las gens con >= 1 inicial)
     if (g != starterGen) {
       starterGen = g;
       sfxPlay(SFX_TAP);
@@ -2593,7 +2626,17 @@ void onBack() {
     return;
   }
   wakeUI();
-  if (pet.awaitingStarter()) return;  // hay que elegir inicial
+  if (pet.awaitingStarter()) {  // nueva partida: atras navega entre pasos (inicial -> nombre -> avatar)
+    if (newSaveStep == NEW_STARTER) {
+      openNewSaveName();
+      sfxPlay(SFX_TAP);
+    } else if (newSaveStep == NEW_NAME) {
+      newSaveStep = NEW_AVATAR;
+      kbForTrainer = false;
+      sfxPlay(SFX_TAP);
+    }
+    return;
+  }
   if (pet.isDying()) return;          // v1.60: el dialogo del Revivir no se cierra con BOOT
   if (yardDemoOpen) {
     yardDemoOpen = false;
@@ -2677,11 +2720,37 @@ void onBack() {
 
 void onTap(int16_t x, int16_t y) {
   // Serial.printf("TOUCH %d %d\n", x, y);  // diagnostico (silenciado: satura el log)
-  if (pet.awaitingStarter()) {  // primera partida: elegir inicial o cambiar de generacion
+  if (pet.awaitingStarter()) {  // primera partida: avatar -> nombre -> inicial
+    if (newSaveStep == NEW_AVATAR) {
+      if (yInRect(x, y, AVA_CARD_LX, AVA_CARD_Y, AVA_CARD_W, AVA_CARD_H)) {
+        pet.setTrainerAvatar(0);
+        sfxPlay(SFX_TAP);
+        openNewSaveName();
+      } else if (yInRect(x, y, AVA_CARD_RX, AVA_CARD_Y, AVA_CARD_W, AVA_CARD_H)) {
+        pet.setTrainerAvatar(1);
+        sfxPlay(SFX_TAP);
+        openNewSaveName();
+      }
+      return;
+    }
+    if (newSaveStep == NEW_NAME) {
+      keyboardTap(x, y);
+      return;
+    }
+    if (yBackHit(x, y)) {
+      sfxPlay(SFX_TAP);
+      openNewSaveName();
+      return;
+    }
     for (int i = 0; i < STARTER_PER_GEN; i++) {
       int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
       if (x >= 70 && x <= 396 && y >= ry && y <= ry + STARTER_ROW_H) {
+        if (!starterSlotAvailable(starterGen, i)) {
+          sfxPlay(SFX_DENY);
+          return;
+        }
         pet.chooseStarter(starterDex(starterGen, i));
+        newSaveStep = NEW_AVATAR;
         sfxPlay(SFX_TAP);
 #if !BOARD_HAS_RTC
         if (gClockLost && !pet.awaitingStarter()) openClock();  // 1.75C: la hora de una placa recien encendida
@@ -3231,14 +3300,38 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   }
 }
 
-// primera partida: elige inicial por generacion (Kanto / Johto / Hoenn)
+void yPanelBg();
+void yCard(int x, int y, int w, int h, bool hi);
+void yBackBtn();
+void yTitleFit(const char *t);
+void printTight(const char *s, int cx, int y, int maxW);
+void drawMap(const char *const *map, int n, int x, int y, int s, bool silhouette);
+
+// primera partida, paso 1: elegir entrenador (chico / chica)
+void renderAvatarSelect() {
+  yPanelBg();
+  yTitleFit(T(S_CHOOSE_TRAINER));
+  for (int i = 0; i < 2; i++) {
+    int cx = i == 0 ? AVA_CARD_LX : AVA_CARD_RX;
+    yCard(cx, AVA_CARD_Y, AVA_CARD_W, AVA_CARD_H, false);
+    uint16_t border = i == 0 ? Y_BACK : Y_DOCK_SHOP;
+    gfx->drawRoundRect(cx, AVA_CARD_Y, AVA_CARD_W, AVA_CARD_H, Y_CARD_RAD, border);
+    drawMap(trainerSprite((uint8_t)i), 20, cx + (AVA_CARD_W - 120) / 2, AVA_CARD_Y + 18, 6, false);
+    gfx->setTextColor(Y_TEXT);
+    const char *lbl = T(i == 0 ? S_AVATAR_BOY : S_AVATAR_GIRL);
+    printTight(lbl, cx + AVA_CARD_W / 2, AVA_CARD_Y + 156, AVA_CARD_W - 16);
+  }
+  gfx->flush();
+}
+
+// primera partida, paso 3: elige inicial por generacion (Kanto / Johto / Hoenn)
 void renderStarterSelect() {
   gfx->fillScreen(RGB565_BLACK);
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
   const char *t = T(S_CHOOSE_STARTER);
   gfx->setTextColor(UI_INK);
   setSize(2);
-  setCur(centerX(t, 2), 68);
+  setCur(centerX(t, 2), 62);
   printT(t);
   uint8_t gens[GAL_GENS];
   const uint8_t nGens = starterGensOnBoard(gens);
@@ -3249,19 +3342,22 @@ void renderStarterSelect() {
   }
   for (int i = 0; i < STARTER_PER_GEN; i++) {
     int16_t d = starterDex(starterGen, i);
+    bool avail = starterSlotAvailable(starterGen, i);
     const DexEntry &de = DEX_TBL[d];
     int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
-    gfx->fillRoundRect(70, ry, 326, STARTER_ROW_H, 14, lerp565(de.accent, UI_WHITE, 6, 8));
-    gfx->drawRoundRect(70, ry, 326, STARTER_ROW_H, 14, de.accent);
-    const uint8_t *th = thumbs.get(d);     // miniatura del inicial (si la SD esta lista)
-    if (th) drawThumb(th, 76, ry - 5, 3, false);
-    gfx->setTextColor(UI_INK);
+    uint16_t fillCol = avail ? lerp565(de.accent, UI_WHITE, 6, 8) : C565(0xC8, 0xC6, 0xBC);
+    uint16_t edgeCol = avail ? de.accent : C565(0x88, 0x86, 0x7E);
+    gfx->fillRoundRect(70, ry, 326, STARTER_ROW_H, 14, fillCol);
+    gfx->drawRoundRect(70, ry, 326, STARTER_ROW_H, 14, edgeCol);
+    const uint8_t *th = thumbs.get(d);     // miniatura del inicial (si la SD/flash esta lista)
+    if (th) drawThumb(th, 76, ry - 6, 3, !avail);
+    gfx->setTextColor(avail ? UI_INK : C565(0x64, 0x62, 0x5A));
     setSize(3);
-    setCur(178, ry + 24);
-    printT(dexName(d));
+    setCur(178, ry + 23);
+    printT(avail ? dexName(d) : "???");
   }
   setSize(2);
-  for (uint8_t k = 0; nGens > 1 && k < nGens; k++) {  // 1.75C (solo Kanto): sin pestanas
+  for (uint8_t k = 0; nGens > 1 && k < nGens; k++) {  // 1.75C (solo una gen): sin pestanas
     const uint8_t g = gens[k];
     int px = STARTER_GEN_XN(nGens) + k * (STARTER_GEN_W + STARTER_GEN_GAP);
     bool sel = (g == starterGen);
@@ -3272,6 +3368,7 @@ void renderStarterSelect() {
     setCur(px + (STARTER_GEN_W - textW(gn, 2)) / 2, STARTER_GEN_Y + (STARTER_GEN_H - 14) / 2);
     printT(gn);
   }
+  yBackBtn();
   gfx->flush();
 }
 
@@ -3461,7 +3558,14 @@ uint32_t walkStepsToday();
 static uint32_t mixKey(uint32_t h, uint32_t v) { return (h ^ v) * 16777619u; }
 static uint32_t screenKey() {
   uint32_t h = 2166136261u;
-  h = mixKey(h, pet.awaitingStarter() ? (1u + starterGen * 100u) : petPick ? 24 : eggPickOpen ? 25 : teamOpen ? 23 : stagesOpen ? 22 : boxOpen ? 20 : kbOpen ? 2 : clockOpen ? 3 : bagOpen ? 21 : userOpen ? 30 + userPage : 4 + cardPage);
+  h = mixKey(h, pet.awaitingStarter() ? (1u + (uint32_t)newSaveStep * 10u + starterGen * 100u) : petPick ? 24 : eggPickOpen ? 25 : teamOpen ? 23 : stagesOpen ? 22 : boxOpen ? 20 : kbOpen ? 2 : clockOpen ? 3 : bagOpen ? 21 : userOpen ? 30 + userPage : 4 + cardPage);
+  if (pet.awaitingStarter()) {
+    h = mixKey(h, pet.trainerAvatar);
+    if (newSaveStep == NEW_NAME) {
+      h = mixKey(h, nameLen);
+      for (int i = 0; i < nameLen; i++) h = mixKey(h, (uint8_t)nameBuf[i]);
+    }
+  }
   h = mixKey(h, sdEpoch);
   h = mixKey(h, relHold.active);               // el boton de soltar, al soltarlo, vuelve a vacio
   h = mixKey(h, gBright);                      // el aviso de brillo va encima de todo
@@ -3519,6 +3623,8 @@ static uint32_t screenKey() {
     h = mixKey(h, clockH * 60 + clockM);
     h = mixKey(h, audioLevel());
     h = mixKey(h, gLang);
+    h = mixKey(h, pet.trainerAvatar);
+    for (const char *c = pet.trainerName; *c; c++) h = mixKey(h, (uint8_t)*c);
   } else if (userOpen) {
     // v3.4: la pagina del jugador. Medallas (tramos y lo que mide cada una), insignias, coleccion y el paseo
     for (uint32_t v : { (uint32_t)userMedalPage, (uint32_t)(userMedalTip + 1), (uint32_t)souvTip, (uint32_t)souvPage,
@@ -3568,8 +3674,10 @@ bool render() {
   } else {
     screenKeyValid = false;
   }
-  if (pet.awaitingStarter()) {  // primera partida: elegir inicial (prioridad total)
-    renderStarterSelect();
+  if (pet.awaitingStarter()) {  // primera partida: avatar -> nombre -> inicial (prioridad total)
+    if (newSaveStep == NEW_AVATAR) renderAvatarSelect();
+    else if (newSaveStep == NEW_NAME) renderKeyboard();
+    else renderStarterSelect();
     return true;
   }
   if (yardDemoOpen) {  // muestra del kit del patio (serie YARDUI)
@@ -5490,20 +5598,25 @@ void applyClock() {
 // sus cuatro botones -/+; debajo la fila de pildoras (volumen, brillo, idioma), el OK verde, la
 // version y el boton redondo de volver (= tecla USER y deslizar arriba: cancela sin aplicar).
 #define CLK_CARD_X 88
-#define CLK_CARD_Y 80
+#define CLK_CARD_Y 72
 #define CLK_CARD_W 290
-#define CLK_CARD_H 156
-#define CLK_TIME_Y 92     // la hora, a tamano 7
-#define CLK_BTN_Y 150     // botones -/+ de 52x52 (se tocan 56x56)
+#define CLK_CARD_H 142
+#define CLK_TIME_Y 80     // la hora, a tamano 7
+#define CLK_BTN_Y 134     // botones -/+ de 52x52 (se tocan 56x56)
 #define CLK_BTN_S 52
 #define CLK_BTN_GAP 6
-#define CLK_LBL_Y 210     // "HORA" / "MIN" bajo cada pareja
+#define CLK_LBL_Y 192     // "HORA" / "MIN" bajo cada pareja
 #define CLK_PAIR_DX 63    // centro de cada pareja: CX -/+ 63, bajo las horas y bajo los minutos
+#define CLK_TRN_X 108     // pildora del entrenador (avatar + nombre)
+#define CLK_TRN_Y 272
+#define CLK_TRN_W 250
+#define CLK_TRN_H 40
+#define CLK_TRN_AVA_W 46
 #define CLK_OK_X 133
-#define CLK_OK_Y 310
+#define CLK_OK_Y 320
 #define CLK_OK_W 200
-#define CLK_OK_H 48
-#define CLK_VER_Y 374
+#define CLK_OK_H 44
+#define CLK_VER_Y 372
 
 // x del boton i (0 hora-, 1 hora+, 2 min-, 3 min+)
 static int clkBtnX(int i) {
@@ -5520,7 +5633,7 @@ void drawClockBtn(int x, int y, bool plus) {
 }
 
 // pildoras de volumen, brillo e idioma en una fila; se tocan con 48 px de alto
-#define LANG_PILL_Y 254
+#define LANG_PILL_Y 224
 #define LANG_PILL_H 40
 #define LANG_PILL_X 336          // pildora de idioma (cicla LANG_COUNT al tocar)
 #define LANG_PILL_W 96
@@ -5627,6 +5740,16 @@ void renderClock() {
   setCur(LANG_PILL_X + (LANG_PILL_W - textW(lp, 2)) / 2, my - 7);
   printT(lp);
 
+  // pildora del entrenador: avatar (tocar alterna chico/chica) + nombre (tocar abre teclado)
+  yCard(CLK_TRN_X, CLK_TRN_Y, CLK_TRN_W, CLK_TRN_H, false);
+  gfx->drawRoundRect(CLK_TRN_X, CLK_TRN_Y, CLK_TRN_W, CLK_TRN_H, Y_CARD_RAD, Y_DOCK_LINK);
+  drawMap(trainerSprite(pet.trainerAvatar), 20, CLK_TRN_X + 3, CLK_TRN_Y, 2, false);
+  gfx->drawFastVLine(CLK_TRN_X + CLK_TRN_AVA_W, CLK_TRN_Y + 6, CLK_TRN_H - 12, Y_CARD_HI);
+  const char *tn = pet.trainerName[0] ? pet.trainerName : "PLAYER";
+  gfx->setTextColor(Y_TEXT);
+  printTight(tn, CLK_TRN_X + CLK_TRN_AVA_W + (CLK_TRN_W - CLK_TRN_AVA_W) / 2, CLK_TRN_Y + 13,
+             CLK_TRN_W - CLK_TRN_AVA_W - 14);
+
   // OK: aplica la hora y cierra
   gfx->fillRoundRect(CLK_OK_X, CLK_OK_Y, CLK_OK_W, CLK_OK_H, CLK_OK_H / 2, Y_ACCENT_GO);
   gfx->setTextColor(Y_TEXT);
@@ -5675,6 +5798,15 @@ void clockTap(int16_t x, int16_t y) {
       sfxPlay(SFX_TAP);
       return;
     }
+  }
+  if (yInRect(x, y, CLK_TRN_X, CLK_TRN_Y - 4, CLK_TRN_W, CLK_TRN_H + 8)) {
+    sfxPlay(SFX_TAP);
+    if (x < CLK_TRN_X + CLK_TRN_AVA_W) {
+      pet.setTrainerAvatar(pet.trainerAvatar ^ 1);
+    } else {
+      openTrainerKeyboard(false);
+    }
+    return;
   }
   if (yInRect(x, y, CLK_OK_X, CLK_OK_Y, CLK_OK_W, CLK_OK_H)) { applyClock(); return; }
 }
@@ -8474,11 +8606,13 @@ void renderKeyboard() {
   setCur(KB_BOX_X + 12, KB_BOX_Y + 8);
   printT(nameLen ? nameBuf : "_");
 
+  bool needName = pet.awaitingStarter() && newSaveStep == NEW_NAME;
+  bool okReady = !needName || nameBufHasText();
   for (int i = 0; i < 30; i++) {
     int x = KB_X + (i % KB_COLS) * KB_W, y = KB_Y + (i / KB_COLS) * KB_H;
-    uint16_t bg = i == 29 ? Y_ACCENT_GO : i == 28 ? Y_CARD_HI : Y_CARD;
+    uint16_t bg = i == 29 ? (okReady ? Y_ACCENT_GO : Y_CARD) : i == 28 ? Y_CARD_HI : Y_CARD;
     gfx->fillRoundRect(x + 3, y + 3, KB_W - 6, KB_H - 6, 8, bg);
-    gfx->setTextColor(Y_TEXT);
+    gfx->setTextColor((i == 29 && !okReady) ? Y_TEXT_DIM : Y_TEXT);
     setSize(2);
     char lab[3] = { i < 28 ? KB_KEYS[i] : 0, 0, 0 };
     if (i >= 28) strcpy(lab, i == 28 ? "<-" : "OK");
@@ -8493,7 +8627,14 @@ void keyboardTap(int16_t x, int16_t y) {
   // filtra ANTES de dividir: con x/y menores que KB_X/KB_Y la resta da negativo
   // y la division entera trunca hacia cero (no hacia -inf), asi que col/row
   // saldria 0 en vez de negativo y el filtro de abajo no lo detectaria
+  bool onboarding = pet.awaitingStarter() && newSaveStep == NEW_NAME;
   if (yBackHit(x, y)) {  // como la tecla USER: descarta el nombre y vuelve
+    if (onboarding) {
+      sfxPlay(SFX_TAP);
+      newSaveStep = NEW_AVATAR;
+      kbForTrainer = false;
+      return;
+    }
     kbOpen = false;
     kbForTrainer = false;
     kbOpenLinkAfter = false;
@@ -8507,6 +8648,17 @@ void keyboardTap(int16_t x, int16_t y) {
   if (i == 28) {  // borrar
     if (nameLen) nameBuf[--nameLen] = 0;
   } else if (i == 29) {  // OK
+    if (onboarding) {
+      if (!nameBufHasText()) {
+        sfxPlay(SFX_DENY);
+        return;
+      }
+      pet.setTrainerName(nameBuf);
+      kbForTrainer = false;
+      newSaveStep = NEW_STARTER;
+      sfxPlay(SFX_TAP);
+      return;
+    }
     if (kbForTrainer) {
       bool reopen = kbOpenLinkAfter;
       pet.setTrainerName(nameBuf);
@@ -15429,6 +15581,7 @@ static LinkIdentity linkBuildSelf() {
   id.flags |= LINK_F_ALL_ART;
 #endif
   if (linkBattleFair) id.flags |= LINK_F_FAIR;
+  if (pet.trainerAvatar) id.flags |= LINK_F_GIRL;
   return id;
 }
 
@@ -16009,10 +16162,11 @@ void linkBack() {
 }
 
 // geometria de las pantallas de Enlace (todas dentro de Y_SAFE_R = 221 y >= 48 px tocables)
-#define LNK_NAME_X 133
-#define LNK_NAME_Y 82
-#define LNK_NAME_W 200
-#define LNK_NAME_H 34
+#define LNK_NAME_X 108
+#define LNK_NAME_Y 78
+#define LNK_NAME_W 250
+#define LNK_NAME_H 42
+#define LNK_NAME_AVA_W 46
 #define LNK_MODE_W 144
 #define LNK_MODE_H 152
 #define LNK_MODE_Y 148
@@ -16178,12 +16332,15 @@ void renderLink() {
 
   if (linkUi == LUI_MODE) {
     yTitle(T(S_DOCK_LINK), nullptr);
-    // pildora del nombre de entrenador (tocable para editar)
+    // pildora del entrenador: avatar (tocar alterna chico/chica) + nombre (tocar para editar)
     yCard(LNK_NAME_X, LNK_NAME_Y, LNK_NAME_W, LNK_NAME_H, false);
     gfx->drawRoundRect(LNK_NAME_X, LNK_NAME_Y, LNK_NAME_W, LNK_NAME_H, Y_CARD_RAD, Y_DOCK_LINK);
+    drawMap(trainerSprite(pet.trainerAvatar), 20, LNK_NAME_X + 3, LNK_NAME_Y + 1, 2, false);
+    gfx->drawFastVLine(LNK_NAME_X + LNK_NAME_AVA_W, LNK_NAME_Y + 6, LNK_NAME_H - 12, Y_CARD_HI);
     const char *tn = pet.trainerName[0] ? pet.trainerName : "PLAYER";
     gfx->setTextColor(Y_TEXT);
-    printTight(tn, Y_CX, LNK_NAME_Y + 10, LNK_NAME_W - 16);
+    printTight(tn, LNK_NAME_X + LNK_NAME_AVA_W + (LNK_NAME_W - LNK_NAME_AVA_W) / 2, LNK_NAME_Y + 14,
+               LNK_NAME_W - LNK_NAME_AVA_W - 14);
     // dos tarjetas: Combate | Cita de juegos
     yCard(LNK_MODE_LX, LNK_MODE_Y, LNK_MODE_W, LNK_MODE_H, false);
     drawMap(SPR_ICON_BATTLE, 16, LNK_MODE_LX + (LNK_MODE_W - 64) / 2, LNK_MODE_Y + 24, 4, false);
@@ -16241,6 +16398,7 @@ void renderLink() {
         setSize(2);
         setCur(LNK_ROW_X + 58, ry + 28);
         printT(sub);
+        drawMap(trainerSprite(p.isGirl() ? 1 : 0), 20, LNK_ROW_X + LNK_ROW_W - 72, ry + (LNK_ROW_H - 40) / 2, 2, false);
         gfx->fillCircle(LNK_ROW_X + LNK_ROW_W - 20, ry + LNK_ROW_H / 2, 7, ok ? Y_ACCENT_GO : Y_TEXT_DIM);
       }
     }
@@ -16249,7 +16407,8 @@ void renderLink() {
     bool incoming = linkUi == LUI_INVITED;
     yTitle(T(S_DOCK_LINK), nullptr);
     yCard(68, 114, 330, 236, false);
-    linkDrawThumbBox(gLink.peerDex, Y_CX, 152, 56, false, Y_CARD);
+    linkDrawThumbBox(gLink.peerDex, Y_CX - 36, 152, 56, false, Y_CARD);
+    drawMap(trainerSprite(gLink.peerAvatar), 20, Y_CX + 8, 122, 3, false);
     char hdr[48];
     snprintf(hdr, sizeof(hdr), T(incoming ? S_LINK_INVITED : S_LINK_INVITING), gLink.peerName);
     gfx->setTextColor(Y_TEXT);
@@ -16285,12 +16444,14 @@ void renderLink() {
     printTight(sub, Y_CX, Y_SUB_Y, 300);
     // tarjeta izquierda (tu) y derecha (rival)
     yCard(78, 114, 144, 128, false);
-    linkDrawThumbBox(gLink.self.leadDex, 78 + 72, 162, 64, false, Y_CARD);
+    linkDrawThumbBox(gLink.self.leadDex, 78 + 38, 162, 56, false, Y_CARD);
+    drawMap(trainerSprite(pet.trainerAvatar), 20, 78 + 74, 132, 3, false);
     gfx->setTextColor(Y_TEXT);
     printTight(gLink.self.name, 78 + 72, 212, 132);
 
     yCard(244, 114, 144, 128, false);
-    linkDrawThumbBox(gLink.peerDex, 244 + 72, 162, 64, false, Y_CARD);
+    linkDrawThumbBox(gLink.peerDex, 244 + 38, 162, 56, false, Y_CARD);
+    drawMap(trainerSprite(gLink.peerAvatar), 20, 244 + 74, 132, 3, false);
     gfx->setTextColor(Y_TEXT);
     printTight(gLink.peerName, 244 + 72, 212, 132);
 
@@ -16964,9 +17125,13 @@ void linkTap(int16_t x, int16_t y) {
   uint32_t now = millis();
   if (linkUi == LUI_MODE) {
     if (yBackHit(x, y)) { linkBack(); return; }
-    if (yInRect(x, y, LNK_NAME_X, LNK_NAME_Y - 7, LNK_NAME_W, 48)) {
+    if (yInRect(x, y, LNK_NAME_X, LNK_NAME_Y - 4, LNK_NAME_W, LNK_NAME_H + 8)) {
       sfxPlay(SFX_TAP);
-      openTrainerKeyboard(true);
+      if (x < LNK_NAME_X + LNK_NAME_AVA_W) {
+        pet.setTrainerAvatar(pet.trainerAvatar ^ 1);
+      } else {
+        openTrainerKeyboard(true);
+      }
       return;
     }
     if (yInRect(x, y, LNK_MODE_LX, LNK_MODE_Y, LNK_MODE_W, LNK_MODE_H)) {

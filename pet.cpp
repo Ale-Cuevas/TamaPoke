@@ -964,6 +964,11 @@ void Pet::setTrainerName(const char *name) {
   save();
 }
 
+void Pet::setTrainerAvatar(uint8_t avatar) {
+  trainerAvatar = avatar ? 1 : 0;
+  save();
+}
+
 static uint16_t calcStat(uint8_t base, uint8_t gene, uint16_t lvl, uint8_t tr) {
   return (uint16_t)base * gene / 100 + lvl + tr;
 }
@@ -3267,6 +3272,7 @@ void Pet::save() {
   prefs.putUShort("dhi", dashHi);
   prefs.putString("nick", h.nick);
   if (trainerName[0] || prefs.isKey("tname")) prefs.putString("tname", trainerName);
+  if (trainerAvatar || prefs.isKey("tava")) prefs.putUChar("tava", trainerAvatar);
   // pasos y mochila (v1.20)
   prefs.putUInt("stpT", stepsToday);
   prefs.putUInt("stpA", stepsTotal);
@@ -3728,6 +3734,7 @@ void Pet::load() {
   prefs.getString("nick", h.nick, sizeof(h.nick));
   trainerName[0] = 0;
   if (prefs.isKey("tname")) prefs.getString("tname", trainerName, sizeof(trainerName));
+  trainerAvatar = prefs.getUChar("tava", 0) ? 1 : 0;
   // pasos y mochila (v1.20): un guardado anterior no trae las claves y quedan a 0
   stepsToday = prefs.getUInt("stpT", 0);
   stepsTotal = prefs.getUInt("stpA", 0);

@@ -404,3 +404,47 @@ TEST(link, nombre_de_entrenador_persiste_en_nvs) {
   p2.begin();
   CHECK_EQ(std::string(p2.trainerName), std::string("ALE-99"));
 }
+
+TEST(link, avatar_de_entrenador_persiste_y_viaja_en_link) {
+  // Persistencia en NVS ("tava"): por defecto 0 (chico), guarda 1 (chica) y vuelve a 0
+  mockNvsReset();
+  mockSetMillis(1000);
+  Pet p;
+  p.begin();
+  CHECK_EQ(p.trainerAvatar, (uint8_t)0);
+  p.setTrainerAvatar(1);
+  CHECK_EQ(p.trainerAvatar, (uint8_t)1);
+  {
+    Pet p2;
+    p2.begin();
+    CHECK_EQ(p2.trainerAvatar, (uint8_t)1);
+    p2.setTrainerAvatar(0);
+  }
+  {
+    Pet p3;
+    p3.begin();
+    CHECK_EQ(p3.trainerAvatar, (uint8_t)0);
+  }
+
+  // Enlace: LINK_F_GIRL viaja en HELLO e INVITE sin interferir con LINK_F_FAIR
+  FakeNet net;
+  LinkSession a, b;
+  uint32_t t = 1000;
+  LinkIdentity idA = makeId(net.epA.mac, "LEAF", 1, 20);
+  idA.flags |= LINK_F_GIRL;
+  LinkIdentity idB = makeId(net.epB.mac, "RED", 4, 20);
+  a.start(&net.epA, idA, LMODE_BATTLE, t, 11);
+  b.start(&net.epB, idB, LMODE_BATTLE, t, 22);
+  a.tick(t); b.tick(t); net.deliver(a, b, t);
+  CHECK_EQ(a.peerCount, (uint8_t)1);
+  CHECK_EQ(b.peerCount, (uint8_t)1);
+  CHECK(!a.peers[0].isGirl());
+  CHECK(b.peers[0].isGirl());
+
+  CHECK(a.invitePeer(0, t));
+  net.deliver(a, b, t);
+  CHECK_EQ(b.state, (uint8_t)LST_INVITED);
+  CHECK_EQ(b.peerAvatar, (uint8_t)1);
+  CHECK(!b.battleFair());
+  CHECK_EQ(a.peerAvatar, (uint8_t)0);
+}

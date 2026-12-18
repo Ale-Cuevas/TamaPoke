@@ -26,28 +26,48 @@ static const int16_t STARTER_DEX[GAL_GENS][STARTER_PER_GEN] = {
   { 252, 255, 258 },  // Hoenn: Treecko, Torchic, Mudkip
 };
 
-// las generaciones cuyos tres iniciales tienen sprite en esta placa, en orden (2.16: las tres; 1.75C con el
-// conjunto de Kanto: solo Kanto, y la pantalla no pinta las pestanas). Si no hay ninguna, solo Kanto, con los
-// iniciales de recambio de starterDex
+// las generaciones con al menos un inicial con sprite en esta placa, en orden (2.16: las tres; 1.75C con
+// Kanto: solo Kanto; 1.75C con iniciales de varias gens: todas las que tengan >= 1, pintando los que falten
+// como silueta). Si no hay ningun inicial real en la placa, solo Kanto con los de recambio de starterDex
 inline uint8_t starterGensOnBoard(uint8_t out[GAL_GENS], SpeciesPred has = speciesHasArt) {
   uint8_t n = 0;
   for (uint8_t g = 0; g < GAL_GENS; g++) {
-    bool ok = true;
+    bool any = false;
     for (int i = 0; i < STARTER_PER_GEN; i++)
-      if (!has(STARTER_DEX[g][i])) ok = false;
-    if (ok) out[n++] = g;
+      if (has(STARTER_DEX[g][i])) any = true;
+    if (any) out[n++] = g;
   }
   if (n == 0) out[n++] = 0;
   return n;
 }
 
-// el inicial i de la generacion g en esta placa: el de la tabla; si no tiene sprite (un conjunto de la flash
-// sin los de Kanto), la primera especie comun de la placa de su tipo; si no hay de ese tipo, la comun i de la
-// placa (o la ultima que haya); sin ninguna comun, cualquiera de la placa
+// true si la placa tiene al menos un inicial real (de cualquier generacion)
+inline bool starterAnyRealOnBoard(SpeciesPred has = speciesHasArt) {
+  for (uint8_t g = 0; g < GAL_GENS; g++)
+    for (int i = 0; i < STARTER_PER_GEN; i++)
+      if (has(STARTER_DEX[g][i])) return true;
+  return false;
+}
+
+// true si la casilla (g, i) de la pantalla de iniciales se puede elegir en esta placa.
+// Cuando la placa tiene algun inicial real, solo se pueden elegir los iniciales presentes (los que falten
+// de esa generacion se muestran como silueta bloqueada). Si no hay ningun inicial real en toda la placa,
+// las 3 casillas de Kanto son elegibles con los de recambio de starterDex.
+inline bool starterSlotAvailable(uint8_t g, int i, SpeciesPred has = speciesHasArt) {
+  if (g >= GAL_GENS || i < 0 || i >= STARTER_PER_GEN) return false;
+  if (has(STARTER_DEX[g][i])) return true;
+  return !starterAnyRealOnBoard(has) && g == 0;
+}
+
+// el inicial i de la generacion g para mostrar/elegir:
+// si la casilla esta disponible y tiene el inicial real, ese; si la placa tiene iniciales reales pero este
+// falta, devuelve igualmente STARTER_DEX[g][i] (para dibujar su silueta de thumbs.bin); solo usa recambio
+// cuando la placa no tiene ningun inicial real en absoluto.
 inline int16_t starterDex(uint8_t g, int i, SpeciesPred has = speciesHasArt) {
   if (g >= GAL_GENS) g = 0;
+  if (i < 0 || i >= STARTER_PER_GEN) i = 0;
   const int16_t want = STARTER_DEX[g][i];
-  if (has(want)) return want;
+  if (has(want) || starterAnyRealOnBoard(has)) return want;
   for (int16_t d = 1; d <= DEX_COUNT; d++)
     if (has(d) && DEX_TBL[d].rarity == R_COMUN && DEX_TBL[d].type1 == DEX_TBL[want].type1) return d;
   int16_t last = 0;
