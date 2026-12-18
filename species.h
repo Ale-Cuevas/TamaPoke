@@ -1191,6 +1191,25 @@ static const char* const SPR_ICON_EDRINK[16] = {  // 16x16: lata azul con un ray
   "....kkkkkkkk....",
 };
 
+static const char* const SPR_ICON_LINK[16] = {  // 16x16: ondas de radio sobre un punto, el boton Enlace del dock (Link)
+  "................",
+  "....kkkkkkkk....",
+  "..kkwwwwwwwwkk..",
+  ".kwwmmmmmmmmwwk.",
+  ".kwmkkkkkkkkmwk.",
+  ".kk.kkwwwwkk.kk.",
+  "....kwmmmmwk....",
+  "....kmnkknmk....",
+  "....kk.kk.kk....",
+  "......kwwk......",
+  ".....kwmmwk.....",
+  ".....kwmnwk.....",
+  "......kmmk......",
+  "......kkkk......",
+  "................",
+  "................",
+};
+
 static const char* const SPR_BADGE_GRASS[16] = {  // 16x16
   "................",
   "..........kkkk..",

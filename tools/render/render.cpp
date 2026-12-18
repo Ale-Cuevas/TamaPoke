@@ -146,6 +146,12 @@ static void resetUi() {
   userMedalTip = -1;
   starterGen = 0;
   galleryOpen = cardOpen = bagOpen = kbOpen = clockOpen = gameOpen = sackOpen = comboOpen = zenOpen = guardOpen = dashOpen = false;
+  kbForTrainer = kbOpenLinkAfter = false;
+  closeLink();
+  gLinkBot.stop(0);
+  linkAttachBot(nullptr);
+  linkBattleFair = false;
+  pet.trainerName[0] = 0;
   yardDemoOpen = false;  // el patio (v2.0)
   yardDemoPage = 0;
   bagTab = 0; bagPage = 0;  // la tienda y el selector de fondos (Y4b)
@@ -324,8 +330,8 @@ static void panelTapCard(uint8_t i) {
 static void panelHold(uint8_t i) {
   int x, y, w, h;
   panelCard(panelKind, i, x, y, w, h);
-  tX0 = tXl = x + w / 2;
-  tY0 = tYl = y + h / 2;
+  gTouch.x0 = gTouch.xl = (int16_t)(x + w / 2);
+  gTouch.y0 = gTouch.yl = (int16_t)(y + h / 2);
   wasPressed = true;
 }
 
@@ -583,8 +589,8 @@ static void menuHold(uint8_t k) {
     if (items[i] != k) continue;
     int x, y, w, h;
     petMenuRow(i, n, x, y, w, h);
-    tX0 = tXl = (int16_t)(x + w / 2);
-    tY0 = tYl = (int16_t)(y + h / 2);
+    gTouch.x0 = gTouch.xl = (int16_t)(x + w / 2);
+    gTouch.y0 = gTouch.yl = (int16_t)(y + h / 2);
     wasPressed = true;
     return;
   }
@@ -1338,7 +1344,7 @@ static const std::vector<Scene> &scenes() {
     { "play-menu-no-imu-es", [] { pokemon(133, 12); gStubImuPresent = false; openPlayPanel(); setLang(LANG_ES); applyLangFont(); } },
     { "play-pressed", [] { pokemon(133, 12); openPlayPanel(); panelHold(PP_SACK); } },
     { "play-tap-ball", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BALL); }, 2 },
-    { "play-tap-stages", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); panelTapCard(PB_GYM); } },
+    { "play-tap-stages", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); } },
     // backlog #4: the Battle panel (Gym / Multiplayer greyed) and the tap that goes on to the gym list
     { "play-battle", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); } },
     { "play-battle-es", [] { pokemon(133, 12); openPlayPanel(); panelTapCard(PP_BATTLE); setLang(LANG_ES); applyLangFont(); } },
@@ -2418,6 +2424,70 @@ static const std::vector<Scene> &scenes() {
        stageGo(1, { -1 });
        battleUntil([] { return bt.run.eng.attacks >= 3 && millis() - bt.evAt >= BT_HIT_MS + 150; });
      }, 1 },
+    // enlace multijugador (docs/LINK.md, Rama 1)
+    { "link-mode", [] { pokemon(25, 13); pet.setTrainerName("ALE"); openLinkMode(LMODE_NONE); } },
+    { "link-mode-es", [] { pokemon(25, 13); pet.setTrainerName("ALE"); lang(LANG_ES); openLinkMode(LMODE_NONE); } },
+    { "link-search-empty", [] { pokemon(25, 13); pet.setTrainerName("ALE"); openLinkMode(LMODE_BATTLE); } },
+    { "link-search-peers", [] {
+       pokemon(25, 13);
+       pet.setTrainerName("ALE");
+       linkBattleFair = true;
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 6, 48);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 6; i++) { gHostMillis += 150; linkTick(millis()); }
+     } },
+    { "link-search-peers-es", [] {
+       pokemon(25, 13);
+       pet.setTrainerName("ALE");
+       linkBattleFair = true;
+       lang(LANG_ES);
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 6, 48);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 6; i++) { gHostMillis += 150; linkTick(millis()); }
+     } },
+    { "link-invited", [] {
+       pokemon(25, 13);
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.start(LMODE_BATTLE, BOT_INVITE, millis(), "LUCIA", 6, 48);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 10 && linkUi != LUI_INVITED; i++) { gHostMillis += 150; linkTick(millis()); }
+     } },
+    { "link-invited-es", [] {
+       pokemon(25, 13);
+       pet.setTrainerName("ALE");
+       lang(LANG_ES);
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_INVITE, millis(), "LUCIA", 133, 22);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 10 && linkUi != LUI_INVITED; i++) { gHostMillis += 150; linkTick(millis()); }
+     } },
+    { "link-connected", [] {
+       pokemon(25, 13);
+       pet.setTrainerName("ALE");
+       linkBattleFair = true;
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 6, 48);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 15 && linkUi != LUI_CONNECTED; i++) { gHostMillis += 150; linkTick(millis()); }
+     } },
+    { "link-connected-es", [] {
+       pokemon(25, 13);
+       pet.setTrainerName("ALE");
+       lang(LANG_ES);
+       openLinkMode(LMODE_PLAYDATE);
+       gLinkBot.start(LMODE_PLAYDATE, BOT_ACCEPT, millis(), "LUCIA", 133, 22);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 15 && linkUi != LUI_CONNECTED; i++) { gHostMillis += 150; linkTick(millis()); }
+     } },
   };
   return s;
 }

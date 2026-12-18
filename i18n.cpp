@@ -156,6 +156,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "DESBLOQUEADO!", "CEBO FOSIL FORJADO!", "Huevo de viaje", "Fragmento Fosil",
     "Espacio Caja", "%u/%u huecos", "Supera Gim. %u", "Supera Exp. %u",
     "NUEVO", "Evolucion (Lv 20)",
+    "Enlace", "Tu nombre", "Cita", "Buscando...", "Toca una consola",
+    "Libre", "Nv.50", "Invitando a %s...", "%s te invita",
+    "Aceptar", "Rechazar", "Cancelar", "Conectado!",
+    "Anfitrion", "Invitado", "Otra vez", "Salir", "Esperando...",
+    "Sin conexion", "Rechazado", "Ocupado", "Actualiza", "Bateria baja",
+    "Error radio", "Sin respuesta", "Otro modo", "%s quiere seguir",
   },
   // ---------------- EN ----------------
   {
@@ -305,6 +311,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "NEW UNLOCK!", "FOSSIL LURE FORGED!", "Travel Egg", "Fossil Shard",
     "Box Space", "%u/%u slots", "Clear Gym %u", "Clear Hard %u",
     "NEW", "Evolution (Lv 20)",
+    "Link", "Your name", "Playdate", "Searching...", "Tap a nearby board",
+    "Open", "Fair Lv50", "Inviting %s...", "%s invites you",
+    "Accept", "Decline", "Cancel", "Connected!",
+    "Host", "Guest", "Rematch", "Done", "Waiting...",
+    "Connection lost", "Declined", "Busy", "Update", "Low battery",
+    "Radio error", "No response", "Other mode", "%s wants again",
   },
   // ---------------- FR ----------------
   {
@@ -454,6 +466,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "DEBLOQUE!", "LEURRE FOSSILE FORGE!", "Oeuf de voyage", "Eclat Fossile",
     "Espace Boite", "%u/%u places", "Bats Arene %u", "Bats Expert %u",
     "NOUVEAU", "Evolution (Lv 20)",
+    "Lien", "Ton nom", "Visite", "Recherche...", "Touche une console",
+    "Libre", "Niv.50", "Invitation %s...", "%s t'invite",
+    "Accepter", "Refuser", "Annuler", "Connecte!",
+    "Hote", "Invite", "Revanche", "Quitter", "Attente...",
+    "Connexion perdue", "Refuse", "Occupe", "Maj requise", "Batterie faible",
+    "Erreur radio", "Sans reponse", "Autre mode", "%s veut rejouer",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -608,6 +626,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "FREIGESCHALTET!", "FOSSIL-KOEDER FERTIG!", "Reise-Ei", "Fossil-Splitter",
     "Box-Platz", "%u/%u Plaetze", "Besiege Arena %u", "Besiege Exp. %u",
     "NEU", "Entwicklung (Lv 20)",
+    "Link", "Dein Name", "Treffen", "Suche...", "Geraet tippen",
+    "Offen", "Lv.50", "Lade %s ein...", "%s laedt ein",
+    "Annehmen", "Ablehnen", "Abbrechen", "Verbunden!",
+    "Host", "Gast", "Nochmal", "Fertig", "Warten...",
+    "Verbindung weg", "Abgelehnt", "Besetzt", "Update", "Akku schwach",
+    "Funkfehler", "Keine Antwort", "Anderer Modus", "%s will nochmal",
   },
   // ---------------- IT ----------------
   {
@@ -757,6 +781,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "SBLOCCATO!", "ESCA FOSSILE CREATA!", "Uovo di viaggio", "Frammento Fossile",
     "Spazio Box", "%u/%u posti", "Batti Pal. %u", "Batti Esp. %u",
     "NUOVO", "Evoluzione (Lv 20)",
+    "Link", "Il tuo nome", "Incontro", "Ricerca...", "Tocca una console",
+    "Libero", "Lv.50", "Invito %s...", "%s ti invita",
+    "Accetta", "Rifiuta", "Annulla", "Connesso!",
+    "Host", "Ospite", "Rivincita", "Esci", "Attesa...",
+    "Connessione persa", "Rifiutato", "Occupato", "Aggiorna", "Batteria bassa",
+    "Errore radio", "Nessuna risposta", "Altro modo", "%s vuole ancora",
   },
   // ---------------- PT ----------------
   {
@@ -906,6 +936,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "DESBLOQUEADO!", "ISCA FOSSIL FORJADA!", "Ovo de viagem", "Fragmento Fossil",
     "Espaco Caixa", "%u/%u vagas", "Venca Gin. %u", "Venca Exp. %u",
     "NOVO", "Evolucao (Lv 20)",
+    "Link", "Seu nome", "Encontro", "Buscando...", "Toque um console",
+    "Livre", "Nv.50", "Convidando %s...", "%s te convida",
+    "Aceitar", "Recusar", "Cancelar", "Conectado!",
+    "Host", "Convidado", "Revanche", "Sair", "Aguardando...",
+    "Sem conexao", "Recusado", "Ocupado", "Atualize", "Bateria fraca",
+    "Erro radio", "Sem resposta", "Outro modo", "%s quer de novo",
   },
   // ---------------- JA ----------------
   {
@@ -1077,6 +1113,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "アンロック!", "カセキルアー かんせい!", "たびの タマゴ", "カセキのかけら",
     "ボックスわく", "%u/%u わく", "ジム %u しょうり", "エキスパート %u",
     "NEW", "しんか (Lv 20)",
+    "Link", "Name", "Playdate", "Searching...", "Tap a board",
+    "Open", "Lv.50", "Inviting %s...", "%s invites",
+    "Accept", "Decline", "Cancel", "Connected!",
+    "Host", "Guest", "Rematch", "Done", "Waiting...",
+    "Lost link", "Declined", "Busy", "Update", "Low battery",
+    "Radio error", "No reply", "Other mode", "%s again",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1231,6 +1273,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "새 해금!", "화석 루어 완성!", "여행 알", "화석 조각",
     "박스 공간", "%u/%u 칸", "체육관 %u 승리", "하드 %u 승리",
     "NEW", "진화 (Lv 20)",
+    "Link", "Name", "Playdate", "Searching...", "Tap a board",
+    "Open", "Lv.50", "Inviting %s...", "%s invites",
+    "Accept", "Decline", "Cancel", "Connected!",
+    "Host", "Guest", "Rematch", "Done", "Waiting...",
+    "Lost link", "Declined", "Busy", "Update", "Low battery",
+    "Radio error", "No reply", "Other mode", "%s again",
   },
 };
 

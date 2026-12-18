@@ -6,6 +6,22 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.29] - 2026-12-17
+
+### Added
+
+- **Multiplayer Link core (ESP-NOW) and 4-button home dock (`docs/LINK.md`).** Two nearby boards (2.16 and/or 1.75C)
+  can now discover each other directly over ESP-NOW without a Wi-Fi router or pairing.
+  - The home yard dock now has a 4th button (**Link** / **Enlace**, teal) alongside Games, Bag and Shop;
+    **Play → Battle** now opens Gyms directly (retiring the old 2-card Battle submenu).
+  - **Trainer Name:** prompted on first Link open and editable anytime via the Link screen pill (persisted in NVS
+    `"tname"`, reusing the on-screen keyboard).
+  - **Discovery, invite and rematch lobby:** pick Battle (with an Open / Fair Lv50 toggle) or Playdate, see nearby
+    boards with their Trainer Name and lead pet thumbnail, send/accept 10 s invites, elect Host/Guest by MAC with a
+    shared seed, stay connected for Rematch, and cleanly shut down the radio on exit or after 5 s of silence.
+  - Serial debug commands: `TNAME [name]`, `LINK`, `LINKOPEN [battle|playdate]`, and `LINKBOT` (in-memory simulated
+    peer for single-board testing).
+
 ## [4.28] - 2026-12-17
 
 ### Fixed

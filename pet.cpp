@@ -948,6 +948,21 @@ void Pet::rename(const char *name) {
   save();
 }
 
+void Pet::setTrainerName(const char *name) {
+  size_t o = 0;
+  if (name) {
+    for (size_t i = 0; name[i] && o < sizeof(trainerName) - 1; i++) {
+      char c = name[i];
+      if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
+      if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == ' ')
+        trainerName[o++] = c;
+    }
+  }
+  while (o > 0 && trainerName[o - 1] == ' ') o--;
+  trainerName[o] = 0;
+  save();
+}
+
 static uint16_t calcStat(uint8_t base, uint8_t gene, uint16_t lvl, uint8_t tr) {
   return (uint16_t)base * gene / 100 + lvl + tr;
 }
@@ -3113,6 +3128,7 @@ void Pet::save() {
   prefs.putUShort("gdh", guardHi);  // v4.11: clave nueva (sin ella, 0)
   prefs.putUShort("dhi", dashHi);
   prefs.putString("nick", h.nick);
+  if (trainerName[0] || prefs.isKey("tname")) prefs.putString("tname", trainerName);
   // pasos y mochila (v1.20)
   prefs.putUInt("stpT", stepsToday);
   prefs.putUInt("stpA", stepsTotal);
@@ -3572,6 +3588,8 @@ void Pet::load() {
   guardHi = prefs.getUShort("gdh", 0);
   dashHi = prefs.getUShort("dhi", 0);
   prefs.getString("nick", h.nick, sizeof(h.nick));
+  trainerName[0] = 0;
+  if (prefs.isKey("tname")) prefs.getString("tname", trainerName, sizeof(trainerName));
   // pasos y mochila (v1.20): un guardado anterior no trae las claves y quedan a 0
   stepsToday = prefs.getUInt("stpT", 0);
   stepsTotal = prefs.getUInt("stpA", 0);

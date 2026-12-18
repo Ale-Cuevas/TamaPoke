@@ -113,6 +113,9 @@ static const ExpectedFmt EXPECTED[] = {
   { S_BOX_SLOTS_FMT,   "%u,%u" },  // v4.20: progresion de espacios de la caja
   { S_BOX_LOCK_GYM,    "%u" },
   { S_BOX_LOCK_HARD,   "%u" },
+  { S_LINK_INVITING,   "%s" },  // enlace multijugador (Rama 1)
+  { S_LINK_INVITED,    "%s" },
+  { S_LINK_PEER_AGAIN, "%s" },
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 

@@ -40,9 +40,10 @@ TEST(yard_ui, el_dock_y_el_volver_no_se_pisan) {
   }
   for (int i = 0; i < Y_DOCK_N; i++) CHECK_EQ(yDockHit(yDockX(i), yDockY(i)), i);
   CHECK_EQ(yDockHit(Y_CX, 233), -1);
-  // el dock sigue un arco: el del medio es el mas bajo, los de los lados mas arriba y simetricos
-  CHECK(yDockY(1) > yDockY(0) && yDockY(0) == yDockY(2));
-  CHECK_EQ(yDockX(1) - yDockX(0), yDockX(2) - yDockX(1));
+  // el dock sigue un arco de 4 botones: los dos interiores son los mas bajos y simetricos, los exteriores mas arriba
+  CHECK(yDockY(1) > yDockY(0) && yDockY(1) == yDockY(2) && yDockY(0) == yDockY(3));
+  CHECK_EQ(yDockX(0) + yDockX(3), 2 * Y_CX);
+  CHECK_EQ(yDockX(1) + yDockX(2), 2 * Y_CX);
   // ... sobre la circunferencia de radio Y_DOCK_ARC_R (1 px de redondeo)
   for (int i = 0; i < Y_DOCK_N; i++) {
     int dx = yDockX(i) - Y_CX, dy = yDockY(i) - Y_CY;
@@ -56,8 +57,11 @@ TEST(yard_ui, el_dock_y_el_volver_no_se_pisan) {
     CHECK(yInsideSafe(yDockLabelX(i) + 42, yDockLabelY(i) + Y_DOCK_LABEL_H, 0));
     CHECK(yDockLabelY(i) + Y_DOCK_LABEL_H + 2 <= yDockY(i) - Y_DOCK_R);
   }
-  // Mochila al medio (84 px) y Juegos al lado (72): si no caben uno junto al otro, uno va encima del otro
-  CHECK(yDockLabelX(1) - yDockLabelX(0) >= 42 + 36 + 4 || yDockLabelY(1) - yDockLabelY(0) >= Y_DOCK_LABEL_H + 2);
+  // Mochila (1, 84 px) y Tienda (2, 72 px) en los dos botones interiores: no se pisan entre si ni a los lados
+  CHECK(yDockLabelX(2) - yDockLabelX(1) >= 42 + 36 + 4);
+  CHECK(yDockLabelY(1) - yDockLabelY(0) >= Y_DOCK_LABEL_H + 2);
+  CHECK(yDockLabelX(1) - 42 >= yDockX(0) + Y_DOCK_R + 1);
+  CHECK(yDockLabelX(2) + 36 <= yDockX(3) - Y_DOCK_R - 1);
   CHECK(yBackHit(Y_BACK_X, Y_BACK_Y));
   CHECK(!yBackHit(Y_BACK_X, Y_BACK_Y - Y_BACK_HIT_R - 1));
 }
