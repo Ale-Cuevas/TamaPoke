@@ -2755,6 +2755,60 @@ Pet::PlaydateReward Pet::playdateDone(uint32_t petUid, int16_t friendDex, uint8_
   return res;
 }
 
+// Fin de un combate multijugador 4v4 (docs/LINK.md §5). Orden seguro ante corte de luz:
+// 1. marca el tope diario en "lnk" (9 B) antes de pagar; si falla, no paga.
+// 2. aplica +GROW_MIN, +BOND a cada bicho del equipo (casa o caja) y +JOY a los de casa.
+// 3. suma las monedas (fuera del tope de pasos/estadios; el combate ya tiene su tope de 3/dia).
+// 4. save() o pendingSave si deferSave (mientras la radio ESP-NOW sigue activa).
+Pet::PvpReward Pet::pvpBattleDone(bool won, const uint32_t *uids, uint8_t n, bool deferSave) {
+  PvpReward res = { false, 0, 0, 0, 0, 0 };
+  uint32_t day = today();
+  linkDayRollover(linkDay, day);
+  if (linkDay.battlesToday >= PVP_REWARD_CAP_DAY) return res;
+
+  LinkDaySave nextDay = linkDay;
+  nextDay.battlesToday++;
+  linkDaySeal(nextDay);
+  if (prefs.putBytes("lnk", &nextDay, sizeof(nextDay)) != sizeof(nextDay)) return res;
+  linkDay = nextDay;
+  res.rewarded = true;
+
+  const uint16_t growAdd = won ? PVP_WIN_GROW_MIN : PVP_LOSS_GROW_MIN;
+  const uint8_t bondAdd = won ? PVP_WIN_BOND : PVP_LOSS_BOND;
+  const uint8_t joyAdd = won ? PVP_WIN_JOY : PVP_LOSS_JOY;
+  const uint16_t coinAdd = won ? PVP_WIN_COINS : PVP_LOSS_COINS;
+
+  if (n > TEAM_MAX) n = TEAM_MAX;
+  for (uint8_t i = 0; uids && i < n; i++) {
+    uint32_t id = uids[i];
+    bool dup = false;
+    for (uint8_t j = 0; j < i; j++) dup |= (uids[j] == id);
+    if (!id || dup) continue;
+    int8_t k = teamSlotOf(id);
+    if (teamIsHome(k)) {
+      FocusGuard g(*this, teamHomeSlot(k));
+      if (!g.ok || busyEnding()) continue;
+      growMin += growAdd;
+      bond = clamp100(bond + bondAdd);
+      joy = clamp100(joy + joyAdd);
+      res.pets++;
+      res.joy = joyAdd;
+    } else if (k >= 0) {
+      PetRecord r = boxRec[k];
+      r.growMin += growAdd;
+      r.bond = clamp100(r.bond + bondAdd);
+      if (writeSlot((uint8_t)k, r)) res.pets++;
+    }
+  }
+  res.bond = bondAdd;
+  res.growMin = growAdd;
+  res.coins = addCoins(coinAdd, false);
+
+  if (deferSave) pendingSave = true;
+  else save();
+  return res;
+}
+
 // ---------- encuentros salvajes (v2.2, encounter.h) ----------
 //
 // "enc" (16 bytes, una entrada: o esta o no): dia de las tiradas, cuando salio, el salvaje (especie, nivel,

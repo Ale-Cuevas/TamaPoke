@@ -165,6 +165,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Amistad", "Elige un amigo", "Listo", "Esperando a %s...",
     "Toca para saludar!", "Regalo!", "Gran cita!", "Otra vez",
     "Huevo: %s!", "Tope diario (sin premio)", "Sin bichos listos", "Premios hoy: %u/%u",
+    "Quien entra?", "%s elige...", "Amistoso",
   },
   // ---------------- EN ----------------
   {
@@ -323,6 +324,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Friendship", "Pick a pet", "Ready", "Waiting for %s...",
     "Tap to send emotes!", "Gift time!", "Great playdate!", "Play again",
     "Egg: %s!", "Daily cap (friendly only)", "No hatched pets", "Rewards today: %u/%u",
+    "Send out next!", "%s choosing...", "Friendly match",
   },
   // ---------------- FR ----------------
   {
@@ -481,6 +483,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Amitie", "Choisir un ami", "Pret", "Attente de %s...",
     "Touche pour reagir!", "Cadeau!", "Super rencontre!", "Rejouer",
     "Oeuf: %s!", "Limite du jour", "Aucun compagnon", "Prix: %u/%u",
+    "Suivant ?", "%s choisit...", "Match amical",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -644,6 +647,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Freundschaft", "Waehle ein Tier", "Bereit", "Warte auf %s...",
     "Tippen fuer Emotes!", "Geschenk!", "Tolles Treffen!", "Nochmal",
     "Ei: %s!", "Tageslimit erreicht", "Kein Tier bereit", "Heute: %u/%u",
+    "Wer kommt?", "%s waehlt...", "Freundschaftskampf",
   },
   // ---------------- IT ----------------
   {
@@ -802,6 +806,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Amicizia", "Scegli un amico", "Pronto", "Attendo %s...",
     "Tocca per salutare!", "Regalo!", "Bella visita!", "Ancora",
     "Uovo: %s!", "Limite giornaliero", "Nessun amico", "Premi: %u/%u",
+    "Chi entra?", "%s sceglie...", "Amichevole",
   },
   // ---------------- PT ----------------
   {
@@ -960,6 +965,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Amizade", "Escolha um amigo", "Pronto", "Esperando %s...",
     "Toque para acenar!", "Presente!", "Otimo encontro!", "De novo",
     "Ovo: %s!", "Limite diario", "Sem amigos", "Premios: %u/%u",
+    "Quem entra?", "%s escolhe...", "Amistoso",
   },
   // ---------------- JA ----------------
   {
@@ -1140,6 +1146,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Friendship", "Pick a pet", "Ready", "Waiting %s...",
     "Tap to emote!", "Gift time!", "Great playdate!", "Play again",
     "Egg: %s!", "Daily cap reached", "No hatched pets", "Rewards: %u/%u",
+    "Send out next!", "%s choosing...", "Friendly match",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1303,6 +1310,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Friendship", "Pick a pet", "Ready", "Waiting %s...",
     "Tap to emote!", "Gift time!", "Great playdate!", "Play again",
     "Egg: %s!", "Daily cap reached", "No hatched pets", "Rewards: %u/%u",
+    "Send out next!", "%s choosing...", "Friendly match",
   },
 };
 

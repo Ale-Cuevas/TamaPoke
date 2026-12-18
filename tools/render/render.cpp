@@ -2466,27 +2466,31 @@ static const std::vector<Scene> &scenes() {
      } },
     { "link-connected", [] {
        pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
        pet.setTrainerName("ALE");
        linkBattleFair = true;
        openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
        gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 6, 48);
        linkAttachBot(&gLinkBot);
        for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
        gLink.invitePeer(0, millis());
        linkUi = LUI_INVITING;
-       for (int i = 0; i < 15 && linkUi != LUI_CONNECTED; i++) { gHostMillis += 150; linkTick(millis()); }
+       for (int i = 0; i < 15 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
      } },
     { "link-connected-es", [] {
        pokemon(25, 13);
+       if (!pet.uid) pet.uid = 1001;
        pet.setTrainerName("ALE");
        lang(LANG_ES);
        openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
        gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 133, 22);
        linkAttachBot(&gLinkBot);
        for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
        gLink.invitePeer(0, millis());
        linkUi = LUI_INVITING;
-       for (int i = 0; i < 15 && linkUi != LUI_CONNECTED; i++) { gHostMillis += 150; linkTick(millis()); }
+       for (int i = 0; i < 15 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
      } },
     { "pd-pick-en", [] {
        pokemon(25, 13);
@@ -2595,6 +2599,184 @@ static const std::vector<Scene> &scenes() {
        gPd.reward = { true, PLAYDATE_JOY, PLAYDATE_BOND, PLAYDATE_GROW_MIN, IT_CAKE, 133, false };
        gPd.rewardApplied = true;
        linkUi = LUI_PD_RESULT;
+     } },
+    { "pvp-pick-en", [] {
+       pokemon(25, 42);
+       if (!pet.uid) pet.uid = 1001;
+       secondPet(6, 48);
+       if (!pet.other.uid) pet.other.uid = 1002;
+       pet.setTrainerName("ALE");
+       linkBattleFair = true;
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 9, 45);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       for (int i = 0; i < 8; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(290, 150);  // select 2nd pet (Charizard)
+     } },
+    { "pvp-pick-es", [] {
+       pokemon(25, 42);
+       if (!pet.uid) pet.uid = 1001;
+       secondPet(6, 48);
+       if (!pet.other.uid) pet.other.uid = 1002;
+       pet.setTrainerName("ALE");
+       lang(LANG_ES);
+       linkBattleFair = true;
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 9, 45);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(290, 150);
+     } },
+    { "pvp-fight-en", [] {
+       pokemon(25, 42);
+       if (!pet.uid) pet.uid = 1001;
+       secondPet(6, 48);
+       if (!pet.other.uid) pet.other.uid = 1002;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 9, 45);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(290, 150);  // select 2nd pet
+       linkTap(155, 350);  // Ready
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_FIGHT; i++) { gHostMillis += 150; linkTick(millis()); }
+       gHostMillis += INTRO_MS + 400;
+       linkTick(millis());
+       linkTap(233, 380);
+       linkTap(233, 380);
+       linkTap(233, 380);
+     } },
+    { "pvp-fight-fallback-en", [] {
+       pokemon(25, 42);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 158, 10);  // Totodile (Gen 2)
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);  // Ready
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_FIGHT; i++) { gHostMillis += 150; linkTick(millis()); }
+       gHostMillis += INTRO_MS + 100;
+       linkTick(millis());
+       foePmd.unload();  // simula 1.75C sin PMD de Totodile en flash
+     } },
+    { "pvp-ko-pick-en", [] {
+       pokemon(25, 42);
+       if (!pet.uid) pet.uid = 1001;
+       secondPet(6, 48);
+       if (!pet.other.uid) pet.other.uid = 1002;
+       pet.setTrainerName("ALE");
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 9, 45);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(290, 150);
+       linkTap(155, 350);
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_FIGHT; i++) { gHostMillis += 150; linkTick(millis()); }
+       // prepara overlay de counter-pick con 2 bichos vivos
+       uint8_t myS = pvpMySide();
+       gPvp.run.teamN[myS] = 3;
+       gPvp.run.spec[myS].pets[2] = gPvp.run.spec[myS].pets[1];
+       gPvp.run.spec[myS].pets[2].dex = 3;
+       strcpy(gPvp.run.spec[myS].pets[2].nick, "VENUSAUR");
+       gPvp.run.team[myS][2] = pvpMakeFighter(gPvp.run.spec[myS].pets[2], false);
+       gPvp.run.team[myS][0].hp = 0;
+       gPvp.run.koSide = myS;
+       gPvp.run.pickNeeded = true;
+       gPvp.animPhase = PVA_PICK;
+       gPvp.pickStartAt = millis() - 1800;
+     } },
+    { "pvp-ko-pick-es", [] {
+       pokemon(25, 42);
+       if (!pet.uid) pet.uid = 1001;
+       secondPet(6, 48);
+       if (!pet.other.uid) pet.other.uid = 1002;
+       pet.setTrainerName("ALE");
+       lang(LANG_ES);
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 9, 45);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(290, 150);
+       linkTap(155, 350);
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_FIGHT; i++) { gHostMillis += 150; linkTick(millis()); }
+       uint8_t myS = pvpMySide();
+       gPvp.run.teamN[myS] = 3;
+       gPvp.run.spec[myS].pets[2] = gPvp.run.spec[myS].pets[1];
+       gPvp.run.spec[myS].pets[2].dex = 3;
+       strcpy(gPvp.run.spec[myS].pets[2].nick, "VENUSAUR");
+       gPvp.run.team[myS][2] = pvpMakeFighter(gPvp.run.spec[myS].pets[2], false);
+       gPvp.run.team[myS][0].hp = 0;
+       gPvp.run.koSide = myS;
+       gPvp.run.pickNeeded = true;
+       gPvp.animPhase = PVA_PICK;
+       gPvp.pickStartAt = millis() - 1800;
+     } },
+    { "pvp-result-en", [] {
+       pokemon(25, 42);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       linkBattleFair = true;
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 9, 45);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_FIGHT; i++) { gHostMillis += 150; linkTick(millis()); }
+       gPvp.run.winner = gLink.isHost ? PVP_WIN_HOST : PVP_WIN_GUEST;
+       gPvp.reward = { true, 2, PVP_WIN_JOY, PVP_WIN_BOND, PVP_WIN_GROW_MIN, PVP_WIN_COINS };
+       gPvp.rewardApplied = true;
+       linkUi = LUI_PVP_RESULT;
+     } },
+    { "pvp-result-es", [] {
+       pokemon(25, 42);
+       if (!pet.uid) pet.uid = 1001;
+       pet.setTrainerName("ALE");
+       lang(LANG_ES);
+       linkBattleFair = true;
+       openLinkMode(LMODE_BATTLE);
+       gLinkBot.app = &gPvpBot;
+       gLinkBot.start(LMODE_BATTLE, BOT_ACCEPT, millis(), "LUCIA", 9, 45);
+       linkAttachBot(&gLinkBot);
+       for (int i = 0; i < 8 && gLink.peerCount == 0; i++) { gHostMillis += 150; linkTick(millis()); }
+       gLink.invitePeer(0, millis());
+       linkUi = LUI_INVITING;
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_PICK; i++) { gHostMillis += 150; linkTick(millis()); }
+       linkTap(155, 350);
+       for (int i = 0; i < 20 && linkUi != LUI_PVP_FIGHT; i++) { gHostMillis += 150; linkTick(millis()); }
+       gPvp.run.winner = gLink.isHost ? PVP_WIN_HOST : PVP_WIN_GUEST;
+       gPvp.reward = { true, 2, PVP_WIN_JOY, PVP_WIN_BOND, PVP_WIN_GROW_MIN, PVP_WIN_COINS };
+       gPvp.rewardApplied = true;
+       linkUi = LUI_PVP_RESULT;
      } },
   };
   return s;

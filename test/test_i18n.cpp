@@ -119,6 +119,7 @@ static const ExpectedFmt EXPECTED[] = {
   { S_PD_WAIT_PEER,    "%s" },  // citas de juego (Rama 2)
   { S_PD_FRIEND_EGG,   "%s" },
   { S_PD_LEFT_FMT,     "%u,%u" },
+  { S_PVP_PEER_PICK,   "%s" },  // combates multijugador 4v4 (Rama 3)
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 
