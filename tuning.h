@@ -764,6 +764,17 @@ static const uint32_t MEDAL_T[][3] = {
 #define PLAYDATE_JOY 20            // felicidad al bicho de casa
 #define PLAYDATE_BOND 4            // vinculo al bicho elegido
 #define PLAYDATE_GROW_MIN 15       // minutos de crecimiento al bicho elegido
+#define PD_EMOTE_CD_MS 400UL       // enfriamiento minimo entre emoticonos en vivo al tocar
+// tabla de regalos gratis de cita de juego (%), suman 100 (ponderada a la baya favorita del bicho amigo)
+#define PD_GIFT_FAV_BERRY 35       // baya de color favorita del bicho amigo
+#define PD_GIFT_OTHER_BERRY 15     // otra baya de color al azar
+#define PD_GIFT_CAKE 15            // tarta
+#define PD_GIFT_GOLDEN 15          // baya dorada
+#define PD_GIFT_VITAMIN 12         // vitamina (Proteina / Hierro / Carburante)
+#define PD_GIFT_EDRINK 8           // bebida energetica
+static_assert(PD_GIFT_FAV_BERRY + PD_GIFT_OTHER_BERRY + PD_GIFT_CAKE + PD_GIFT_GOLDEN + PD_GIFT_VITAMIN +
+                      PD_GIFT_EDRINK == 100,
+              "los regalos de cita de juego suman 100");
 #define FEGG_BASE_PCT 10           // probabilidad (%) de Huevo de amistad con vinculo 0...
 #define FEGG_MAX_PCT 60            // ...hasta 60 % con vinculo 100 del bicho que lo regala
 #define PVP_REWARD_CAP_DAY 3       // combates multijugador premiados al dia

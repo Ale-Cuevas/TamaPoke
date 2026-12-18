@@ -84,6 +84,7 @@ void Pet::begin() {
   memset(drinkSlots, 0, sizeof(drinkSlots));
   memset(drinkAcc, 0, sizeof(drinkAcc));
   drinkHave = false;
+  linkDayInit(linkDay);
   unlocks = 0;
   unlockNewsMask = 0;
   shardForgedNews = false;
@@ -2671,6 +2672,89 @@ StageReward Pet::stageDone(uint8_t stage, bool cleared, const uint32_t *uids, ui
   return res;
 }
 
+static_assert(PD_IT_GOLDEN == IT_GOLDEN && PD_IT_PROTEIN == IT_PROTEIN && PD_IT_IRON == IT_IRON &&
+                  PD_IT_CARBOS == IT_CARBOS && PD_IT_CAKE == IT_CAKE && PD_IT_BERRY0 == IT_BERRY_R &&
+                  PD_IT_EDRINK == IT_EDRINK,
+              "playdate.h: PD_IT_* deben coincidir con IT_* de pet.h");
+
+bool Pet::saveLinkDay() {
+  linkDaySeal(linkDay);
+  return prefs.putBytes("lnk", &linkDay, sizeof(linkDay)) == sizeof(linkDay);
+}
+
+// Fin de una cita de juego 1v1 (docs/LINK.md §4). Orden seguro ante corte de luz:
+// 1. marca el tope diario en "lnk" (9 B) antes de pagar; si falla, no paga.
+// 2. aplica +JOY (si casa), +BOND y +GROW_MIN al bicho elegido (escribiendo el hueco si es de la caja).
+// 3. regala 1 objeto gratis (envuelto en casa o directo a mochila si casa vacia/cola llena).
+// 4. tirada de Huevo de amistad (EGO_FRIEND) segun el vinculo del bicho amigo.
+// 5. save() o pendingSave si deferSave (mientras la radio ESP-NOW sigue activa).
+Pet::PlaydateReward Pet::playdateDone(uint32_t petUid, int16_t friendDex, uint8_t friendBond, uint8_t friendFavBerry,
+                                      uint32_t rollSeed, bool deferSave) {
+  PlaydateReward res = { false, 0, 0, 0, (uint8_t)IT_COUNT, 0, false };
+  uint32_t day = today();
+  linkDayRollover(linkDay, day);
+  if (linkDay.playdatesToday >= PLAYDATE_REWARD_CAP_DAY) return res;
+
+  LinkDaySave nextDay = linkDay;
+  nextDay.playdatesToday++;
+  linkDaySeal(nextDay);
+  if (prefs.putBytes("lnk", &nextDay, sizeof(nextDay)) != sizeof(nextDay)) return res;
+  linkDay = nextDay;
+  res.rewarded = true;
+
+  // premio al bicho elegido (casa o caja)
+  int8_t k = petUid ? teamSlotOf(petUid) : -1;
+  if (teamIsHome(k)) {
+    FocusGuard g(*this, teamHomeSlot(k));
+    if (g.ok && !busyEnding()) {
+      joy = clamp100(joy + PLAYDATE_JOY);
+      bond = clamp100(bond + PLAYDATE_BOND);
+      growMin += PLAYDATE_GROW_MIN;
+      res.joy = PLAYDATE_JOY;
+      res.bond = PLAYDATE_BOND;
+      res.growMin = PLAYDATE_GROW_MIN;
+    }
+  } else if (k >= 0) {
+    PetRecord r = boxRec[k];
+    r.bond = clamp100(r.bond + PLAYDATE_BOND);
+    r.growMin += PLAYDATE_GROW_MIN;
+    if (writeSlot((uint8_t)k, r)) {
+      res.bond = PLAYDATE_BOND;
+      res.growMin = PLAYDATE_GROW_MIN;
+    }
+  }
+
+  uint32_t rng = rollSeed ? rollSeed : 0x51A7BEEFu;
+  uint32_t r1 = linkNextRng(rng);
+  uint32_t r2 = linkNextRng(rng);
+  uint32_t r3 = linkNextRng(rng);
+  uint32_t r4 = linkNextRng(rng);
+  uint32_t r5 = linkNextRng(rng);
+
+  // regalo gratis (sin gastar mochila)
+  uint8_t it = pdRollGift(friendFavBerry, r1 % 100u, r2);
+  res.giftItem = it;
+  if (homeVacant() == HOME_SLOTS) giveFound(it);
+  else giveGift(it);
+
+  // tirada de Huevo de amistad (lineal con el vinculo del bicho amigo)
+  if ((r3 % 100u) < pdFriendEggChance(friendBond)) {
+    int16_t eggDex = pdFriendEggSpecies(friendDex, r4);
+    if (items[IT_EGG] < EGG_MAX) {
+      items[IT_EGG]++;
+      bool sh = (r5 % shinyOdds(false)) == 0;
+      kegPush(eggDex, sh, EGO_FRIEND, false);
+      res.friendEggDex = eggDex;
+    } else {
+      res.friendEggFull = true;
+    }
+  }
+
+  if (deferSave) pendingSave = true;
+  else save();
+  return res;
+}
+
 // ---------- encuentros salvajes (v2.2, encounter.h) ----------
 //
 // "enc" (16 bytes, una entrada: o esta o no): dia de las tiradas, cuando salio, el salvaje (especie, nivel,
@@ -3770,6 +3854,17 @@ void Pet::load() {
       drinkHave = true;
     } else {
       Serial.println("edrk: danada, sin bebida energetica");
+    }
+  }
+  // v4.31: topes diarios de Enlace ("lnk"). Sin clave o danado: a cero
+  linkDayInit(linkDay);
+  if (prefs.isKey("lnk")) {
+    LinkDaySave l;
+    memset(&l, 0, sizeof(l));
+    if (prefs.getBytes("lnk", &l, sizeof(l)) == sizeof(l) && linkDayValid(l)) {
+      linkDay = l;
+    } else {
+      Serial.println("lnk: danado, topes diarios a 0");
     }
   }
   // la coleccion. v3.15 (migracion): sin "souv2" se lee la vieja "souv" (u32, los 25 primeros) en los bits bajos;

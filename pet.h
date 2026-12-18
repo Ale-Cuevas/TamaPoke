@@ -15,6 +15,7 @@
 #include "pal_perks.h" // v3.22: los premios de los dos bichos juntos (contadores diarios, "pal")
 #include "furn_use.h"  // usar los muebles a mano: el juguete tocado y la sesion de gimnasio ("gyms")
 #include "drink.h"     // v3.33: la Bebida energetica (la ENE que no baja o baja lento, "edrk")
+#include "playdate.h"  // v4.31: citas de juego 1v1 y tope diario de Enlace ("lnk")
 
 // Los niveles ya no son las horas de edad (v1.35): ver growth.h. Con la curva nueva
 // CHARMANDER llega al nivel 16 a las ~8 h de juego con cuidado perfecto.
@@ -477,6 +478,7 @@ public:
   DrinkSlot drinkSlots[HOME_SLOTS] = {};
   uint8_t drinkAcc[HOME_SLOTS] = {};
   DrinkSave drinkSaved = {};  // lo ultimo escrito en "edrk" (save() no lo repite)
+  LinkDaySave linkDay = {};   // v4.31: topes diarios de Enlace (NVS "lnk")
   bool drinkHave = false;
   uint8_t drinkWhy(uint8_t s) const;          // DRW_OK si el bicho del hueco s puede tomarla ahora (o por que no)
   uint8_t drinkPhaseOf(uint8_t s) const;      // DRK_NONE / DRK_FULL / DRK_SLOW del bicho del hueco s ahora
@@ -608,6 +610,21 @@ public:
   // que siga existiendo y un objeto envuelto. Guarda antes de volver. Corte de luz: la marca de
   // "pagado hoy" y la medalla se escriben antes que los premios (se puede perder parte del premio,
   // nunca cobrarlo dos veces)
+  // --- Enlace (docs/LINK.md): nombre de entrenador ("tname") y topes diarios ("lnk") ---
+  struct PlaydateReward {
+    bool rewarded;         // false si ya se alcanzo el tope diario (PLAYDATE_REWARD_CAP_DAY)
+    uint8_t joy;           // felicidad al bicho de casa (0 si fue de la caja)
+    uint8_t bond;          // vinculo al bicho elegido
+    uint16_t growMin;      // minutos de crecimiento al bicho elegido
+    uint8_t giftItem;      // regalo gratis (IT_COUNT si sin premio)
+    int16_t friendEggDex;  // especie del Huevo de amistad (0 si no salio o mochila llena)
+    bool friendEggFull;    // salio Huevo de amistad pero la mochila de huevos estaba llena
+  };
+  uint8_t playdatesLeftToday() const { return linkPlaydatesLeft(linkDay, today()); }
+  uint8_t battlesLeftToday() const { return linkBattlesLeft(linkDay, today()); }
+  PlaydateReward playdateDone(uint32_t petUid, int16_t friendDex, uint8_t friendBond, uint8_t friendFavBerry,
+                              uint32_t rollSeed, bool deferSave = false);
+
   StageReward stageDone(uint8_t stage, bool cleared, const uint32_t *uids, uint8_t n);
 
   // --- encuentros salvajes (v2.2, encounter.h). Del jugador: sobreviven a eclosiones y finales. "enc" guarda
@@ -866,6 +883,7 @@ private:
   void drinkClear(uint8_t s);                      // sin bebida en el hueco s (a la caja, se muere)
   void drinkRebase(uint32_t oldNow, uint32_t now); // el reloj fue hacia atras: las bebidas siguen desde now
   bool saveDrink();                                // "edrk" (si cambio); false si no se pudo escribir
+  bool saveLinkDay();                              // "lnk": topes diarios de Enlace (9 B)
   void queueFound(uint8_t it, bool full, bool gift);  // solo el aviso
   void goalReward(uint8_t tier, const bool *rewarded);  // rewarded[s]: el hueco s recibe lo de caminar
   void tick();

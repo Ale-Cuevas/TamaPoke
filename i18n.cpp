@@ -162,6 +162,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Anfitrion", "Invitado", "Otra vez", "Salir", "Esperando...",
     "Sin conexion", "Rechazado", "Ocupado", "Actualiza", "Bateria baja",
     "Error radio", "Sin respuesta", "Otro modo", "%s quiere seguir",
+    "Amistad", "Elige un amigo", "Listo", "Esperando a %s...",
+    "Toca para saludar!", "Regalo!", "Gran cita!", "Otra vez",
+    "Huevo: %s!", "Tope diario (sin premio)", "Sin bichos listos", "Premios hoy: %u/%u",
   },
   // ---------------- EN ----------------
   {
@@ -317,6 +320,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Host", "Guest", "Rematch", "Done", "Waiting...",
     "Connection lost", "Declined", "Busy", "Update", "Low battery",
     "Radio error", "No response", "Other mode", "%s wants again",
+    "Friendship", "Pick a pet", "Ready", "Waiting for %s...",
+    "Tap to send emotes!", "Gift time!", "Great playdate!", "Play again",
+    "Egg: %s!", "Daily cap (friendly only)", "No hatched pets", "Rewards today: %u/%u",
   },
   // ---------------- FR ----------------
   {
@@ -472,6 +478,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Hote", "Invite", "Revanche", "Quitter", "Attente...",
     "Connexion perdue", "Refuse", "Occupe", "Maj requise", "Batterie faible",
     "Erreur radio", "Sans reponse", "Autre mode", "%s veut rejouer",
+    "Amitie", "Choisir un ami", "Pret", "Attente de %s...",
+    "Touche pour reagir!", "Cadeau!", "Super rencontre!", "Rejouer",
+    "Oeuf: %s!", "Limite du jour", "Aucun compagnon", "Prix: %u/%u",
   },
   // ---------------- DE ----------------
   // El aleman si lleva dieresis: la fuente 5x7 del firmware es una tabla CP437
@@ -632,6 +641,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Host", "Gast", "Nochmal", "Fertig", "Warten...",
     "Verbindung weg", "Abgelehnt", "Besetzt", "Update", "Akku schwach",
     "Funkfehler", "Keine Antwort", "Anderer Modus", "%s will nochmal",
+    "Freundschaft", "Waehle ein Tier", "Bereit", "Warte auf %s...",
+    "Tippen fuer Emotes!", "Geschenk!", "Tolles Treffen!", "Nochmal",
+    "Ei: %s!", "Tageslimit erreicht", "Kein Tier bereit", "Heute: %u/%u",
   },
   // ---------------- IT ----------------
   {
@@ -787,6 +799,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Host", "Ospite", "Rivincita", "Esci", "Attesa...",
     "Connessione persa", "Rifiutato", "Occupato", "Aggiorna", "Batteria bassa",
     "Errore radio", "Nessuna risposta", "Altro modo", "%s vuole ancora",
+    "Amicizia", "Scegli un amico", "Pronto", "Attendo %s...",
+    "Tocca per salutare!", "Regalo!", "Bella visita!", "Ancora",
+    "Uovo: %s!", "Limite giornaliero", "Nessun amico", "Premi: %u/%u",
   },
   // ---------------- PT ----------------
   {
@@ -942,6 +957,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Host", "Convidado", "Revanche", "Sair", "Aguardando...",
     "Sem conexao", "Recusado", "Ocupado", "Atualize", "Bateria fraca",
     "Erro radio", "Sem resposta", "Outro modo", "%s quer de novo",
+    "Amizade", "Escolha um amigo", "Pronto", "Esperando %s...",
+    "Toque para acenar!", "Presente!", "Otimo encontro!", "De novo",
+    "Ovo: %s!", "Limite diario", "Sem amigos", "Premios: %u/%u",
   },
   // ---------------- JA ----------------
   {
@@ -1119,6 +1137,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Host", "Guest", "Rematch", "Done", "Waiting...",
     "Lost link", "Declined", "Busy", "Update", "Low battery",
     "Radio error", "No reply", "Other mode", "%s again",
+    "Friendship", "Pick a pet", "Ready", "Waiting %s...",
+    "Tap to emote!", "Gift time!", "Great playdate!", "Play again",
+    "Egg: %s!", "Daily cap reached", "No hatched pets", "Rewards: %u/%u",
   },
   // ---------------- KO ----------------
   // Los especificadores van en el MISMO ORDEN que en la fila inglesa aunque
@@ -1279,6 +1300,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Host", "Guest", "Rematch", "Done", "Waiting...",
     "Lost link", "Declined", "Busy", "Update", "Low battery",
     "Radio error", "No reply", "Other mode", "%s again",
+    "Friendship", "Pick a pet", "Ready", "Waiting %s...",
+    "Tap to emote!", "Gift time!", "Great playdate!", "Play again",
+    "Egg: %s!", "Daily cap reached", "No hatched pets", "Rewards: %u/%u",
   },
 };
 

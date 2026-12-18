@@ -416,6 +416,8 @@ class TestBuffersDeTexto(unittest.TestCase):
         'S_LINK_INVITING': ('nombre_o_apodo',),  # enlace multijugador (Rama 1)
         'S_LINK_INVITED': ('nombre_o_apodo',),
         'S_LINK_PEER_AGAIN': ('nombre_o_apodo',),
+        'S_PD_WAIT_PEER': ('nombre_o_apodo',),   # citas de juego (Rama 2)
+        'S_PD_FRIEND_EGG': ('nombre',),
     }
     CIFRAS = {'u': 5, 'd': 5, 'lu': 10}
     ESPEC = re.compile(r'%0?\d*(lu|u|d|s)')

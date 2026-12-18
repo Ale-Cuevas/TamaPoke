@@ -116,6 +116,9 @@ static const ExpectedFmt EXPECTED[] = {
   { S_LINK_INVITING,   "%s" },  // enlace multijugador (Rama 1)
   { S_LINK_INVITED,    "%s" },
   { S_LINK_PEER_AGAIN, "%s" },
+  { S_PD_WAIT_PEER,    "%s" },  // citas de juego (Rama 2)
+  { S_PD_FRIEND_EGG,   "%s" },
+  { S_PD_LEFT_FMT,     "%u,%u" },
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 
