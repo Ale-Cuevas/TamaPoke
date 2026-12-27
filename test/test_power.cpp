@@ -9,6 +9,7 @@ static PowerCtx ctx(uint32_t idle) {
   c.usb = false;
   c.batPct = 80;
   c.brightLevel = BRIGHT_DEFAULT;
+  c.saver = true;  // la 1.75C; la 2.16 (false) se prueba aparte
   return c;
 }
 
@@ -116,7 +117,12 @@ TEST(power, el_amplificador_esta_encendido_con_la_pantalla_activa_aunque_duerman
   CHECK(amplifierWanted(c));
   c.sleeping = true;  // v4.6: dormidos tambien suena (pitidos de la tienda y los toques)
   CHECK(amplifierWanted(c));
+  c = ctx(POWER_CALM_MS + 1);
+  CHECK(!amplifierWanted(c));                          // v4.38: en bateria, solo el primer minuto
+  c.usb = true;
+  CHECK(amplifierWanted(c));
   c = ctx(POWER_DIM1_MS + 10000);
+  c.usb = true;
   CHECK(!amplifierWanted(c));
   c = ctx(0);
   c.screenOff = true;
@@ -126,8 +132,13 @@ TEST(power, el_amplificador_esta_encendido_con_la_pantalla_activa_aunque_duerman
 TEST(power, light_sleep_con_la_pantalla_apagada_o_casi_apagada_y_sin_usb) {
   PowerCtx c = ctx(0);
   CHECK(!lightSleepAllowed(c));                        // en uso: no
-  c.idleMs = 100000;
-  CHECK(!lightSleepAllowed(c));                        // atenuada: aun no
+  c.idleMs = POWER_CALM_MS;
+  CHECK(!lightSleepAllowed(c));                        // el primer minuto: no
+  c.idleMs = POWER_CALM_MS + 1;
+  CHECK(lightSleepAllowed(c));                         // despues, tambien entre frames (v4.38)
+  c.gameOpen = true;
+  CHECK(!lightSleepAllowed(c));                        // con un juego abierto, no
+  c.gameOpen = false;
   c.idleMs = 400000;
   CHECK(lightSleepAllowed(c));                         // casi apagada: si
   c.usb = true;
@@ -170,7 +181,40 @@ TEST(power, con_la_pantalla_apagada_y_sin_usb_el_bucle_despierta_cinco_veces_por
   PowerCtx c = ctx(0);
   c.screenOff = true;
   CHECK(lightSleepAllowed(c));
-  CHECK_EQ(1000 / POWER_SLEEP_MS, 5);                  // antes: 1000 despertares por segundo
+  CHECK_EQ((int)lightSleepMaxMs(c), POWER_SLEEP_DARK_MS);  // antes: 1000 despertares por segundo
+}
+
+TEST(power, sin_usb_la_pantalla_se_apaga_sola_y_antes_con_los_de_casa_dormidos) {
+  for (int sleeping = 0; sleeping < 2; sleeping++) {
+    const uint32_t off = sleeping ? POWER_OFF_ASLEEP_MS : POWER_OFF_MS;
+    PowerCtx c = ctx(off);
+    c.sleeping = sleeping;
+    CHECK(!autoOffActive(c));
+    CHECK(saverActive(c));
+    c.idleMs = off + 1;
+    CHECK(autoOffActive(c));
+    CHECK(!saverActive(c));
+    CHECK_EQ((int)brightnessFor(c), 0);
+    CHECK_EQ((int)frameIntervalMs(c), 0);
+    CHECK(lightSleepAllowed(c));
+    CHECK_EQ((int)pwrViewOf(c), (int)VIEW_OFF);       // PWR la enciende
+    CHECK_EQ((int)pwrNext(pwrViewOf(c)), (int)VIEW_ON);
+    c.usb = true;                                     // enchufada: el reloj se queda
+    CHECK(!autoOffActive(c));
+    CHECK(saverActive(c));
+  }
+  CHECK(POWER_DIM2_MS < POWER_OFF_ASLEEP_MS);         // promesa de diseno: antes se ve el salvapantallas
+  CHECK(POWER_OFF_ASLEEP_MS < POWER_OFF_MS);
+}
+
+TEST(power, la_cpu_baja_entre_frames_salvo_en_juego_o_enlace) {
+  PowerCtx c = ctx(0);
+  CHECK_EQ((int)cpuIdleMhz(c), CPU_IDLE_MHZ);
+  c.gameOpen = true;
+  CHECK_EQ((int)cpuIdleMhz(c), CPU_FAST_MHZ);
+  c.gameOpen = false;
+  c.linkOpen = true;
+  CHECK_EQ((int)cpuIdleMhz(c), CPU_FAST_MHZ);
 }
 
 // v1.23: el nivel elegido manda en el brillo despierto; atenuada o dormido nunca lo pasa
@@ -238,7 +282,7 @@ TEST(power, el_salvapantallas_sale_a_los_5_minutos_y_no_boca_abajo_ni_apagada) {
   // el ritmo de 1 fps, el light sleep y la bateria cada 10 s llegan tambien a los 5 min
   c = ctx(POWER_DIM2_MS - 1);
   CHECK_EQ((int)frameIntervalMs(c), 250);
-  CHECK(!lightSleepAllowed(c));
+  CHECK(lightSleepAllowed(c));  // v4.38: en bateria, ya desde el primer minuto
   CHECK_EQ((int)powerCacheMs(c), 2000);
   c = ctx(POWER_DIM2_MS + 1);
   CHECK_EQ((int)frameIntervalMs(c), 1000);
@@ -341,4 +385,21 @@ TEST(power, con_enlace_abierto_no_atenua_ni_salvapantallas_ni_light_sleep) {
   CHECK(!lightSleepAllowed(c));
   CHECK_EQ((int)brightnessFor(c), (int)brightLevelValue(BRIGHT_DEFAULT));
   CHECK_EQ((int)frameIntervalMs(c), (int)GAME_FRAME_MS);
+}
+
+// Promesa de diseno (v4.38): sin el ahorro extra (la 2.16) todo sigue como en la v4.36
+TEST(power, sin_ahorro_extra_nada_cambia) {
+  PowerCtx c = ctx(POWER_OFF_MS + 1);
+  c.saver = false;
+  CHECK(!autoOffActive(c));
+  CHECK(saverActive(c));
+  CHECK_EQ((int)cpuIdleMhz(c), CPU_FAST_MHZ);
+  c.screenOff = true;
+  CHECK_EQ((int)lightSleepMaxMs(c), POWER_SLEEP_MS);
+  c = ctx(POWER_DIM2_MS);
+  c.saver = false;
+  CHECK(!lightSleepAllowed(c));
+  c = ctx(POWER_DIM1_MS);
+  c.saver = false;
+  CHECK(amplifierWanted(c));
 }

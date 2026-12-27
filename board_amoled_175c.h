@@ -36,6 +36,7 @@
 #define BOARD_HAS_SD 0        // no TF slot [sch]
 #define BOARD_HAS_RTC 0       // no PCF85063: only the AXP2101's RTCLDO / VCC-RTC [sch]
 #define BOARD_HAS_USER_BTN 0  // KEYS block: BOOT (GPIO0) and PWR only [sch]
+#define BOARD_BATTERY_SAVER 1  // the extra battery savings of power.h (PowerCtx.saver): this board drains fast
 
 // --- Display: CO5300 over QSPI ---------------------------------------------
 #define BOARD_LCD_SDIO0 4  // [demo][sch]

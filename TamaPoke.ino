@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.37"
+#define FW_VERSION "4.38"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -588,6 +588,9 @@ uint32_t lastRender = 0;
 uint32_t sdEpoch = 0;  // +1 cada vez que se recarga la SD (las miniaturas cambian)
 // proteccion del AMOLED: atenuado por inactividad
 uint32_t lastInteract = 0;
+static uint32_t gRenderEndMs = 0;                        // cuando acabo el ultimo dibujo
+static uint32_t gSleepCount = 0, gSleepMs = 0;           // light sleeps desde el arranque (comando POWER)
+static bool gPanelOff = false, gTouchAsleep = false;     // v4.38: apagados de verdad con la pantalla a oscuras
 uint8_t dimStage = 0;        // 0 despierto, 1 atenuado (90s), 2 salvapantallas o casi apagado (2min)
 // nivel de brillo del jugador (power.h, v1.23): tecla USER o la pildora del reloj.
 // Se guarda en "bri" unos segundos despues del ultimo cambio (varias pulsaciones seguidas
@@ -754,6 +757,7 @@ void setup() {
   // tecla BOOT = atras (ver onBack). Igual: pull-up externo, baja al pulsar. Es un pin
   // de arranque, pero solo cuenta al encender: despues es una entrada normal
   pinMode(BOARD_BTN_BOOT, INPUT);
+  if (BOARD_BATTERY_SAVER) pinMode(BOARD_BTN_PWR_SENSE, INPUT);  // la tecla PWR vista por un GPIO (pull-up y BSS138 externos): despierta del light sleep
 
   sdBegin();  // en 1.75C carga /mons/flashset.bin antes de pet.begin()
   pet.timedEggs = true;  // Y3: los huevos se ponen en el patio y eclosionan a las 2 h (EGG_HATCH_MIN; los de captura, a los 30 min: CAPTURE_EGG_MIN)
@@ -1027,18 +1031,21 @@ void loop() {
   uint32_t interval = frameIntervalMs(pc);
   bool drewFrame = false;
   if (interval && now - lastRender >= interval) {
+    setCpuFrequencyMhz(CPU_FAST_MHZ);  // dibujar a tope: se duerme antes
     uint32_t period = now - lastRender;
     lastRender = now;
     gFlushPrepUs = gFlushSendUs = 0;
     uint32_t t0 = micros();
     drewFrame = render();
     uint32_t renderUs = micros() - t0;
+    gRenderEndMs = millis();
     // a period over a second is the first frame after the screen was off, not a frame rate
     if (drewFrame && period < 1000) {
       gFrameAll.add(period * 1000, renderUs, gFlushPrepUs, gFlushSendUs);
       if (pc.gameOpen) gFrameGame.add(period * 1000, renderUs, gFlushPrepUs, gFlushSendUs);
     }
   }
+  setCpuFrequencyMhz(cpuIdleMhz(pc));  // entre frames basta con menos (no hace nada si ya esta asi)
   // cede la CPU en los pases que no dibujan: sin esto el loop gira a pleno rendimiento
   // entre frames; 1 ms no se nota en el tactil (se lee cada 20 ms) y el frame no se retrasa
   if (!drewFrame) idleWait(pc);
@@ -1104,6 +1111,7 @@ PowerCtx powerCtx(uint32_t now) {
   c.brightLevel = gBright;
   c.faceDown = gFaceDown;
   c.linkOpen = linkRadioActive() || linkOpen;
+  c.saver = BOARD_BATTERY_SAVER;
   return c;
 }
 
@@ -1210,36 +1218,66 @@ void updateBrightness(uint32_t now) {
   dimStage = dimStageFor(c.idleMs);
   uint8_t target = brightnessFor(c);
   static uint8_t current = 255;
+  // v4.38: a oscuras (brillo 0) el panel entra en sleep-in; al volver hay que sacarlo antes de dar brillo
+  const bool dark = BOARD_BATTERY_SAVER && target == 0;
+  if (dark != gPanelOff) {
+    gPanelOff = dark;
+    if (dark) {
+      panel->setBrightness(0);
+      panel->displayOff();
+    } else {
+      panel->displayOn();
+    }
+    current = 255;  // que se vuelva a escribir el brillo
+  }
   if (target != current) {
     current = target;
     panel->setBrightness(target);
   }
+  // el tactil solo se duerme apagada con PWR: apagada sola, un toque tiene que encenderla. Despierta con un reset
+  if (BOARD_BATTERY_SAVER && screenOff != gTouchAsleep) {
+    gTouchAsleep = screenOff;
+    if (screenOff) touch.sleep();
+    else {
+      touch.reset();
+      // touch.sleep() de SensorLib deja el INT en drenador abierto (sin entrada) y reset() solo rehace el RST:
+      // sin esto la interrupcion no vuelve y el tactil queda muerto
+      pinMode(BOARD_TP_INT, INPUT_PULLUP);
+      attachInterrupt(digitalPinToInterrupt(BOARD_TP_INT), touchIsr, FALLING);
+    }
+  }
 }
 
-// Pausa de un pase del bucle que no ha dibujado. Con la pantalla apagada, o encendida pero casi
-// apagada (5 min sin tocar), y sin USB se duerme la CPU (light sleep) hasta el proximo frame o
-// 200 ms: despierta por el temporizador o por un toque (el INT del tactil baja). Con USB no, para
-// no perder el puerto serie de la tarjeta SD: se mira sin cache, por si se acaba de enchufar.
+// Pausa de un pase del bucle que no ha dibujado. Sin USB, apagada o tras un minuto sin tocar (power.h) se
+// duerme la CPU (light sleep) hasta el proximo frame, como mucho lightSleepMaxMs: despierta por el
+// temporizador, por la tecla PWR o (si no se apago con PWR) por un toque o BOOT. Con USB no, para no perder el
+// puerto serie de la tarjeta SD: se mira sin cache, por si se acaba de enchufar.
 void idleWait(PowerCtx c) {
-  // no se duerme justo tras dibujar (el volcado DMA del frame sigue en marcha) ni con un aviso sonando
-  if (lightSleepAllowed(c) && millis() - lastRender >= 100 && !audioBusy()) {
+  // no se duerme con un aviso sonando, con el dedo apoyado ni con PWR pulsada (su pulsacion se lee al soltar)
+  // (sin el ahorro extra, 100 ms desde que empezo el dibujo, como hasta la v4.36)
+  const bool rendered = BOARD_BATTERY_SAVER ? millis() - gRenderEndMs >= 10 : millis() - lastRender >= 100;
+  if (lightSleepAllowed(c) && !audioBusy() && !wasPressed && rendered &&
+      !(BOARD_BATTERY_SAVER && digitalRead(BOARD_BTN_PWR_SENSE) == BOARD_BTN_PWR_PRESSED_LEVEL)) {
     c.usb = usbPresentNow();
     if (!lightSleepAllowed(c)) { delay(idleDelayMs(c)); return; }
-    // apagada con PWR, el tactil, BOOT y USER no hacen nada: ni impiden el sueno ni lo cortan (PWR se lee del
-    // PMU al despertar por el temporizador)
+    // apagada con PWR, el tactil, BOOT y USER no hacen nada: ni impiden el sueno ni lo cortan
     bool keysWake = !c.screenOff;
     if (keysWake && digitalRead(BOARD_TP_INT) == LOW) { gTouchIrq = true; delay(1); return; }  // toque pendiente: no se duerme
 #if BOARD_HAS_USER_BTN
     if (keysWake && digitalRead(BOARD_BTN_USER) == BOARD_BTN_PRESSED_LEVEL) { delay(1); return; }  // tecla USER pulsada
 #endif
     if (keysWake && digitalRead(BOARD_BTN_BOOT) == BOARD_BTN_PRESSED_LEVEL) { delay(1); return; }  // tecla BOOT pulsada
-    uint32_t ms = POWER_SLEEP_MS;
+    uint32_t ms = lightSleepMaxMs(c);
     uint32_t iv = frameIntervalMs(c);
     if (iv) {  // pantalla encendida: hasta el proximo frame
       uint32_t due = lastRender + iv - millis();
       if ((int32_t)due < (int32_t)ms) ms = (int32_t)due > 1 ? due : 1;
     }
+    if (ms < 5) { delay(1); return; }  // no compensa
     esp_sleep_enable_timer_wakeup((uint64_t)ms * 1000);
+    if (BOARD_BATTERY_SAVER)
+      gpio_wakeup_enable((gpio_num_t)BOARD_BTN_PWR_SENSE,
+                         BOARD_BTN_PWR_PRESSED_LEVEL ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL);
     if (keysWake) {
       gpio_wakeup_enable((gpio_num_t)BOARD_TP_INT, GPIO_INTR_LOW_LEVEL);
 #if BOARD_HAS_USER_BTN
@@ -1247,9 +1285,16 @@ void idleWait(PowerCtx c) {
       gpio_wakeup_enable((gpio_num_t)BOARD_BTN_USER, GPIO_INTR_LOW_LEVEL);
 #endif
       gpio_wakeup_enable((gpio_num_t)BOARD_BTN_BOOT, GPIO_INTR_LOW_LEVEL);  // y BOOT
-      esp_sleep_enable_gpio_wakeup();
     }
+    esp_sleep_enable_gpio_wakeup();
+    uint32_t slept = millis();
     esp_light_sleep_start();
+    gSleepCount++;
+    gSleepMs += millis() - slept;
+    if (BOARD_BATTERY_SAVER) {
+      gpio_wakeup_disable((gpio_num_t)BOARD_BTN_PWR_SENSE);
+      gpio_set_intr_type((gpio_num_t)BOARD_BTN_PWR_SENSE, GPIO_INTR_DISABLE);
+    }
 #if BOARD_HAS_USER_BTN
     gpio_wakeup_disable((gpio_num_t)BOARD_BTN_USER);
     gpio_set_intr_type((gpio_num_t)BOARD_BTN_USER, GPIO_INTR_DISABLE);  // sin interrupcion: se lee en el loop
@@ -1593,6 +1638,12 @@ void handleSerial() {
     Serial.println("DONE");                                     // PWR enciende. OFF s: tambien se enciende sola a los s
     softPowerOff(line.length() > 4 ? (uint32_t)line.substring(4).toInt() : 0);
 #endif
+  } else if (line == "POWER") {  // v4.38: cuanto se duerme y que esta apagado (con USB no se duerme: los
+    Serial.printf("sleeps=%lu slept=%lus up=%lus cpu=%luMHz panelOff=%d codec=%d pwrPin=%d\n",  // contadores
+                  (unsigned long)gSleepCount, (unsigned long)(gSleepMs / 1000), (unsigned long)(millis() / 1000),  // dicen
+                  (unsigned long)getCpuFrequencyMhz(), gPanelOff ? 1 : 0, audioCodecOn() ? 1 : 0,  // lo de antes de
+                  digitalRead(BOARD_BTN_PWR_SENSE));                                               // enchufarla)
+    Serial.println("DONE");
   } else if (line == "SAVER") {  // como tras 5 min sin tocar: salvapantallas
     lastInteract = millis() - POWER_DIM2_MS - 1;
     gFaceDown = false;

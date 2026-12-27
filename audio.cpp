@@ -5,6 +5,8 @@
 #include <Wire.h>
 #include <ESP_I2S.h>
 #include <Preferences.h>
+#include <atomic>
+#include "tuning.h"
 
 // ---------------------------------------------------------------------------
 // Audio del TamaPoke: códec ES8311 (DAC -> amplificador PA -> altavoz) por I2S.
@@ -25,6 +27,9 @@ static uint32_t gAmpHoldUntil = 0;  // un efecto pedido en reposo mantiene el am
 static bool gAmpHold = false;       // (indicador aparte: asi la comparacion no falla al dar la vuelta millis())
 static uint32_t gAmpOnAt = 0;       // cuando se encendio el amplificador
 static QueueHandle_t gQ = nullptr;
+static bool gCodecOn = false;          // codec e I2S encendidos (v4.38: en reposo se apagan)
+static std::atomic<int> gPending{0};   // efectos en la cola o sonando
+static std::atomic<uint32_t> gQuietAt{0};  // cuando termino el ultimo
 
 // El NS4150B tarda bastante mas de 8 ms en estabilizarse tras cada apagado, asi
 // que encenderlo justo antes de cada efecto se comia los cortos: el jingle de
@@ -204,15 +209,38 @@ static void playTone(uint16_t f, uint16_t ms) {
 static void audioTask(void *) {
   uint8_t id;
   for (;;) {
-    if (xQueueReceive(gQ, &id, portMAX_DELAY) && gVol && gReady &&
-        id < SFX_COUNT) {
+    if (!xQueueReceive(gQ, &id, portMAX_DELAY)) continue;
+    if (gVol && gReady && id < SFX_COUNT) {
       const SfxDef &d = SFX[id];
       // el NS4150B tarda mas de 8 ms en estabilizarse: si se acaba de encender, el efecto espera
       int32_t since = (int32_t)(millis() - gAmpOnAt);
       if (since >= 0 && since < 50) vTaskDelay(pdMS_TO_TICKS(50 - since));
       for (uint8_t i = 0; i < d.len; i++) playTone(d.n[i].f, d.n[i].ms);
     }
+    gQuietAt = millis();
+    gPending--;
   }
+}
+
+static bool i2sStart() {
+  return i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, I2S_STD_SLOT_BOTH);
+}
+
+// apagado del codec (secuencia es8311_suspend del driver de Espressif) y del I2S con su MCLK. Solo desde el
+// loop principal (dueno de Wire) y con la tarea de audio parada en la cola
+static void codecSleep() {
+  static const uint8_t SEQ[][2] = { { 0x32, 0x00 }, { 0x17, 0x00 }, { 0x0E, 0xFF }, { 0x12, 0x02 }, { 0x14, 0x00 },
+                                    { 0x0D, 0xFA }, { 0x15, 0x00 }, { 0x02, 0x10 }, { 0x00, 0x00 }, { 0x00, 0x1F },
+                                    { 0x01, 0x30 }, { 0x01, 0x00 }, { 0x45, 0x00 }, { 0x0D, 0xFC }, { 0x02, 0x00 } };
+  for (const auto &r : SEQ) esW(r[0], r[1]);
+  i2s.end();
+  gCodecOn = false;
+}
+static void codecWake() {
+  if (gCodecOn || !gReady) return;
+  if (!i2sStart()) return;
+  if (!es8311Init(gVol)) { i2s.end(); return; }  // se reintenta en el proximo efecto
+  gCodecOn = true;
 }
 
 void audioBegin() {
@@ -221,8 +249,7 @@ void audioBegin() {
   digitalWrite(BOARD_AUDIO_PA, LOW);   // hasta saber si el sonido esta activado
 
   i2s.setPins(BOARD_I2S_BCLK, BOARD_I2S_LRCK, BOARD_I2S_DOUT, BOARD_I2S_DIN, BOARD_I2S_MCLK);
-  if (!i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT,
-                 I2S_SLOT_MODE_STEREO, I2S_STD_SLOT_BOTH)) {
+  if (!i2sStart()) {
     Serial.println("I2S begin fallo");
     return;
   }
@@ -237,13 +264,18 @@ void audioBegin() {
   if (!es8311Init(gVol)) { Serial.println("ES8311 no responde (audio off)"); return; }
 
   gReady = true;
+  gCodecOn = true;
   updateAmplifierPower();
   gQ = xQueueCreate(8, sizeof(uint8_t));
   xTaskCreatePinnedToCore(audioTask, "audio", 4096, nullptr, 1, nullptr, 0);
   sfxPlay(SFX_HATCH);  // jingle de arranque (confirma que suena)
 }
 
-bool audioBusy() { return gAmpHold && (int32_t)(gAmpHoldUntil - millis()) > 0; }
+bool audioBusy() {
+  if (gPending > 0 || (gQuietAt && millis() - gQuietAt < AUDIO_TAIL_MS)) return true;
+  return gAmpHold && (int32_t)(gAmpHoldUntil - millis()) > 0;
+}
+bool audioCodecOn() { return gCodecOn; }
 
 void sfxPlay(uint8_t id) {
   if (gReady && gVol && gQ) {
@@ -252,7 +284,10 @@ void sfxPlay(uint8_t id) {
       gAmpHold = true;
       updateAmplifierPower();
     }
-    xQueueSend(gQ, &id, 0);  // descarta si la cola esta llena
+    codecWake();
+    if (!gCodecOn) return;
+    gPending++;
+    if (!xQueueSend(gQ, &id, 0)) gPending--;  // descarta si la cola esta llena
   }
 }
 
@@ -262,7 +297,7 @@ void audioSetLevel(uint8_t level) {
   level = volClamp(level);
   // apagado no toca el registro: el amplificador se apaga y no se encola nada, y al volver se
   // escribe el nivel nuevo
-  if (gReady && level) esW(0x32, volDacReg(level));
+  if (gReady && gCodecOn && level) esW(0x32, volDacReg(level));
   gVol = level;
   updateAmplifierPower();
   Preferences p;
@@ -276,4 +311,18 @@ bool audioEnabled() { return gVol > 0; }
 void audioSetIdle(bool idle) {
   gIdle = idle;
   updateAmplifierPower();  // tambien cuando vence el mantenimiento de un aviso
+  // codec e I2S: apagados en reposo (o sin volumen) tras un rato callado
+  if (!BOARD_BATTERY_SAVER) return;
+  static uint32_t quietSince = 0;
+  if (!idle && gVol) {
+    quietSince = 0;
+    codecWake();
+    return;
+  }
+  if (!gCodecOn || audioBusy()) {
+    quietSince = 0;
+    return;
+  }
+  if (!quietSince) quietSince = millis() | 1;
+  else if (millis() - quietSince >= AUDIO_OFF_AFTER_MS) codecSleep();
 }

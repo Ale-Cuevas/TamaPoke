@@ -39,6 +39,8 @@ struct PowerCtx {
   uint8_t brightLevel;  // nivel elegido, 0..BRIGHT_LEVELS-1
   bool faceDown;      // boca abajo: nadie mira, la pantalla casi apagada como antes
   bool linkOpen;      // radio ESP-NOW encendida: no se atenua, no entra en light sleep y refresca activo
+  bool saver;         // placa con el ahorro extra (BOARD_BATTERY_SAVER, v4.38: la 1.75C): pantalla que se
+                      // apaga sola, light sleep y amplificador apagado al minuto, CPU a 80 MHz
 };
 
 // ms desde `last`, sin desbordar si `last` es posterior a `now` (un toque atendido despues de
@@ -53,6 +55,16 @@ inline uint8_t dimStageFor(uint32_t idleMs) {
   return idleMs > POWER_DIM2_MS ? DIM_OFF : idleMs > POWER_DIM1_MS ? DIM_LOW : DIM_AWAKE;
 }
 
+// v4.38: sin USB la pantalla se apaga sola tras un rato de salvapantallas (antes se quedaba encendida
+// hasta que se pulsaba PWR). A diferencia de apagarla con PWR (screenOff), el tactil, BOOT y una
+// sacudida la encienden. Los juegos que se juegan sin tocar renuevan la inactividad ellos solos.
+inline bool autoOffActive(const PowerCtx &c) {
+  if (!c.saver || c.screenOff || c.usb || c.linkOpen) return false;
+  return c.idleMs > (c.sleeping ? POWER_OFF_ASLEEP_MS : POWER_OFF_MS);
+}
+// pantalla a oscuras, por PWR o sola
+inline bool screenDark(const PowerCtx &c) { return c.screenOff || autoOffActive(c); }
+
 // bateria baja: se ahorra mas (solo si de verdad depende de la bateria)
 // Salvapantallas (v1.28, burnin.h): a los 5 min sin tocar (DIM_OFF, POWER_DIM2_MS; 2 min de la v1.50 a la v4.0) la
 // pantalla ya no es la escena entera a brillo 8 sino un fondo negro con el bicho y la hora.
@@ -60,7 +72,7 @@ inline uint8_t dimStageFor(uint32_t idleMs) {
 // es negro (pixeles apagados), asi que gasta poco igualmente.
 // v1.31: el mismo brillo con el bicho dormido (antes 16, y no se veia bien).
 inline bool saverActive(const PowerCtx &c) {
-  return !c.screenOff && !c.faceDown && !c.linkOpen && dimStageFor(c.idleMs) == DIM_OFF;
+  return !screenDark(c) && !c.faceDown && !c.linkOpen && dimStageFor(c.idleMs) == DIM_OFF;
 }
 
 // Boton PWR, pulsacion corta (v1.32): recorre tres vistas, juego -> salvapantallas -> apagada
@@ -69,7 +81,7 @@ inline bool saverActive(const PowerCtx &c) {
 // los 4,5 min o boca abajo, que no son el salvapantallas).
 enum PwrView : uint8_t { VIEW_ON = 0, VIEW_SAVER, VIEW_OFF };
 inline PwrView pwrViewOf(const PowerCtx &c) {
-  return c.screenOff ? VIEW_OFF : saverActive(c) ? VIEW_SAVER : VIEW_ON;
+  return screenDark(c) ? VIEW_OFF : saverActive(c) ? VIEW_SAVER : VIEW_ON;
 }
 inline PwrView pwrNext(PwrView v) {
   return v == VIEW_ON ? VIEW_SAVER : v == VIEW_SAVER ? VIEW_OFF : VIEW_ON;
@@ -84,7 +96,7 @@ inline bool batteryCritical(const PowerCtx &c) { return c.batPct >= 0 && c.batPc
 // nivel), y con un tope cuando queda poca bateria. v1.31: dormido o despierto da igual; antes
 // el bicho dormido bajaba la pantalla a 25 (10 atenuada, 16 el salvapantallas) y costaba verla.
 inline uint8_t brightnessFor(const PowerCtx &c) {
-  if (c.screenOff) return 0;
+  if (screenDark(c)) return 0;
   uint8_t stage = c.linkOpen ? (uint8_t)DIM_AWAKE : dimStageFor(c.idleMs);
   uint8_t lv = brightLevelValue(c.brightLevel);
   uint8_t t = lv;
@@ -100,7 +112,7 @@ inline uint8_t brightnessFor(const PowerCtx &c) {
 // ms entre frames; 0 = no se dibuja (pantalla apagada). Cada frame cuesta un render
 // completo y el volcado del lienzo por QSPI, y el panel solo cambia si se redibuja.
 inline uint32_t frameIntervalMs(const PowerCtx &c) {
-  if (c.screenOff) return 0;
+  if (screenDark(c)) return 0;
   if (c.gameOpen || c.linkOpen) return GAME_FRAME_MS;  // el juego o el enlace mandan; la fisica va por tiempo real
   uint32_t ms;
   uint8_t stage = dimStageFor(c.idleMs);
@@ -113,20 +125,30 @@ inline uint32_t frameIntervalMs(const PowerCtx &c) {
 }
 
 // el amplificador del altavoz consume en reposo: solo se tiene encendido mientras
-// alguien puede estar jugando (dormidos tambien suena: v4.6)
+// alguien puede estar jugando (dormidos tambien suena: v4.6). v4.38: sin USB, solo el primer minuto
+// sin tocar (despues la CPU duerme entre frames y los avisos lo encienden ellos solos)
 inline bool amplifierWanted(const PowerCtx &c) {
-  return !c.screenOff && dimStageFor(c.idleMs) == DIM_AWAKE;
+  if (c.screenOff || dimStageFor(c.idleMs) != DIM_AWAKE) return false;
+  return !c.saver || c.usb || c.gameOpen || c.linkOpen || c.idleMs <= POWER_CALM_MS;
 }
 
 // pausa del bucle principal en un pase que no dibuja
 inline uint32_t idleDelayMs(const PowerCtx &c) { return c.screenOff ? 20 : 1; }
 
-// con la pantalla apagada, o casi apagada (5 min sin tocar), y sin USB se duerme la CPU (light
-// sleep) entre frames y sondeos; con USB no: se perderia el puerto serie de la tarjeta SD
+// sin USB se duerme la CPU (light sleep) entre frames y sondeos: apagada, o tras un minuto sin tocar
+// (v4.38: antes solo a los 5 min); con un juego abierto, como antes, solo ya casi apagada. Con USB no:
+// se perderia el puerto serie de la tarjeta SD
 inline bool lightSleepAllowed(const PowerCtx &c) {
-  return !c.usb && !c.linkOpen && (c.screenOff || dimStageFor(c.idleMs) == DIM_OFF);
+  if (c.usb || c.linkOpen) return false;
+  if (c.screenOff || dimStageFor(c.idleMs) == DIM_OFF) return true;
+  return c.saver && !c.gameOpen && c.idleMs > POWER_CALM_MS;
 }
-#define POWER_SLEEP_MS 200  // duracion de cada sueno; el toque despierta antes
+// duracion maxima de cada sueno; el toque y las teclas despiertan antes
+inline uint32_t lightSleepMaxMs(const PowerCtx &c) { return c.saver && screenDark(c) ? POWER_SLEEP_DARK_MS : POWER_SLEEP_MS; }
+
+// MHz de la CPU fuera del dibujo (dibujar va siempre a CPU_FAST_MHZ). APB sigue a 80 MHz en los dos,
+// asi que QSPI, I2C, I2S y el USB no se enteran
+inline uint32_t cpuIdleMhz(const PowerCtx &c) { return !c.saver || c.gameOpen || c.linkOpen ? CPU_FAST_MHZ : CPU_IDLE_MHZ; }
 
 // cada cuanto se lee la bateria por I2C
 inline uint32_t powerCacheMs(const PowerCtx &c) {

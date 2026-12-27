@@ -6,6 +6,15 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.38] - 2026-12-27
+
+### Changed
+
+- **Longer battery life (AMOLED-1.75C only):** off USB, the screen now turns itself off after 15 minutes untouched (7
+  with the home pets asleep); a touch, shake, BOOT or PWR wakes it. The panel, touch chip and sound chip power down when
+  not needed, the CPU sleeps between frames after a minute and idles at 80 MHz. The 2.16 behaves as before.
+- **`POWER` serial command:** shows how long the board has slept and what is switched off.
+
 ## [4.37] - 2026-12-27
 
 ### Changed
