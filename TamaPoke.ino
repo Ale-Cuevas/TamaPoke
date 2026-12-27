@@ -757,7 +757,7 @@ void setup() {
   // tecla BOOT = atras (ver onBack). Igual: pull-up externo, baja al pulsar. Es un pin
   // de arranque, pero solo cuenta al encender: despues es una entrada normal
   pinMode(BOARD_BTN_BOOT, INPUT);
-  pinMode(BOARD_BTN_PWR_SENSE, INPUT);  // la tecla PWR vista por un GPIO (pull-up y BSS138 externos): despierta del light sleep
+  if (BOARD_BATTERY_SAVER) pinMode(BOARD_BTN_PWR_SENSE, INPUT);  // la tecla PWR vista por un GPIO (pull-up y BSS138 externos): despierta del light sleep
 
   sdBegin();  // en 1.75C carga /mons/flashset.bin antes de pet.begin()
   pet.timedEggs = true;  // Y3: los huevos se ponen en el patio y eclosionan a las 2 h (EGG_HATCH_MIN; los de captura, a los 30 min: CAPTURE_EGG_MIN)
@@ -1111,6 +1111,7 @@ PowerCtx powerCtx(uint32_t now) {
   c.brightLevel = gBright;
   c.faceDown = gFaceDown;
   c.linkOpen = linkRadioActive() || linkOpen;
+  c.saver = BOARD_BATTERY_SAVER;
   return c;
 }
 
@@ -1218,7 +1219,7 @@ void updateBrightness(uint32_t now) {
   uint8_t target = brightnessFor(c);
   static uint8_t current = 255;
   // v4.37: a oscuras (brillo 0) el panel entra en sleep-in; al volver hay que sacarlo antes de dar brillo
-  const bool dark = target == 0;
+  const bool dark = BOARD_BATTERY_SAVER && target == 0;
   if (dark != gPanelOff) {
     gPanelOff = dark;
     if (dark) {
@@ -1234,7 +1235,7 @@ void updateBrightness(uint32_t now) {
     panel->setBrightness(target);
   }
   // el tactil solo se duerme apagada con PWR: apagada sola, un toque tiene que encenderla. Despierta con un reset
-  if (screenOff != gTouchAsleep) {
+  if (BOARD_BATTERY_SAVER && screenOff != gTouchAsleep) {
     gTouchAsleep = screenOff;
     if (screenOff) touch.sleep();
     else {
@@ -1253,8 +1254,10 @@ void updateBrightness(uint32_t now) {
 // puerto serie de la tarjeta SD: se mira sin cache, por si se acaba de enchufar.
 void idleWait(PowerCtx c) {
   // no se duerme con un aviso sonando, con el dedo apoyado ni con PWR pulsada (su pulsacion se lee al soltar)
-  if (lightSleepAllowed(c) && !audioBusy() && !wasPressed && millis() - gRenderEndMs >= 10 &&
-      digitalRead(BOARD_BTN_PWR_SENSE) != BOARD_BTN_PWR_PRESSED_LEVEL) {
+  // (sin el ahorro extra, 100 ms desde que empezo el dibujo, como hasta la v4.36)
+  const bool rendered = BOARD_BATTERY_SAVER ? millis() - gRenderEndMs >= 10 : millis() - lastRender >= 100;
+  if (lightSleepAllowed(c) && !audioBusy() && !wasPressed && rendered &&
+      !(BOARD_BATTERY_SAVER && digitalRead(BOARD_BTN_PWR_SENSE) == BOARD_BTN_PWR_PRESSED_LEVEL)) {
     c.usb = usbPresentNow();
     if (!lightSleepAllowed(c)) { delay(idleDelayMs(c)); return; }
     // apagada con PWR, el tactil, BOOT y USER no hacen nada: ni impiden el sueno ni lo cortan
@@ -1272,8 +1275,9 @@ void idleWait(PowerCtx c) {
     }
     if (ms < 5) { delay(1); return; }  // no compensa
     esp_sleep_enable_timer_wakeup((uint64_t)ms * 1000);
-    gpio_wakeup_enable((gpio_num_t)BOARD_BTN_PWR_SENSE,
-                       BOARD_BTN_PWR_PRESSED_LEVEL ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL);
+    if (BOARD_BATTERY_SAVER)
+      gpio_wakeup_enable((gpio_num_t)BOARD_BTN_PWR_SENSE,
+                         BOARD_BTN_PWR_PRESSED_LEVEL ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL);
     if (keysWake) {
       gpio_wakeup_enable((gpio_num_t)BOARD_TP_INT, GPIO_INTR_LOW_LEVEL);
 #if BOARD_HAS_USER_BTN
@@ -1287,8 +1291,10 @@ void idleWait(PowerCtx c) {
     esp_light_sleep_start();
     gSleepCount++;
     gSleepMs += millis() - slept;
-    gpio_wakeup_disable((gpio_num_t)BOARD_BTN_PWR_SENSE);
-    gpio_set_intr_type((gpio_num_t)BOARD_BTN_PWR_SENSE, GPIO_INTR_DISABLE);
+    if (BOARD_BATTERY_SAVER) {
+      gpio_wakeup_disable((gpio_num_t)BOARD_BTN_PWR_SENSE);
+      gpio_set_intr_type((gpio_num_t)BOARD_BTN_PWR_SENSE, GPIO_INTR_DISABLE);
+    }
 #if BOARD_HAS_USER_BTN
     gpio_wakeup_disable((gpio_num_t)BOARD_BTN_USER);
     gpio_set_intr_type((gpio_num_t)BOARD_BTN_USER, GPIO_INTR_DISABLE);  // sin interrupcion: se lee en el loop

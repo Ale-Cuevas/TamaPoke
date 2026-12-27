@@ -9,6 +9,7 @@ static PowerCtx ctx(uint32_t idle) {
   c.usb = false;
   c.batPct = 80;
   c.brightLevel = BRIGHT_DEFAULT;
+  c.saver = true;  // la 1.75C; la 2.16 (false) se prueba aparte
   return c;
 }
 
@@ -384,4 +385,21 @@ TEST(power, con_enlace_abierto_no_atenua_ni_salvapantallas_ni_light_sleep) {
   CHECK(!lightSleepAllowed(c));
   CHECK_EQ((int)brightnessFor(c), (int)brightLevelValue(BRIGHT_DEFAULT));
   CHECK_EQ((int)frameIntervalMs(c), (int)GAME_FRAME_MS);
+}
+
+// Promesa de diseno (v4.37): sin el ahorro extra (la 2.16) todo sigue como en la v4.36
+TEST(power, sin_ahorro_extra_nada_cambia) {
+  PowerCtx c = ctx(POWER_OFF_MS + 1);
+  c.saver = false;
+  CHECK(!autoOffActive(c));
+  CHECK(saverActive(c));
+  CHECK_EQ((int)cpuIdleMhz(c), CPU_FAST_MHZ);
+  c.screenOff = true;
+  CHECK_EQ((int)lightSleepMaxMs(c), POWER_SLEEP_MS);
+  c = ctx(POWER_DIM2_MS);
+  c.saver = false;
+  CHECK(!lightSleepAllowed(c));
+  c = ctx(POWER_DIM1_MS);
+  c.saver = false;
+  CHECK(amplifierWanted(c));
 }

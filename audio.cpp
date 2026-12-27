@@ -312,6 +312,7 @@ void audioSetIdle(bool idle) {
   gIdle = idle;
   updateAmplifierPower();  // tambien cuando vence el mantenimiento de un aviso
   // codec e I2S: apagados en reposo (o sin volumen) tras un rato callado
+  if (!BOARD_BATTERY_SAVER) return;
   static uint32_t quietSince = 0;
   if (!idle && gVol) {
     quietSince = 0;

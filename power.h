@@ -39,6 +39,8 @@ struct PowerCtx {
   uint8_t brightLevel;  // nivel elegido, 0..BRIGHT_LEVELS-1
   bool faceDown;      // boca abajo: nadie mira, la pantalla casi apagada como antes
   bool linkOpen;      // radio ESP-NOW encendida: no se atenua, no entra en light sleep y refresca activo
+  bool saver;         // placa con el ahorro extra (BOARD_BATTERY_SAVER, v4.37: la 1.75C): pantalla que se
+                      // apaga sola, light sleep y amplificador apagado al minuto, CPU a 80 MHz
 };
 
 // ms desde `last`, sin desbordar si `last` es posterior a `now` (un toque atendido despues de
@@ -57,7 +59,7 @@ inline uint8_t dimStageFor(uint32_t idleMs) {
 // hasta que se pulsaba PWR). A diferencia de apagarla con PWR (screenOff), el tactil, BOOT y una
 // sacudida la encienden. Los juegos que se juegan sin tocar renuevan la inactividad ellos solos.
 inline bool autoOffActive(const PowerCtx &c) {
-  if (c.screenOff || c.usb || c.linkOpen) return false;
+  if (!c.saver || c.screenOff || c.usb || c.linkOpen) return false;
   return c.idleMs > (c.sleeping ? POWER_OFF_ASLEEP_MS : POWER_OFF_MS);
 }
 // pantalla a oscuras, por PWR o sola
@@ -127,7 +129,7 @@ inline uint32_t frameIntervalMs(const PowerCtx &c) {
 // sin tocar (despues la CPU duerme entre frames y los avisos lo encienden ellos solos)
 inline bool amplifierWanted(const PowerCtx &c) {
   if (c.screenOff || dimStageFor(c.idleMs) != DIM_AWAKE) return false;
-  return c.usb || c.gameOpen || c.linkOpen || c.idleMs <= POWER_CALM_MS;
+  return !c.saver || c.usb || c.gameOpen || c.linkOpen || c.idleMs <= POWER_CALM_MS;
 }
 
 // pausa del bucle principal en un pase que no dibuja
@@ -139,14 +141,14 @@ inline uint32_t idleDelayMs(const PowerCtx &c) { return c.screenOff ? 20 : 1; }
 inline bool lightSleepAllowed(const PowerCtx &c) {
   if (c.usb || c.linkOpen) return false;
   if (c.screenOff || dimStageFor(c.idleMs) == DIM_OFF) return true;
-  return !c.gameOpen && c.idleMs > POWER_CALM_MS;
+  return c.saver && !c.gameOpen && c.idleMs > POWER_CALM_MS;
 }
 // duracion maxima de cada sueno; el toque y las teclas despiertan antes
-inline uint32_t lightSleepMaxMs(const PowerCtx &c) { return screenDark(c) ? POWER_SLEEP_DARK_MS : POWER_SLEEP_MS; }
+inline uint32_t lightSleepMaxMs(const PowerCtx &c) { return c.saver && screenDark(c) ? POWER_SLEEP_DARK_MS : POWER_SLEEP_MS; }
 
 // MHz de la CPU fuera del dibujo (dibujar va siempre a CPU_FAST_MHZ). APB sigue a 80 MHz en los dos,
 // asi que QSPI, I2C, I2S y el USB no se enteran
-inline uint32_t cpuIdleMhz(const PowerCtx &c) { return c.gameOpen || c.linkOpen ? CPU_FAST_MHZ : CPU_IDLE_MHZ; }
+inline uint32_t cpuIdleMhz(const PowerCtx &c) { return !c.saver || c.gameOpen || c.linkOpen ? CPU_FAST_MHZ : CPU_IDLE_MHZ; }
 
 // cada cuanto se lee la bateria por I2C
 inline uint32_t powerCacheMs(const PowerCtx &c) {
