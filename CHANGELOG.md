@@ -6,6 +6,17 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.37] - 2026-12-27
+
+### Changed
+
+- **Needs drain more slowly (`tuning.h`):** from full and awake, food now empties in 3 h 30 (was 1 h 40), energy in 5 h
+  (was 3 h 20) and happiness in about 3 h (was about 1 h 25). Poops left lying drain happiness less often too.
+- **Games cost and give less, to match:** every game takes less energy and food and gives less happiness. The ball game
+  costs far less energy (4 + score/5, was 10 + score/2). Training, coins and bond are unchanged.
+- **No XP while asleep at night:** a pet asleep between 23:00 and 9:00 no longer grows, with the board on or off. Naps
+  and time awake still count.
+
 ## [4.36] - 2026-12-18
 
 ### Added

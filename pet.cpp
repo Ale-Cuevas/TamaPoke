@@ -505,11 +505,11 @@ void Pet::syncHome(uint32_t seen, uint32_t mins) {
       if (yardEgg() ? eggMinutesLeft(seen + (i + 1) * 60) == 0 : ageMinutes >= STARTER_EGG_MIN) hatch();  // eclosiona en tu ausencia
       continue;
     }
-    growMin++;  // crece igual apagado que en vivo, dormido o despierto
     // la noche (v1.63) tambien pasa apagada: a las BED_HOUR se duerme y a las WAKE_HOUR se despierta
     // (sin sonido: no hay nadie mirando). La hora de este minuto sale de la ultima vista
     int h = hourAt(seen + (i + 1) * 60);
     nightMinute(h, false);
+    if (growsNow(h)) growMin++;  // crece igual apagado que en vivo (v4.37: no durmiendo de noche)
     gymSessMinute(seen + (i + 1) * 60);  // los muebles a mano: la sesion de gimnasio, con la hora de este minuto
     if (sleeping) {  // descanso: baja lento y con suelo, igual que en vivo
       sleepMinute(full, h);
@@ -517,7 +517,7 @@ void Pet::syncHome(uint32_t seen, uint32_t mins) {
     }
     // v3.20: el gimnasio y el juguete tambien apagada, con los topes del dia de ESTE minuto (no el de hoy)
     homeMinute(h, (seen + (i + 1) * 60) / 86400, false, seen + (i + 1) * 60);
-    if (!full) fullness = dropTo(fullness, FOOD_DRAIN, OFFLINE_FLOOR);
+    if (!full) fullness = dropTo(fullness, foodDrainAt(ageMinutes), OFFLINE_FLOOR);
     if (ageMinutes % ENE_DRAIN_EVERY == 0) eneDrop(ENE_DRAIN, OFFLINE_FLOOR, seen + (i + 1) * 60);  // (v3.33: la bebida)
     if (ageMinutes % JOY_DRAIN_EVERY == 0) joy = dropTo(joy, JOY_DRAIN, OFFLINE_FLOOR);
     if (fullness < JOY_HUNGRY_BELOW) joy = dropTo(joy, JOY_DRAIN_HUNGRY, OFFLINE_FLOOR);
@@ -599,14 +599,14 @@ bool Pet::tickHome() {
     }
     return false;
   }
-  growMin++;  // el nivel sale de aqui (growth.h), despierto o dormido
   int h = localHour();
   nightMinute(h, true);  // la noche (v1.63): se duerme o se despierta solo
+  if (growsNow(h)) growMin++;  // el nivel sale de aqui (growth.h); v4.37: no durmiendo de noche
   gymSessMinute(lastSeenEpoch);  // los muebles a mano: la sesion de gimnasio (si se acaba de dormir, se corta)
 
   // el sueño es descanso: la energia se recupera y las necesidades bajan MUCHO
   // mas lento que despierto y con suelo (amanece pidiendo algo de mimo, no a
-  // cero, sin descuidos ni escapadas). despierto: comida -FOOD_DRAIN/min, energia/joy cada *_EVERY min.
+  // cero, sin descuidos ni escapadas). despierto: comida foodDrainAt, energia/joy cada *_EVERY min.
   // El peso aun se quema; la racha de buen cuidado (goodTicks) queda en pausa.
   if (sleeping) {
     sleepMinute(full, h);
@@ -617,7 +617,7 @@ bool Pet::tickHome() {
   // la subida de nivel ya no suena aqui: la detecta la UI (fx.h) por cualquier via (minuto,
   // tiempo apagado, Caramelo Raro, LVL) y la anuncia con su propio sonido
 
-  if (!full) fullness = clamp100(fullness - FOOD_DRAIN);
+  if (!full) fullness = clamp100(fullness - foodDrainAt(ageMinutes));
   if (fullness > POOP_MIN_FOOD && poops < POOP_MAX && random(100) < POOP_ODDS) addPoop();
 
   // la energia baja cada ENE_DRAIN_EVERY min; el sobrepeso da pereza: cae el doble (en el mismo toque)

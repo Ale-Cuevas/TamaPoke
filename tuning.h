@@ -65,14 +65,16 @@
 // --------------------------------------------------------------------------------------------
 // Necesidades despierto: lo que baja cada minuto (Pet::tick, pet.cpp). Barras de 0 a 100.
 // --------------------------------------------------------------------------------------------
-// (v3.11: el doble de lento que antes: comida -2/min, energia y felicidad -1/min, hambre -2 mas)
-#define FOOD_DRAIN 1            // comida -1/min (nada mientras dura la tarta)
+// v4.37: de barras llenas y despierto, la comida se vacia en 3 h 30, la energia en 5 h y la felicidad en ~3 h (de media,
+// contando el hambre y las cacas sin quitar). La comida baja FOOD_DRAIN puntos cada FOOD_DRAIN_EVERY min, repartidos.
+#define FOOD_DRAIN 10           // comida -10 cada FOOD_DRAIN_EVERY min (nada mientras dura la tarta)
+#define FOOD_DRAIN_EVERY 21
 #define ENE_DRAIN 1             // energia -1 cada ENE_DRAIN_EVERY min...
-#define ENE_DRAIN_EVERY 2
+#define ENE_DRAIN_EVERY 3
 #define OVERWEIGHT_AT 50        // ...y -OVERWEIGHT_ENE_DRAIN mas (en el mismo toque) con el peso por encima de esto
 #define OVERWEIGHT_ENE_DRAIN 1
 #define JOY_DRAIN 1             // felicidad -1 cada JOY_DRAIN_EVERY min...
-#define JOY_DRAIN_EVERY 2
+#define JOY_DRAIN_EVERY 6
 #define JOY_DRAIN_HUNGRY 1      // ...y -1 mas cada minuto con la comida por debajo de JOY_HUNGRY_BELOW
 #define JOY_HUNGRY_BELOW 30
 #define NEED_LOW 25             // por debajo: esta triste (mood) y lo pide en un globo del patio
@@ -91,7 +93,7 @@
 // v3.1 (sin limpieza): una caca con mas de POOP_STALE_MIN min en el suelo es "vieja" y, despierto, cada
 // POOP_JOY_EVERY min quita felicidad: POOP_JOY_DRAIN[n] con n = cuantas viejas hay (0..POOP_MAX). Dormido no
 #define POOP_STALE_MIN 5
-#define POOP_JOY_EVERY 3
+#define POOP_JOY_EVERY 12
 static const uint8_t POOP_JOY_DRAIN[POOP_MAX + 1] = { 0, 1, 2, 4 };
 
 // el peso es grasa de mas: 0 = en forma. Una tarta (+12) dura ~3 h despierto (v1.22)
@@ -141,7 +143,7 @@ static const uint8_t POOP_JOY_DRAIN[POOP_MAX + 1] = { 0, 1, 2, 4 };
 // por encima de NEED_ALARM_AT: al encender no suena la alarma de necesidad)
 #define OFFLINE_FLOOR 16
 static_assert(OFFLINE_FLOOR > NEED_ALARM_AT && OFFLINE_FLOOR > SLIP_AT, "tuning.h: el suelo de ausencia queda por encima de la alarma y del descuido");
-static_assert(ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY >= 1 && NIGHT_FOOD_JOY_EVERY >= 1,
+static_assert(FOOD_DRAIN_EVERY >= FOOD_DRAIN && ENE_DRAIN_EVERY >= 1 && JOY_DRAIN_EVERY >= 1 && NAP_FOOD_JOY_EVERY >= 1 && NIGHT_FOOD_JOY_EVERY >= 1,
               "tuning.h: los *_EVERY son divisores (un 0 dividiria por cero)");
 #define OFFLINE_POOP_EVERY_MIN 240   // una caca cada 4 h despierto apagada
 #define OFFLINE_MAX_MIN (14UL * 24 * 60)  // como mucho 2 semanas de golpe
@@ -288,22 +290,22 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 // Minijuegos: lo que dan (la fisica y la dificultad estan en ballgame.h, zengame.h y dashgame.h)
 // --------------------------------------------------------------------------------------------
 #define GAME_BOND 2                // cualquier partida terminada: vinculo
-#define GAME_FOOD_COST 5           // comida que cuesta jugar (nada con tarta)...
+#define GAME_FOOD_COST 3           // comida que cuesta jugar (nada con tarta)...
 #define GAME_FLOOR 5               // ...sin bajar de aqui (tambien la energia)
 // pelota (VEL): entrenamiento = puntos / BALL_SPE_DIV (sin tope por partida); felicidad = BASE + puntos *
 // PER_POINT, con la parte de los puntos hasta BALL_JOY_BONUS_MAX; energia = ENE_BASE + puntos / ENE_DIV
 #define BALL_SPE_DIV 5
-#define BALL_JOY_BASE 5
-#define BALL_JOY_PER_POINT 2
-#define BALL_JOY_BONUS_MAX 30
-#define BALL_ENE_BASE 10
-#define BALL_ENE_DIV 2
+#define BALL_JOY_BASE 3
+#define BALL_JOY_PER_POINT 1
+#define BALL_JOY_BONUS_MAX 15
+#define BALL_ENE_BASE 4
+#define BALL_ENE_DIV 5
 #define GAME_WEIGHT_DIV 2          // pelota: -puntos/2 de peso
 // fuerza (FUE, v3.29): el saco que se balancea (swinggame.h) y los combos (combogame.h). Los dos pagan por
 // Pet::trainStrength: FUE = puntos / su divisor, como mucho STR_GAIN_MAX por sesion
 #define STR_GAIN_MAX 18            // tope de FUE por sesion (el del saco de antes)
-#define STR_ENE_COST 12
-#define STR_JOY 6
+#define STR_ENE_COST 8
+#define STR_JOY 3
 #define STR_TAP_REARM_MS 70        // juegos de fuerza: un toque que empieza a menos de esto de la suelta anterior se ignora (si getPoint() pierde una lectura de 20 ms en un solo toque, la siguiente parecia un toque nuevo: fallo falso)
 #define STR_HEART_GAIN 5           // con al menos esta FUE (antes del tope de 100), corazon
 // saco que se balancea: tocar cuando el saco pasa por la zona que brilla delante del bicho
@@ -344,9 +346,9 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define ZEN_TENTHS_PER_DEF 30      // DEF = (decimas quietas + decimas moviendose * PESO) / 30, tope DEF_GAIN_MAX: la
                                    // sesion perfecta suma 300 + 150 * 2 = 600 (20), el tope llega con 540 (90 %)
 #define ZEN_DRIFT_WEIGHT 2         // la franja en movimiento cuenta doble (los 30 s quietos solos dan 10)
-#define ZEN_ENE_COST 8
-#define ZEN_FOOD_COST 3
-#define ZEN_JOY 6
+#define ZEN_ENE_COST 5
+#define ZEN_FOOD_COST 2
+#define ZEN_JOY 3
 // bloqueo (DEF, v4.11, guardgame.h): disparos desde el borde hacia el bicho por sectores (4 -> 6 -> 8); tocar el
 // sector levanta el escudo ahi. Bloquear en la ultima ventana antes del impacto es PERFECTO, antes BIEN
 #define GUARD_LIVES 3              // disparos que llegan al bicho y acaban la sesion
@@ -375,9 +377,9 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define GUARD_COMBO_BONUS 1        // ...esto de mas
 #define GUARD_PTS_PER_DEF 6        // DEF = puntos / 6, tope DEF_GAIN_MAX: 108 puntos (32 bloqueos con combo) llegan a 18;
                                    // una sesion normal (~22 bloqueos, ~5 perfectos) ~55 puntos, 9
-#define GUARD_ENE_COST 8           // como la cascada
-#define GUARD_FOOD_COST 3
-#define GUARD_JOY 6                // solo con puntos (como los juegos de FUE)
+#define GUARD_ENE_COST 5           // como la cascada
+#define GUARD_FOOD_COST 2
+#define GUARD_JOY 3                // solo con puntos (como los juegos de FUE)
 #define GUARD_HEART_GAIN 5         // con al menos esta DEF (antes del tope de 100), corazon
 #define GUARD_LATE_MAX_MS 250u     // un frame tardio cuenta como mucho esto
 // trineo (VEL)
@@ -386,9 +388,9 @@ static const uint8_t STEP_GOAL_LEVELS[STEP_GOAL_TIERS] = { 1, 1, 2 };  // nivele
 #define DASH_GAIN_DEN 8
 #define DASH_GAIN_MAX 20           // ...con tope 20 (desde 54 filas)
 #define DASH_WEIGHT_DIV 8          // peso: -filas/8
-#define DASH_ENE_COST 12
-#define DASH_JOY_BASE 5            // felicidad = BASE + min(filas, ROWS_MAX) * PER_ROW
-#define DASH_JOY_PER_ROW 2
+#define DASH_ENE_COST 8
+#define DASH_JOY_BASE 3            // felicidad = BASE + min(filas, ROWS_MAX) * PER_ROW
+#define DASH_JOY_PER_ROW 1
 #define DASH_JOY_ROWS_MAX 15
 
 // --------------------------------------------------------------------------------------------

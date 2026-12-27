@@ -213,14 +213,44 @@ TEST(growth_pet, el_huevo_no_crece) {
 TEST(growth_pet, apagado_crece_lo_mismo_que_la_edad) {
   Pet p;
   freshPet(p, 7);
-  p.setClock(20000UL * 86400);
+  p.setClock(20000UL * 86400 + 10 * 3600);  // de 10:00 a 20:00: sin noche de por medio
   uint32_t age = p.ageMinutes, grow = p.growMin;
   Pet q;
   q.begin();  // reinicio...
-  q.syncClock(20000UL * 86400 + 600 * 60);  // ...10 h despues
+  q.syncClock(20000UL * 86400 + 10 * 3600 + 600 * 60);  // ...10 h despues
   CHECK_EQ(q.ageMinutes, age + 600);
   CHECK_EQ(q.growMin, grow + 600);
   CHECK_EQ(q.level(), levelFor(grow + 600));
+}
+
+// v4.37: dormido de BED_HOUR a WAKE_HOUR no se crece; una siesta, el sueno antes de BED_HOUR y la vela, si
+static uint32_t growAt(int hour, bool asleep) {
+  Pet p;
+  freshPet(p, 4);
+  p.setClock(20000UL * 86400 + hour * 3600);
+  if (asleep) p.toggleLight();
+  uint32_t before = p.growMin;
+  advanceMin(p, 10);
+  return p.growMin - before;
+}
+
+TEST(growth_pet, dormido_de_noche_no_crece) {
+  CHECK_EQ(growAt(BED_HOUR, true), (uint32_t)0);
+  CHECK_EQ(growAt(3, true), (uint32_t)0);
+  CHECK_EQ(growAt(SLEEPY_HOUR, true), (uint32_t)10);   // acostado antes de las BED_HOUR
+  CHECK_EQ(growAt(14, true), (uint32_t)10);            // siesta
+  CHECK_EQ(growAt(3, false), (uint32_t)10);            // despierto de madrugada (menos de NIGHT_RESLEEP_MIN)
+}
+
+TEST(growth_pet, apagado_la_noche_dormido_tampoco_crece) {
+  Pet p;
+  freshPet(p, 7);
+  p.setClock(20000UL * 86400 + 22 * 3600);
+  p.toggleLight();  // a dormir a las 22:00
+  uint32_t grow = p.growMin;
+  p.syncClock(20000UL * 86400 + 34 * 3600);  // 12 h apagada: hasta las 10:00
+  // crece de 22:01 a 22:59 y de 9:00 a 10:00
+  CHECK_EQ(p.growMin, grow + 59 + 61);
 }
 
 TEST(growth_pet, se_guarda_y_un_huevo_nuevo_empieza_de_cero) {
