@@ -1237,7 +1237,13 @@ void updateBrightness(uint32_t now) {
   if (screenOff != gTouchAsleep) {
     gTouchAsleep = screenOff;
     if (screenOff) touch.sleep();
-    else touch.reset();
+    else {
+      touch.reset();
+      // touch.sleep() de SensorLib deja el INT en drenador abierto (sin entrada) y reset() solo rehace el RST:
+      // sin esto la interrupcion no vuelve y el tactil queda muerto
+      pinMode(BOARD_TP_INT, INPUT_PULLUP);
+      attachInterrupt(digitalPinToInterrupt(BOARD_TP_INT), touchIsr, FALLING);
+    }
   }
 }
 
