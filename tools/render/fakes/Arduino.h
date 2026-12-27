@@ -59,6 +59,8 @@ inline uint32_t esp_random() { return (uint32_t)random(0x7fffffff); }
 // ---- GPIO: nothing attached ------------------------------------------------
 inline void pinMode(uint8_t, uint8_t) {}
 inline void digitalWrite(uint8_t, uint8_t) {}
+inline bool setCpuFrequencyMhz(uint32_t) { return true; }
+inline uint32_t getCpuFrequencyMhz() { return 240; }
 inline int digitalRead(uint8_t) { return HIGH; }  // lines idle high (pull-ups)
 inline uint8_t digitalPinToInterrupt(uint8_t p) { return p; }
 inline void attachInterrupt(uint8_t, void (*)(), int) {}

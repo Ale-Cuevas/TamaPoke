@@ -41,6 +41,16 @@
 #define POWER_DIM1_MS 270000UL  // pantalla atenuada (DIM_LOW)
 #define POWER_DIM2_MS 300000UL  // salvapantallas (o casi apagada boca abajo)
 
+// Ahorro de bateria (v4.37, power.h). Los dos apagados solo cuentan sin USB.
+#define POWER_OFF_MS 900000UL         // sin tocar: la pantalla se apaga sola (tocar, sacudir, BOOT o PWR la encienden)
+#define POWER_OFF_ASLEEP_MS 420000UL  // con los de casa dormidos, antes
+#define POWER_SLEEP_MS 200            // cada light sleep con la pantalla encendida (como mucho, hasta el proximo frame)
+#define POWER_SLEEP_DARK_MS 1000      // y con la pantalla apagada (el FIFO del IMU guarda ~2 s)
+#define CPU_FAST_MHZ 240              // dibujando, jugando o con el enlace abierto
+#define CPU_IDLE_MHZ 80               // el resto del tiempo
+#define AUDIO_OFF_AFTER_MS 2000       // en reposo y callado este rato: se apagan el codec y el I2S
+#define AUDIO_TAIL_MS 200             // lo que tarda el DMA en terminar de sonar un efecto
+
 // PWR mantenido (pwrhold.h, v4.28). En la 2.16 el AXP2101 corta a los 4 s y el PCF85063 sigue con la hora. En
 // la 1.75C (sin chip de reloj) el firmware apaga a los PWR_SOFTOFF_MS en deep sleep, que conserva la hora, y el
 // PMU corta de verdad solo a los 10 s (red de seguridad si el firmware se cuelga).
