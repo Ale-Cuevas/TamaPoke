@@ -267,6 +267,12 @@ public:
   int localHour() const { return hourAt(lastSeenEpoch); }
   // de SLEEPY_HOUR a WAKE_HOUR: tiene sueño despierto, dormido baja lento, acostarlo da vinculo
   static bool nightHour(int h) { return h >= SLEEPY_HOUR || (h >= 0 && h < WAKE_HOUR); }
+  // v4.37: lo que baja la comida en el minuto de vida `age` (FOOD_DRAIN puntos cada FOOD_DRAIN_EVERY min, repartidos)
+  static uint8_t foodDrainAt(uint32_t age) {
+    return (uint8_t)(age * FOOD_DRAIN / FOOD_DRAIN_EVERY - (age - 1) * FOOD_DRAIN / FOOD_DRAIN_EVERY);
+  }
+  // v4.37: dormido de BED_HOUR a WAKE_HOUR no se crece (ni en vivo ni apagado). Una siesta o sin reloj, si
+  bool growsNow(int h) const { return !(sleeping && bedHour(h)); }
   static bool bedHour(int h) { return h >= BED_HOUR || (h >= 0 && h < WAKE_HOUR); }  // se duerme solo
   // despierto con sueño: la UI pone el globo con "zzz" y "Tiene sueño..."
   bool sleepyOf(const PetLife &l) const { return !l.sleeping && !l.isEgg() && !l.busyEnding() && !starterPick && nightHour(localHour()); }

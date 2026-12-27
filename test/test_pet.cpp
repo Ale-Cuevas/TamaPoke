@@ -190,7 +190,7 @@ TEST(cake, la_comida_no_baja_durante_tres_horas) {
   CHECK_EQ(p.fullness, (uint8_t)100);
   CHECK(!p.sated());
   advance(p, 1);
-  CHECK_EQ(p.fullness, (uint8_t)(100 - FOOD_DRAIN));  // despues, FOOD_DRAIN al minuto como siempre
+  CHECK_EQ(p.fullness, (uint8_t)(100 - Pet::foodDrainAt(p.ageMinutes)));  // despues, baja como siempre
 }
 
 TEST(cake, jugar_no_da_hambre_mientras_dura) {
@@ -308,17 +308,31 @@ TEST(feed, dormido_o_huevo_no_come) {
   CHECK_EQ(e.fullness, (uint8_t)40);
 }
 
+// comida perdida en los `n` minutos que siguen a la edad `from` (FOOD_DRAIN cada FOOD_DRAIN_EVERY, repartidos)
+static uint32_t foodLost(uint32_t from, uint32_t n) {
+  return (from + n) * FOOD_DRAIN / FOOD_DRAIN_EVERY - from * FOOD_DRAIN / FOOD_DRAIN_EVERY;
+}
+
+// promesa de diseno (v4.37), a proposito con las cifras escritas: despierto y desde lleno, la comida dura 3 h 30 y la
+// energia 5 h
+TEST(tick, la_comida_dura_3h30_y_la_energia_5h) {
+  CHECK_EQ(foodLost(0, 209), (uint32_t)99);
+  CHECK_EQ(foodLost(0, 210), (uint32_t)100);
+  CHECK_EQ((uint32_t)(100 * ENE_DRAIN_EVERY / ENE_DRAIN), (uint32_t)300);
+}
+
 // ---------------------------------------------------------------- tick
-// el ritmo de cada barra sale de tuning.h (FOOD_DRAIN cada minuto, ENE_DRAIN y JOY_DRAIN cada *_EVERY min)
+// el ritmo de cada barra sale de tuning.h (FOOD_DRAIN, ENE_DRAIN y JOY_DRAIN cada *_EVERY min)
 TEST(tick, despierto_cada_barra_baja_a_su_ritmo) {
   Pet p;
   makePet(p, 4);
   setStats(p, 100, 100, 100);
   p.poops = 0;
   mockForceRandom(99);  // random(100) < POOP_ODDS falso: sin cacas
+  const uint32_t food = foodLost(p.ageMinutes, 10);
   advance(p, 10);
   mockClearForcedRandom();
-  CHECK_EQ(p.fullness, (uint8_t)(100 - 10 * FOOD_DRAIN));
+  CHECK_EQ(p.fullness, (uint8_t)(100 - food));
   CHECK_EQ(p.energy, (uint8_t)(100 - (10 / ENE_DRAIN_EVERY) * ENE_DRAIN));
   CHECK_EQ(p.joy, (uint8_t)(100 - (10 / JOY_DRAIN_EVERY) * JOY_DRAIN));
   CHECK_EQ(p.ageMinutes, (uint32_t)10);
@@ -329,7 +343,7 @@ TEST(tick, despierto_cada_barra_baja_a_su_ritmo) {
 TEST(tick, con_hambre_la_felicidad_baja_mas) {
   Pet p;
   makePet(p, 4);
-  setStats(p, JOY_HUNGRY_BELOW - 1 + FOOD_DRAIN, 100, 100);  // tras el primer minuto ya esta por debajo
+  setStats(p, JOY_HUNGRY_BELOW - 1, 100, 100);  // con hambre desde el primer minuto
   p.poops = 0;
   mockForceRandom(99);
   advance(p, 10);
@@ -347,7 +361,7 @@ TEST(tick, apagado_baja_al_mismo_ritmo_que_en_vivo) {
   p.ageMinutes = 0;
   p.setClock(1000u * 86400 + 12 * 3600);
   p.syncClock(1000u * 86400 + 12 * 3600 + 10 * 60);  // 10 min apagada, a mediodia
-  CHECK_EQ(p.fullness, (uint8_t)(100 - 10 * FOOD_DRAIN));
+  CHECK_EQ(p.fullness, (uint8_t)(100 - foodLost(0, 10)));
   CHECK_EQ(p.energy, (uint8_t)(100 - (10 / ENE_DRAIN_EVERY) * ENE_DRAIN));
   CHECK_EQ(p.joy, (uint8_t)(100 - (10 / JOY_DRAIN_EVERY) * JOY_DRAIN));
 }
@@ -356,7 +370,7 @@ TEST(tick, apagado_baja_al_mismo_ritmo_que_en_vivo) {
 TEST(tick, apagado_con_hambre_baja_la_felicidad_extra) {
   Pet p;
   makePet(p, 4);
-  setStats(p, JOY_HUNGRY_BELOW - 1 + FOOD_DRAIN, 100, 100);  // tras el primer minuto ya esta por debajo
+  setStats(p, JOY_HUNGRY_BELOW - 1, 100, 100);  // con hambre desde el primer minuto
   p.poops = 0;
   p.ageMinutes = 0;
   p.setClock(1000u * 86400 + 12 * 3600);
@@ -780,8 +794,8 @@ TEST(train, cascada_da_def_quita_las_cacas_y_guarda_record) {
   CHECK_EQ(p.trDef, (uint8_t)(10 + 150 / ZEN_TENTHS_PER_DEF));
   CHECK_EQ(p.poops, (uint8_t)0);  // v3.1: la sesion entera lava (sin cacas)
   CHECK_EQ(p.poopSlots(), (uint8_t)0);
-  CHECK_EQ(p.energy, (uint8_t)72);
-  CHECK_EQ(p.fullness, (uint8_t)77);
+  CHECK_EQ(p.energy, (uint8_t)(80 - ZEN_ENE_COST));
+  CHECK_EQ(p.fullness, (uint8_t)(80 - ZEN_FOOD_COST));
   CHECK_EQ(p.weight, (uint8_t)40);  // sentado no quema peso
   CHECK_EQ(p.zenHi, (uint16_t)150);
   CHECK_MSG(p.zenResult(300) == zenTotalGain(300, 0), "30 s quietos perfectos");
@@ -903,10 +917,10 @@ TEST(train, carrera_da_vel_cansa_quema_peso_y_guarda_record) {
   p.joy = 10;
   CHECK_EQ(p.dashResult(41), (uint8_t)(41 * DASH_GAIN_NUM / DASH_GAIN_DEN));  // filas * NUM / DEN
   CHECK_EQ(p.trSpe, (uint8_t)(10 + 41 * DASH_GAIN_NUM / DASH_GAIN_DEN));
-  CHECK_EQ(p.energy, (uint8_t)68);
-  CHECK_EQ(p.fullness, (uint8_t)75);
+  CHECK_EQ(p.energy, (uint8_t)(80 - DASH_ENE_COST));
+  CHECK_EQ(p.fullness, (uint8_t)(80 - GAME_FOOD_COST));
   CHECK_EQ(p.weight, (uint8_t)35);  // 40 - 41/8
-  CHECK_EQ(p.joy, (uint8_t)45);     // +5 +30
+  CHECK_EQ(p.joy, (uint8_t)(10 + DASH_JOY_BASE + DASH_JOY_ROWS_MAX * DASH_JOY_PER_ROW));
   CHECK_EQ(p.dashHi, (uint16_t)41);
   CHECK_MSG(p.dashResult(500) == DASH_GAIN_MAX, "tope DASH_GAIN_MAX por carrera");
   CHECK_EQ(p.dashHi, (uint16_t)500);
@@ -943,7 +957,7 @@ TEST(play, minijuego_entrena_velocidad_y_guarda_record) {
   p.weight = 50;
   CHECK_EQ(p.playResult(20), (uint8_t)4);  // devuelve lo que subio VEL
   CHECK_EQ(p.trSpe, (uint8_t)4);
-  CHECK_EQ(p.joy, (uint8_t)45);   // +5 +30 por marcar mas de 15
+  CHECK_EQ(p.joy, (uint8_t)(10 + BALL_JOY_BASE + BALL_JOY_BONUS_MAX));  // 20 puntos: el tope
   CHECK_EQ(p.weight, (uint8_t)40);  // 50 - 20/GAME_WEIGHT_DIV
   CHECK_EQ(p.gameHi, (uint16_t)20);
   p.playResult(5);
@@ -1580,7 +1594,7 @@ TEST(death, revivir_gasta_uno_y_devuelve_la_mitad) {
   CHECK_EQ(p.careMistakes, (uint8_t)(mist + 1));
   CHECK(!p.revive());  // ya no se esta muriendo
   advance(p, 1);       // y el tiempo vuelve a correr
-  CHECK_EQ(p.fullness, (uint8_t)(REVIVE_NEEDS - FOOD_DRAIN));
+  CHECK_EQ(p.fullness, (uint8_t)(REVIVE_NEEDS - Pet::foodDrainAt(p.ageMinutes)));
   Pet b;               // guardado al momento
   b.begin();
   CHECK(!b.isDying());
