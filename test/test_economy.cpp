@@ -271,12 +271,12 @@ TEST(economy, mochila_llena_no_compra) {
   Pet p;
   eBorn(p);
   p.addCoins(500, false);
-  p.items[IT_GOLDEN] = ITEM_MAX;
+  p.items[IT_GOLDEN] = GOLDEN_MAX;
   CHECK(!p.buyItem(IT_GOLDEN));
   CHECK_EQ(p.coins, (uint16_t)500);  // no cobra
-  p.items[IT_GOLDEN] = ITEM_MAX - 1;
+  p.items[IT_GOLDEN] = GOLDEN_MAX - 1;
   CHECK(p.buyItem(IT_GOLDEN));
-  CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)ITEM_MAX);
+  CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)GOLDEN_MAX);
   CHECK_EQ(p.coins, (uint16_t)470);
 }
 

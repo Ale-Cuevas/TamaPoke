@@ -1,6 +1,6 @@
 # TamaPoke game logic
 
-> **Current as of firmware v4.39 (2026-12-30).** What changed in each version is in [CHANGELOG.md](../CHANGELOG.md).
+> **Current as of firmware v4.40 (2026-12-30).** What changed in each version is in [CHANGELOG.md](../CHANGELOG.md).
 > If `FW_VERSION` in `TamaPoke.ino` is past this, sections may be stale. The rule (CLAUDE.md) is that every commit
 > that changes game logic updates this guide in the same commit; `tools/release.py bump` moves this line.
 
@@ -1487,7 +1487,7 @@ flowchart TD
   `test_encounter.cpp`.
 - **Caps.** `itemCap(id)` (`economy.h`): `BERRY_MAX` 30 for each coloured berry (v3.11), `ENERGY_DRINK_MAX` 30 for
   the Energy Drink (v3.33), `EGG_MAX` 30 for eggs (v4.16; `endLife`, `captureBlock`, `addKnownEgg`, `setBagEggs` and
-  serial `EGG` use it too; `bpack` stores the count in a byte, no migration), `ITEM_MAX` 9 for every other item; the charm is capped at 1. Gifts, finds, trip items, wild drops, the Shop and the NVS load clamp all use it.
+  serial `EGG` use it too; `bpack` stores the count in a byte, no migration), `GOLDEN_MAX` 40 for the Golden Berry, `ITEM_MAX` 9 for every other item; the charm is capped at 1. Gifts, finds, trip items, wild drops, the Shop and the NVS load clamp all use it.
 - **Lure (v3.14).** `lureBlock` / `useLure` (`pet.cpp`): using one (Backpack → "Use LURE?" → `bagUseLure` in
   `TamaPoke.ino`) spawns a wild at once with `encStart(…, false)` (it doesn't close the day's base or travel roll)
   and opens the encounter screen (`openEncounter`); backing out leaves it in the yard for its 6 h. Refused, Lure kept

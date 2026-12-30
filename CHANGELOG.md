@@ -6,6 +6,12 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.40] - 2026-12-30
+
+### Changed
+
+- **The Backpack now holds 40 Golden Berries** (it held 9). Gifts, finds, trip items, wild drops and the Shop all stop at 40. The other items keep their limits.
+
 ## [4.39] - 2026-12-30
 
 ### Changed

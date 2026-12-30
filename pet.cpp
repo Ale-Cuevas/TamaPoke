@@ -1978,7 +1978,7 @@ static_assert(PACK_OLD + PACK2_LEN == IT_BERRY_O + 1 && PACK3_FIRST == IT_LURE, 
 static_assert(IT_EDRINK == ECO_ITEM_EDRINK && IT_EDRINK == PACK3_FIRST + 1, "economy.h / travel.h: la Bebida energetica es el 17 (2.o de \"bpk3\")");
 static_assert(ENERGY_DRINK_MAX <= 255 && DRINK_ENE <= 100, "items[] es de un byte; la ENE llega a 100");
 static_assert(IT_COUNT - PACK3_FIRST <= PACK3_LEN, "\"bpk3\" no se alarga: un objeto nuevo usa uno de sus huecos libres");
-static_assert(IT_CHARM == 4 && IT_EGG == 6 && IT_BERRY_R == 10 && IT_BERRY_O == 15, "economy.h: itemCap / shopPackOf usan los ids a mano");
+static_assert(IT_GOLDEN == 0 && IT_CHARM == 4 && IT_EGG == 6 && IT_BERRY_R == 10 && IT_BERRY_O == 15, "economy.h: itemCap / shopPackOf usan los ids a mano");
 static_assert(IT_BERRY_R + BERRY_GONE == IT_BERRY_Y && IT_BERRY_R + BERRY_GONE_TO == IT_BERRY_O,
               "food.h: la baya que sale del juego (v4.9) y la que la sustituye");
 static_assert(BERRY_MAX <= 255, "items[] es de un byte");
