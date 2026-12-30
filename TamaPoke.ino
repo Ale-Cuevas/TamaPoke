@@ -670,9 +670,32 @@ void softPowerOff(uint32_t testWakeS = 0);  // prototipo: PWR mantenido 4 s (loo
 // como arranco (comando TIME): esp_reset_reason, causa del despertar y la hora del ESP32 antes de sembrarla
 static uint8_t gBootReset = 0, gBootWake = 0;
 static uint32_t gBootClock = 0;
+// la hora al apagar con PWR: la memoria RTC aguanta el deep sleep (y los despertares que no llegan a encender)
+RTC_DATA_ATTR static uint32_t gOffSince = 0;
+
+// deep sleep del apagado: solo PWR despierta (GPIO3 sube mientras esta pulsada; ni BOOT ni el tactil). No vuelve
+static void offSleep(uint32_t testWakeS) {
+  gpio_deep_sleep_hold_en();  // el amplificador se queda bajo
+  rtc_gpio_pullup_dis((gpio_num_t)BOARD_BTN_PWR_SENSE);  // la tecla la mueven el BSS138 y R9 (board_amoled_175c.h)
+  rtc_gpio_pulldown_dis((gpio_num_t)BOARD_BTN_PWR_SENSE);
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)BOARD_BTN_PWR_SENSE, BOARD_BTN_PWR_PRESSED_LEVEL);
+  if (testWakeS) esp_sleep_enable_timer_wakeup((uint64_t)testWakeS * 1000000ULL);  // comando OFF s (pruebas)
+  esp_deep_sleep_start();
+}
 #endif
 
 void setup() {
+#if !BOARD_HAS_RTC
+  // 1.75C apagada con PWR: un toque de PWR despierta el chip, pero solo enciende si se mantiene
+  // PWR_ON_HOLD_MS. Antes de tocar nada mas: si la sueltan antes, a dormir con la pantalla a oscuras
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0) {
+    rtc_gpio_deinit((gpio_num_t)BOARD_BTN_PWR_SENSE);
+    pinMode(BOARD_BTN_PWR_SENSE, INPUT);
+    if (!pwrOnHeld([] { return digitalRead(BOARD_BTN_PWR_SENSE) == BOARD_BTN_PWR_PRESSED_LEVEL; },
+                   [] { return (uint32_t)millis(); }, [] { delay(10); }))
+      offSleep(0);
+  }
+#endif
   Serial.setRxBufferSize(8192);  // la transferencia a SD llega en bloques de 2 KB
   Serial.begin(115200);
   // CRITICO: sin esto, Serial.print BLOQUEA el juego cuando no hay un
@@ -689,14 +712,15 @@ void setup() {
   gBootReset = (uint8_t)esp_reset_reason();
   gBootWake = (uint8_t)wakeCause;
   gBootClock = rtcEpoch();
-  const bool wokeFromOff = (wakeCause == ESP_SLEEP_WAKEUP_EXT0 || wakeCause == ESP_SLEEP_WAKEUP_EXT1 ||
-                           wakeCause == ESP_SLEEP_WAKEUP_TIMER);  // TIMER: comando OFF s
+  const bool wokeFromOff = (wakeCause == ESP_SLEEP_WAKEUP_EXT0 || wakeCause == ESP_SLEEP_WAKEUP_TIMER);  // TIMER: OFF s
   if (wokeFromOff) {
     rtc_gpio_deinit((gpio_num_t)BOARD_BTN_PWR_SENSE);
-    rtc_gpio_deinit((gpio_num_t)BOARD_BTN_BOOT);
-    Serial.printf("Encendida tras el apagado con PWR (%s): la hora siguio\n",
-                  wakeCause == ESP_SLEEP_WAKEUP_EXT0 ? "PWR" : wakeCause == ESP_SLEEP_WAKEUP_EXT1 ? "BOOT" : "temporizador");
+    const uint32_t raw = rtcEpoch(), fixed = raw ? offClockFix(gOffSince, raw) : 0;
+    if (fixed != raw) rtcSetEpoch(fixed);  // antes de pet.syncClock: cuenta el tiempo apagado de verdad
+    Serial.printf("Encendida tras el apagado con PWR (%s): la hora siguio (-%lu s de deriva)\n",
+                  wakeCause == ESP_SLEEP_WAKEUP_EXT0 ? "PWR" : "temporizador", (unsigned long)(raw - fixed));
   }
+  gOffSince = 0;
   pinMode(BOARD_BTN_PWR_SENSE, INPUT);  // PWR pulsada = HIGH (board_amoled_175c.h); el PMU la cuenta igual
 #endif
   loadLang();  // idioma guardado (ES por defecto)
@@ -767,16 +791,6 @@ void setup() {
   // reloj real: aplica el tiempo que estuvo apagado
   rtcBegin();
   batBegin();
-#if !BOARD_HAS_RTC
-  // la tecla que la encendio sigue pulsada: se espera a que la suelten, o su pulsacion corta (que el PMU da
-  // al soltar) llegaria despues de pwrSetup y mandaria la pantalla al salvapantallas, y BOOT haria "atras"
-  if (wokeFromOff) {
-    uint32_t t0 = millis();
-    while ((digitalRead(BOARD_BTN_PWR_SENSE) == BOARD_BTN_PWR_PRESSED_LEVEL ||
-            digitalRead(BOARD_BTN_BOOT) == BOARD_BTN_PRESSED_LEVEL) && millis() - t0 < 3000) delay(10);
-    delay(30);
-  }
-#endif
   pwrSetup();
   imuBegin();  // sin IMU, la pagina de paseo lo dice y nada mas cambia
   uint32_t e = rtcEpoch();
@@ -1173,22 +1187,23 @@ static const char *const PWR_VIEW_NAME[] = { "on", "saver", "off" };
 
 #if !BOARD_HAS_RTC
 // PWR mantenido 4 s en la 1.75C (v4.28, pwrhold.h). Sin chip de reloj, un corte del PMU (lo que hace la
-// 2.16) borraria la hora: aqui se guarda la partida, se apagan pantalla, tactil, IMU y amplificador, y el
-// ESP32 se duerme en deep sleep, donde su reloj sigue contando. Una pulsacion de PWR (o BOOT, de reserva)
-// lo despierta: arranca de cero como al encender la 2.16, setup() lee la hora y pet.syncClock aplica el
-// tiempo apagado (§13). No vuelve.
+// 2.16) borraria la hora: aqui se guarda la partida, se apagan pantalla, tactil, IMU, codec y amplificador, y el
+// ESP32 se duerme en deep sleep, donde su reloj sigue contando. Solo PWR mantenido PWR_ON_HOLD_MS lo
+// enciende: arranca de cero como la 2.16, setup() lee la hora y pet.syncClock aplica el tiempo apagado (§13).
+// No vuelve.
 void softPowerOff(uint32_t testWakeS) {
   Serial.println("PWR 4 s: apagado (deep sleep, la hora sigue). PWR para encender");
   panel->setBrightness(0);
   uint32_t e = rtcEpoch();
   if (e) pet.lastSeenEpoch = e;
+  gOffSince = e;
   pet.saveNow();  // con la hora de ahora: el arranque cuenta el tiempo apagado desde aqui
   if (briSaveAt) saveBright();
   delay(100);  // el volcado DMA del ultimo frame
   panel->displayOff();
+  audioPowerDown();
   digitalWrite(BOARD_AUDIO_PA, LOW);  // y fija asi durante el sueno (si flota, el amplificador sisea y gasta)
   gpio_hold_en((gpio_num_t)BOARD_AUDIO_PA);
-  gpio_deep_sleep_hold_en();
   detachInterrupt(digitalPinToInterrupt(BOARD_TP_INT));
   touch.sleep();
   imuSleep();
@@ -1198,12 +1213,7 @@ void softPowerOff(uint32_t testWakeS) {
   delay(50);
   pwrReadIrq();  // borra el flanco de soltar
   Serial.flush();
-  rtc_gpio_pullup_dis((gpio_num_t)BOARD_BTN_PWR_SENSE);  // la tecla la mueven el BSS138 y R9 (board_amoled_175c.h)
-  rtc_gpio_pulldown_dis((gpio_num_t)BOARD_BTN_PWR_SENSE);
-  esp_sleep_enable_ext0_wakeup((gpio_num_t)BOARD_BTN_PWR_SENSE, BOARD_BTN_PWR_PRESSED_LEVEL);
-  esp_sleep_enable_ext1_wakeup(1ULL << BOARD_BTN_BOOT, ESP_EXT1_WAKEUP_ANY_LOW);  // BOOT, de reserva
-  if (testWakeS) esp_sleep_enable_timer_wakeup((uint64_t)testWakeS * 1000000ULL);  // comando OFF s (pruebas)
-  esp_deep_sleep_start();
+  offSleep(testWakeS);
 }
 #endif
 

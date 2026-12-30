@@ -33,6 +33,7 @@ uint8_t audioLevel() { return gStubVol; }
 bool audioEnabled() { return gStubVol > 0; }
 bool audioBusy() { return false; }
 bool audioCodecOn() { return false; }
+void audioPowerDown() {}
 void audioSetIdle(bool) {}
 
 bool gStubImuPresent = true;  // render.cpp's scenes set these

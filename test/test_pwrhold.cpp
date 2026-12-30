@@ -72,3 +72,35 @@ TEST(pwrhold, el_reloj_de_millis_puede_dar_la_vuelta) {
   uint32_t t0 = 0xFFFFFFFFu - 2000;
   CHECK(hold(h, t0, 9000) != 0);
 }
+
+// ---- encender tras el apagado y la deriva del reloj
+
+// tecla mantenida holdMs desde el arranque: true si enciende
+static bool wake(uint32_t holdMs) {
+  uint32_t t = 0;
+  return pwrOnHeld([&] { return t < holdMs; }, [&] { return t; }, [&] { t += 10; });
+}
+
+TEST(pwrhold, un_toque_no_enciende) {
+  CHECK(!wake(0));
+  CHECK(!wake(200));
+  CHECK(!wake(PWR_ON_HOLD_MS - 20));
+}
+
+TEST(pwrhold, mantenida_PWR_ON_HOLD_MS_enciende) { CHECK(wake(PWR_ON_HOLD_MS + 20)); }
+
+// por debajo del umbral de la larga, soltar daria una pulsacion corta (salvapantallas)
+TEST(pwrhold, encender_exige_mas_que_la_pulsacion_larga_del_pmu) { CHECK(PWR_ON_HOLD_MS >= PWR_LONG_IRQ_MS); }
+
+TEST(pwrhold, la_deriva_del_sueno_se_descuenta) {
+  const uint32_t since = 1800000000UL, real = 100000;
+  const uint32_t shown = real + (uint32_t)((uint64_t)real * SOFTOFF_DRIFT_PPM / 1000000UL);
+  const uint32_t fixed = offClockFix(since, since + shown);
+  CHECK(fixed >= since + real - 1 && fixed <= since + real + 1);
+}
+
+TEST(pwrhold, sin_hora_al_apagar_no_se_corrige) {
+  CHECK(offClockFix(0, 1800000000UL) == 1800000000UL);
+  CHECK(offClockFix(1800000000UL, 1800000000UL) == 1800000000UL);
+  CHECK(offClockFix(1800000000UL, 0) == 0);
+}
