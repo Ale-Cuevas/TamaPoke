@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.40"
+#define FW_VERSION "4.41"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -675,6 +675,9 @@ RTC_DATA_ATTR static uint32_t gOffSince = 0;
 
 // deep sleep del apagado: solo PWR despierta (GPIO3 sube mientras esta pulsada; ni BOOT ni el tactil). No vuelve
 static void offSleep(uint32_t testWakeS) {
+  // el temporizador que idleWait arma para el light sleep sigue puesto: sin quitarlo, el apagado se
+  // despertaba solo al momento (solo con bateria: con USB no hay light sleep)
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
   gpio_deep_sleep_hold_en();  // el amplificador se queda bajo
   rtc_gpio_pullup_dis((gpio_num_t)BOARD_BTN_PWR_SENSE);  // la tecla la mueven el BSS138 y R9 (board_amoled_175c.h)
   rtc_gpio_pulldown_dis((gpio_num_t)BOARD_BTN_PWR_SENSE);
