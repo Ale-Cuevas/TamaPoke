@@ -675,6 +675,9 @@ RTC_DATA_ATTR static uint32_t gOffSince = 0;
 
 // deep sleep del apagado: solo PWR despierta (GPIO3 sube mientras esta pulsada; ni BOOT ni el tactil). No vuelve
 static void offSleep(uint32_t testWakeS) {
+  // el temporizador que idleWait arma para el light sleep sigue puesto: sin quitarlo, el apagado se
+  // despertaba solo al momento (solo con bateria: con USB no hay light sleep)
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
   gpio_deep_sleep_hold_en();  // el amplificador se queda bajo
   rtc_gpio_pullup_dis((gpio_num_t)BOARD_BTN_PWR_SENSE);  // la tecla la mueven el BSS138 y R9 (board_amoled_175c.h)
   rtc_gpio_pulldown_dis((gpio_num_t)BOARD_BTN_PWR_SENSE);
