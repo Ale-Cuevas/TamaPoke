@@ -6,6 +6,12 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.41] - 2026-12-30
+
+### Fixed
+
+- **1.75C: power-off no longer wakes by itself after battery use.** A timer left over from the idle sleep restarted the board within a second of powering off on battery.
+
 ## [4.40] - 2026-12-30
 
 ### Changed
