@@ -6,6 +6,18 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.39] - 2026-12-30
+
+### Changed
+
+- **Power-off only ends with PWR (AMOLED-1.75C only):** after holding PWR 4 s, turn it on by holding PWR about 2 s.
+  BOOT no longer turns it on, and a short PWR press leaves the screen dark.
+
+### Fixed
+
+- **1.75C: the clock no longer runs ahead while powered off.** It gained about 10 minutes a day; most of that is now
+  taken off when it turns on. The sound chip is also shut down before powering off.
+
 ## [4.38] - 2026-12-27
 
 ### Changed
