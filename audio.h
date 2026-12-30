@@ -43,4 +43,5 @@ uint8_t audioLevel();
 bool audioEnabled();                // audioLevel() > 0
 bool audioBusy();                      // un efecto aun puede estar sonando: no dormir la CPU
 bool audioCodecOn();                   // codec e I2S encendidos (comando POWER)
+void audioPowerDown();                 // codec e I2S fuera ya (antes del deep sleep de la 1.75C)
 void audioSetIdle(bool idle);          // sin uso reciente: amplificador apagado (un efecto lo enciende 4 s)

@@ -56,6 +56,12 @@
 // PMU corta de verdad solo a los 10 s (red de seguridad si el firmware se cuelga).
 #define PWR_SOFTOFF_MS 4000UL  // mantenido hasta aqui: apagado (los mismos 4 s que en la 2.16)
 #define PWR_LONG_IRQ_MS 1500UL // umbral de la pulsacion larga del PMU (XPOWERS_AXP2101_IRQ_TIME_1S5, rtcbat.cpp)
+// Encender tras ese apagado: PWR mantenido esto (contado desde que arranca el chip). Ni BOOT ni la pantalla
+// encienden. No bajar de PWR_LONG_IRQ_MS: al soltar, el PMU daria una pulsacion corta (salvapantallas)
+#define PWR_ON_HOLD_MS 2000UL
+// Cuanto adelanta el reloj del ESP32 en deep sleep (oscilador RC interno), en partes por millon: se descuenta
+// al encender. Medido en la 1.75C: +3,37 s en 480 s dormida, a temperatura ambiente
+#define SOFTOFF_DRIFT_PPM 7000UL
 
 // Gestos del tactil (gesture.h, handleTouch). El gesto se decide al levantar el dedo (como en un movil); x/y en px
 // del lienzo de 466. Hasta la v4.24: deslizar = |dx| > 80 con |dy| < 70 y < 800 ms; tocar = < 40 px y < 1500 ms

@@ -243,6 +243,13 @@ static void codecWake() {
   gCodecOn = true;
 }
 
+void audioPowerDown() {
+  if (!gCodecOn) return;
+  uint32_t t0 = millis();
+  while (audioBusy() && millis() - t0 < 500) delay(10);  // que acabe lo que suena
+  codecSleep();
+}
+
 void audioBegin() {
   // I2S primero: arranca el MCLK que necesita el códec para engancharse
   pinMode(BOARD_AUDIO_PA, OUTPUT);

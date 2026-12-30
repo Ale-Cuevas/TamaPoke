@@ -699,8 +699,8 @@ AXP2101, QMI8658, ES8311, 32 MB flash. What is different:
   Golbat, Onix, Chansey, Seadra, Scyther and Porygon don't evolve there (their evolutions are Johto's) and count
   as final forms; Eevee evolves only to Vaporeon, Jolteon or Flareon.
 - **No RTC chip.** The ESP32 keeps the time while it has power, also in light sleep and in the deep sleep that
-  the 4 s PWR power-off uses on this board (v4.28): time passes while it is off, as on the 2.16. A short PWR
-  press (or BOOT) turns it back on. After a real power cut (battery flat or out, or PWR held 10 s) the clock
+  the 4 s PWR power-off uses on this board (v4.28): time passes while it is off, as on the 2.16. Holding PWR
+  for about 2 s turns it back on; BOOT, the screen and a short press don't. After a real power cut (battery flat or out, or PWR held 10 s) the clock
   restarts from the last saved time and the clock screen opens at boot to set it.
 - **No USER key.** BOOT is back, PWR switches the screen; brightness is on the settings screen (swipe down).
 
