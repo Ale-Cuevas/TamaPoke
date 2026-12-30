@@ -2188,11 +2188,12 @@ TEST(steps, tope_de_hallazgos_al_dia) {
   uint8_t n = 0;  // (los 20000 pasos tambien encuentran algun huevo: con la cola llena, otro aviso)
   while (p.hasFound()) { n += p.peekFound() == IT_GOLDEN; p.popFound(); }
   CHECK_EQ(n, (uint8_t)2);
-  // al abrirlas, la mochila llega a 9 y la ultima se queda envuelta
+  // al abrirlas, la mochila llega al tope y la ultima se queda envuelta
   bool full = false;
+  p.items[IT_GOLDEN] = GOLDEN_MAX - 7;
   for (int i = 0; i < 7; i++) CHECK_EQ(p.openGift(&full), (uint8_t)IT_GOLDEN);
   CHECK(!full);
-  CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)ITEM_MAX);
+  CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)GOLDEN_MAX);
   CHECK_EQ(p.openGift(&full), (uint8_t)IT_GOLDEN);
   CHECK(full);
   CHECK_EQ(p.giftCount(), (uint8_t)1);
@@ -2279,10 +2280,10 @@ TEST(steps, el_cebo_sale_de_los_hallazgos_a_su_probabilidad) {
 TEST(steps, la_mochila_tiene_tope_por_objeto) {
   Pet p;
   makeWalker(p);
-  p.items[IT_GOLDEN] = ITEM_MAX;
+  p.items[IT_GOLDEN] = GOLDEN_MAX;
   mockForceRandom(0);
   p.addSteps(800, DIA);
-  CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)ITEM_MAX);
+  CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)GOLDEN_MAX);
   // v1.55: al abrirlo no cabe; se ve lo que es ("mochila llena") y se queda envuelto
   bool full = false;
   CHECK_EQ(p.openGift(&full), (uint8_t)IT_GOLDEN);
@@ -2294,7 +2295,7 @@ TEST(steps, la_mochila_tiene_tope_por_objeto) {
   CHECK_EQ(p.openGift(&full), (uint8_t)IT_GOLDEN);
   CHECK(!full);
   CHECK_EQ(p.giftCount(), (uint8_t)0);
-  CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)ITEM_MAX);
+  CHECK_EQ(p.items[IT_GOLDEN], (uint8_t)GOLDEN_MAX);
 }
 
 TEST(steps, addSteps_nunca_escribe_en_flash) {

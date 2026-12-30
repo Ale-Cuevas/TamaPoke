@@ -1361,7 +1361,7 @@ static const std::vector<Scene> &scenes() {
     { "gifts-forest", [] { pokemon(1, 9); pet.dbgSetPoops(3); pet.addGift(IT_EGG); pet.addGift(IT_CAKE); } },
     { "gift-open", [] { pokemon(25, 13); pet.addGift(IT_CAKE); pet.addGift(IT_IRON); openGiftTap(); }, 6 },
     { "gift-open-es", [] { pokemon(25, 13); pet.addGift(IT_CAKE); openGiftTap(); setLang(LANG_ES); applyLangFont(); }, 6 },
-    { "gift-full", [] { pokemon(25, 13); gHostMillis += 3000; pet.items[IT_GOLDEN] = ITEM_MAX; pet.addGift(IT_GOLDEN); openGiftTap(); }, 6 },
+    { "gift-full", [] { pokemon(25, 13); gHostMillis += 3000; pet.items[IT_GOLDEN] = GOLDEN_MAX; pet.addGift(IT_GOLDEN); openGiftTap(); }, 6 },
     { "gifts-farewell-mark", [] { pokemon(55, 15); pet.dbgSetAge(FAREWELL_AGE_MIN + 60); pet.addGift(IT_CAKE); pet.addGift(IT_CAKE); pet.addGift(IT_CAKE); } },
     // v2.0 (Y2): the Play panel that replaces the popup, in Spanish, and its taps
     { "play-menu-es", [] { pokemon(133, 12); openPlayPanel(); setLang(LANG_ES); applyLangFont(); } },

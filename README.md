@@ -621,7 +621,7 @@ waving it around doesn't farm anything.
   | Rare Candy | the 10000 goal, v1.25–v1.35 (it now gives +2 levels directly) | **+1 level**, keeping how full the level bar was, without ageing the pet (it can make the pet ready to evolve). Candies already in the Backpack still work. |
   | Egg | every 8000–15000 steps (v1.39), apart from the finds above and their daily cap; wrapped as a gift since v1.55 (straight home if the home is empty) | Not used by hand: it comes home by itself when home is free (an ending, or the pet stored in the Box). |
 
-- The **Backpack** holds up to 9 of each item (30 of each coloured berry and 30 Energy Drinks). Since v1.53 it has its own button (the
+- The **Backpack** holds up to 9 of each item (40 Golden Berries, 30 of each coloured berry and 30 Energy Drinks). Since v1.53 it has its own button (the
   backpack, in the middle of the dock): every item with its count (a 4 × 3 grid since v2.2), greyed
   when you have none, and a hint below. Tap an item to use it (a YES / NO dialog); with both home pets able to
   use it (foods, vitamins, Rare Candy), it asks **who gets it** instead (v3.3). The Charm, eggs,
