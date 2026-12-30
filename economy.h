@@ -67,10 +67,11 @@ inline uint16_t priceOfItem(uint8_t itemId) { return itemId < ECO_ITEMS ? ECO_IT
 // bayas de colores (ids 10..15 de pet.h; una static_assert en pet.cpp lo comprueba) y el amuleto (4)
 inline bool itemIsColorBerry(uint8_t itemId) { return itemId >= 10 && itemId <= 15; }
 #define ECO_ITEM_EDRINK 17  // la Bebida energetica (IT_EDRINK de pet.h; pet.cpp lo comprueba)
-// tope de cada objeto en la mochila: 1 el amuleto, BERRY_MAX las bayas de colores, ENERGY_DRINK_MAX la Bebida
+// tope de cada objeto en la mochila: GOLDEN_MAX la baya dorada (id 0), 1 el amuleto, BERRY_MAX las bayas de colores, ENERGY_DRINK_MAX la Bebida
 // energetica (v3.33), EGG_MAX los huevos (v4.16), ITEM_MAX el resto
 inline uint8_t itemCap(uint8_t itemId) {
-  return itemId == 4                 ? 1
+  return itemId == 0                 ? GOLDEN_MAX
+         : itemId == 4               ? 1
          : itemId == 6               ? EGG_MAX
          : itemIsColorBerry(itemId)  ? BERRY_MAX
          : itemId == ECO_ITEM_EDRINK ? ENERGY_DRINK_MAX

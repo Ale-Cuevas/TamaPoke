@@ -173,7 +173,7 @@ TEST(gifts, guardar_en_la_caja_usa_el_huevo_envuelto) {
 TEST(gifts, lo_que_no_cabe_sigue_envuelto_al_desenvolver) {
   Pet p;
   gBorn(p);
-  p.items[IT_GOLDEN] = ITEM_MAX;
+  p.items[IT_GOLDEN] = GOLDEN_MAX;
   p.items[IT_CHARM] = 1;
   CHECK(p.addGift(IT_GOLDEN));
   CHECK(p.addGift(IT_CHARM));  // otro amuleto: se vuelve baya... que tampoco cabe

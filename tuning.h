@@ -189,7 +189,8 @@ static_assert(FOOD_DRAIN_EVERY >= FOOD_DRAIN && ENE_DRAIN_EVERY >= 1 && JOY_DRAI
 #define CHARM_SHINY_MULT 3         // amuleto: el siguiente huevo, x3 de probabilidad shiny
 #define REVIVE_START 3             // Revivir con los que empieza una partida (y una vez al actualizar)
 #define ITEM_MAX 9                 // tope de cada objeto en la mochila...
-#define BERRY_MAX 30               // ...salvo las bayas de colores, que se venden en paquetes y caben mas
+#define GOLDEN_MAX 40              // ...salvo la baya dorada...
+#define BERRY_MAX 30               // ...las bayas de colores, que se venden en paquetes y caben mas
 #define EGG_MAX 30                 // ...y los huevos (v4.16; antes ITEM_MAX). El unico tope: la lista de conocidos (KEGG_MAX, pet.h) los cubre
 #define BERRY_PACK 5               // bayas de colores que da una compra (al precio de PRICE_BERRY)
 // Bebida energetica (v3.33, drink.h): ENE al maximo y luego, en tiempo real, un rato sin bajar y otro mas lento
