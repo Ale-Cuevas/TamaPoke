@@ -765,6 +765,10 @@ public:
   // pick como bagEggOut: un indice de la lista de conocidos, EGG_PICK_MYSTERY o EGG_PICK_FIRST. Escribe al momento
   // ("boxE", el hueco, la mochila); false = no se pudo (nada cambia)
   bool boxPutEgg(uint8_t k, int8_t pick);
+  // v4.45: borrar un huevo de la mochila (un indice de la lista de conocidos o EGG_PICK_MYSTERY). No se puede el
+  // ultimo si no queda nada mas: ni bicho ni huevo en casa ni en la caja
+  bool canDeleteBagEgg() const;
+  bool deleteBagEgg(int8_t pick);
   int8_t boxFirstEmpty() const {  // el primer hueco vacio disponible de la caja, o -1
     for (uint8_t k = 0; k < boxCap; k++)
       if (boxSt[k] == BOX_EMPTY) return (int8_t)k;
@@ -941,7 +945,7 @@ private:
   // escribir tal cual, asi volver a una version anterior y despues a la nueva no los pierde
   uint8_t pack3Raw[PACK3_LEN] = { 0 };
   void saveBag();                   // "bpack" y la lista de conocidos ya (endLife: un huevo de casa a la mochila)
-  void saveKnownEggs();             // los espejos "cegg2"/"cegg3" y luego "cegg4" (v4.17); borra el "cegg" de antes
+  bool saveKnownEggs();             // los espejos "cegg2"/"cegg3" y luego "cegg4" (v4.17); borra el "cegg" de antes
   void loadKnownEggs();             // "cegg4" (+ los espejos si una version de antes los cambio), o migra cegg3/cegg2/cegg
   void loadDexBits();               // "dexr2"/"dexs2", o los "dexreg"/"dexsh" de 19 bytes de antes (migracion)
   void saveDexBits();               // "dexr2"/"dexs2" (y borra los de 19 bytes si quedaban)

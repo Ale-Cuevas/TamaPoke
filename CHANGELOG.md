@@ -6,6 +6,12 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.45] - 2026-12-31
+
+### Added
+- **You can delete eggs from the Backpack.** Tap the egg in the Backpack, pick one, hold the red Delete button for 2 s and confirm with Yes. You get nothing back. It is greyed out for your last egg when you have no pet or other egg anywhere.
+- Serial command `EGGDEL <i|M>` (a known egg by number, or a mystery one), without the dialog.
+
 ## [4.44] - 2026-12-31
 
 ### Changed

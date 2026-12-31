@@ -1565,6 +1565,11 @@ static const std::vector<Scene> &scenes() {
     { "egg-view-both-es", [] { vacantNow(10); boxThree(); eggViewScene(5); es(); } },
     { "egg-view-30", [] { vacantNow(10); eggViewScene(EGG_MAX); eggPickPage = 2; } },
     { "egg-view-30-es", [] { vacantNow(10); eggViewScene(EGG_MAX); eggPickPage = 2; es(); } },
+    // v4.45: borrar un huevo: la pastilla a medio llenar, el dialogo y el ultimo huevo (gris)
+    { "egg-del-hold", [] { vacantNow(10); boxThree(); eggViewScene(5); relHoldDown(eggDelHold, Y_CX, EGGDEL_Y + 10, millis() - RELEASE_HOLD_MS / 2, true, eggDelHit); } },
+    { "egg-del-ask", [] { vacantNow(10); boxThree(); eggViewScene(5); eggDelHoldFire(); } },
+    { "egg-del-ask-es", [] { vacantNow(10); boxThree(); eggViewScene(5); eggDelHoldFire(); es(); } },
+    { "egg-del-last-es", [] { vacantNow(10); pet.setBagEggs(0); pet.addKnownEgg(25, EGO_CAP); openBag(); openEggView(); es(); } },
     { "bag-eggs-30", [] { vacantNow(10); pet.setBagEggs(EGG_MAX); openBag(); } },
     { "home-vacant-eggs-30-es", [] { vacantNow(10); pet.setBagEggs(EGG_MAX); es(); } },
     // a farewell's egg (v1.41): "GIFT!" over the empty home, whose button now offers it
