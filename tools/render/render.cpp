@@ -206,6 +206,7 @@ static void resetUi() {
   dashTrailN = 0;
   // la caja (v1.37): cerrada, vacia y sin huevo esperando (newEgg() lo devuelve a su sitio)
   boxOpen = false;
+  boxPage = 0;
   boxAsk = 0;
   boxMove = BOXMV_NONE;
   boxShakeUntil = 0;
@@ -505,8 +506,15 @@ static void teamSetup(std::initializer_list<int> picks, uint8_t stage, bool es) 
   openTeam(stage);
 }
 static void boxSix() {
-  const int16_t dex[BOX_SLOTS] = { 1, 4, 7, 16, 133, 143 };
-  for (uint8_t k = 0; k < BOX_SLOTS; k++) boxPet(k, dex[k], 8 + k * 9, k == 3);
+  const int16_t dex[6] = { 1, 4, 7, 16, 133, 143 };
+  for (uint8_t k = 0; k < 6; k++) boxPet(k, dex[k], 8 + k * 9, k == 3);
+}
+
+// v4.42: la caja llena de 30 huecos (5 paginas), niveles revueltos
+static void boxThirty() {
+  const int16_t dex[6] = { 1, 4, 7, 16, 133, 143 };
+  pet.setBoxSlots(BOX_SLOTS);
+  for (uint8_t k = 0; k < BOX_SLOTS; k++) boxPet(k, dex[k % 6], 5 + (k * 37) % 61, k == 29);
 }
 
 // the egg screen (not a starter pick), as "saver-egg-night" sets it
@@ -772,9 +780,9 @@ static void ownMaps(std::initializer_list<uint8_t> maps) {
 // `n` pets in the Box (the first six of a fixed list), the given maps owned, the Play panel open and its Travel card tapped
 static void travelSetup(int n, std::initializer_list<uint8_t> maps) {
   pokemon(25, 13);
-  static const int16_t dex[BOX_SLOTS] = { 7, 133, 6, 143, 1, 4 };
-  static const uint16_t lv[BOX_SLOTS] = { 12, 23, 41, 30, 8, 17 };
-  for (int k = 0; k < n && k < BOX_SLOTS; k++) boxPet((uint8_t)k, dex[k], lv[k], k == 1, k == 2 ? "BLAZE" : "");
+  static const int16_t dex[6] = { 7, 133, 6, 143, 1, 4 };
+  static const uint16_t lv[6] = { 12, 23, 41, 30, 8, 17 };
+  for (int k = 0; k < n && k < 6; k++) boxPet((uint8_t)k, dex[k], lv[k], k == 1, k == 2 ? "BLAZE" : "");
   ownMaps(maps);
   openPlayPanel();
   panelTapCard(PP_TRAVEL);
@@ -2031,10 +2039,13 @@ static const std::vector<Scene> &scenes() {
     { "shop-tabs-es", [] { shopOpen(120); es(); } },
     { "box-full", [] {
        pokemon(25, 13);
-       const int16_t dex[BOX_SLOTS] = { 1, 4, 7, 16, 133, 143 };
-       for (uint8_t k = 0; k < BOX_SLOTS; k++) boxPet(k, dex[k], 8 + k * 9, k == 3);
+       const int16_t dex[6] = { 1, 4, 7, 16, 133, 143 };
+       for (uint8_t k = 0; k < 6; k++) boxPet(k, dex[k], 8 + k * 9, k == 3);
        openBox();
      } },
+    { "box30-page5", [] { pokemon(25, 13); boxThirty(); openBox(); boxPage = 4; } },
+    { "box30-page5-es", [] { pokemon(25, 13); boxThirty(); es(); openBox(); boxPage = 4; } },
+    { "box30-team", [] { pokemon(25, 13); boxThirty(); teamSetup({ -1 }, 2, false); } },
     { "box-damaged", [] {
        pokemon(25, 13);
        boxThree();

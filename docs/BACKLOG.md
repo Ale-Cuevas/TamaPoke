@@ -31,11 +31,6 @@ One list for new features and fixes. Ordered by priority, not by type.
 
 ## Later
 
-12. [feat] OTA updates over Wi-Fi (v1.42+ design). Built on `feature/ota`, not merged to main. Needs a version
-    number after the current main version before it can ship. L. Model: Opus (merge and re-test). Depends on #1.
-    `docs/NEXT_FEATURES.md` (OTA section). Needs decision: when to merge and what to number it.
-13. [feat] OTA-b: sprite updates over Wi-Fi, a daily check while charging (dot on the clock screen), SD-card update
-    at boot. L. Model: Opus. Depends on #12. `docs/NEXT_FEATURES.md`, OTA phases.
 15. [feat] More ideas from `docs/FEATURES.md` "Later, and prior art". M. Model: Opus once one is picked.
 
 

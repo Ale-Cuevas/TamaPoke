@@ -2047,7 +2047,7 @@ bool Pet::buyUpgrade(uint8_t line) {
   return true;
 }
 
-// v4.20: comprar el siguiente espacio de la caja (4 -> 12). save() escribe "cn" antes que "bcap"
+// v4.20: comprar el siguiente espacio de la caja (4 -> BOX_SLOTS). save() escribe "cn" antes que "bcap"
 bool Pet::buyBoxSlot() {
   if (boxSlotCheck(boxCap, badges, badges2, coins) != BSB_OK) return false;
   coins -= boxNextPrice(boxCap);
@@ -4317,7 +4317,7 @@ bool Pet::clearSlot(uint8_t k) {
   if (prefs.isKey(key)) return false;  // no se pudo borrar: sigue donde estaba
   memset(&boxRec[k], 0, sizeof(PetRecord));
   boxSt[k] = BOX_EMPTY;
-  boxEggStuck &= (uint16_t)~(1u << k);
+  boxEggStuck &= ~(1ul << k);
   return true;
 }
 
@@ -4554,7 +4554,7 @@ bool Pet::wakeEgg(uint8_t k, uint8_t s) {
       return false;
     }
     if (!clearSlot(k)) {  // (si falla, boxT se queda y lo hace el arranque; hasta entonces no se despierta otra vez)
-      boxEggStuck |= (uint16_t)(1u << k);
+      boxEggStuck |= (1ul << k);
       return true;
     }
   } else {

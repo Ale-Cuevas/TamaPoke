@@ -6,6 +6,15 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.42] - 2026-12-31
+
+### Changed
+
+- **The Box now holds up to 30 pets.** Slots 13 to 30 cost 800 coins each, bought one at a time in the Shop after
+  slot 12. The Box reopens on the page you last viewed (until a restart).
+- **Travel and team lists show your strongest Box pets first.** Pets stay in their Box slots.
+- Saves are unchanged. `BOXCAP n` now accepts 4 to 30.
+
 ## [4.41] - 2026-12-30
 
 ### Fixed

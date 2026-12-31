@@ -722,8 +722,8 @@ public:
   void flushSave();
   void saveNow() { save(); }  // guarda ya, haya cambios o no (el apagado con PWR de la 1.75C, softPowerOff)
 
-  // --- la caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37; v4.20: progresion de 4 a BOX_SLOTS = 12 huecos,
-  // "bcap" en NVS, box0..box11).
+  // --- la caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37; v4.20: progresion de 4 a BOX_SLOTS = 30 huecos,
+  // "bcap" en NVS, box0..box29).
   // Guardar y despertar escriben en flash al momento (es un toque con la pantalla encendida,
   // como comer). Ningun orden de corte de luz pierde un bicho: el siguiente arranque termina o
   // deshace el movimiento (boxBoot). v3.0: s = el hueco de casa (0 o 1)
@@ -754,7 +754,7 @@ public:
   // despertar: simetrico para bichos y huevos (v4.18): a un hueco vacio, o intercambiado con un bicho o un huevo de casa
   bool canWake(uint8_t k, uint8_t s) const {
     if (k >= boxCap || s >= HOME_SLOTS || boxState(k) != BOX_OK || slotTravelling(k) || !canBoxMoveSlot(s)) return false;
-    if (boxIsEgg(k) && (boxEggStuck & (1u << k))) return false;
+    if (boxIsEgg(k) && (boxEggStuck & (1ul << k))) return false;
     const PetLife &l = home(s);
     if (l.isEgg() && !l.isVacant() && timedEggs && !yardEggOf(l)) return false;
     return true;
@@ -922,7 +922,7 @@ private:
   void boxBootLegacyHeld();         // v4.18: migra un huevo viejo de la incubadora (eggHeldFlag) a la caja o mochila
   // v4.16: huecos cuyo huevo ya desperto pero no se pudieron vaciar (la NVS no borro la clave): no se vuelven a
   // despertar en esta sesion (si no, el huevo saldria dos veces); "boxT" se queda y el arranque lo arregla
-  uint16_t boxEggStuck = 0;
+  uint32_t boxEggStuck = 0;
   bool storeEgg(uint8_t k, uint8_t s);   // v4.16: el huevo del patio del hueco s (foco) al hueco k
   bool wakeEgg(uint8_t k, uint8_t s);    // v4.16: el huevo del hueco k al hueco de casa s (vacio, foco)
   void eggFromRecord(const PetRecord &r);  // v4.16: el hueco del foco pasa a tener el huevo de r (sin guardar)

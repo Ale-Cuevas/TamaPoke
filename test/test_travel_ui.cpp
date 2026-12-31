@@ -64,6 +64,10 @@ TEST(travel_ui, candidatos_y_mapas_propios) {
   CHECK_EQ(out[0], (uint8_t)1);
   CHECK_EQ(out[1], (uint8_t)3);
   CHECK_EQ(out[2], (uint8_t)5);
+  // v4.42: los huecos por encima del 16 tambien salen
+  CHECK_EQ(trvCandidates((1ul << 16) | (1ul << 29), out), (uint8_t)2);
+  CHECK_EQ(out[0], (uint8_t)16);
+  CHECK_EQ(out[1], (uint8_t)29);
   CHECK_EQ(trvPetPages(0), (uint8_t)1);
   CHECK_EQ(trvPetPages(3), (uint8_t)1);
   CHECK_EQ(trvPetPages(4), (uint8_t)2);

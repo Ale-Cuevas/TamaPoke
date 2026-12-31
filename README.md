@@ -1144,9 +1144,8 @@ Specified in [docs/FEATURES.md](docs/FEATURES.md), each one its own task:
   opponent on one board. Replaced in v1.65 by the 8 battle stages with a team.
 - ~~**Feedback effects**~~ — done in v1.30: level-up animation and jingle, one
   celebration at a time, sliding bars with "+N", button, hatch and slip-up effects.
-  Specified in [docs/NEXT_FEATURES.md](docs/NEXT_FEATURES.md), with two more tasks:
+  Specified in [docs/NEXT_FEATURES.md](docs/NEXT_FEATURES.md), with one more task:
   - ~~**Pet box**~~ — done in v1.37: hibernate up to 6 pets and raise another;
-  - **OTA**: firmware updates over Wi-Fi.
 - **Link** — two nearby boards meet over ESP-NOW for playdates (visit & play,
   gifts, friendship egg) and battles, on the v1.24 engine; includes a build for
   the round 1.75" board.

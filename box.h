@@ -5,7 +5,7 @@
 #include "dex.h"  // DEX_COUNT: el ultimo numero de especie valido
 #include "tuning.h"  // BOX_SLOT_PRICE, BOX_SLOT_REQ, BOX_REQ_NONE
 
-// La caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37; v4.20: progresion hasta 12 huecos en 2 paginas de 6).
+// La caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37; v4.20: progresion de huecos; v4.42: hasta 30, en 5 paginas de 6).
 // Logica pura, sin hardware, probada en el PC (test/test_box.cpp): el registro de un bicho guardado, su CRC,
 // las paginas y las reglas de compra de huecos. Los movimientos (guardar, despertar) y su seguridad frente a
 // un corte de luz viven en Pet (pet.cpp), que es quien tiene abierta la NVS.
@@ -15,16 +15,26 @@
 // entrenamiento, vinculo, que medallas del jugador ya conto...). Lo del jugador (racha, pasos, mochila, records,
 // Pokedex) y el huevo de la incubadora se quedan donde estaban.
 
-#define BOX_SLOTS 12        // huecos maximos de la caja (v4.20: 2 paginas de 6)
+#define BOX_SLOTS 30        // huecos maximos de la caja (v4.42: 5 paginas de 6; v4.20: 12). Unas 4 entradas de NVS por hueco
 #define BOX_PER_PAGE 6      // huecos por pagina (rejilla de 3x2)
 #define BOX_START_SLOTS 4   // huecos iniciales de una partida nueva (v4.20)
-#define BOX_EXTRA_SLOTS (BOX_SLOTS - BOX_START_SLOTS)  // 8 huecos comprables en la tienda
+#define BOX_EXTRA_SLOTS (BOX_SLOTS - BOX_START_SLOTS)  // 26 huecos comprables en la tienda
 static_assert(sizeof(BOX_SLOT_PRICE) / sizeof(BOX_SLOT_PRICE[0]) == BOX_EXTRA_SLOTS,
               "tuning.h: BOX_SLOT_PRICE, un precio por hueco extra");
 static_assert(sizeof(BOX_SLOT_REQ) / sizeof(BOX_SLOT_REQ[0]) == BOX_EXTRA_SLOTS,
               "tuning.h: BOX_SLOT_REQ, un requisito por hueco extra");
 
-// paginas de la caja segun los huecos comprados (1 pagina para 4..6, 2 para 7..12)
+// v4.42: el orden de los selectores (viaje y equipo): el nivel mas alto primero; a igual nivel, el de hueco menor.
+// lv[k] = nivel del bicho del hueco k. Solo cambia lo que se ve: nadie se mueve de hueco
+inline void boxSortStrongest(uint8_t *slots, uint8_t n, const uint16_t *lv) {
+  for (uint8_t i = 1; i < n; i++) {
+    uint8_t k = slots[i], j = i;
+    for (; j > 0 && lv[slots[j - 1]] < lv[k]; j--) slots[j] = slots[j - 1];
+    slots[j] = k;
+  }
+}
+
+// paginas de la caja segun los huecos comprados (1 pagina para 4..6, 2 para 7..12, ... 5 para 25..30)
 inline uint8_t boxPageCount(uint8_t owned) {
   return owned <= BOX_PER_PAGE ? 1 : (uint8_t)((owned + BOX_PER_PAGE - 1) / BOX_PER_PAGE);
 }
@@ -41,7 +51,7 @@ inline int boxSwipePage(uint8_t page, uint8_t pages, int dir) {
   return np < (int)pages ? np : (int)page;
 }
 
-// progresion de compra de huecos de la caja (v4.20): extraIdx = 0..BOX_EXTRA_SLOTS-1 (huecos 5..12)
+// progresion de compra de huecos de la caja (v4.20): extraIdx = 0..BOX_EXTRA_SLOTS-1 (huecos 5..30)
 inline bool boxSlotUnlocked(uint8_t extraIdx, uint8_t badges, uint8_t badges2) {
   if (extraIdx >= BOX_EXTRA_SLOTS) return false;
   uint8_t req = BOX_SLOT_REQ[extraIdx];
