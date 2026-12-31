@@ -372,7 +372,7 @@ press), and an idle ladder: dim at 4.5 min, saver at 5 min (`POWER_DIM1_MS` / `P
 | Yard (home) | default; `yardHomeNow()` `:7633` | `renderYardHome` `:8604` | `yardTap` `:8618` (dock → egg → wild → poop → gift → pets) |
 | New-save onboarding & starter choice | `pet.awaitingStarter()`, `newSaveStep` (`NEW_AVATAR`/`NEW_NAME`/`NEW_STARTER`), `starterGen` | `renderAvatarSelect`, `renderKeyboard`, `renderStarterSelect` | `onTap` (Boy/Girl → `trainerAvatar` `"tava"` → Name → `trainerName` `"tname"` → Starter → `pet.chooseStarter`, granting `NEW_SAVE_GIFT_EGGS` wrapped egg gift + `NEW_SAVE_LURES` backpack lure; region pills KANTO/JOHTO/HOENN; 1.75C missing starters render as locked dark silhouettes via `starterSlotAvailable` in `dexpage.h`) / `onSwipe` / `onBack` |
 | Gallery | `galleryOpen`, `galleryPage`, `galleryDetail` | `renderGallery` `:5535` | `galleryTap` `:5605` |
-| Box | `boxOpen`, `boxAsk`, `boxMove` (one page since v3.4) | `renderBox` `:6443` | `boxTap` `:6056`, `boxTick` `:6115` |
+| Box | `boxOpen`, `boxAsk`, `boxMove` (pages of 6) | `renderBox` `:6443` | `boxTap` `:6056`, `boxTick` `:6115` |
 | Stat card (Status in the pet menu) | `cardOpen`, `cardPage` (`CARD_PAGES` 3) | `renderCard` `:5629` → Profile `renderCardProfile` `:4813` (needs, streak, bond, berry, age, evolution line, slip-ups), Stats `renderCardStats` `:4911`, Release `renderCardRelease` `:6093` (last page, `CARD_PAGE_RELEASE`) | swipes (`onSwipe` `:1535`); tap the name to rename; hold the Release button (`card_release.h`) |
 | USER page (v3.4, swipe up) | `userOpen`, `userPage`, `userMedalPage`, `userMedalTip` | `renderUser` `:5784` → Medals `renderUserMedals` `:5732`, Walk `renderUserWalk` `:4950`, Badges `renderUserBadges` `:7148`, Collection | `openUser` `:5654`, `userTap` `:5821` |
 | Rename keyboard | `kbOpen` | `renderKeyboard` `:5414` | `keyboardTap` `:5439` |
@@ -909,6 +909,9 @@ Since v4.20 the Box has **progression from 4 up to 30 slots** (v4.42; 12 from v4
 Pets stay in the slot they were stored in. The travel setup and the team picker list Box pets strongest first (level,
 then slot; `boxSortStrongest` in `box.h`, `boxSlotsByLevel` in `TamaPoke.ino`); the home pets stay at the top of the team
 list. A full 30-slot Box takes about 120 of the ~504 NVS entries (about 4 per slot), which is why it is not 40.
+Downgrading below v4.42 keeps `box12`–`box29` untouched but invisible, and clamps `bcap` to 12: paid empty slots above
+the highest occupied one are forgotten. Back up the NVS first and boot v4.42 cleanly (no move cut off) before flashing
+older firmware.
 Legacy saves without `"bcap"` that already hold pets/eggs in slots ≥ 4 automatically raise `boxCap` on `boxBoot()` so no pet or egg is ever hidden.
 
 Pets in the Box **hibernate**: no ageing, growth, drain or slip-ups. The one exception is that stage

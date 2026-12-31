@@ -2047,7 +2047,7 @@ bool Pet::buyUpgrade(uint8_t line) {
   return true;
 }
 
-// v4.20: comprar el siguiente espacio de la caja (4 -> 12). save() escribe "cn" antes que "bcap"
+// v4.20: comprar el siguiente espacio de la caja (4 -> BOX_SLOTS). save() escribe "cn" antes que "bcap"
 bool Pet::buyBoxSlot() {
   if (boxSlotCheck(boxCap, badges, badges2, coins) != BSB_OK) return false;
   coins -= boxNextPrice(boxCap);

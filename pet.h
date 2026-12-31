@@ -723,7 +723,7 @@ public:
   void saveNow() { save(); }  // guarda ya, haya cambios o no (el apagado con PWR de la 1.75C, softPowerOff)
 
   // --- la caja (docs/NEXT_FEATURES.md, Tarea BOX, v1.37; v4.20: progresion de 4 a BOX_SLOTS = 30 huecos,
-  // "bcap" en NVS, box0..box11).
+  // "bcap" en NVS, box0..box29).
   // Guardar y despertar escriben en flash al momento (es un toque con la pantalla encendida,
   // como comer). Ningun orden de corte de luz pierde un bicho: el siguiente arranque termina o
   // deshace el movimiento (boxBoot). v3.0: s = el hueco de casa (0 o 1)
