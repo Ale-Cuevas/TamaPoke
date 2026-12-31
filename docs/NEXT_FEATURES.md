@@ -1,16 +1,16 @@
-# Feature spec: feedback effects, the pet box and OTA updates
+# Feature spec: feedback effects and the pet box
 
 Written 2026-11-05, while the day-1 plan (v1.22–v1.27: pacing, brightness,
-step tiers, meadow, biomes, burn-in) is being built. This page specifies three
+step tiers, meadow, biomes, burn-in) is being built. This page specifies two
 more tasks. Each one is its own branch and release.
 
-They are named **FX**, **BOX** and **OTA**, not numbered, so they don't clash
+They are named **FX** and **BOX**, not numbered, so they don't clash
 with Tasks 1–3 in [`FEATURES.md`](FEATURES.md) or the day-1 plan's 1–6.
 Requirements are numbered (FR-FX.1, …) so commits and tests can point at them.
 Every gameplay number is a starting value in one named constant.
 
-The shared rules in `FEATURES.md` → *Rules every task follows* apply to all
-three:
+The shared rules in `FEATURES.md` → *Rules every task follows* apply to
+both:
 - no flash writes from motion or radio events;
 - a new screen touches every UI hook;
 - every string goes into all 8 languages;
@@ -24,27 +24,21 @@ in flight, line numbers move every day.
 |---|---|---|---|---|
 | [FX](#task-fx-feedback-for-what-the-pet-does) | Level-up sound and animation; feedback for stats, bond, training, hatching and buttons; one queue so celebrations never overlap | Best after day-1 Task 3 (Rare Candy) and Task 6 (screensaver) | M | **1.30 (built)** |
 | [BOX](#task-box-store-a-pet-raise-another) | Put the pet into hibernation in a 6-slot box, raise a new egg, swap back any time | — (uses FX's overlay for its effect) | M–L | **1.37 (built)** |
-| [OTA](#task-ota-firmware-updates-over-wi-fi) | Update the firmware over Wi-Fi from GitHub Releases, with automatic rollback | — (shares the radio rules with the Link, `FEATURES.md` Task 3) | L | 1.42 |
 
-**Suggested order: FX → BOX → OTA.**
-- FX is the smallest, and the other two reuse its queue: BOX for the
-  store/wake effect, OTA for the "Updated to vX" toast.
-- BOX adds a per-pet `uid` that the Link's friend list can use later.
-- OTA comes last because it brings in the radio and a release pipeline.
+**Suggested order: FX → BOX.** BOX reuses FX's queue for the store/wake effect, and adds a per-pet `uid` that the
+Link's friend list can use later.
 
-Moving OTA earlier only helps if other people's boards need updates soon. The
-first firmware that can update over the air still has to be flashed over USB.
+A third task, updates over Wi-Fi (OTA), was dropped on 2026-12-31. Older notes on this page still mention it.
 
 ## Contents
 
 - [Shared: the NVS budget](#shared-the-nvs-budget)
 - [Task FX: feedback for what the pet does](#task-fx-feedback-for-what-the-pet-does)
 - [Task BOX: store a pet, raise another](#task-box-store-a-pet-raise-another)
-- [Task OTA: firmware updates over Wi-Fi](#task-ota-firmware-updates-over-wi-fi)
 
 ## Shared: the NVS budget
 
-BOX and OTA both add keys to the 20 KB NVS partition (`nvs`, 0x5000).
+BOX adds keys to the 20 KB NVS partition (`nvs`, 0x5000).
 
 **Space.**
 - NVS keeps one of its 5 pages free for garbage collection. That leaves about
@@ -56,13 +50,8 @@ BOX and OTA both add keys to the 20 KB NVS partition (`nvs`, 0x5000).
 - Today: about 70 entries. `Pet::save()` writes ~57 keys, and sound, language
   and brightness add a few.
 - BOX: about +24 (6 slots × ~4).
-- OTA:
-  - about +8 for the Wi-Fi name and password;
-  - about +60 for the PHY calibration the radio writes the first time it starts
-    (`FEATURES.md` 3b).
-
-That leaves plenty of room, but nobody has measured it. **Whichever of BOX or
-OTA lands first adds an `NVS` serial command.** It prints `nvs_get_stats()`
+That leaves plenty of room, but nobody has measured it. **BOX adds an `NVS`
+serial command.** It prints `nvs_get_stats()`
 (used and free entries), and the numbers go into `PENDING_TESTS.md`.
 *(BOX added it in v1.37, with the entries of the `tamapoke` namespace too;
 `PENDING_TESTS.md` row 33.)*
@@ -664,249 +653,3 @@ open:
   new species, like any evolution.
 - **Tests** live in `test/test_box.cpp` (the shim gained a power-cut switch and an NVS
   snapshot), not in `test_pet.cpp`.
-
----
-
-## Task OTA: firmware updates over Wi-Fi
-
-### What the board already has
-
-Checked 2026-11-05 against `platformio.ini`, the core 3.3.11 sdkconfig and the
-v1.21 build.
-
-| What | State | Where |
-|---|---|---|
-| Two 3 MB app slots + `otadata` | **yes** | `app3M_fat9M_16MB.csv`, the same table in the arduino-cli FQBN and the web image |
-| Firmware size | 0.89 MB (v1.21), ~2.1 MB free per slot. Wi-Fi and HTTPS are estimated at +0.6–0.9 MB: measure | `.pio/build/tamapoke/firmware.bin` |
-| Rollback in the bootloader | **on**: `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y` | `framework-arduinoespressif32-libs/esp32s3/sdkconfig` |
-| Arduino rollback hooks | weak `verifyRollbackLater()` / `verifyOta()`, called from `initArduino()` | `cores/esp32/esp32-hal-misc.c` |
-| HTTPS certificate bundle | supported (`CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y`). `NetworkClientSecure::setCACertBundle(data, size)` needs the sketch to supply the bundle bytes | `NetworkClientSecure.h` |
-| HTTPS memory | internal RAM only (`CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC=y`); Wi-Fi buffers aren't in PSRAM either | sdkconfig |
-| Static internal RAM | ~35 KB (DRAM data + bss), 77 KB IRAM | `firmware.elf` |
-| Task watchdog | on, 5 s; the loop task isn't watched unless `enableLoopWDT()` is called | sdkconfig |
-| Pet save, sprites | NVS and SD: a firmware update touches neither | — |
-| `ffat` partition (9.9 MB) | unused | could hold a downloaded sprite pack later |
-
-**The partition table and the bootloader can't be changed over the air.** The
-current table is already ready for OTA, so keep it. Changing it would mean one
-more USB flash for every board.
-
-The web installer flashes the merged factory image at 0x0. An OTA update needs
-the **app-only** `firmware.bin` instead.
-
-### Goal
-
-A board on v1.42 or later updates itself from GitHub Releases over Wi-Fi:
-- started from the settings (clock) screen;
-- without USB;
-- keeping the pet.
-
-If the new firmware fails to start, the board returns to the previous one by
-itself.
-
-### Requirements
-
-**Wi-Fi setup**
-- **FR-OTA.1** The player sets up Wi-Fi once, from the web installer. After
-  flashing, ESP Web Tools offers "Connect to Wi-Fi" through **Improv Wi-Fi over
-  serial**, which the firmware implements. Nobody types a password on the
-  board; the nickname keyboard only has letters anyway.
-- **FR-OTA.2** Serial commands `WIFI <ssid> <password>` and `WIFI FORGET`, for
-  development.
-- **FR-OTA.3** The network name and password are stored in our own keys
-  (namespace `net`).
-  - `WiFi.persistent(false)` stops the Wi-Fi driver from writing its own copy
-    into the 20 KB NVS.
-  - The settings screen shows the network name and a "Forget Wi-Fi" option.
-
-**Checking and installing**
-- **FR-OTA.4** The clock screen already shows "TamaPoke vX". It gets an
-  **Update** pill. A tap turns Wi-Fi on and fetches the manifest. The screen
-  then shows either:
-  - "Up to date"; or
-  - "v1.31 available · 1.4 MB · Install?", with the release's one-line note.
-- **FR-OTA.5** Nothing is automatic in v1: no background checks, and no install
-  without a tap.
-- **FR-OTA.6** Installing needs:
-  - USB power, or a battery at **50 %** or more (decided 2026-11-05, to be
-    safe);
-  - the pet not evolving or in a ceremony;
-  - the minigame closed.
-
-  If one is missing, the pill says why.
-- **FR-OTA.7** `flushSave()` runs before the radio starts. The rule "no flash
-  saves while the radio is on" stays.
-- **FR-OTA.8** The progress screen shows a bar, the percentage and "Don't turn
-  it off".
-  - The USER key cancels at any point before the final switch, and the current
-    firmware stays.
-  - Sounds are muted during the download.
-- **FR-OTA.9** Checks before switching:
-  - the manifest's board id matches this build (`amoled216`; the 1.75 build
-    from `FEATURES.md` 3e gets its own);
-  - the version is newer (no downgrades, except with `OTA FORCE`);
-  - the image fits the slot;
-  - the **SHA-256** of the downloaded bytes matches the manifest.
-
-  Only then `Update.end()` and the switch. Otherwise `Update.abort()` and an
-  error message.
-- **FR-OTA.10** After the switch: radio off, save, restart. The new firmware
-  shows "Updated to v1.31" once: it compares a saved `fwv` key with
-  `FW_VERSION`. If FX is in, this goes through its queue.
-- **FR-OTA.11** Every error is a message, never a stuck screen, and leaves the
-  running firmware untouched. The errors:
-  - no Wi-Fi set up;
-  - network not found;
-  - wrong password;
-  - no internet;
-  - certificate error;
-  - server error;
-  - no data for 20 s;
-  - checksum mismatch;
-  - write error;
-  - battery low.
-- **FR-OTA.12** Checking takes at most 10 s, and installing at most 2 min on
-  home Wi-Fi.
-
-**Safety**
-- **FR-OTA.13 Rollback.** A new firmware is kept only after it proves it works.
-  - It overrides `verifyRollbackLater()` to return true.
-  - It calls `esp_ota_mark_app_valid_cancel_rollback()` once the display and
-    touch are up, the save has loaded, and 30 s have passed on the home screen.
-  - During those 30 s, `enableLoopWDT()` makes a hang reset the board too.
-
-  Any reset before that point (a crash, the watchdog, or the player holding
-  PWR) makes the bootloader go back to the previous firmware.
-- **FR-OTA.14 HTTPS with certificate checks**, never `setInsecure()`.
-  - The root certificates of GitHub's download hosts are built in as a small
-    bundle.
-  - A tool generates the bundle into a header, the way `gen_dex.py` makes
-    `dex.h`, so both the pio and arduino-cli builds get it.
-  - The bundle is refreshed with each release.
-- **FR-OTA.15** An update keeps the pet, the box, the settings and the SD
-  sprites. If a firmware needs a newer sprite pack, its manifest says so
-  (`min_sprites`). The board then warns "This update needs new sprites: use the
-  web installer" before installing.
-- **FR-OTA.16** Wi-Fi is on only while the update screen is open;
-  `WiFi.mode(WIFI_OFF)` runs when it closes. One radio user at a time: the
-  update screen won't open while the Link (`FEATURES.md` Task 3) is on, and the
-  Link won't start during an update.
-
-**Release side**
-- **FR-OTA.17** Pushing a tag `vX.Y` runs a CI release job. It builds with pio
-  and attaches three files to the GitHub Release:
-  - `tamapoke-amoled216.bin`, the app-only `.pio/build/tamapoke/firmware.bin`;
-  - `ota-amoled216.json`, the manifest;
-  - the factory image for the web installer.
-- **FR-OTA.18** The manifest:
-  `{"board":"amoled216","version":"1.31","size":1468000,"sha256":"…","url":"https://github.com/Ale-Cuevas/TamaPoke/releases/download/v1.31/tamapoke-amoled216.bin","min_sprites":1,"notes":"…"}`.
-  The board fetches it from the fixed link
-  `releases/latest/download/ota-amoled216.json`, so publishing a release is the
-  whole rollout.
-- **FR-OTA.19** Two serial commands for testing:
-  - `OTA URL <url>` points the board at another manifest (a local test server)
-    until the next reboot;
-  - `OTA STATE` prints the running slot, its state, and the version in the
-    other slot.
-
-### Design
-
-**Files**
-- `ota.cpp` / `ota.h`: hardware glue. The sketch includes only `ota.h`, so
-  `WiFi.h` stays inside the `.cpp` (the `FEATURES.md` rule).
-- `ota_policy.h`: pure and host-tested. It holds the version compare, the
-  manifest parser, the install conditions and the step machine (idle → Wi-Fi →
-  manifest → download → verify → switch, plus an error state).
-
-**Download in steps from `loop()`**, not one blocking call.
-- `HTTPClient` follows redirects, since GitHub's download links redirect to its
-  storage host. `NetworkClientSecure` checks the certificate.
-- Each loop pass reads up to 4 KB and feeds it to `Update.write()` and to an
-  mbedTLS SHA-256.
-- The UI keeps drawing the bar and the USER key keeps working.
-- `HTTPUpdate` isn't used: it does everything in one blocking call and only
-  checks MD5.
-
-**Manifest parser.** A small flat-JSON reader in `ota_policy.h`, so no new
-library. Host-tested on good and broken manifests.
-
-**Memory.** HTTPS needs roughly 40–50 KB of internal RAM, and the Wi-Fi driver
-more.
-- Check `heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)` before
-  starting. If it's too small, say "not enough memory" instead of failing
-  halfway.
-- Record the minimum during a download in `PENDING_TESTS.md`.
-
-**Improv.** Improv packets start with the bytes `IMPROV`. `handleSerial()`
-spots them before the line parser and the SD `PUT` protocol see them. The
-installer's `web/manifest.json` gets the Wi-Fi step.
-
-**Versions.** `FW_VERSION` ("1.23") is compared as major and minor integers,
-so 1.9 < 1.10.
-
-**First radio start.** It writes the PHY calibration into NVS: about 2 KB and
-one ~1 s freeze, once (`FEATURES.md` 3b). This happens on the "Checking…"
-screen, before any download.
-
-### Phases
-
-- **OTA-a (this task):** everything above.
-- **OTA-b (later):**
-  - **sprite updates over Wi-Fi:** download changed sprite files to the SD.
-    The 58 MB pack takes 8–10 min over USB; Wi-Fi should manage it in 1–2;
-  - **a daily check while charging**, shown as a dot on the clock screen;
-  - **an SD-card update:** a `firmware.bin` copied to `/update/` is applied at
-    boot, for players without Wi-Fi.
-
-### Decided, not open
-
-**No secure boot or signed images.** They burn eFuses: a one-way change that
-would also block flashing your own builds over USB.
-
-The bar for v1 is:
-- HTTPS with certificate checks;
-- the SHA-256 from the manifest;
-- a fixed manifest link.
-
-### Acceptance and tests
-
-**Host:** `test/test_ota.cpp`.
-- **Versions:** 1.9 < 1.10, equal versions, malformed strings.
-- **Manifest:** a missing field, the wrong board, an image too big for the
-  slot.
-- **Install conditions:** battery level, USB, an open ceremony.
-- **Step machine:**
-  - cancel at every step;
-  - timeout;
-  - a checksum mismatch aborts;
-  - `end()` is never called before the check.
-
-**Board** (`DEVICE_TESTS.md`, "OTA"):
-- **Setup:** Improv from the web installer sets up Wi-Fi; `WIFI FORGET` clears
-  it.
-- **Normal update:** vA → vB from a real GitHub Release. `STATS` matches before
-  and after: pet, box, steps, Backpack.
-- **Cancel** at 50 %: still on vA, boots fine.
-- **Power cut** at 50 % (hold PWR): still on vA.
-- **Bad checksum** (manifest edited on a local server, through `OTA URL`):
-  refused.
-- **Crash build** (`-D OTA_TEST_CRASH`, panics 5 s after boot): back on vA by
-  itself.
-- **Hang build** (`-D OTA_TEST_HANG`): the watchdog fires and the board goes
-  back to vA.
-- **Network errors** (wrong password, router off, router without internet):
-  the right message for each.
-- **Battery** under 50 % and unplugged: refused, with the reason. At 50 % or
-  more on battery: installs.
-- **Heap:** after 20 check/cancel cycles, `HEALTH` shows the free heap back at
-  its starting value.
-- **Record:** firmware size, and the lowest free internal heap during HTTPS.
-
-### Open questions
-
-- GitHub Releases, or GitHub Pages next to the web installer? Releases give
-  versioned files and a stable "latest" link. Pages is the same host as the
-  installer.
-- ~~Is 40 % the right battery threshold?~~ **Answered 2026-11-05:** 50 %
-  (FR-OTA.6).
-- Should OTA-b's daily check while charging come in v1 after all?

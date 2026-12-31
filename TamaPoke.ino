@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.41"
+#define FW_VERSION "4.42"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -180,7 +180,7 @@ int16_t galleryDetail = 0;  // dex en vista detalle, 0 = rejilla
 
 // la caja (v1.37, docs/NEXT_FEATURES.md BOX): deslizar a la derecha desde casa; v4.20: varias paginas de 6
 bool boxOpen = false;
-uint8_t boxPage = 0;          // v4.20: pagina actual de la caja (0..boxPageCount-1)
+uint8_t boxPage = 0;          // v4.20: pagina actual de la caja (0..boxPageCount-1); v4.42: se recuerda hasta reiniciar
 uint8_t boxAsk = 0;           // dialogo de guardar / despertar: hueco + 1 (0 = ninguno)
 uint32_t boxAskUntil = 0;     // se cierra solo, como "soltar?"
 enum : uint8_t { BOXMV_NONE = 0, BOXMV_STORE, BOXMV_WAKE, BOXMV_SWAP };
@@ -7103,7 +7103,7 @@ static void homeCard(uint8_t line) {
   }
 }
 
-// v4.20: 4.a tarjeta de Casa: comprar el siguiente hueco de la caja (4 -> 12)
+// v4.20: 4.a tarjeta de Casa: comprar el siguiente hueco de la caja (4 -> BOX_SLOTS)
 static void homeBoxCard() {
   uint8_t owned = pet.boxSlots();
   BoxCardKind kind = boxCardKind(owned, pet.badgeMask(), pet.badgeMask2(), pet.coins);
@@ -8989,8 +8989,7 @@ bool boxCanOpen() {
 }
 
 void openBox() {
-  boxOpen = true;
-  boxPage = 0;
+  boxOpen = true;  // v4.42: se abre en la ultima pagina vista (boxPage; renderBox la acota); al arrancar, la 1.a
   boxAsk = 0;
   boxAskPick = false;
   boxAskAdd = false;
@@ -9904,6 +9903,13 @@ struct TeamCand {
   uint32_t uid;
   int8_t slot;
 };
+// ordena huecos de la caja con bicho: el mas fuerte primero (v4.42, boxSortStrongest)
+static void boxSlotsByLevel(uint8_t *slots, uint8_t n) {
+  uint16_t lv[BOX_SLOTS] = { 0 };
+  for (uint8_t i = 0; i < n; i++) lv[slots[i]] = levelFor(pet.boxRecord(slots[i]).growMin);
+  boxSortStrongest(slots, n, lv);
+}
+
 static TeamCand teamCand[HOME_SLOTS + BOX_SLOTS];
 static uint8_t teamCandN = 0;
 
@@ -9911,8 +9917,11 @@ static void teamBuildCands() {
   teamCandN = 0;
   for (uint8_t s = 0; s < HOME_SLOTS; s++)  // v3.0: los dos de casa
     if (pet.home(s).hatched()) teamCand[teamCandN++] = { pet.home(s).uid, (int8_t)(TEAM_HOME0 + s) };
+  uint8_t slots[BOX_SLOTS], n = 0;
   for (uint8_t k = 0; k < BOX_SLOTS; k++)
-    if (pet.boxIsPet(k) && !pet.slotTravelling(k)) teamCand[teamCandN++] = { pet.boxRecord(k).uid, (int8_t)k };
+    if (pet.boxIsPet(k) && !pet.slotTravelling(k)) slots[n++] = k;
+  boxSlotsByLevel(slots, n);
+  for (uint8_t i = 0; i < n; i++) teamCand[teamCandN++] = { pet.boxRecord(slots[i]).uid, (int8_t)slots[i] };
 }
 
 static bool teamIsPicked(uint32_t uid) {
@@ -11372,10 +11381,11 @@ void petMenuReport() {
 // cuenta atras, ventana con el bicho y el registro de sucesos. Al volver, el aviso va en la casa
 // (drawReturnBanner). Lo elegido solo vive en RAM; la unica escritura es startTravel / takeTravelResult.
 
-static uint16_t trvOkMask() {  // huecos de la caja con un bicho sano (hasta 12 huecos, v4.20)
-  uint16_t m = 0;
+static uint32_t trvOkMask() {  // huecos de la caja con un bicho sano (un bit por hueco)
+  static_assert(BOX_SLOTS <= 32, "trvOkMask: un bit por hueco");
+  uint32_t m = 0;
   for (uint8_t k = 0; k < BOX_SLOTS; k++)
-    if (pet.boxIsPet(k)) m |= (uint16_t)(1u << k);  // v4.16: un huevo no viaja
+    if (pet.boxIsPet(k)) m |= (1ul << k);  // v4.16: un huevo no viaja
   return m;
 }
 
@@ -11389,6 +11399,7 @@ static uint16_t trvOwnedMask() {  // mapas propios (bit n-1; v3.15: 9 mapas, 16 
 // deja la seleccion en algo valido (el bicho puede haber vuelto o haberse ido de la caja)
 static uint8_t trvFix(uint8_t *cand) {
   uint8_t n = trvCandidates(trvOkMask(), cand);
+  boxSlotsByLevel(cand, n);
   if (trvSelPet >= n) trvSelPet = 0;
   uint16_t own = trvOwnedMask();
   if (!own) own = 1;  // el prado siempre es del jugador

@@ -177,6 +177,7 @@ Write the result on each line: a tick, or what you saw.
 | 168 | 1.75C (USB unplugged): hold PWR 4 s; press BOOT and tap the screen (nothing); tap PWR (stays dark); hold PWR about 2 s (turns on to the game, time right) | [CHANGELOG 4.39](../CHANGELOG.md) | build ✓, host tests ✓, serial ✓ (OFF s, clock drift +0.7 s in 8 min, off with sound playing). Board: ✓ user |
 | 169 | `BUYMAP 0` repeatedly (with coins) or the Shop: Golden Berry can be bought past 9, the card and the Bag show two-digit counts, and it stops at 40 (EN and ES) | [CHANGELOG 4.40](../CHANGELOG.md) | build ✓, host tests ✓. Flashed on the 1.75C 2026-12-30: boots v4.41, pets and Box unchanged. Check itself: pending |
 | 170 | 1.75C on battery (unplugged): use it a few minutes until it dims, power off, wait 1 min: it stays off until PWR is held | [CHANGELOG 4.41](../CHANGELOG.md) | build ✓, host tests ✓. Flashed on the 1.75C 2026-12-30: boots v4.41, pets and Box unchanged. Check itself: pending |
+| 171 | Back up the save. `NVS`, then `BOXCAP 30`, `BOXFILL`, `NVS`: 30 pets, about 4 entries each, well over 50 free. Box shows 5 pages (EN and ES); leave on page 5 and reopen: page 5. Travel and team lists: strongest first. Store and wake a pet in slot 29, reboot. Then restore the backup | [CHANGELOG 4.42](../CHANGELOG.md) | build, host tests, renders ✓. Board: pending |
 
 Questions only the board can answer:
 - Where is the USB-C port relative to the screen's top? Bottom edge (buttons on top).

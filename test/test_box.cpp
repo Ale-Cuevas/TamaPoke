@@ -1203,15 +1203,17 @@ TEST(box, deslizar_como_la_pokedex) {
     }
 }
 
-// ---------- v4.20: progresion de espacios de la caja (4 -> 12, 2 paginas de 6) ----------
+// ---------- v4.20: progresion de espacios de la caja (v4.42: 4 -> 30, 5 paginas de 6) ----------
 TEST(box, progresion_inicial_y_paginas) {
   CHECK_EQ(BOX_START_SLOTS, 4);
   CHECK_EQ(BOX_PER_PAGE, 6);
-  CHECK_EQ(BOX_SLOTS, 12);
+  CHECK_EQ(BOX_SLOTS, 30);  // diseno acordado (v4.42): 40 dejaba poco sitio en la NVS
   CHECK_EQ(boxPageCount(4), (uint8_t)1);
   CHECK_EQ(boxPageCount(6), (uint8_t)1);
   CHECK_EQ(boxPageCount(7), (uint8_t)2);
   CHECK_EQ(boxPageCount(12), (uint8_t)2);
+  CHECK_EQ(boxPageCount(13), (uint8_t)3);
+  CHECK_EQ(boxPageCount(30), (uint8_t)5);
   CHECK_EQ(boxSlotPage(0), (uint8_t)0);
   CHECK_EQ(boxSlotPage(5), (uint8_t)0);
   CHECK_EQ(boxSlotPage(6), (uint8_t)1);
@@ -1224,7 +1226,7 @@ TEST(box, progresion_inicial_y_paginas) {
   CHECK_EQ(p.boxSlots(), (uint8_t)BOX_START_SLOTS);
   for (uint8_t k = 0; k < BOX_START_SLOTS; k++) CHECK(p.canStore(k));
   for (uint8_t k = BOX_START_SLOTS; k < BOX_SLOTS; k++) CHECK(!p.canStore(k));
-  // llenar los 4 huecos iniciales: boxFirstEmpty devuelve -1 aunque BOX_SLOTS sea 12
+  // llenar los 4 huecos iniciales: boxFirstEmpty devuelve -1 aunque BOX_SLOTS sea mayor
   for (uint8_t k = 0; k < BOX_START_SLOTS; k++) {
     CHECK(p.store(k));
     p.setBagEggs(1);
@@ -1235,7 +1237,7 @@ TEST(box, progresion_inicial_y_paginas) {
 }
 
 TEST(box, progresion_requisitos_precios_y_compra) {
-  // fija el diseno acordado: 4 iniciales + 2x400 + Gym4(600) + Gym8(800) + Hard2/4/6/8(800)
+  // fija el diseno acordado: 4 iniciales + 2x400 + Gym4(600) + Gym8(800) + Hard2/4/6/8(800) + 18x800 (v4.42)
   Pet p;
   freshPet(p, 1);
   CHECK_EQ(p.boxSlots(), (uint8_t)4);
@@ -1299,7 +1301,16 @@ TEST(box, progresion_requisitos_precios_y_compra) {
     CHECK_EQ(p.boxSlots(), (uint8_t)(9 + i));
     CHECK_EQ(p.coins, (uint16_t)(before - 800));
   }
-  CHECK_EQ(p.boxSlots(), (uint8_t)BOX_SLOTS);
+  CHECK_EQ(p.boxSlots(), (uint8_t)12);
+  // 13.o a 30.o (v4.42): 800 cada uno, sin mas requisitos
+  for (uint8_t n = 13; n <= 30; n++) {
+    p.setCoins(800);
+    CHECK_EQ(boxNextPrice(p.boxSlots()), (uint16_t)800);
+    CHECK(p.buyBoxSlot());
+    CHECK_EQ(p.boxSlots(), n);
+    CHECK_EQ(p.coins, (uint16_t)0);
+  }
+  p.setCoins(5000);
   CHECK_EQ(boxSlotCheck(p.boxSlots(), p.badgeMask(), p.badgeMask2(), p.coins), BSB_MAX);
   CHECK(!p.buyBoxSlot());
 
@@ -1335,4 +1346,33 @@ TEST(box, partida_vieja_con_bicho_en_hueco_5_no_lo_pierde) {
   CHECK_EQ(q.boxSlots(), (uint8_t)6);
   CHECK(q.boxIsPet(5) && q.boxRecord(5).uid == u5);
   CHECK(q.canWake(5));
+}
+
+// v4.42: los huecos por encima del 16 (claves "box16".."box29") no se pierden en ninguna mascara de bits
+TEST(box, huecos_altos_guardar_reiniciar_despertar) {
+  Pet p;
+  freshPet(p, 1);
+  p.setBoxSlots(BOX_SLOTS);
+  const uint8_t last = BOX_SLOTS - 1;
+  uint32_t u = p.uid;
+  CHECK(p.store(last));
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.boxSlots(), (uint8_t)BOX_SLOTS);
+  CHECK(q.boxIsPet(last) && q.boxRecord(last).uid == u);
+  CHECK(q.wake(last));
+  CHECK_EQ(q.uid, u);
+  CHECK_EQ(q.boxState(last), (uint8_t)BOX_EMPTY);
+}
+
+TEST(box, selectores_mas_fuerte_primero) {
+  uint16_t lv[BOX_SLOTS] = { 0 };
+  lv[0] = 5; lv[3] = 40; lv[17] = 12; lv[29] = 40;
+  uint8_t s[4] = { 0, 3, 17, 29 };
+  boxSortStrongest(s, 4, lv);
+  CHECK_EQ(s[0], (uint8_t)3);   // empate a 40: el de hueco menor primero
+  CHECK_EQ(s[1], (uint8_t)29);
+  CHECK_EQ(s[2], (uint8_t)17);
+  CHECK_EQ(s[3], (uint8_t)0);
+  boxSortStrongest(s, 0, lv);   // vacio: no hace nada
 }

@@ -59,10 +59,10 @@ inline uint8_t trvVisibleEvents(uint32_t seed, uint8_t dest, uint8_t tier, uint1
 
 // ---------- la seleccion ----------
 // bichos de la caja que pueden salir: los huecos con bit en okMask (bit k = hueco k en estado BOX_OK)
-inline uint8_t trvCandidates(uint16_t okMask, uint8_t *out) {
+inline uint8_t trvCandidates(uint32_t okMask, uint8_t *out) {
   uint8_t n = 0;
-  for (uint8_t k = 0; k < 16; k++)
-    if (okMask & (1u << k)) out[n++] = k;
+  for (uint8_t k = 0; k < 32; k++)
+    if (okMask & (1ul << k)) out[n++] = k;
   return n;
 }
 // el siguiente mapa propio (ownedMask: bit n-1 = mapa n) en la direccion dir (+1 / -1), dando la vuelta;

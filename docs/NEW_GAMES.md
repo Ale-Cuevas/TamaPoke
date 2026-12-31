@@ -9,8 +9,7 @@ This spec adds two more, each training one stat:
 | **DASH** | The pet rides a sled down a slope; tilt the board to dodge obstacles that come faster and faster | IMU tilt (accelerometer) | **SPD** (`trSpe`) | M–L | given at merge |
 | **ZEN** | The pet meditates under a waterfall; hold the screen to keep its focus gauge in the middle band | Touch held / released | **DEF** (`trDef`) | M | given at merge |
 
-v1.42 is taken by OTA (branch `feature/ota`, not merged yet). Give each game its version when it
-merges, in merge order (v1.43, v1.44 if OTA goes first).
+Give each game its version when it merges, in merge order.
 
 "Gyroscope" in the request means tilting the board. The firmware reads only the QMI8658's
 accelerometer (`imu.h`), and tilt is the direction of gravity, so no gyroscope is needed. The
@@ -483,8 +482,8 @@ the band gives 8 + 3 (it gave 14 + 8).
 
 ## Order and parallel work
 
-The two games don't depend on each other. Each runs on its own branch off `main`, after or beside
-OTA, following the shared checklist in `GAMEPLAY_TUNING.md`:
+The two games don't depend on each other. Each runs on its own branch off `main`,
+following the shared checklist in `GAMEPLAY_TUNING.md`:
 - version bump, `CHANGELOG.md`, `README.md` games list;
 - `PENDING_TESTS.md` / `DEVICE_TESTS.md` rows;
 - `test/run_tests.sh`, `tools/render/render.sh`, `pio run -e tamapoke`;
