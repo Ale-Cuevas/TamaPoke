@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.45"
+#define FW_VERSION "4.46"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -7433,8 +7433,7 @@ static void pickerTap(int16_t x, int16_t y) {
 #define EGGPK_EGG_CY 168   // el centro del huevo (escala EGGPK_EGG_S: 128 px de alto)
 #define EGGPK_EGG_S 4
 #define EGGPK_NAME_Y 240   // el nombre ("Huevo de Pikachu")
-#define EGGPK_ORIG_Y 274   // de donde viene (atenuado)
-#define EGGPK_TIME_Y 296   // cuanto tarda en el patio
+#define EGGPK_ORIG_Y 280   // de donde viene y cuanto tarda en el patio, en una linea (atenuado)
 
 static uint8_t eggPickPagesNow() { return eggPickPages(pet.knownEggs(), pet.mysteryEggs()); }
 
@@ -7620,8 +7619,7 @@ void renderEggPick() {
   if (eggPickPage >= n) eggPickPage = n ? n - 1 : 0;
   int8_t pick = eggPickOf(eggPickPage, known, myst);
   yPanelBg();
-  yTitle(T(S_EGG_PICK_HDR), nullptr);
-  int up = eggPickMode == EGGPK_VIEW ? EGGPK_VIEW_UP : 0;  // v4.45: sitio para "Borrar"
+  if (eggPickMode != EGGPK_VIEW) yTitle(T(S_EGG_PICK_HDR), nullptr);  // v4.46: en la mochila, ahi va "Borrar"
   char nm[48], tm[16];
   eggPickName(pick, nm, sizeof(nm));
   const char *orig = nullptr;
@@ -7630,32 +7628,29 @@ void renderEggPick() {
     int16_t dex = pet.knownEggSpecies((uint8_t)pick);
     uint8_t o = pet.knownEggOrigin((uint8_t)pick);
     cap = eggOriginShort(o);
-    drawEggAt(CX, EGGPK_EGG_CY - up, EGGPK_EGG_S, 0, dex);  // pintado de su tipo (el shiny no se ve hasta nacer)
+    drawEggAt(CX, EGGPK_EGG_CY, EGGPK_EGG_S, 0, dex);  // pintado de su tipo (el shiny no se ve hasta nacer)
     if (o == EGO_TRAVEL) {
       // v4.19: huevo de viaje: muestra los colores del tipo del destino pero oculta la especie hasta nacer
-      yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12 - up, "?", 5, Y_TEXT);
+      yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12, "?", 5, Y_TEXT);
       orig = T(S_EGG_ORIG_TRAVEL);
     } else {
       orig = T(o == EGO_FRIEND ? S_EGG_ORIG_FRIEND : o == EGO_SHEDINJA ? S_EGG_ORIG_SHEDINJA : o == EGO_CAP ? S_EGG_ORIG_CAP : S_EGG_ORIG_HEIR);
     }
   } else {
-    drawEggAt(CX, EGGPK_EGG_CY - up, EGGPK_EGG_S, 0, 0);  // el clasico, con una "?"
-    yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12 - up, "?", 5, Y_TEXT);
+    drawEggAt(CX, EGGPK_EGG_CY, EGGPK_EGG_S, 0, 0);  // el clasico, con una "?"
+    yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12, "?", 5, Y_TEXT);
   }
   int ts = textW(nm, 3) <= 2 * (Y_SAFE_R - 30) ? 3 : 2;
   gfx->setTextColor(Y_TEXT);
   setSize(ts);
-  setCur(centerX(nm, ts), ts == 3 ? EGGPK_NAME_Y - up : EGGPK_NAME_Y + 4 - up);
+  setCur(centerX(nm, ts), ts == 3 ? EGGPK_NAME_Y : EGGPK_NAME_Y + 4);
   printT(nm);
   gfx->setTextColor(Y_TEXT_DIM);
-  setSize(2);
-  if (orig) {
-    setCur(centerX(orig, 2), EGGPK_ORIG_Y - up);
-    printT(orig);
-  }
   eggPickTimeText(tm, sizeof(tm), eggHatchMinFor(cap));
-  setCur(centerX(tm, 2), (orig ? EGGPK_TIME_Y : EGGPK_ORIG_Y) - up);
-  printT(tm);
+  char info[64];
+  if (orig) snprintf(info, sizeof(info), "%s %s", orig, tm);
+  else snprintf(info, sizeof(info), "%s", tm);
+  printTight(info, CX, EGGPK_ORIG_Y, 2 * (Y_SAFE_R - 30));
   if (eggPickPage > 0) {
     yChevron(Y_CHEV_LX + 2, Y_CY + 2, -1, Y_SHADOW);
     yChevron(Y_CHEV_LX, Y_CY, -1, Y_TEXT);
@@ -7664,22 +7659,23 @@ void renderEggPick() {
     yChevron(Y_CHEV_RX + 2, Y_CY + 2, 1, Y_SHADOW);
     yChevron(Y_CHEV_RX, Y_CY, 1, Y_TEXT);
   }
-  char pg[12];
-  snprintf(pg, sizeof(pg), "%u/%u", (unsigned)(eggPickPage + 1), (unsigned)n);
-  yShadowText(centerX(pg, 2), PICK_PAGER_Y - up, pg, 2, Y_TEXT);
+  char pg[40];
+  if (eggPickMode == EGGPK_VIEW) snprintf(pg, sizeof(pg), "%s (%u/%u)", T(S_EGG_YOURS), (unsigned)(eggPickPage + 1), (unsigned)n);
+  else snprintf(pg, sizeof(pg), "%u/%u", (unsigned)(eggPickPage + 1), (unsigned)n);
+  yShadowText(centerX(pg, 2), PICK_PAGER_Y, pg, 2, Y_TEXT);
   int xh, wh, xb, wb;
   eggPickPillsXY(xh, wh, xb, wb);
   if (wh) {
-    gfx->fillRoundRect(xh + 2, PICK_PILL_Y - up + 2, wh, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
-    yPill(xh, PICK_PILL_Y - up, T(S_EGG_HATCH), Y_ACCENT_GO);
+    gfx->fillRoundRect(xh + 2, PICK_PILL_Y + 2, wh, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
+    yPill(xh, PICK_PILL_Y, T(S_EGG_HATCH), Y_ACCENT_GO);
   }
   if (wb) {
-    gfx->fillRoundRect(xb + 2, PICK_PILL_Y - up + 2, wb, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
-    yPill(xb, PICK_PILL_Y - up, T(S_EGG_TO_BOX), Y_ACCENT_GO);
+    gfx->fillRoundRect(xb + 2, PICK_PILL_Y + 2, wb, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
+    yPill(xb, PICK_PILL_Y, T(S_EGG_TO_BOX), Y_ACCENT_GO);
   }
   if (!wh && !wb) {  // v4.16: solo para mirar, sin casa ni hueco de la caja libre
     gfx->setTextColor(Y_TEXT_DIM);
-    printTight(T(S_EGG_NO_ROOM), CX, PICK_PILL_Y - up + 10, 2 * (Y_SAFE_R - 40));
+    printTight(T(S_EGG_NO_ROOM), CX, PICK_PILL_Y + 10, 2 * (Y_SAFE_R - 40));
   }
   if (eggPickMode == EGGPK_VIEW) {  // v4.45: mantener para borrar (gris: es lo ultimo que queda)
     bool ok = pet.canDeleteBagEgg();
@@ -7763,13 +7759,12 @@ void eggPickTap(int16_t x, int16_t y) {
   }
   int xh, wh, xb, wb;
   eggPickPillsXY(xh, wh, xb, wb);
-  int py = PICK_PILL_Y - (eggPickMode == EGGPK_VIEW ? EGGPK_VIEW_UP : 0);
   if (eggPickMode == EGGPK_VIEW && eggDelHit(x, y)) {  // un toque corto no borra
     if (!pet.canDeleteBagEgg()) sfxPlay(SFX_DENY);
     return;
   }
-  bool hatch = wh && yPillHit(x, y, xh, py, wh);
-  bool box = wb && yPillHit(x, y, xb, py, wb);
+  bool hatch = wh && yPillHit(x, y, xh, PICK_PILL_Y, wh);
+  bool box = wb && yPillHit(x, y, xb, PICK_PILL_Y, wb);
   if (!hatch && !box) return;
   int8_t pick = eggPickOf(eggPickPage, known, myst);
   if (pick == EGG_PICK_NONE) {

@@ -6,6 +6,11 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.46] - 2026-12-31
+
+### Changed
+- **A clearer Backpack egg screen.** Delete moved to the top in place of the title, the page number now reads "Your eggs (1/6)", and where the egg came from and its time share one line (also when hatching or boxing an egg).
+
 ## [4.45] - 2026-12-31
 
 ### Added

@@ -42,12 +42,11 @@ inline uint8_t eggPickStep(uint8_t page, int dir, uint8_t pages) {
   return (uint8_t)(page + 1) < pages ? (uint8_t)(page + 1) : page;
 }
 
-// v4.45: el selector desde la mochila lleva debajo la pastilla roja "Borrar" (mantenida, card_release.h) y sube
-// EGGPK_VIEW_UP px todo lo demas para que quepa
-#define EGGPK_VIEW_UP 20
+// v4.46: el selector desde la mochila lleva arriba, en vez del titulo, la pastilla roja "Borrar" (mantenida,
+// card_release.h); "Tus huevos (n/N)" va en la linea de la pagina
 #define EGGDEL_W 180
-#define EGGDEL_H 28
+#define EGGDEL_H 34
 #define EGGDEL_X (Y_CX - EGGDEL_W / 2)
-#define EGGDEL_Y 364
+#define EGGDEL_Y 48
 
 inline bool eggDelHit(int x, int y) { return yInRect(x, y, EGGDEL_X, EGGDEL_Y, EGGDEL_W, EGGDEL_H); }
