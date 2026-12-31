@@ -39,7 +39,7 @@ struct PowerCtx {
   uint8_t brightLevel;  // nivel elegido, 0..BRIGHT_LEVELS-1
   bool faceDown;      // boca abajo: nadie mira, la pantalla casi apagada como antes
   bool linkOpen;      // radio ESP-NOW encendida: no se atenua, no entra en light sleep y refresca activo
-  bool saver;         // placa con el ahorro extra (BOARD_BATTERY_SAVER, v4.38: la 1.75C): pantalla que se
+  bool saver;         // placa con el ahorro extra (BOARD_BATTERY_SAVER: la 1.75C desde la v4.38, la 2.16 desde la v4.44): pantalla que se
                       // apaga sola, light sleep y amplificador apagado al minuto, CPU a 80 MHz
 };
 

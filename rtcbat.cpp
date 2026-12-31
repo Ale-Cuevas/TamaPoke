@@ -5,6 +5,7 @@
 #include <time.h>
 #if BOARD_HAS_RTC
 #include <SensorPCF85063.hpp>
+#include <Preferences.h>
 #else
 #include <sys/time.h>
 #endif
@@ -16,10 +17,53 @@ static bool pmuOk = false;
 #if BOARD_HAS_RTC
 static SensorPCF85063 rtc;
 static bool rtcOk = false;
+
+// registros del PCF85063 que SensorLib no toca
+#define RTC_REG_CTRL1 0x00
+#define RTC_REG_OFFSET 0x02
+
+static bool rtcReg(uint8_t reg, uint8_t &v) {
+  Wire.beginTransmission(BOARD_I2C_ADDR_RTC);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0 || Wire.requestFrom((uint8_t)BOARD_I2C_ADDR_RTC, (uint8_t)1) != 1) return false;
+  v = Wire.read();
+  return true;
+}
+
+static bool rtcOffsetWrite(int8_t steps) {
+  Wire.beginTransmission(BOARD_I2C_ADDR_RTC);
+  Wire.write(RTC_REG_OFFSET);
+  Wire.write((uint8_t)steps & 0x7F);  // bit 7 = 0: correccion cada 2 horas
+  return Wire.endTransmission() == 0;
+}
+
+bool rtcCalRead(uint8_t &ctrl1, int8_t &steps) {
+  uint8_t off = 0;
+  if (!rtcOk || !rtcReg(RTC_REG_CTRL1, ctrl1) || !rtcReg(RTC_REG_OFFSET, off)) return false;
+  steps = (int8_t)(uint8_t)(off << 1) >> 1;  // 7 bits con signo
+  return true;
+}
+
+bool rtcCalWrite(int8_t steps) {
+  if (!rtcOk || steps < -64 || steps > 63 || !rtcOffsetWrite(steps)) return false;
+  Preferences p;
+  p.begin("tamapoke", false);
+  p.putChar("rtccal", steps);
+  p.end();
+  return true;
+}
+
 bool rtcBegin() {
   rtcOk = rtc.begin(Wire, BOARD_I2C_SDA, BOARD_I2C_SCL);
-  if (!rtcOk) Serial.println("PCF85063 no detectado");
-  return rtcOk;
+  if (!rtcOk) {
+    Serial.println("PCF85063 no detectado");
+    return false;
+  }
+  Preferences p;
+  p.begin("tamapoke", true);
+  if (p.isKey("rtccal")) rtcOffsetWrite(p.getChar("rtccal", 0));  // el chip la pierde si se queda sin pila
+  p.end();
+  return true;
 }
 
 uint32_t rtcEpoch() {
@@ -53,6 +97,8 @@ void rtcSetEpoch(uint32_t e) {
 // asi que el tiempo apagado no cuenta, como con un PCF85063 sin pila. Se pone en hora con el ajuste de
 // la pantalla (deslizar abajo) o el comando serie TIME.
 bool rtcBegin() { return true; }
+bool rtcCalRead(uint8_t &, int8_t &) { return false; }
+bool rtcCalWrite(int8_t) { return false; }
 
 uint32_t rtcEpoch() {
   struct timeval tv;

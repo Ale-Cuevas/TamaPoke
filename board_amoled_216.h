@@ -26,7 +26,7 @@
 #define BOARD_HAS_SD 1        // microSD slot, SDMMC 1-bit (below)
 #define BOARD_HAS_RTC 1       // PCF85063 (below)
 #define BOARD_HAS_USER_BTN 1  // the user key, Key3 (below)
-#define BOARD_BATTERY_SAVER 0  // its battery lasts fine: the power behaviour stays as it was
+#define BOARD_BATTERY_SAVER 1  // the extra battery savings of power.h (PowerCtx.saver), as on the 1.75C (v4.44)
 
 // --- Display: CO5300 over QSPI ---------------------------------------------
 #define BOARD_LCD_SDIO0 4  // [demo][sch]

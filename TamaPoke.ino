@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.43"
+#define FW_VERSION "4.44"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -1387,6 +1387,13 @@ void handleSerial() {
   } else if (line.startsWith("RTCSET ")) {  // solo RTC (simular apagados en pruebas)
     rtcSetEpoch((uint32_t)line.substring(7).toInt());
     Serial.printf("rtc=%u\n", rtcEpoch());
+    Serial.println("DONE");
+  } else if (line == "RTCCAL" || line.startsWith("RTCCAL ")) {  // RTCCAL [pasos]: calibra el PCF85063 (rtcbat.h)
+    bool ok = line.length() <= 7 || rtcCalWrite((int8_t)constrain(line.substring(7).toInt(), -64, 63));
+    uint8_t ctrl1 = 0;
+    int8_t steps = 0;
+    if (ok && rtcCalRead(ctrl1, steps)) Serial.printf("rtccal=%d ctrl1=0x%02X\n", steps, ctrl1);
+    else Serial.println("rtccal: no hay chip de reloj");
     Serial.println("DONE");
   } else if (line == "TIME") {
 #if !BOARD_HAS_RTC

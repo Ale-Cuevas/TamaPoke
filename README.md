@@ -1072,12 +1072,15 @@ What the firmware does to save power (the policy is in `power.h`, covered by `te
   `ORBIT <n>` over serial show them at once.
 - **Static screens are not redrawn.** Keyboard, clock, the card's Stats page, the USER page and the starter choice are painted once
   and again only when something on them changes.
-- **Light sleep when nobody is looking.** With the screen off, or on the screensaver (5 min), and on battery, the CPU
-  sleeps until the next frame or 200 ms; on the screensaver a touch wakes it at once (with the screen off by
-  PWR, only the timer does: PWR is checked each time). With USB connected it never sleeps (the
+- **The screen turns itself off** on battery after 15 minutes untouched (7 with the home pets asleep). A touch,
+  shake, USER, BOOT or PWR turns it back on. With USB connected the screensaver stays.
+- **Light sleep when nobody is looking.** On battery, after a minute untouched or with the screen off, the CPU
+  sleeps until the next frame (at most 200 ms, 1 s with the screen dark) and idles at 80 MHz; a touch or key wakes
+  it at once (with the screen off by PWR, only PWR does). With USB connected it never sleeps (the
   serial port for the SD card stays available), and USB is checked right before each sleep.
-- **Speaker amplifier only when it can be used.** It is off while the screen is dimmed
-  or off (since v3.34 not while the pets sleep: sound works then too); a sound requested meanwhile (e.g. "ready to evolve") switches it on for 4 s, and sounds wait 50 ms
+- **Speaker amplifier only when it can be used.** On battery it is off after a minute untouched (on USB, while the
+  screen is dimmed or off); the sound chip powers down too when quiet. A dark panel is put to sleep, and after PWR
+  off so is the touch chip. a sound requested meanwhile (e.g. "ready to evolve") switches it on for 4 s, and sounds wait 50 ms
   after a power-up so the start is not cut.
 - **Brightness** is the level you picked (USER), 60 when dimmed (never above the level) and the same level on the screensaver, the same whether
   the pet is awake or asleep (until v1.30 a sleeping pet dropped it to 25 / 10 / 16, too dark to see).
