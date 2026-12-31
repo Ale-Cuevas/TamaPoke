@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.46"
+#define FW_VERSION "4.47"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -7569,14 +7569,13 @@ static void eggPickTimeText(char *out, size_t n, uint16_t min) {
 }
 
 // las pastillas de la pagina (v4.16: una o dos, o ninguna): x y ancho de cada una (ancho 0 = no se ve)
-#define EGGPK_PILL_GAP 20
 static void eggPickPillsXY(int &xh, int &wh, int &xb, int &wb) {
   EggPickPills pp = eggPickPillsNow();
-  wh = pp.hatch ? yPillWidth(T(S_EGG_HATCH)) : 0;
-  wb = pp.box ? yPillWidth(T(S_EGG_TO_BOX)) : 0;
-  int total = wh + wb + (wh && wb ? EGGPK_PILL_GAP : 0);
+  wh = pp.hatch ? EGGPK_BTN_W : 0;
+  wb = pp.box ? EGGPK_BTN_W : 0;
+  int total = wh + wb + (wh && wb ? EGGPK_BTN_GAP : 0);
   xh = CX - total / 2;
-  xb = xh + (wh ? wh + EGGPK_PILL_GAP : 0);
+  xb = xh + (wh ? wh + EGGPK_BTN_GAP : 0);
 }
 
 // v4.45: la pastilla "Borrar" (solo desde la mochila) se puede mantener
@@ -7612,6 +7611,13 @@ static void eggPickName(int8_t pick, char *nm, size_t n) {
     snprintf(nm, n, T(S_EGG_OF_FMT), dexName(dex));
     if (textW(nm, 2) > 2 * (Y_SAFE_R - 16)) snprintf(nm, n, "%s", dexName(dex));  // (no cabe: solo el nombre)
   }
+}
+
+static void eggPickButton(int x, const char *label) {
+  gfx->fillRoundRect(x + 2, EGGPK_BTN_Y + 2, EGGPK_BTN_W, EGGPK_BTN_H, EGGPK_BTN_H / 2, Y_SHADOW);
+  gfx->fillRoundRect(x, EGGPK_BTN_Y, EGGPK_BTN_W, EGGPK_BTN_H, EGGPK_BTN_H / 2, Y_ACCENT_GO);
+  gfx->setTextColor(Y_TEXT);
+  printTight(label, x + EGGPK_BTN_W / 2, EGGPK_BTN_Y + (EGGPK_BTN_H - 16) / 2, EGGPK_BTN_W - 16);
 }
 
 void renderEggPick() {
@@ -7665,14 +7671,8 @@ void renderEggPick() {
   yShadowText(centerX(pg, 2), PICK_PAGER_Y, pg, 2, Y_TEXT);
   int xh, wh, xb, wb;
   eggPickPillsXY(xh, wh, xb, wb);
-  if (wh) {
-    gfx->fillRoundRect(xh + 2, PICK_PILL_Y + 2, wh, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
-    yPill(xh, PICK_PILL_Y, T(S_EGG_HATCH), Y_ACCENT_GO);
-  }
-  if (wb) {
-    gfx->fillRoundRect(xb + 2, PICK_PILL_Y + 2, wb, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
-    yPill(xb, PICK_PILL_Y, T(S_EGG_TO_BOX), Y_ACCENT_GO);
-  }
+  if (wh) eggPickButton(xh, T(S_EGG_HATCH));
+  if (wb) eggPickButton(xb, T(S_EGG_TO_BOX));
   if (!wh && !wb) {  // v4.16: solo para mirar, sin casa ni hueco de la caja libre
     gfx->setTextColor(Y_TEXT_DIM);
     printTight(T(S_EGG_NO_ROOM), CX, PICK_PILL_Y + 10, 2 * (Y_SAFE_R - 40));
@@ -7763,8 +7763,8 @@ void eggPickTap(int16_t x, int16_t y) {
     if (!pet.canDeleteBagEgg()) sfxPlay(SFX_DENY);
     return;
   }
-  bool hatch = wh && yPillHit(x, y, xh, PICK_PILL_Y, wh);
-  bool box = wb && yPillHit(x, y, xb, PICK_PILL_Y, wb);
+  bool hatch = wh && eggBtnHit(x, y, xh);
+  bool box = wb && eggBtnHit(x, y, xb);
   if (!hatch && !box) return;
   int8_t pick = eggPickOf(eggPickPage, known, myst);
   if (pick == EGG_PICK_NONE) {
