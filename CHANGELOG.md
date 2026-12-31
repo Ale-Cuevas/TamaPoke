@@ -6,6 +6,13 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.43] - 2026-12-31
+
+### Fixed
+
+- **The `EGGBOX` serial command reaches every Box slot** (it only read one digit, so slots 10 and up were refused). No
+  change in play.
+
 ## [4.42] - 2026-12-31
 
 ### Changed

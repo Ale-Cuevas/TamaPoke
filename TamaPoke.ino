@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.42"
+#define FW_VERSION "4.43"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -1448,7 +1448,8 @@ void handleSerial() {
     bool num = p.length() > 0 && p.length() <= 2;
     for (unsigned i = 0; i < p.length(); i++) num &= p[i] >= '0' && p[i] <= '9';
     int8_t pick = (p == "M" || p == "m") ? EGG_PICK_MYSTERY : num ? (int8_t)p.toInt() : EGG_PICK_NONE;
-    int k = (kk.length() == 1 && kk[0] >= '0' && kk[0] <= '9') ? kk[0] - '0' : -1;
+    int k;  // v4.43: hasta dos cifras (la caja llega a 30)
+    if (sscanf(kk.c_str(), "%d", &k) != 1) k = -1;
     if (pick == EGG_PICK_NONE || k < 0 || k >= BOX_SLOTS) Serial.printf("usage: EGGBOX <i|M> <k> (k = 0-%u)\n", BOX_SLOTS - 1);
     else if (!pet.canPutEgg((uint8_t)k)) Serial.println("EGGBOX refused: Box slot not empty or no eggs");
     else eggPickToBox((uint8_t)k, pick);
