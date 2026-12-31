@@ -185,6 +185,8 @@ enum StrId : uint16_t {
   // v4.16: huevos en la caja: la pastilla "A la Caja", la nota sin casa libre, "Anadir un huevo" (hueco vacio de la
   // caja), "Despertar" (un huevo de la caja) y la nota del selector de la mochila sin casa ni hueco libre
   S_EGG_TO_BOX, S_EGG_NEED_HOME, S_EGG_ADD, S_EGG_WAKE, S_EGG_NO_ROOM,
+  // v4.45: borrar un huevo de la mochila: la pastilla (mantenida) y la pregunta del dialogo
+  S_EGG_DELETE, S_EGG_DELETE_Q,
   // v4.16: "guardar el huevo?" (el del patio, a la caja) y la nota de la casa que se queda vacia con huevos en la mochila
   S_STORE_EGG_Q, S_HOME_EMPTY_NOTE,
   // v4.19: huevos de viaje, fragmentos, cebos especiales, combates legendarios de 2 bichos y desbloqueos

@@ -78,7 +78,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "4.44"
+#define FW_VERSION "4.45"
 
 Arduino_DataBus *bus = new TpQspi(
   BOARD_LCD_CS, BOARD_LCD_SCLK, BOARD_LCD_SDIO0, BOARD_LCD_SDIO1, BOARD_LCD_SDIO2, BOARD_LCD_SDIO3);
@@ -402,6 +402,10 @@ bool eggPickFromBox = false;
 bool eggPickEvict = false;
 int8_t eggPickEvictPick = EGG_PICK_NONE;
 uint32_t eggPickEvictUntil = 0;
+// v4.45: "Borrar" en el selector de la mochila: el dedo sobre la pastilla y el dialogo SI / NO (pick elegido)
+ReleaseHold eggDelHold;
+uint32_t eggDelUntil = 0;  // != 0: dialogo abierto
+int8_t eggDelPick = EGG_PICK_NONE;
 bool eggViewCanHatch();  // (definidas con el selector; la clave de la pantalla las usa antes)
 bool eggViewCanBox();
 const char *homeLabel(uint8_t s, char *buf, size_t n, int maxW);
@@ -1443,6 +1447,15 @@ void handleSerial() {
     if (pick == EGG_PICK_NONE) Serial.println("usage: EGGPICK <i|M> [0|1] (i = known egg 0..n-1)");
     else if (hs < 0 || !pet.canHatchFromBagTo((uint8_t)hs)) Serial.println("EGGPICK refused: no free home or Box slot");
     else eggPickHatch((uint8_t)hs, pick, bagOpen);
+    knownEggsReport();
+    Serial.println("DONE");
+  } else if (line.startsWith("EGGDEL ")) {  // EGGDEL <i|M> (v4.45): borrar ese huevo de la mochila (sin dialogo)
+    String a = line.substring(7);
+    a.trim();
+    int8_t pick = a == "M" ? EGG_PICK_MYSTERY : EGG_PICK_NONE;
+    if (a.length() && a[0] >= '0' && a[0] <= '9') pick = (int8_t)constrain((int)a.toInt(), 0, 127);
+    if (pick == EGG_PICK_NONE) Serial.println("usage: EGGDEL <i|M> (i = known egg 0..n-1)");
+    else eggDelConfirm(pick);
     knownEggsReport();
     Serial.println("DONE");
   } else if (line.startsWith("EGGBOX ")) {  // EGGBOX <i|M> <k> (v4.16): ese huevo de la mochila al hueco k de la caja
@@ -2520,6 +2533,8 @@ void handleTouch() {
     // el boton de soltar de la ficha empieza a llenarse si el dedo cae en el (card_release.h)
     if (cardOpen && cardPage == CARD_PAGE_RELEASE && !swallowGesture) relHoldDown(relHold, x, y, now, releaseCanHold());
     else relHoldUp(relHold);
+    if (eggDelOffered() && !swallowGesture) relHoldDown(eggDelHold, x, y, now, pet.canDeleteBagEgg(), eggDelHit);
+    else relHoldUp(eggDelHold);
   } else if (ev == TEV_MOVE) {  // sigue apoyado
     // soltar: el boton de la ultima pagina de la ficha, mantenido RELEASE_HOLD_MS (era la pulsacion larga de 3 s
     // sobre el bicho del patio). Lleno: se cierra la ficha y sale el dialogo "soltar?" (SI suelta)
@@ -2528,9 +2543,15 @@ void handleTouch() {
       holdFired = true;
       releaseHoldFire();
     }
+    if (eggDelHold.active && !eggDelOffered()) relHoldUp(eggDelHold);
+    if (relHoldMove(eggDelHold, gTouch.xl, gTouch.yl, now, eggDelHit)) {
+      holdFired = true;
+      eggDelHoldFire();
+    }
   } else if (ev == TEV_UP) {  // levanto el dedo: resolver gesto
     wakeUI();
     relHoldUp(relHold);
+    relHoldUp(eggDelHold);
     Gesture g = gestOf(gTouch);
     bool act = !holdFired && !swallowGesture;
     if (gTouchLog) {
@@ -3618,7 +3639,7 @@ static bool staticScreen() {
   if (galleryOpen || gameOpen || sackOpen || comboOpen || zenOpen || guardOpen || dashOpen || battleOpen() || encOpen() || linkOpen) return false;  // la galeria gestiona su propio repintado
   if (stagesOpen || teamOpen) return !timeLeft(stShakeUntil);  // menus quietos, salvo la casilla que tiembla
   if (petPick) return true;  // v3.3: el selector de bicho (miniaturas quietas)
-  if (eggPickOpen) return true;  // v4.14: el selector de huevos
+  if (eggPickOpen) return !eggDelHold.active;  // v4.14: el selector de huevos (v4.45: "Borrar" se llena)
   if (panelKind) return !timeLeft(panelShakeUntil);  // el panel Jugar (v2.0, Y2): quieto salvo una tarjeta que tiembla
   if (boxOpen) return !boxMove && !timeLeft(boxShakeUntil);  // la caja, quieta salvo la luz o un hueco que tiembla
   if (yardDemoOpen || kbOpen || clockOpen || bagOpen) return true;
@@ -3648,7 +3669,8 @@ static uint32_t screenKey() {
   if (eggPickOpen) {  // v4.14: el selector de huevos: la pagina y la mochila (cuantos y cuales)
     h = mixKey(h, (uint32_t)eggPickPage | ((uint32_t)pet.items[IT_EGG] << 8) | ((uint32_t)pet.knownEggs() << 16) |
                       ((uint32_t)eggPickMode << 24));
-    h = mixKey(h, (uint32_t)eggViewCanHatch() | ((uint32_t)eggViewCanBox() << 1) | ((uint32_t)eggPickEvict << 2));  // v4.16/v4.18: las pastillas y el dialogo
+    h = mixKey(h, (uint32_t)eggViewCanHatch() | ((uint32_t)eggViewCanBox() << 1) | ((uint32_t)eggPickEvict << 2) | ((uint32_t)(eggDelUntil != 0) << 3) |
+                      ((uint32_t)eggDelHold.active << 4) | ((uint32_t)pet.canDeleteBagEgg() << 5));  // v4.16/v4.18: las pastillas y el dialogo
     for (uint8_t i = 0; i < pet.knownEggs(); i++) h = mixKey(h, (uint32_t)(uint16_t)pet.knownEggSpecies(i) | ((uint32_t)pet.knownEggOrigin(i) << 16));
   } else if (petPick) {  // v3.3: el selector de bicho: que elige y los dos de casa (especie, nombre, nivel)
     h = mixKey(h, (uint32_t)petPick | ((uint32_t)petPickArg << 8));
@@ -3730,6 +3752,8 @@ bool render() {
   if (shopBuyId && !timeLeft(shopBuyUntil)) shopBuyId = 0;          // (lo mismo, "comprar?" y el aviso de la tienda)
   if (shopToast && !timeLeft(shopToastUntil)) shopToast = 0;
   if (boxAsk && !timeLeft(boxAskUntil)) boxAsk = 0;                  // (lo mismo, el dialogo de la caja)
+  if (eggDelUntil && !timeLeft(eggDelUntil)) eggDelUntil = 0;       // (y los del selector de huevos)
+  if (eggPickEvict && !timeLeft(eggPickEvictUntil)) eggPickEvict = false;
   if (boxAwayUntil && !timeLeft(boxAwayUntil)) boxAwayUntil = 0;     // (y el aviso de "de viaje")
   returnBannerShown = false;  // lo vuelve a poner render() si el aviso de vuelta sigue en pantalla
   foundShown = false;  // lo vuelve a poner drawWalkNews() si el hallazgo sigue en pantalla
@@ -7418,6 +7442,8 @@ void closeEggPick() {
   if (eggPickOpen) Serial.println("EGGPICK close");
   eggPickOpen = false;
   eggPickEvict = false;
+  eggDelUntil = 0;
+  relHoldUp(eggDelHold);
   if (eggPickFromBox) {  // v4.16: de vuelta a la caja (con su hueco ya ocupado si salio bien)
     eggPickFromBox = false;
     boxOpen = true;
@@ -7511,6 +7537,7 @@ bool openEggView() {
   eggPickMode = EGGPK_VIEW;
   eggPickBag = true;
   eggPickEvict = false;
+  eggDelUntil = 0;
   itemConfirm = 0;
   sfxPlay(SFX_TAP);
   Serial.printf("EGGPICK open view pages=%u\n", eggPickPagesNow());
@@ -7523,11 +7550,12 @@ static bool eggPickStale() {
   if (eggPickMode == EGGPK_HATCH) return !pet.home(eggPickSlot).isVacant();
   if (eggPickMode == EGGPK_BOX) return pet.boxState(eggPickSlot) != BOX_EMPTY;
   if (eggPickEvict && (!timeLeft(eggPickEvictUntil) || !eggViewCanHatch())) eggPickEvict = false;
+  if (eggDelUntil && !timeLeft(eggDelUntil)) eggDelUntil = 0;
   return false;
 }
 
 void eggPickSwipe(int dir) {
-  if (eggPickEvict) return;
+  if (eggPickEvict || eggDelUntil) return;
   uint8_t m = eggPickStep(eggPickPage, dir > 0 ? -1 : 1, eggPickPagesNow());  // a la derecha = la anterior
   if (m != eggPickPage) {
     eggPickPage = m;
@@ -7552,49 +7580,81 @@ static void eggPickPillsXY(int &xh, int &wh, int &xb, int &wb) {
   xb = xh + (wh ? wh + EGGPK_PILL_GAP : 0);
 }
 
+// v4.45: la pastilla "Borrar" (solo desde la mochila) se puede mantener
+static bool eggDelOffered() { return eggPickOpen && eggPickMode == EGGPK_VIEW && !eggPickEvict && !eggDelUntil; }
+
+// la pastilla llena: el dialogo "borrar?" del huevo de la pagina
+void eggDelHoldFire() {
+  relHoldUp(eggDelHold);
+  int8_t pick = eggPickOf(eggPickPage, pet.knownEggs(), pet.mysteryEggs());
+  if (!eggDelOffered() || !pet.canDeleteBagEgg() || pick == EGG_PICK_NONE) return;
+  eggDelPick = pick;
+  eggDelUntil = millis() + 10000;
+  sfxPlay(SFX_TAP);
+  Serial.printf("EGGDEL ask pick=%d\n", pick);
+}
+
+bool eggDelConfirm(int8_t pick) {
+  bool ok = pet.deleteBagEgg(pick);
+  Serial.printf("EGGDEL pick=%d %s\n", pick, ok ? "deleted" : "refused");
+  sfxPlay(ok ? SFX_TAP : SFX_DENY);
+  return ok;
+}
+
+// el nombre que se ve de un huevo de la mochila: "Huevo de Pikachu", "Huevo de viaje" o el misterioso
+static void eggPickName(int8_t pick, char *nm, size_t n) {
+  if (pick < 0) {
+    if (pick == EGG_PICK_MYSTERY && pet.mysteryEggs() > 1 && !eggDelUntil) snprintf(nm, n, T(S_EGG_MYSTERY_N), (unsigned)pet.mysteryEggs());
+    else snprintf(nm, n, "%s", T(S_EGG_MYSTERY));
+  } else if (pet.knownEggOrigin((uint8_t)pick) == EGO_TRAVEL) {
+    snprintf(nm, n, "%s", T(S_EGG_TRAVEL));
+  } else {
+    int16_t dex = pet.knownEggSpecies((uint8_t)pick);
+    snprintf(nm, n, T(S_EGG_OF_FMT), dexName(dex));
+    if (textW(nm, 2) > 2 * (Y_SAFE_R - 16)) snprintf(nm, n, "%s", dexName(dex));  // (no cabe: solo el nombre)
+  }
+}
+
 void renderEggPick() {
   uint8_t known = pet.knownEggs(), myst = pet.mysteryEggs(), n = eggPickPages(known, myst);
   if (eggPickPage >= n) eggPickPage = n ? n - 1 : 0;
   int8_t pick = eggPickOf(eggPickPage, known, myst);
   yPanelBg();
   yTitle(T(S_EGG_PICK_HDR), nullptr);
+  int up = eggPickMode == EGGPK_VIEW ? EGGPK_VIEW_UP : 0;  // v4.45: sitio para "Borrar"
   char nm[48], tm[16];
+  eggPickName(pick, nm, sizeof(nm));
   const char *orig = nullptr;
   bool cap = false;
   if (pick >= 0) {
     int16_t dex = pet.knownEggSpecies((uint8_t)pick);
     uint8_t o = pet.knownEggOrigin((uint8_t)pick);
     cap = eggOriginShort(o);
-    drawEggAt(CX, EGGPK_EGG_CY, EGGPK_EGG_S, 0, dex);  // pintado de su tipo (el shiny no se ve hasta nacer)
+    drawEggAt(CX, EGGPK_EGG_CY - up, EGGPK_EGG_S, 0, dex);  // pintado de su tipo (el shiny no se ve hasta nacer)
     if (o == EGO_TRAVEL) {
       // v4.19: huevo de viaje: muestra los colores del tipo del destino pero oculta la especie hasta nacer
-      yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12, "?", 5, Y_TEXT);
-      snprintf(nm, sizeof(nm), "%s", T(S_EGG_TRAVEL));
+      yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12 - up, "?", 5, Y_TEXT);
       orig = T(S_EGG_ORIG_TRAVEL);
     } else {
-      snprintf(nm, sizeof(nm), T(S_EGG_OF_FMT), dexName(dex));
-      if (textW(nm, 2) > 2 * (Y_SAFE_R - 16)) snprintf(nm, sizeof(nm), "%s", dexName(dex));  // (no cabe: solo el nombre)
       orig = T(o == EGO_FRIEND ? S_EGG_ORIG_FRIEND : o == EGO_SHEDINJA ? S_EGG_ORIG_SHEDINJA : o == EGO_CAP ? S_EGG_ORIG_CAP : S_EGG_ORIG_HEIR);
     }
   } else {
-    drawEggAt(CX, EGGPK_EGG_CY, EGGPK_EGG_S, 0, 0);  // el clasico, con una "?"
-    yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12, "?", 5, Y_TEXT);
-    if (myst > 1) snprintf(nm, sizeof(nm), T(S_EGG_MYSTERY_N), (unsigned)myst);
-    else snprintf(nm, sizeof(nm), "%s", T(S_EGG_MYSTERY));
+    drawEggAt(CX, EGGPK_EGG_CY - up, EGGPK_EGG_S, 0, 0);  // el clasico, con una "?"
+    yShadowText(centerX("?", 5), EGGPK_EGG_CY - 12 - up, "?", 5, Y_TEXT);
   }
   int ts = textW(nm, 3) <= 2 * (Y_SAFE_R - 30) ? 3 : 2;
   gfx->setTextColor(Y_TEXT);
   setSize(ts);
-  setCur(centerX(nm, ts), ts == 3 ? EGGPK_NAME_Y : EGGPK_NAME_Y + 4);
+  setCur(centerX(nm, ts), ts == 3 ? EGGPK_NAME_Y - up : EGGPK_NAME_Y + 4 - up);
   printT(nm);
   gfx->setTextColor(Y_TEXT_DIM);
   setSize(2);
   if (orig) {
-    setCur(centerX(orig, 2), EGGPK_ORIG_Y);
+    setCur(centerX(orig, 2), EGGPK_ORIG_Y - up);
     printT(orig);
   }
   eggPickTimeText(tm, sizeof(tm), eggHatchMinFor(cap));
-  setCur(centerX(tm, 2), orig ? EGGPK_TIME_Y : EGGPK_ORIG_Y);
+  setCur(centerX(tm, 2), (orig ? EGGPK_TIME_Y : EGGPK_ORIG_Y) - up);
   printT(tm);
   if (eggPickPage > 0) {
     yChevron(Y_CHEV_LX + 2, Y_CY + 2, -1, Y_SHADOW);
@@ -7606,20 +7666,31 @@ void renderEggPick() {
   }
   char pg[12];
   snprintf(pg, sizeof(pg), "%u/%u", (unsigned)(eggPickPage + 1), (unsigned)n);
-  yShadowText(centerX(pg, 2), PICK_PAGER_Y, pg, 2, Y_TEXT);
+  yShadowText(centerX(pg, 2), PICK_PAGER_Y - up, pg, 2, Y_TEXT);
   int xh, wh, xb, wb;
   eggPickPillsXY(xh, wh, xb, wb);
   if (wh) {
-    gfx->fillRoundRect(xh + 2, PICK_PILL_Y + 2, wh, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
-    yPill(xh, PICK_PILL_Y, T(S_EGG_HATCH), Y_ACCENT_GO);
+    gfx->fillRoundRect(xh + 2, PICK_PILL_Y - up + 2, wh, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
+    yPill(xh, PICK_PILL_Y - up, T(S_EGG_HATCH), Y_ACCENT_GO);
   }
   if (wb) {
-    gfx->fillRoundRect(xb + 2, PICK_PILL_Y + 2, wb, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
-    yPill(xb, PICK_PILL_Y, T(S_EGG_TO_BOX), Y_ACCENT_GO);
+    gfx->fillRoundRect(xb + 2, PICK_PILL_Y - up + 2, wb, Y_PILL_H, Y_PILL_H / 2, Y_SHADOW);
+    yPill(xb, PICK_PILL_Y - up, T(S_EGG_TO_BOX), Y_ACCENT_GO);
   }
   if (!wh && !wb) {  // v4.16: solo para mirar, sin casa ni hueco de la caja libre
     gfx->setTextColor(Y_TEXT_DIM);
-    printTight(T(S_EGG_NO_ROOM), CX, PICK_PILL_Y + 10, 2 * (Y_SAFE_R - 40));
+    printTight(T(S_EGG_NO_ROOM), CX, PICK_PILL_Y - up + 10, 2 * (Y_SAFE_R - 40));
+  }
+  if (eggPickMode == EGGPK_VIEW) {  // v4.45: mantener para borrar (gris: es lo ultimo que queda)
+    bool ok = pet.canDeleteBagEgg();
+    gfx->fillRoundRect(EGGDEL_X, EGGDEL_Y, EGGDEL_W, EGGDEL_H, EGGDEL_H / 2, ok ? Y_ACCENT_BAD : Y_CARD_HI);
+    int fw = ok ? (int)(relHoldFrac(eggDelHold, millis()) * EGGDEL_W) : 0;
+    if (fw > 0) {
+      int r = fw / 2 < EGGDEL_H / 2 ? fw / 2 : EGGDEL_H / 2;
+      gfx->fillRoundRect(EGGDEL_X, EGGDEL_Y, fw, EGGDEL_H, r, Y_DOCK_PLAY);
+    }
+    gfx->setTextColor(ok ? Y_TEXT : Y_TEXT_DIM);
+    printTight(T(S_EGG_DELETE), CX, EGGDEL_Y + (EGGDEL_H - 16) / 2, EGGDEL_W - 20);
   }
   yBackBtn();
   if (eggPickEvict) {  // v4.18: las dos casas ocupadas: preguntar cual va a la caja para hacer hueco al huevo
@@ -7637,10 +7708,36 @@ void renderEggPick() {
       printTight(homeLabel(s, lb, sizeof(lb), 128), bx + 70, 270, 128);
     }
   }
+  if (eggDelUntil) {  // v4.45: "borrar el huevo?": SI / NO
+    gfx->fillRoundRect(77, 166, 320, 160, 16, Y_SHADOW);
+    gfx->fillRoundRect(73, 160, 320, 160, 16, Y_CARD);
+    gfx->drawRoundRect(73, 160, 320, 160, 16, C565(0x4a, 0x4f, 0x6a));
+    char q[48];
+    eggPickName(eggDelPick, q, sizeof(q));
+    gfx->setTextColor(Y_TEXT);
+    printTight(q, CX, 182, 296);
+    gfx->setTextColor(Y_TEXT_DIM);
+    printTight(T(S_EGG_DELETE_Q), CX, 214, 296);
+    setSize(2);  // printTight puede dejar el tamano 1: los botones van a 2
+    gfx->fillRoundRect(118, 252, 100, 52, 12, Y_ACCENT_BAD);
+    gfx->fillRoundRect(248, 252, 100, 52, 12, Y_CARD_HI);
+    gfx->setTextColor(Y_TEXT);
+    setCur(118 + (100 - textW(T(S_YES), 2)) / 2, 270);
+    printT(T(S_YES));
+    setCur(248 + (100 - textW(T(S_NO), 2)) / 2, 270);
+    printT(T(S_NO));
+  }
   gfx->flush();
 }
 
 void eggPickTap(int16_t x, int16_t y) {
+  if (eggDelUntil) {  // v4.45: SI borra; cualquier otra cosa cancela
+    bool yes = timeLeft(eggDelUntil) && x >= 118 && x <= 218 && y >= 252 && y <= 304;
+    eggDelUntil = 0;
+    if (yes) eggDelConfirm(eggDelPick);
+    else sfxPlay(SFX_TAP);
+    return;
+  }
   if (eggPickEvict) {  // v4.18: elegir cual de casa pasa a la caja (fuera = cancelar)
     eggPickEvict = false;
     int8_t pick = eggPickEvictPick;
@@ -7666,8 +7763,13 @@ void eggPickTap(int16_t x, int16_t y) {
   }
   int xh, wh, xb, wb;
   eggPickPillsXY(xh, wh, xb, wb);
-  bool hatch = wh && yPillHit(x, y, xh, PICK_PILL_Y, wh);
-  bool box = wb && yPillHit(x, y, xb, PICK_PILL_Y, wb);
+  int py = PICK_PILL_Y - (eggPickMode == EGGPK_VIEW ? EGGPK_VIEW_UP : 0);
+  if (eggPickMode == EGGPK_VIEW && eggDelHit(x, y)) {  // un toque corto no borra
+    if (!pet.canDeleteBagEgg()) sfxPlay(SFX_DENY);
+    return;
+  }
+  bool hatch = wh && yPillHit(x, y, xh, py, wh);
+  bool box = wb && yPillHit(x, y, xb, py, wb);
   if (!hatch && !box) return;
   int8_t pick = eggPickOf(eggPickPage, known, myst);
   if (pick == EGG_PICK_NONE) {

@@ -34,9 +34,11 @@ struct ReleaseHold {
 };
 
 // se apoya el dedo: empieza a llenarse si cae en el boton y se puede soltar (enabled). true si empezo
-inline bool relHoldDown(ReleaseHold &h, int x, int y, uint32_t now, bool enabled) {
+// hit = la zona del boton (v4.45: la usa tambien "Borrar" de un huevo, eggDelHit)
+typedef bool (*HoldHit)(int, int);
+inline bool relHoldDown(ReleaseHold &h, int x, int y, uint32_t now, bool enabled, HoldHit hit = relBtnHit) {
   h = ReleaseHold{};
-  if (!enabled || !relBtnHit(x, y)) return false;
+  if (!enabled || !hit(x, y)) return false;
   h.active = true;
   h.t0 = now;
   h.x0 = (int16_t)x;
@@ -46,9 +48,9 @@ inline bool relHoldDown(ReleaseHold &h, int x, int y, uint32_t now, bool enabled
 
 // el dedo sigue abajo, en (x, y): fuera del boton o movido (un deslizar) se deja a cero y ya no vuelve en este
 // gesto. true una sola vez: el relleno se completo (y se deja a cero)
-inline bool relHoldMove(ReleaseHold &h, int x, int y, uint32_t now) {
+inline bool relHoldMove(ReleaseHold &h, int x, int y, uint32_t now, HoldHit hit = relBtnHit) {
   if (!h.active) return false;
-  if (!relBtnHit(x, y) || abs(x - h.x0) > REL_SLOP_PX || abs(y - h.y0) > REL_SLOP_PX) {
+  if (!hit(x, y) || abs(x - h.x0) > REL_SLOP_PX || abs(y - h.y0) > REL_SLOP_PX) {
     h = ReleaseHold{};
     return false;
   }

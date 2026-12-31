@@ -922,3 +922,68 @@ TEST(eggs2, el_de_la_incubadora_con_la_mochila_casi_llena_va_delante) {
   CHECK_EQ(q.knownEggOrigin(EGG_MAX - 1), (uint8_t)EGO_CAP);
   CHECK_EQ(q.mysteryEggs(), (uint8_t)0);
 }
+
+// ---------------------------------------------------------------- v4.45: borrar huevos de la mochila
+
+TEST(eggs2, borrar_el_elegido_y_nada_mas) {
+  Pet p;
+  born(p);
+  p.setBagEggs(0);
+  threeEggs(p);
+  CHECK(!p.deleteBagEgg(2));  // no existe
+  CHECK(!p.deleteBagEgg(EGG_PICK_FIRST));
+  CHECK(p.deleteBagEgg(0));
+  CHECK_EQ(p.items[IT_EGG], (uint16_t)2);
+  CHECK_EQ(p.knownEggs(), (uint8_t)1);
+  CHECK_EQ(p.knownEggSpecies(0), (int16_t)100);
+  CHECK(p.deleteBagEgg(EGG_PICK_MYSTERY));
+  CHECK(!p.deleteBagEgg(EGG_PICK_MYSTERY));
+  Pet q;
+  q.begin();
+  CHECK_EQ(q.items[IT_EGG], (uint16_t)1);
+  CHECK_EQ(q.knownEggs(), (uint8_t)1);
+  CHECK_EQ(q.knownEggSpecies(0), (int16_t)100);
+}
+
+// el ultimo, sin bicho ni huevo en ningun sitio, no se borra
+TEST(eggs2, el_ultimo_huevo_sin_nada_mas_no_se_borra) {
+  Pet p;
+  vacantHome(p);
+  p.setBagEggs(1);
+  if (!p.items[IT_EGG] || !p.isVacant()) p.addKnownEgg(25, EGO_CAP);
+  CHECK(p.isVacant());
+  CHECK(!p.canDeleteBagEgg());
+  CHECK(!p.deleteBagEgg(EGG_PICK_MYSTERY));
+  CHECK(p.addKnownEgg(25, EGO_CAP));
+  CHECK(p.canDeleteBagEgg());  // con otro huevo, si
+}
+
+// cortado tras cualquier escritura: nunca se pierde un huevo que no era el elegido
+TEST(eggs2, borrar_cortado_no_pierde_otro) {
+  for (long n = 0; n < 8; n++) {
+    Pet p;
+    born(p);
+    p.setBagEggs(0);
+    threeEggs(p);
+    mockNvsCutAfter(n);
+    p.deleteBagEgg(0);
+    mockNvsCutAfter(-1);
+    Pet q;
+    q.begin();
+    CHECK(q.items[IT_EGG] >= 2);
+    bool heir = false;
+    for (uint8_t i = 0; i < q.knownEggs(); i++) heir |= q.knownEggSpecies(i) == 100;
+    CHECK(heir);
+  }
+}
+
+// v4.45 (review): con un huevo envuelto y sin bicho no se puede borrar el ultimo de la mochila
+TEST(eggs2, un_huevo_envuelto_no_permite_borrar_el_ultimo) {
+  Pet p;
+  vacantHome(p);
+  CHECK(p.addKnownEgg(25, EGO_CAP));
+  CHECK(p.addGift(IT_EGG));
+  CHECK(p.giftEggs() > 0);
+  CHECK(!p.canDeleteBagEgg());
+  CHECK(!p.deleteBagEgg(0));
+}

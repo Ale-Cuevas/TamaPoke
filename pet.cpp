@@ -3440,13 +3440,14 @@ void Pet::kegBlobs(uint8_t *c2, uint8_t *c3, uint8_t *c4) const {
   c2[0] = CEGG_MIRROR | n2;
 }
 
-void Pet::saveKnownEggs() {
+bool Pet::saveKnownEggs() {
   uint8_t c2[CEGG2_LEN], c3[CEGG3_LEN], c4[CEGG4_LEN];
   kegBlobs(c2, c3, c4);
-  if (prefs.putBytes("cegg2", c2, sizeof(c2)) != sizeof(c2)) return;
-  if (prefs.putBytes("cegg3", c3, sizeof(c3)) != sizeof(c3)) return;
-  if (prefs.putBytes("cegg4", c4, sizeof(c4)) != sizeof(c4)) return;
+  if (prefs.putBytes("cegg2", c2, sizeof(c2)) != sizeof(c2)) return false;
+  if (prefs.putBytes("cegg3", c3, sizeof(c3)) != sizeof(c3)) return false;
+  if (prefs.putBytes("cegg4", c4, sizeof(c4)) != sizeof(c4)) return false;
   if (prefs.isKey("cegg")) prefs.remove("cegg");
+  return true;
 }
 
 // lee "cegg2" (los de captura validos, en orden) en dex/sh; mirror = lo escribio v4.17+ (CEGG_MIRROR). -1 = no esta
@@ -4616,6 +4617,49 @@ bool Pet::boxPutEgg(uint8_t k, int8_t pick) {
   if (pick >= 0) saveKnownEggs();
   putPack();
   prefs.remove("boxE");
+  return true;
+}
+
+bool Pet::canDeleteBagEgg() const {
+  if (!items[IT_EGG] || starterPick) return false;
+  // (un huevo envuelto no cuenta: sin bicho nadie lo abre)
+  return eggsOwned() > 1 || boxHasAny() || !home(0).isVacant() || !home(1).isVacant();
+}
+
+// la lista antes que "bpack", como boxPutEgg: cortado entre las dos, el huevo vuelve como misterioso. Al reves
+// kegFit quitaria el ultimo de la lista, que no es el elegido
+bool Pet::deleteBagEgg(int8_t pick) {
+  if (!canDeleteBagEgg()) return false;
+  kegFit();
+  if (pick == EGG_PICK_MYSTERY) {
+    if (!mysteryEggs()) return false;
+    items[IT_EGG]--;
+  } else {
+    if (pick < 0 || pick >= (int8_t)kegN) return false;
+    int16_t d = kegDex[pick];
+    bool sh = kegShiny[pick];
+    uint8_t o = kegOrigin[pick];
+    for (uint8_t i = (uint8_t)pick + 1; i < kegN; i++) {
+      kegDex[i - 1] = kegDex[i];
+      kegShiny[i - 1] = kegShiny[i];
+      kegOrigin[i - 1] = kegOrigin[i];
+    }
+    kegN--;
+    if (!saveKnownEggs()) {  // NVS no escribe: no se borra nada
+      for (uint8_t i = kegN; i > (uint8_t)pick; i--) {
+        kegDex[i] = kegDex[i - 1];
+        kegShiny[i] = kegShiny[i - 1];
+        kegOrigin[i] = kegOrigin[i - 1];
+      }
+      kegDex[pick] = d;
+      kegShiny[pick] = sh;
+      kegOrigin[pick] = o;
+      kegN++;
+      return false;
+    }
+    items[IT_EGG]--;
+  }
+  putPack();
   return true;
 }
 

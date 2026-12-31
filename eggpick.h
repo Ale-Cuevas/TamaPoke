@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "yard_ui.h"
 
 // El selector de huevos (v4.14, docs/EGGS_V2.md §4.3). Logica pura (probada en el PC, test/test_eggs2.cpp):
 // las paginas son los huevos conocidos de la mochila en su orden (captura y herederos) y, si hay huevos sin
@@ -40,3 +41,13 @@ inline uint8_t eggPickStep(uint8_t page, int dir, uint8_t pages) {
   if (dir < 0) return page ? (uint8_t)(page - 1) : page;
   return (uint8_t)(page + 1) < pages ? (uint8_t)(page + 1) : page;
 }
+
+// v4.45: el selector desde la mochila lleva debajo la pastilla roja "Borrar" (mantenida, card_release.h) y sube
+// EGGPK_VIEW_UP px todo lo demas para que quepa
+#define EGGPK_VIEW_UP 20
+#define EGGDEL_W 180
+#define EGGDEL_H 28
+#define EGGDEL_X (Y_CX - EGGDEL_W / 2)
+#define EGGDEL_Y 364
+
+inline bool eggDelHit(int x, int y) { return yInRect(x, y, EGGDEL_X, EGGDEL_Y, EGGDEL_W, EGGDEL_H); }
