@@ -50,3 +50,11 @@ inline uint8_t eggPickStep(uint8_t page, int dir, uint8_t pages) {
 #define EGGDEL_Y 48
 
 inline bool eggDelHit(int x, int y) { return yInRect(x, y, EGGDEL_X, EGGDEL_Y, EGGDEL_W, EGGDEL_H); }
+
+// v4.47: las pastillas Abrir / A la Caja del selector, grandes (una sola va centrada)
+#define EGGPK_BTN_W 148
+#define EGGPK_BTN_H 46
+#define EGGPK_BTN_Y 344
+#define EGGPK_BTN_GAP 16
+
+inline bool eggBtnHit(int x, int y, int bx) { return yInRect(x, y, bx, EGGPK_BTN_Y, EGGPK_BTN_W, EGGPK_BTN_H); }

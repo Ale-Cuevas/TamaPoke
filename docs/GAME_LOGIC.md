@@ -1,6 +1,6 @@
 # TamaPoke game logic
 
-> **Current as of firmware v4.46 (2026-12-31).** What changed in each version is in [CHANGELOG.md](../CHANGELOG.md).
+> **Current as of firmware v4.47 (2026-12-31).** What changed in each version is in [CHANGELOG.md](../CHANGELOG.md).
 > If `FW_VERSION` in `TamaPoke.ino` is past this, sections may be stale. The rule (CLAUDE.md) is that every commit
 > that changes game logic updates this guide in the same commit; `tools/release.py bump` moves this line.
 
@@ -55,7 +55,7 @@ To tune the game, change it there (see §17, "Tuning").
 | Night / sleep schedule | `Pet::nightMinute` `pet.cpp:1399`, `goToBed` `pet.cpp:1385`, hours in `tuning.h` |
 | Feeding, cake, poops, pet it | `feedFood` `pet.cpp:1191` (gate `canFeed` `:1183`; foods, favourite and effects in `food.h`), `eatCake` `:1212`, `cleanPoop` `:1457`, `clearPoops` (waterfall), `caress` `:1476`; stale poops: `stalePoops` `petlife.h:197` |
 | Egg odds, shiny odds, genes | `pickEggSpecies` `pet.cpp:710`, `shinyOdds` `:444`, `hatch` `:1102`, `newEgg` `:156` |
-| Known eggs, the egg picker (v4.14) | §5 "Known eggs and the egg picker"; `bagEggOut` `pet.cpp:233`, `kegPush` `:261`, `kegFit` `:286`, `loadKnownEggs` `:3511`; `eggpick.h`; `openEggPick` `TamaPoke.ino:7485`, `renderEggPick` `:7617` |
+| Known eggs, the egg picker (v4.14) | §5 "Known eggs and the egg picker"; `bagEggOut` `pet.cpp:233`, `kegPush` `:261`, `kegFit` `:286`, `loadKnownEggs` `:3511`; `eggpick.h`; `openEggPick` `TamaPoke.ino:7485`, `renderEggPick` `:7623` |
 | Evolution rules | `canEvolveNow` `pet.cpp:1135`, `evolve` `:1142` |
 | Farewell / release / death / Revive | `canFarewellNow` `pet.cpp:1015`, `release` `:1091`, `startDying` `:1033`, `revive` `:1051`, `letGo` `:1068`, `endLife` `:332` |
 | Box store/wake and power-cut safety | `Pet::store` `pet.cpp:4352`, `wake` `:4395`, `boxBoot` `:4738`, `box.h` |

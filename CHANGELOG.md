@@ -6,6 +6,11 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.47] - 2026-12-31
+
+### Changed
+- **Bigger Hatch and To Box buttons** on the egg screen, easier to hit.
+
 ## [4.46] - 2026-12-31
 
 ### Changed
