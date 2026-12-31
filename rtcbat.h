@@ -5,6 +5,10 @@
 bool rtcBegin();
 uint32_t rtcEpoch();             // segundos unix; 0 si el RTC no es valido
 void rtcSetEpoch(uint32_t e);
+// calibracion del PCF85063 (v4.44, registro Offset, modo 0: 4,34 ppm por paso, -64..63; positivo frena un
+// reloj que adelanta). Se guarda en NVS ("rtccal") y rtcBegin la vuelve a poner. Sin chip de reloj, false.
+bool rtcCalRead(uint8_t &ctrl1, int8_t &steps);
+bool rtcCalWrite(int8_t steps);
 
 // PMU AXP2101: estado de la bateria
 bool batBegin();

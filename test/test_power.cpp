@@ -9,7 +9,7 @@ static PowerCtx ctx(uint32_t idle) {
   c.usb = false;
   c.batPct = 80;
   c.brightLevel = BRIGHT_DEFAULT;
-  c.saver = true;  // la 1.75C; la 2.16 (false) se prueba aparte
+  c.saver = true;  // las dos placas (v4.44); false se prueba aparte
   return c;
 }
 

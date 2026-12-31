@@ -6,6 +6,18 @@ bottom of the clock/settings screen (swipe down) and `web/manifest.json`.
 Updating from the web installer (`web/`) **without** ticking "Erase device"
 keeps your Pokémon.
 
+## [4.44] - 2026-12-31
+
+### Changed
+
+- **Longer battery life on the AMOLED-2.16 too:** off USB, the screen now turns itself off after 15 minutes untouched
+  (7 with the home pets asleep); a touch, shake, USER, BOOT or PWR wakes it. The panel, touch chip and sound chip power
+  down when not needed, the CPU sleeps between frames after a minute and idles at 80 MHz.
+
+### Added
+
+- **`RTCCAL [n]` serial command (2.16):** reads or calibrates the clock chip's rate. The value is kept in the save.
+
 ## [4.43] - 2026-12-31
 
 ### Fixed
